@@ -250,6 +250,9 @@ export default {
     ],
   },
   prompt: {
+    noteCode: 'Una nota adhesiva: «Código de la alarma {code}»',
+    panelLocked: 'Panel de emergencia. Introduce el código',
+    panelOpen: 'Pulsa el botón de emergencia',
     slap: 'Abofetear a {name}',
     pelt: 'Lanzarle {item} a {name}',
     help: 'Ayudar a {name}',
@@ -268,6 +271,8 @@ export default {
     friendNear: 'con {name} dándole cuerda',
   },
   actions: {
+    keypad: 'Código',
+    alarm: 'Pulsar',
     slap: 'Bofetada',
     pelt: 'Lanzar',
     help: 'Ayudar',
@@ -292,6 +297,15 @@ export default {
     readNote: 'La calma del todo, pero la clase se muere de risa (+{bump} % a los que se portan mal). Gratis.',
     cancel: 'Da igual (Esc)',
     cancelTouch: 'Da igual',
+  },
+  // the emergency panel on the back wall, and the note with its code
+  alarm: {
+    kicker: 'Solo para emergencias',
+    title: 'Introduce el código de seguridad',
+    note: 'ALARMA',
+    denied: 'CÓDIGO INCORRECTO',
+    clear: 'Borrar',
+    enter: 'Entrar',
   },
   items: {
     eraser: 'una goma',
@@ -380,6 +394,13 @@ export default {
     },
   },
   log: {
+    alarmUnlocked: 'La tapa se abre con un clic. El botón brilla.',
+    alarmDenied: 'El panel zumba. Código incorrecto.',
+    alarmPressed: 'Pulsas el botón de emergencia.',
+    alienRoof: '¡El techo se está levantando!',
+    alienSky: 'El cielo se oscurece. Hay algo ahí arriba.',
+    alienTaken: '{name} sube hacia la luz.',
+    alienYou: 'La luz gira hacia ti.',
     bell: 'Suena el timbre. Pasa lista: la clase ya está inquieta.',
     calledBusy: '{name} está demasiado ocupado portándose mal para oír su nombre. Cálmalo primero.',
     calledUnheard: '{name} no te oye con tanto ruido. Acércate o calma a la clase.',

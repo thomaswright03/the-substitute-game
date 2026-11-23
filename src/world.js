@@ -455,8 +455,15 @@ export function updateStudents(dt) {
       const chair = seatPosition(S.game.seats[s.id]);
       const leaving = (st.escalation - S.game.tuning.warnAt) / (S.game.tuning.failAt - S.game.tuning.warnAt);
       // (one who has just been shouted at stands stock still)
-      const floored = S.floored.has(s.id), panic = S.cutscene === 'tripleT';
-      const up = stepRoam(s.id, panic ? 'wander' : roamWant(s, st), chair, floored || S.game.elapsed < st.frozenUntil ? 0 : dt, leaving, Math.random, panic);
+      const lift = S.lifted.get(s.id);
+      if (lift && lift.gone) {
+        // up the beam and out of sight
+        g.visible = false;
+        data.headWorld = null;
+        continue;
+      }
+      const floored = S.floored.has(s.id), panic = S.cutscene !== null;
+      const up = stepRoam(s.id, panic ? 'wander' : roamWant(s, st), chair, floored || lift || S.game.elapsed < st.frozenUntil ? 0 : dt, leaving, Math.random, panic);
       const items = data.parts.deskItems;
       if (up) {
         // what is on their desk stays on it
@@ -489,6 +496,21 @@ export function updateStudents(dt) {
         state.lean = -1.45;
         g.position.y = 0.12;
       } else if (panic && state.kind !== 'smacked') state.kind = 'dread';
+      if (lift) {
+        // in the saucer's beam, turning slowly as they rise; or stood in a tube aboard it
+        if (items && items.parent === g) leaveOnDesk(items);
+        state.standing = true;
+        state.moving = false;
+        state.lean = 0;
+        if (lift.at) {
+          g.position.set(lift.at.x, lift.at.y, lift.at.z);
+          g.rotation.y = lift.at.yaw;
+        } else {
+          g.position.y = lift.y;
+          g.rotation.y = (up ? up.yaw : Math.PI) + lift.spin;
+        }
+        state.kind = 'dread';
+      }
       poseCharacter(g, state, now, dt);
     }
     g.updateMatrixWorld(true);

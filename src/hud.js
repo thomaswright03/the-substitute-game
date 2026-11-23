@@ -11,6 +11,7 @@ import { characterData } from './characters.js';
 import { currentContext, disciplineAction, inSlapRange, peltAction, primaryAction, slapAction } from './aim.js';
 import { calling, callsByVoice, startCalling, stopCalling } from './call.js';
 import { toggleSeatChart } from './seating.js';
+import { alarmState } from './alarm.js';
 import { keyLabel, keyLabelsVersion } from './keys.js';
 
 /**
@@ -185,6 +186,7 @@ function touchable(ctx) {
 function handsKey(ctx, game) {
   // (the call button's label goes by the phase of the period and by whether the microphone is in use)
   const speaking = game.phase + (callsByVoice() ? 'v' : 'k') + '|';
+  if (ctx && (ctx.kind === 'note' || ctx.kind === 'panel')) return speaking + alarmState().code + alarmState().unlocked;
   if (!touchable(ctx)) return speaking;
   const slap = inSlapRange() && R.canSlap(game, ctx ? ctx.id : '') ? 's' : '';
   return speaking + slap + game.stash.join(',');
@@ -245,6 +247,13 @@ export function updatePromptAndActions() {
         break;
       case 'detained':
         parts.push({ key: null, text: t('prompt.detainedStudent', { name: n }) });
+        break;
+      case 'note':
+        parts.push({ key: null, text: t('prompt.noteCode', { code: alarmState().code }) });
+        break;
+      case 'panel':
+        parts.push({ key: keyLabel('help'), text: t(alarmState().unlocked ? 'prompt.panelOpen' : 'prompt.panelLocked') });
+        primary = t(alarmState().unlocked ? 'actions.alarm' : 'actions.keypad');
         break;
       default:
         parts.push({ key: null, text: t('prompt.calmStudent', { name: n }) });

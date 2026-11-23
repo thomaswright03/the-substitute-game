@@ -250,6 +250,9 @@ export default {
     ],
   },
   prompt: {
+    noteCode: 'Un pense-bête : « Code de l’alarme {code} »',
+    panelLocked: 'Panneau d’urgence. Entrez le code',
+    panelOpen: 'Appuyez sur le bouton d’urgence',
     slap: 'Gifler {name}',
     pelt: 'Lancer {item} sur {name}',
     help: 'Aider {name}',
@@ -268,6 +271,8 @@ export default {
     friendNear: 'avec {name} qui l’encourage',
   },
   actions: {
+    keypad: 'Code',
+    alarm: 'Appuyer',
     slap: 'Gifle',
     pelt: 'Lancer',
     help: 'Aider',
@@ -292,6 +297,15 @@ export default {
     readNote: 'La calme pour de bon, mais la classe hurle de rire (+{bump} % aux autres qui chahutent). Gratuit.',
     cancel: 'Laisser tomber (Échap)',
     cancelTouch: 'Laisser tomber',
+  },
+  // the emergency panel on the back wall, and the note with its code
+  alarm: {
+    kicker: 'En cas d’urgence seulement',
+    title: 'Entrez le code de sécurité',
+    note: 'ALARME',
+    denied: 'CODE INCORRECT',
+    clear: 'Effacer',
+    enter: 'Valider',
   },
   items: {
     eraser: 'une gomme',
@@ -380,6 +394,13 @@ export default {
     },
   },
   log: {
+    alarmUnlocked: 'Le capot s’ouvre avec un clic. Le bouton brille.',
+    alarmDenied: 'Le panneau bourdonne. Mauvais code.',
+    alarmPressed: 'Vous appuyez sur le bouton d’urgence.',
+    alienRoof: 'Le toit se soulève !',
+    alienSky: 'Le ciel s’assombrit. Il y a quelque chose là-haut.',
+    alienTaken: '{name} monte dans la lumière.',
+    alienYou: 'La lumière glisse vers vous.',
     bell: 'La sonnerie retentit. Faites l’appel : la classe s’agite déjà.',
     calledBusy: '{name} est trop occupé à chahuter pour entendre son nom. Calmez-le d’abord.',
     calledUnheard: '{name} ne vous entend pas avec ce bruit. Approchez-vous, ou calmez la classe.',

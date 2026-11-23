@@ -28,6 +28,8 @@ import { updateHandsOn, updateProjectile } from './effects.js';
 import { updateLightning } from './lightning.js';
 import { buildHands, updateHands } from './hands.js';
 import { setupTripleT, updateTripleT } from './triplet.js';
+import { buildAlarm, setupAlarm } from './alarm.js';
+import { aliensCamera, updateAliens } from './aliens.js';
 import { updatePrincipal } from './principal.js';
 import { refreshButtonLabels, setupRound, showBest, updateCountdown } from './round.js';
 import { setupAudio } from './audio.js';
@@ -39,7 +41,7 @@ import { onKeyLabelsChange, setupKeyLabels } from './keys.js';
 
 const boot = window.SubstituteBoot || { blocked: false, progress() {}, fail() {}, crash() {}, ready() {}, show() {} };
 const MAX_FRAME_DT = 5; // longer gaps are stalls (a hidden tab pauses the game), not play time
-const CUTSCENE_MAX_DT = 0.25; // the principal's walk never skips ahead, even on a stalled frame
+const CUTSCENE_MAX_DT = 0.25; // the principal's walk (and the saucer's visit) never skips ahead, even on a stalled frame
 const SCRIPTS_SHARE = 0.12; // share of the first download taken by the page and its scripts
 
 function measureHud() {
@@ -94,6 +96,7 @@ function step(now) {
   if (S.running && (!frozen() || (S.cutscene === 'tripleT' && !S.paused))) stepPlayer(realDt);
   syncCamera(camera);
   drift(nowS);
+  aliensCamera();
   applyCameraOverride();
 
   if (TEST_MODE) testFault();
@@ -113,6 +116,7 @@ function step(now) {
     updateLightning(realDt);
   }
   if (S.running && S.cutscene === 'tripleT') updateTripleT(realDt);
+  if (S.cutscene === 'aliens') updateAliens(Math.min(realDt, CUTSCENE_MAX_DT));
   updateTags();
   updatePromptAndActions();
   updateAttendancePanel();
@@ -183,6 +187,8 @@ async function init() {
     return;
   }
   buildHands();
+  buildAlarm();
+  setupAlarm();
   setupTripleT();
   setupDialogs();
   setupEvents();

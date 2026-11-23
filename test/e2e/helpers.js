@@ -127,3 +127,31 @@ export async function fakeSpeech(page) {
     Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
   });
 }
+
+// A stand-in for the browser's speech recognition: the test says what the microphone "hears".
+export function fakeMicrophone(page, { refuses = false } = {}) {
+  return page.addInitScript((refuses) => {
+    localStorage.setItem('substitute.callByVoice', '1');
+    window.__mic = { listening: false, starts: 0 };
+    class FakeRecognition {
+      start() {
+        window.__mic.starts++;
+        if (refuses) {
+          setTimeout(() => this.onerror && this.onerror({ error: 'not-allowed' }), 0);
+          return;
+        }
+        window.__mic.listening = true;
+        window.__mic.hear = (...readings) => this.onresult({ results: [readings.map((transcript) => ({ transcript }))] });
+      }
+
+      stop() {
+        window.__mic.listening = false;
+        if (this.onend) this.onend();
+      }
+
+      abort() { this.stop(); }
+    }
+    window.SpeechRecognition = FakeRecognition;
+    window.webkitSpeechRecognition = FakeRecognition;
+  }, refuses);
+}

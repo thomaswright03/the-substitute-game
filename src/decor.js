@@ -150,6 +150,7 @@ function addWindows(g) {
   view.position.set(W + 9, 5.58 - 4.5 + 1.2, 0);
   view.raycast = () => {};
   view.userData.noAO = true;
+  view.name = 'outside';
   g.add(view);
 
   for (const o of WINDOWS) {
@@ -527,6 +528,9 @@ export function buildDecor(scene) {
     const mesh = /** @type {THREE.Mesh} */ (o);
     if (mesh.isMesh && mesh.material === trimMat) { mesh.castShadow = true; mesh.receiveShadow = true; }
   });
-  addCeilingLights(bright);
-  scene.add(mergeStatic(g), mergeStatic(bright));
+  // the lights in the ceiling are their own piece: they go where the roof goes (aliens.js)
+  const lights = new THREE.Group();
+  lights.name = 'ceilingLights';
+  addCeilingLights(lights);
+  scene.add(mergeStatic(g), mergeStatic(bright), mergeStatic(lights));
 }

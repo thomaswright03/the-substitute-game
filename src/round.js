@@ -16,6 +16,8 @@ import { closeSeatChartForRoundEnd } from './seating.js';
 import { clearFloor, clearHandsOn, clearProjectile } from './effects.js';
 import { clearLightning } from './lightning.js';
 import { clearTripleT } from './triplet.js';
+import { clearAliens } from './aliens.js';
+import { resetAlarm } from './alarm.js';
 import { releaseLook, requestLook, stopHoverLook } from './pointer.js';
 import { on } from './bus.js';
 import { play } from './audio.js';
@@ -110,6 +112,8 @@ function resetVisuals() {
   clearHandsOn();
   clearLightning();
   clearTripleT();
+  clearAliens();
+  resetAlarm();
   clearSpeech();
   clearShout();
   clearNote();

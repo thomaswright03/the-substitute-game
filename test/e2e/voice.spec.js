@@ -1,33 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { activate, faceStudent, freezeRandomness, hooks, lastLog, openGame, startRound } from './helpers.js';
-
-// A stand-in for the browser's speech recognition: the test says what the microphone "hears".
-function fakeMicrophone(page, { refuses = false } = {}) {
-  return page.addInitScript((refuses) => {
-    localStorage.setItem('substitute.callByVoice', '1');
-    window.__mic = { listening: false, starts: 0 };
-    class FakeRecognition {
-      start() {
-        window.__mic.starts++;
-        if (refuses) {
-          setTimeout(() => this.onerror && this.onerror({ error: 'not-allowed' }), 0);
-          return;
-        }
-        window.__mic.listening = true;
-        window.__mic.hear = (...readings) => this.onresult({ results: [readings.map((transcript) => ({ transcript }))] });
-      }
-
-      stop() {
-        window.__mic.listening = false;
-        if (this.onend) this.onend();
-      }
-
-      abort() { this.stop(); }
-    }
-    window.SpeechRecognition = FakeRecognition;
-    window.webkitSpeechRecognition = FakeRecognition;
-  }, refuses);
-}
+import { activate, faceStudent, fakeMicrophone, freezeRandomness, hooks, lastLog, openGame, startRound } from './helpers.js';
 
 test('holding the call key and saying a name calls that student, however the microphone spells it', async ({ page }) => {
   await fakeMicrophone(page);

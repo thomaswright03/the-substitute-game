@@ -9,6 +9,7 @@ import { disciplineAction, peltAction, primaryAction, slapAction } from './aim.j
 import { startCalling, stopCalling } from './call.js';
 import { setSeatChart, toggleSeatChart } from './seating.js';
 import { chooseDiscipline, closeDiscipline } from './discipline.js';
+import { closeKeypad, keypadKey } from './alarm.js';
 import { cancelConfirm, refreshButtonLabels, setPaused } from './round.js';
 import { closeSheet, isSheet } from './sheets.js';
 import { audioPrefs, setMuted } from './audio.js';
@@ -163,6 +164,13 @@ function onKeyDown(e) {
     const option = MENU_OPTIONS[DIGITS[code]];
     if (option) { e.preventDefault(); chooseDiscipline(option); }
     else if (code === 'Escape') { e.preventDefault(); closeDiscipline(); }
+    return;
+  }
+  if (top === el.keypadOverlay) {
+    const digit = /^(?:Digit|Numpad)(\d)$/.exec(code);
+    const key = digit ? digit[1] : code === 'Enter' || code === 'NumpadEnter' ? 'enter' : code === 'Backspace' || code === 'Delete' ? 'clear' : '';
+    if (key) { e.preventDefault(); keypadKey(key); }
+    else if (code === 'Escape') { e.preventDefault(); closeKeypad(); }
     return;
   }
   if (top === el.confirmOverlay) {

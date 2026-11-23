@@ -290,6 +290,7 @@ export function buildRoom(scene) {
   ceil.position.set(0, ROOM.height, midZ);
   ceil.receiveShadow = true;
   ceil.castShadow = true; // it keeps the sun out from above
+  ceil.name = 'ceiling'; // (it can come off: aliens.js)
   scene.add(ceil);
 
   const PAINT = '#efe5cb', PANEL = '#6f9c94';

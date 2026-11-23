@@ -266,6 +266,9 @@ const EN = {
     ],
   },
   prompt: {
+    noteCode: 'A sticky note: “Alarm code {code}”',
+    panelLocked: 'Emergency panel. Enter the code',
+    panelOpen: 'Press the emergency button',
     slap: 'Slap {name}',
     pelt: 'Throw {item} at {name}',
     help: 'Help {name}',
@@ -284,6 +287,8 @@ const EN = {
     friendNear: 'egged on by {name}',
   },
   actions: {
+    keypad: 'Enter code',
+    alarm: 'Press it',
     slap: 'Slap',
     pelt: 'Throw',
     help: 'Help',
@@ -309,7 +314,15 @@ const EN = {
     cancel: 'Never mind (Esc)',
     cancelTouch: 'Never mind',
   },
-  // the notes a caught note-passer wrote, read out to the class (any of them, at random)
+  // the emergency panel on the back wall, and the note with its code
+  alarm: {
+    kicker: 'Emergency Use Only',
+    title: 'Enter the security code',
+    note: 'ALARM',
+    denied: 'WRONG CODE',
+    clear: 'Clear',
+    enter: 'Enter',
+  },
   // what students keep on their desks (and throw), with the article, for "On the floor: an apple"
   items: {
     eraser: 'an eraser',
@@ -399,6 +412,13 @@ const EN = {
     },
   },
   log: {
+    alarmUnlocked: 'The cover clicks open. The button is glowing.',
+    alarmDenied: 'The panel buzzes. Wrong code.',
+    alarmPressed: 'You press the emergency button.',
+    alienRoof: 'The roof is coming off!',
+    alienSky: 'The sky goes dark. Something is up there.',
+    alienTaken: '{name} goes up into the light.',
+    alienYou: 'The light swings over to you.',
     bell: 'The bell rings. Take attendance: the class is already restless.',
     calledBusy: '{name} is too busy acting up to hear their name. Settle them first.',
     calledUnheard: '{name} can’t hear you over the noise. Go closer, or quieten the class.',

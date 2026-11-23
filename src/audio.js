@@ -262,6 +262,36 @@ const CUES = {
     tone(a, dest, at, { freq: 330, to: 150, dur: 0.16, peak: 0.55 });
     noise(a, dest, at, { dur: 0.05, peak: 0.3, freq: 900, q: 2 });
   },
+  // the keypad says no: two flat buzzes
+  buzz(a, dest, at) {
+    for (const when of [0, 0.16]) tone(a, dest, at + when, { type: 'square', freq: 130, dur: 0.12, peak: 0.16, attack: 0.004 });
+  },
+  // the emergency alarm: a klaxon that climbs and falls, three times over
+  alarm(a, dest, at) {
+    for (const when of [0, 0.75, 1.5, 2.25, 3.0, 3.75]) {
+      tone(a, dest, at + when, { type: 'sawtooth', freq: 380, to: 760, dur: 0.6, peak: 0.16, attack: 0.05, hold: 0.45 });
+      tone(a, dest, at + when, { type: 'square', freq: 190, to: 380, dur: 0.6, peak: 0.07, attack: 0.05, hold: 0.45 });
+    }
+  },
+  // the roof tearing loose: a long grinding rumble with timbers cracking in it
+  rumble(a, dest, at) {
+    noise(a, dest, at, { dur: 3.4, peak: 0.7, filter: 'lowpass', freq: 140, to: 320, attack: 0.5, hold: 2.2 });
+    tone(a, dest, at, { type: 'sine', freq: 38, to: 60, dur: 3.2, peak: 0.5, attack: 0.4, hold: 2.2 });
+    for (const when of [0.5, 1.1, 1.5, 2.2, 2.6]) noise(a, dest, at + when, { dur: 0.09, peak: 0.45, filter: 'highpass', freq: 1800, q: 0.6 });
+  },
+  // the saucer: a slow warble, two tones beating against each other
+  ufo(a, dest, at) {
+    tone(a, dest, at, { type: 'sine', freq: 210, to: 250, dur: 1.2, peak: 0.09, attack: 0.3, hold: 0.6 });
+    tone(a, dest, at + 1.2, { type: 'sine', freq: 250, to: 210, dur: 1.2, peak: 0.09, attack: 0.3, hold: 0.6 });
+    tone(a, dest, at, { type: 'sine', freq: 214, to: 247, dur: 2.4, peak: 0.07, attack: 0.3, hold: 1.8 });
+    tone(a, dest, at, { type: 'triangle', freq: 860, to: 990, dur: 2.4, peak: 0.02, attack: 0.5, hold: 1.4 });
+  },
+  // the beam taking somebody: a rising shimmer
+  beam(a, dest, at) {
+    tone(a, dest, at, { type: 'sine', freq: 320, to: 1500, dur: 1.5, peak: 0.14, attack: 0.2, hold: 0.9 });
+    tone(a, dest, at, { type: 'triangle', freq: 480, to: 2250, dur: 1.5, peak: 0.06, attack: 0.3, hold: 0.8 });
+    noise(a, dest, at, { dur: 1.5, peak: 0.1, filter: 'highpass', freq: 3000, to: 7000, q: 0.5, attack: 0.4, hold: 0.7 });
+  },
   // three beats on a hollow log
   tung(a, dest, at) {
     for (const [when, freq] of [[0, 150], [0.2, 150], [0.4, 118]]) {

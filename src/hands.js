@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import './three-setup.js';
 import { STUDENTS } from './data.js';
 import { S, name } from './session.js';
+import { teacherTaken } from './aliens.js';
 import { camera } from './world.js';
 import { keys } from './player.js';
 import { canvasTexture, redrawTexture } from './textures.js';
@@ -256,7 +257,7 @@ function place(hand, target, ease, halfW, halfH) {
 /** @param {number} dt seconds since the last frame */
 export function updateHands(dt) {
   if (!rig || !right || !left) return;
-  rig.visible = S.running;
+  rig.visible = S.running && !teacherTaken();
   if (!S.running) return;
   const game = S.game;
   // the half-size of the view where the hands are, in metres (not too wide apart on a wide screen)
