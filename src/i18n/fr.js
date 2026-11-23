@@ -27,6 +27,24 @@ export default {
     scrawl1: 'TUNG TUNG TUNG',
     scrawl2: 'IL EST DANS LA MAISON',
   },
+  // the protest outside the windows (protest.js): the banner across the front of it, and the signs
+  protest: {
+    banner: 'STOP AUX CRAMPES DES RÈGLES',
+    signs: [
+      'STOP AUX CRAMPES',
+      'LES HOMMES CONTRE LES CRAMPES',
+      'LES CRAMPES, PAS DE ÇA CHEZ NOUS',
+      'LES PAPAS POUR LES BOUILLOTTES',
+      'KLAXONNEZ SI VOUS DÉTESTEZ LES CRAMPES',
+      'ON NE COMPREND PAS MAIS ON EST EN COLÈRE',
+      'C’EST MA FEMME QUI M’ENVOIE',
+      'FINI LES CRAMPES',
+      'LES POTES AVANT LES CRAMPES',
+      'DES BOUILLOTTES POUR TOUTES',
+      'ON VEUT QUOI ? ZÉRO CRAMPE !',
+      'JE SUIS VENU POUR LE GOÛTER',
+    ],
+  },
   hud: {
     clock: 'Emploi du temps',
     title: 'Le Remplaçant',

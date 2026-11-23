@@ -14,6 +14,7 @@ import { el } from './dom.js';
 import { S } from './session.js';
 import { TEACHER_DESK, buildDesks, buildRoom, deskPosition, seatPosition, setSunShadows } from './scene.js';
 import { setAtmosphere, updateAtmosphere } from './atmosphere.js';
+import { updateProtest } from './protest.js';
 import { DECOR_COLLIDERS, setDoorOpen } from './decor.js';
 import { doorPushed, resetRoam, stepRoam } from './roam.js';
 import { showDeskItems } from './items.js';
@@ -235,6 +236,7 @@ export function setExposureScale(scale) {
 /** @param {number} dt seconds since the last frame, for what drifts in the air */
 export function updateAir(dt) {
   updateAtmosphere(dt, renderer ? renderer.domElement.height : 720);
+  updateProtest(dt);
 }
 
 export function render() {

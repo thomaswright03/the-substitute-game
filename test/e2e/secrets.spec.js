@@ -128,7 +128,7 @@ test('saying the words brings Triple T through the door, and nobody is left stan
   await hooks(page, async (s) => {
     for (let i = 0; i < 40 && s.tripleT().act === 'knock'; i++) await s.advance(250);
   });
-  expect(await hooks(page, (s) => s.audio.cues())).toEqual(expect.arrayContaining(['crash', 'stinger']));
+  expect(await hooks(page, (s) => s.audio.cues())).toEqual(expect.arrayContaining(['batDrag', 'crash', 'stinger']));
   // the teacher can still look about (and run), though there is nowhere to go
   const yaw = await hooks(page, (s) => s.player.yaw);
   await page.mouse.move(500, 360);
@@ -151,10 +151,10 @@ test('saying the words brings Triple T through the door, and nobody is left stan
   await expect(page.locator('#stage')).toHaveClass(/blackout/);
   await expect(page.locator('#hud')).toBeHidden();
   expect(await hooks(page, (s) => s.scene.environmentIntensity)).toBe(0);
-  expect(await hooks(page, (s) => s.audio.cues().slice(-10))).toEqual(['generator', 'footstep', 'footstep', 'footstep', 'footstep', 'footstep', 'breath', 'breath', 'breath', 'breath']);
+  expect(await hooks(page, (s) => s.audio.cues().slice(-7))).toEqual(['generator', 'footstep', 'footstep', 'footstep', 'footstep', 'footstep', 'breathing']);
   // and then he is right there, the bat lands, and the floor comes up
   await playToTheEnd(page);
-  expect(await hooks(page, (s) => s.audio.cues().slice(-3))).toEqual(['stinger', 'bonk', 'hit']);
+  expect(await hooks(page, (s) => s.audio.cues().slice(-3))).toEqual(['stinger', 'batHit', 'hit']);
   expect(await hooks(page, (s) => s.camera.position.y)).toBeLessThan(0.6);
   await expect(page.locator('#endTitle')).toHaveText('Triple T Was in the House');
   await expect(page.locator('#endText')).toHaveText('The door never stood a chance, and neither did anyone else. Another classroom falls to Tung, tung, tung Sahur.');

@@ -281,3 +281,14 @@ test('students animate by the clock, not the frame rate, and hold still while pa
   expect(turned[0]).toBeGreaterThan(3);
   expect(Math.abs(turned[1] - turned[0])).toBeLessThan(1e-6);
 });
+
+test('outside the windows there is a protest: a great many men, with signs, against period cramps', async ({ page }) => {
+  await openGame(page);
+  const out = await page.evaluate(() => {
+    const protest = window.__substitute.scene.getObjectByName('protest');
+    return { men: protest.userData.men, signs: protest.userData.signs, beyondTheWall: protest.children.every((c) => c.position.x === 0 || c.position.x > 4.6) };
+  });
+  expect(out.men).toBeGreaterThan(200);
+  expect(out.signs).toBeGreaterThan(60);
+  expect(out.beyondTheWall).toBe(true);
+});

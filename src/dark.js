@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { scene } from './world.js';
 import { hideAtmosphere } from './atmosphere.js';
 import { doorObject } from './decor.js';
+import { setProtestLight } from './protest.js';
 
 const NIGHT = new THREE.Color(0x020104);
 
@@ -55,5 +56,6 @@ export function darken(k) {
   /** @type {THREE.Color} */ (scene.background).copy(NIGHT).lerp(before.sky, left);
   scene.environmentIntensity = before.reflected * left;
   hideAtmosphere(k > 0.3);
+  setProtestLight(left);
   if (k <= 0) before = null;
 }

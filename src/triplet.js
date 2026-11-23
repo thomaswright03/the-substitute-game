@@ -34,7 +34,7 @@ const STARES = 12; // he stands where he is and looks at you, eyes lit
 // ...then fifteen seconds of dark, counted from the moment his eyes begin to fail:
 const WINDS_DOWN = 3; // the eyes run down like a generator with its fuel cut
 const FOOTSTEPS = [3, 4, 5, 6, 7]; // somebody walking, unhurried, and not away
-const BREATHS = [7, 8.25, 9.5, 10.75]; // somebody breathing, nearer than the footsteps were
+const BREATHING = 7; // somebody breathing, nearer than the footsteps were: five seconds of it
 const DARK = 15; // (the last three seconds of it are silence)
 const EYES_BACK = STARES + DARK; // and then two eyes, a hand's breadth from yours
 const EYES = 1; // how brightly they burn. No brighter: past this the screen turns a hot red to orange, and they are red
@@ -45,7 +45,8 @@ const REACH = 0.85;
 const LIGHTS_OUT = 1.7; // the lights stop stuttering and stay off
 const BLINKS = [0.0, 0.14, 0.5, 0.62, 1.0, 1.1, 1.45, 1.55]; // off, on, off, on... (slow enough to be safe to watch)
 const DRUMS = [[3.6, 0.2], [4.8, 0.55], [6.0, 1]]; // when his drum is heard, and how near it sounds
-const DOOR_GOES = 7.2;
+const BAT_DRAGS = 6.7; // after the last drum: a bat, dragged along the corridor floor to the door
+const DOOR_GOES = 9;
 const reducedMotion = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
 /**
@@ -223,6 +224,7 @@ function omen(v, dt) {
   v.pulse = Math.max(0, v.pulse - dt * 1.1);
   v.glow.intensity = v.pulse * 26;
   if (leaf && !leaf.userData.broken) leaf.rotation.y = Math.sin(v.t * 75) * 0.035 * v.pulse;
+  if (reached(BAT_DRAGS)) play('batDrag');
   // and then a breath of nothing at all, before the door goes
   if (v.t < DOOR_GOES) return;
   v.act = 'hunting';
@@ -272,7 +274,7 @@ function lastOne(v) {
     if (left <= 0) v.body.visible = false;
     // and in the dark: footsteps, about a second apart; then breathing; then nothing at all
     FOOTSTEPS.forEach((at, i) => { if (reached(STARES + at)) play('footstep', { loud: (i + 1) / FOOTSTEPS.length }); });
-    BREATHS.forEach((at, i) => { if (reached(STARES + at)) play('breath', { loud: (i + 1) / BREATHS.length }); });
+    if (reached(STARES + BREATHING)) play('breathing');
     return;
   }
   if (reached(EYES_BACK)) {
@@ -294,7 +296,7 @@ function lastOne(v) {
   if (v.t < BAT_LANDS) return;
   v.act = 'done';
   v.t = 0;
-  play('bonk');
+  play('batHit');
   play('hit');
   restartAnimation(el.hitVignette, 'show');
   restartAnimation(el.stage, 'hit');
@@ -403,7 +405,7 @@ export function updateTripleT(dt) {
       v.lit = 0.16; // (the blow is seen)
       S.floored.add(id);
       flashPose(id, 'smacked', 1.2);
-      play('bonk');
+      play('batHit');
       restartAnimation(el.stage, 'hit');
       pushLog(t('log.tripleTBonk', { name: name(id) }));
     }
