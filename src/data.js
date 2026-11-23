@@ -21,7 +21,6 @@ export const ITEMS_PER_DESK = 3;
  * @property {string} id
  * @property {string} name the name shown in the game
  * @property {'he' | 'she'} pronoun
- * @property {string} model the character file in assets/characters/ (without .glb)
  * @property {Behaviour} type how they act up
  * @property {number} rate escalation per second while acting up, in percent
  * @property {'LEAVE' | 'HURT'} fail what happens when they reach 100%
@@ -33,40 +32,38 @@ export const ITEMS_PER_DESK = 3;
 /** @type {StudentConfig[]} */
 export const STUDENTS = [
   {
-    id: 'dixieNormous', name: 'Dixie Normous', pronoun: 'she', model: 'suit-woman',
+    id: 'dixieNormous', name: 'Dixie Normous', pronoun: 'she',
     type: 'notes', rate: 4.0, fail: 'LEAVE', row: 0, col: 0, friend: 'benDover',
   },
   {
-    id: 'benDover', name: 'Ben Dover', pronoun: 'he', model: 'casual-man',
+    id: 'benDover', name: 'Ben Dover', pronoun: 'he',
     type: 'phone', rate: 5.2, fail: 'LEAVE', row: 0, col: 1, friend: 'dixieNormous',
   },
   {
-    id: 'moeLester', name: 'Moe Lester', pronoun: 'he', model: 'hoodie-man',
+    id: 'moeLester', name: 'Moe Lester', pronoun: 'he',
     type: 'plane', rate: 7.4, fail: 'HURT', row: 0, col: 2, friend: 'steve',
   },
   {
-    id: 'steve', name: 'Steve', pronoun: 'he', model: 'worker-man',
+    id: 'steve', name: 'Steve', pronoun: 'he',
     type: 'tip', rate: 6.3, fail: 'HURT', row: 0, col: 3, friend: 'moeLester',
   },
   {
-    id: 'hughJass', name: 'Hugh Jass', pronoun: 'he', model: 'punk-man',
+    id: 'hughJass', name: 'Hugh Jass', pronoun: 'he',
     type: 'argue', rate: 4.6, fail: 'LEAVE', row: 1, col: 0, friend: null,
   },
   {
-    id: 'mikeHunt', name: 'Mike Hunt', pronoun: 'she', model: 'worker-woman',
+    id: 'mikeHunt', name: 'Mike Hunt', pronoun: 'she',
     type: 'sleep', rate: 2.6, fail: 'LEAVE', row: 1, col: 1, friend: null,
   },
   {
-    id: 'gabeIches', name: 'Gabe Iches', pronoun: 'she', model: 'punk-woman',
+    id: 'gabeIches', name: 'Gabe Iches', pronoun: 'she',
     type: 'snack', rate: 3.8, fail: 'LEAVE', row: 1, col: 2, friend: 'mikeOxlong',
   },
   {
-    id: 'mikeOxlong', name: 'Mike Oxlong', pronoun: 'she', model: 'casual-woman',
+    id: 'mikeOxlong', name: 'Mike Oxlong', pronoun: 'she',
     type: 'spin', rate: 6.7, fail: 'HURT', row: 1, col: 3, friend: 'gabeIches',
   },
 ];
-
-export const PRINCIPAL_MODEL = 'business-man';
 
 // The room's floor plan in metres (the chalkboard is at frontZ), shared by the 3D scene and the
 // simulated player in the balance tests.

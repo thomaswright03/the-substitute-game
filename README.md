@@ -23,7 +23,7 @@ Then open <http://localhost:8000>. `npm start` runs a small static server
 (`scripts/serve.mjs`) with no dependencies, so you don't need `npm install` just to play.
 Any other static server works too, for example `python3 -m http.server 8000`.
 
-The game has to be served over `http://`. Browsers block the game's scripts and 3D models
+The game has to be served over `http://`. Browsers block the game's scripts
 when `index.html` is opened directly from disk (`file://`). If you open it that way, the page
 explains this and shows the command above.
 
@@ -127,16 +127,16 @@ and the browser tests run against the built site under the sub-path). After *Sou
 GitHub Actions and the first push to `main`, check that the *Deploy to GitHub Pages* run is green,
 that the game loads at the URL above, and that a made-up address under it shows the 404 page.
 
-**Compression and caching.** GitHub Pages sends `.html`, `.js`, `.css` and `.glb` files
-gzip-compressed (a little over 3 MB for a first visit) with a 10-minute browser cache and ETags. On
+**Compression and caching.** GitHub Pages sends `.html`, `.js` and `.css` files
+gzip-compressed (about 1 MB for a first visit) with a 10-minute browser cache and ETags. On
 top of that, the service worker keeps every file in the browser under its content hash, so a
-repeat visit loads the models, fonts and three.js from that cache without touching the
+repeat visit loads the scripts, fonts and three.js from that cache without touching the
 network, and a new deploy only downloads the files that changed. The page itself is always
 fetched fresh first, so players see a new deploy on their next visit. `npm start` never
 registers the service worker. To check a live deploy:
 
 ```bash
-curl -sI -H 'Accept-Encoding: gzip' https://thomaswright03.github.io/the-substitute-game/assets/characters/punk-man.glb | grep -i -E 'content-encoding|cache-control'
+curl -sI -H 'Accept-Encoding: gzip' https://thomaswright03.github.io/the-substitute-game/lib/three/three.core.js | grep -i -E 'content-encoding|cache-control'
 ```
 
 **Redeploying and rolling back.** To redeploy the current `main`, push to it (an empty
@@ -211,7 +211,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/offline.js` | Registers the service worker on a deployed build only |
 | `src/testhooks.js` | The `?test` API for the browser tests |
 | `src/scene.js`, `src/decor.js`, `src/textures.js`, `src/atmosphere.js` | The classroom: its shell, lights and desks; its furniture and decorations; the surfaces drawn on canvas; the sunbeams and dust |
-| `src/characters.js`, `src/goofy.js` | The character models: seating, arm poses and body language; the googly eyes and noses |
+| `src/characters.js`, `src/face.js` | The characters, built in code: their looks, seating, arm poses and body language; their faces |
 | `src/face.js`, `src/props.js` | The expressive face (blend shapes on each costume's own head, and its mouth); the props for each behaviour |
 | `test/unit`, `test/e2e` | Rules tests and browser tests |
 | `tsconfig.json`, `types/` | The type check's settings, and the globals shared with `src/boot.js` |
@@ -304,7 +304,28 @@ student and line:
   any file whose name matches no line.
 
 Student ids are `dixieNormous`, `benDover`, `moeLester`, `steve`, `hughJass`, `mikeHunt`,
-`gabeIches` and `mikeOxlong`.
+`gabeIches` and `mikeOxlong`. The folder `teacher` holds the teacher reading each confiscated
+note out (`note.0`, `note.1`...).
+
+**Recording every line with ElevenLabs.** `npm run voices:generate` records every line with
+voices from your ElevenLabs account and files them in `assets/voices/`, so they ship with the
+game like any other recording (nothing calls ElevenLabs while the game is played, and the key
+never goes near the browser). It needs an API key in the `ELEVENLABS_API_KEY` environment
+variable, or in a line `ELEVENLABS_API_KEY=...` in a file named `.env` in the project folder
+(which git ignores).
+
+```bash
+npm run voices:generate -- --dry-run
+```
+
+shows what would be recorded and how many characters it comes to (about 7,000 for English,
+23,000 for all three languages) without sending anything. Without `--dry-run` it records what
+is missing; add `--lang en,es,fr` for more languages, `--who steve` for one speaker, `--force`
+to record lines again, and `--list-voices` to see the voices your account has. The first run
+casts the class (a different voice for each student, matched by gender, the younger the
+better) and writes the choice to `assets/voices/cast.json`; put another voice's name there and
+run again with `--force --who <student>` to recast someone. The model is
+`eleven_multilingual_v2` unless `cast.json` or `--model` says otherwise.
 
 **Test hooks.** Adding `?test` to the URL exposes `window.__substitute` for the browser
 tests. Nothing is exposed without it.
@@ -313,8 +334,8 @@ tests. Nothing is exposed without it.
 
 Vanilla HTML/CSS/JS, loaded as native ES modules with no build step. three.js r186 (pinned in
 `package.json`) is vendored, minified, into `lib/three/` and mapped with an import map in
-`index.html`: the core, `GLTFLoader`, `SkeletonUtils`, `BufferGeometryUtils`, the post-processing
-passes (ambient occlusion, bloom, output), the room environment and the Meshopt decoder. To move to another three.js release, change the pinned version, run
+`index.html`: the core, `BufferGeometryUtils`, the post-processing passes (ambient occlusion,
+bloom, output) and the room environment. To move to another three.js release, change the pinned version, run
 `npm install && npm run vendor-three`, and run the tests (a unit test checks that `lib/three/`
 matches the pinned version). Everything the game loads ships in this repository, including the
 fonts, so it makes no requests to other hosts at runtime.
@@ -331,23 +352,22 @@ welded into one mesh per material so the whole room draws in a few dozen steps.
 `src/atmosphere.js` adds the shafts of sunlight and the dust in them. Nothing is downloaded for
 any of it.
 
-Characters are Quaternius's low-poly character rigs, brought to life in code:
-- They have no sit animation, so each character is frozen on its idle pose and its legs are
-  bent into a seated pose in code.
-- Each costume keeps its own head (hair, hat, skin, eyes and brows), and `src/face.js` makes
-  it expressive. When a character is built it finds the eyes and brows on the posed head and
-  adds blend shapes to those meshes (blink, squint, wide, looking down; brows down and
-  worried), and it adds a flat-shaded mouth, placed between the nose and the chin by tracing
-  the face's profile, curved to the face, with its own shapes (smile, frown, open, pulled to
-  one side). The shapes use the ARKit names (`eyeBlink_L`, `mouthSmile_R`, `jawOpen`...), and
-  each behaviour poses the face with them; calm students blink now and then.
+**The characters** are built in code too (`src/characters.js`): each student and the principal
+is a small skeleton of joints with rounded parts hanging off them, in the same soft, toy-like
+style as the room. Every student has their own colouring, hair and clothes, and wears the
+colour of their name tag in the HUD, so the class reads the same in 3D as in the interface.
+- Students are built sitting, with their hands resting on the desk; the arm poses for each
+  behaviour are solved once when the character is built. The principal stands, and walks with a
+  stride made in code.
+- `src/face.js` builds the face: big googly eyes with loose pupils and lids, brows, a round
+  nose and a mouth that bends and opens. Expressions are sets of weights with the ARKit names
+  (`eyeBlink_L`, `mouthSmile_R`, `jawOpen`...), and each behaviour poses the face with them;
+  calm students blink and look about.
 
-The character files were re-packed for the web with `npm run optimize-assets`: unused
-animation clips were removed and the geometry meshopt-compressed (about 520 KB per
-character instead of 1.4 MB). The principal's model only downloads after the classroom is
-ready. `npm start` and GitHub Pages send scripts, styles and models gzip-compressed, so the
-first load is a little over 3 MB on the wire. If you host the game somewhere else, turn on gzip or
-Brotli compression for `.html`, `.js`, `.css` and `.glb` files there too.
+There are no model files to download: the first load is the page, three.js, the fonts and the
+scripts (about 1 MB on the wire). `npm start` and GitHub Pages send scripts and styles
+gzip-compressed. If you host the game somewhere else, turn on gzip or Brotli compression for
+`.html`, `.js` and `.css` files there too.
 
 ## Privacy and data
 
@@ -378,15 +398,13 @@ The project's own code and documentation are released under the [MIT License](LI
 
 ## Asset credits
 
-- **Character bodies**: Quaternius "Ultimate Modular Men/Women" packs, obtained via poly.pizza.
-  Seven models are CC0 and two ("Suit" and "Worker", women pack) are **CC BY**; the CC BY
-  version was not recorded at download and still needs confirming. See
-  `assets/characters/CREDITS.txt` for the per-file licence, the attribution, the
-  modifications made and checksums.
+- **Characters, the classroom and every texture** are made in code; nothing is downloaded for
+  them. Earlier versions used Quaternius character models, which were removed from the current
+  tree (see `THIRD_PARTY_NOTICES.md`).
 - **three.js r186** (`lib/three/`): © 2010-2026 three.js authors, MIT. See `lib/three/LICENSE`.
 - **Fonts**: Fredoka, Nunito and JetBrains Mono, under the SIL Open Font License 1.1. The
   licence texts are in `assets/fonts/`.
-- **Expressive faces** are generated in code (`src/face.js`). An earlier version used a
+- An earlier version of the faces used a
   third-party head model whose licence could not be established; it was removed from the
   current tree but is still in git history. Details in `THIRD_PARTY_NOTICES.md`.
 

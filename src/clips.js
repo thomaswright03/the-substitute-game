@@ -12,6 +12,8 @@ import { lookup } from './strings.js';
 
 /** The pseudo-student that stands for every student who has no recording of their own. */
 export const WHOLE_CLASS = 'all';
+/** Who reads a confiscated note out to the class: not a student, but a voice all the same. */
+export const TEACHER_VOICE = 'teacher';
 /** The biggest recording accepted, in bytes. */
 export const MAX_CLIP_BYTES = 6 * 1024 * 1024;
 /** The extensions scripts/voices.mjs picks up from the assets/voices folder. */
@@ -137,6 +139,12 @@ export function lineCatalogue(who) {
     for (const behaviour of behaviours) groups.push({ situation, behaviour, lines: linesOf(situation, behaviour) });
   }
   return groups.filter((g) => g.lines.length);
+}
+
+/** The names of the teacher's lines: one for each note that can be read out ('note.0', 'note.1'...). */
+export function noteSlots() {
+  const notes = lookup('note.texts');
+  return (Array.isArray(notes) ? notes : []).map((_, i) => 'note.' + i);
 }
 
 /**

@@ -8,7 +8,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { PRINCIPAL_MODEL, STUDENTS } from './data.js';
+import { STUDENTS } from './data.js';
 import * as R from './rules.js';
 import { el } from './dom.js';
 import { S } from './session.js';
@@ -16,7 +16,7 @@ import { TEACHER_DESK, buildAttendanceCards, buildDesks, buildRoom, deskPosition
 import { setAtmosphere, updateAtmosphere } from './atmosphere.js';
 import { DECOR_COLLIDERS } from './decor.js';
 import { showDeskItems } from './items.js';
-import { buildCharacter, characterData, loadAll, loadGLB, modelUrl, poseCharacter } from './characters.js';
+import { buildCharacter, characterData, poseCharacter } from './characters.js';
 
 /** @typedef {import('./characters.js').PoseState} PoseState */
 /** @typedef {import('./data.js').StudentConfig} StudentConfig */
@@ -246,22 +246,15 @@ function waitForFonts() {
 }
 
 /**
- * Downloads the models and builds the room. onProgress(fraction) reports the download.
+ * Builds the room and everyone in it. onProgress(fraction) reports how far it has got.
  * @param {(fraction: number) => void} onProgress
  */
 export async function buildWorld(onProgress) {
-  const variants = [...new Set(STUDENTS.map((s) => s.model))];
-  const urls = variants.map(modelUrl);
   onProgress(0);
-  const loading = loadAll(urls, onProgress);
   await waitForFonts();
   buildRoom(scene);
   world.cards = buildAttendanceCards(scene, STUDENTS);
   setSunShadows(QUALITY_LEVELS[qualityLevel].shadows);
-  const models = await loading;
-  /** @type {Record<string, import('./characters.js').GLTF>} */
-  const byVariant = {};
-  variants.forEach((v, i) => { byVariant[v] = models[i]; });
 
   // desks stay put; students move between them when seats are swapped
   const places = STUDENTS.map((s) => deskPosition(s));
@@ -271,7 +264,7 @@ export async function buildWorld(onProgress) {
   world.boxColliders.push({ minX: td.x - td.halfWidth, maxX: td.x + td.halfWidth, minZ: td.z - td.halfDepth, maxZ: td.z + td.halfDepth });
   world.boxColliders.push(...DECOR_COLLIDERS);
   for (const s of STUDENTS) {
-    const group = buildCharacter(byVariant[s.model], { type: s.type, model: s.model });
+    const group = buildCharacter({ id: s.id, type: s.type });
     group.name = 'student-' + s.id;
     placeInSeat(group, s);
     scene.add(group);
@@ -280,23 +273,18 @@ export async function buildWorld(onProgress) {
   onProgress(1);
 }
 
-// The principal is only needed if someone gets sent to the office, so the model is fetched
-// after the classroom is ready instead of holding up the first load.
+// The principal is built the first time he is needed (or asked for): he stands out of sight
+// until someone is sent to the office.
 /** @returns {Promise<THREE.Object3D>} */
 export function ensurePrincipal() {
   if (!world.principalPromise) {
-    world.principalPromise = loadGLB(modelUrl(PRINCIPAL_MODEL)).then((gltf) => {
-      const p = buildCharacter(gltf, { type: null, seated: false, model: PRINCIPAL_MODEL });
-      p.scale.multiplyScalar(1.1);
-      p.visible = false;
-      p.name = 'principal';
-      scene.add(p);
-      world.principal = p;
-      return p;
-    }).catch((err) => {
-      world.principalPromise = null;
-      throw err;
-    });
+    const p = buildCharacter({ id: 'principal', type: null, seated: false });
+    p.scale.setScalar(1.2);
+    p.visible = false;
+    p.name = 'principal';
+    scene.add(p);
+    world.principal = p;
+    world.principalPromise = Promise.resolve(p);
   }
   return world.principalPromise;
 }
@@ -432,7 +420,7 @@ export function updateStudents(dt) {
       poseCharacter(g, poseStateFor(s, st, now), now, dt);
     }
     g.updateMatrixWorld(true);
-    const head = data.parts.head;
+    const head = data.parts.headMark;
     if (!data.headVec) data.headVec = new THREE.Vector3();
     data.headWorld = head ? head.getWorldPosition(data.headVec) : null;
   }

@@ -25,14 +25,6 @@ test('the start screen is keyboard ready: focus is on Start', async ({ page }) =
   await expect(page.locator('#startOverlay')).toBeHidden();
 });
 
-test('the principal model is not part of the first load', async ({ page }) => {
-  const glbs = [];
-  page.on('request', (r) => { if (r.url().endsWith('.glb')) glbs.push(r.url().split('/').pop()); });
-  await page.route('**/business-man.glb', (route) => new Promise(() => { /* never answer */ void route; }));
-  await openGame(page);
-  expect(glbs.filter((g) => g !== 'business-man.glb')).toHaveLength(8);
-});
-
 test('without WebGL a plain-language message appears instead of a hang', async ({ page }) => {
   const problems = watchPage(page);
   await page.addInitScript(() => {
@@ -47,19 +39,6 @@ test('without WebGL a plain-language message appears instead of a hang', async (
   await expect(page.locator('#noWebgl')).toContainText('hardware acceleration');
   await expect(page.locator('#loadingCard')).toBeHidden();
   expect(problems.errors).toEqual([]);
-});
-
-test('a missing model shows a friendly error with a working Try again button', async ({ page }) => {
-  let block = true;
-  await page.route('**/assets/characters/punk-man.glb', (route) => (block ? route.fulfill({ status: 404, body: 'nope' }) : route.continue()));
-  await page.goto('/?test');
-  const failed = page.locator('#loadFailed');
-  await expect(failed).toBeVisible({ timeout: 60_000 });
-  await expect(failed).toContainText('Check your connection and try again');
-  await expect(failed).not.toContainText('console');
-  block = false;
-  await page.locator('#retryBtn').click();
-  await expect(page.locator('#startOverlay')).toBeVisible({ timeout: 90_000 });
 });
 
 test('an error during play stops the game with a plain message, and Try again reloads', async ({ page }) => {

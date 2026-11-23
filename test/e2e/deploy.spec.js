@@ -31,7 +31,7 @@ test.describe('the deployed build', () => {
     expect(problems.errors.filter((e) => !/404/.test(e))).toEqual([]);
   });
 
-  test('a repeat visit loads the models and three.js from the offline cache', async ({ page }) => {
+  test('a repeat visit loads the scripts, fonts and three.js from the offline cache', async ({ page }) => {
     await page.goto(SITE_URL);
     await expect(page.locator('#startOverlay')).toBeVisible({ timeout: 90_000 });
     await page.waitForFunction(() => navigator.serviceWorker.ready.then((r) => !!r.active));
@@ -42,13 +42,12 @@ test.describe('the deployed build', () => {
     const sources = {};
     page.on('response', (r) => {
       const url = r.url();
-      if (/\.(glb|js)$/.test(url)) sources[url.split('/the-substitute-game/')[1]] = r.fromServiceWorker();
+      if (/\.(woff2|js)$/.test(url)) sources[url.split('/the-substitute-game/')[1]] = r.fromServiceWorker();
     });
     await page.reload();
     await expect(page.locator('#startOverlay')).toBeVisible({ timeout: 90_000 });
-    const glbs = Object.entries(sources).filter(([u]) => u.endsWith('.glb'));
-    // the eight classroom costumes (the principal's joins them once he has been needed)
-    expect(glbs.length).toBeGreaterThanOrEqual(8);
+    // the scripts and three.js, at least
+    expect(Object.keys(sources).length).toBeGreaterThanOrEqual(8);
     for (const [url, fromSw] of Object.entries(sources)) expect(fromSw, url).toBe(true);
   });
 });

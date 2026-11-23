@@ -25,9 +25,7 @@ Scope: this licence covers the project's own code and documentation (index.html
 and the project's Markdown/text files). It does NOT cover the third-party files
 bundled in this repository, which stay under their own licences:
 
-  lib/three.min.js and the other three.js modules in lib/   MIT (three.js authors)
-  lib/meshopt_decoder.js                                    MIT (Arseny Kapoulkine)
-  assets/characters/*.glb                                   CC0 / CC BY (Quaternius)
+  the three.js modules in lib/three/                        MIT (three.js authors)
   assets/fonts/**                                           SIL Open Font License 1.1
 
 See THIRD_PARTY_NOTICES.md for details and full licence texts.

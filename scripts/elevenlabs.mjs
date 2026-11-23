@@ -1,0 +1,253 @@
+// Records every line the students say with ElevenLabs voices, into assets/voices/, where the
+// game picks them up in place of the browser's placeholder speech (see scripts/voices.mjs).
+//
+//   npm run voices:generate -- --dry-run        what would be recorded, and how many characters
+//   npm run voices:generate -- --list-voices    the voices your account can use
+//   npm run voices:generate                     record what is missing, in English
+//   npm run voices:generate -- --lang en,es,fr  ...in several languages
+//   npm run voices:generate -- --who steve      ...for one student ("teacher" is the note-reader)
+//   npm run voices:generate -- --force          record again what is already there
+//
+// The API key is read from the ELEVENLABS_API_KEY environment variable, or from a line
+// ELEVENLABS_API_KEY=... in a file named .env in the project folder (which git ignores). It is
+// only ever sent to api.elevenlabs.io, and it is never written anywhere.
+//
+// Who speaks with which voice is kept in assets/voices/cast.json. The first run casts the class
+// from your account's voices (a different one for each student, matched by gender, the younger
+// the better) and writes the file; edit a "name" or "id" there to recast someone, then run again
+// with --force --who <student>. Nothing here runs when the game is played: the recordings are
+// ordinary files that ship with it.
+import { mkdir, readFile, writeFile, access } from 'node:fs/promises';
+import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { lineCatalogue } from '../src/clips.js';
+import { LANGUAGES, lookup, setLanguage } from '../src/strings.js';
+import { STUDENTS } from '../src/data.js';
+import { TEACHER_VOICE, VOICES_DIR } from './voices.mjs';
+
+const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const API = 'https://api.elevenlabs.io';
+const CAST_FILE = join(VOICES_DIR, 'cast.json');
+const DEFAULT_MODEL = 'eleven_multilingual_v2';
+const DEFAULT_FORMAT = 'mp3_44100_64';
+const AT_ONCE = 3;
+
+/** How each kind of line is delivered: the calmer ones steadier, the shouted ones wilder. */
+const DELIVERY = {
+  shouted: { stability: 0.3, similarity_boost: 0.75, style: 0.55, speed: 1.08 },
+  spoken: { stability: 0.45, similarity_boost: 0.75, style: 0.3, speed: 1.0 },
+  read: { stability: 0.6, similarity_boost: 0.75, style: 0.15, speed: 0.95 },
+};
+const SHOUTED = new Set(['active', 'detention', 'zap', 'hit', 'nearlyLost', 'read', 'slap', 'pelt']);
+
+/* ---------------- arguments and the key ---------------- */
+
+function parseArgs(argv) {
+  const opts = { languages: ['en'], who: null, model: null, force: false, dryRun: false, listVoices: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--lang') opts.languages = String(argv[++i] || '').split(',').filter(Boolean);
+    else if (a === '--who') opts.who = String(argv[++i] || '').split(',').filter(Boolean);
+    else if (a === '--model') opts.model = argv[++i];
+    else if (a === '--force') opts.force = true;
+    else if (a === '--dry-run') opts.dryRun = true;
+    else if (a === '--list-voices') opts.listVoices = true;
+    else throw new Error(`Unknown option ${a}. See the top of scripts/elevenlabs.mjs.`);
+  }
+  for (const code of opts.languages) {
+    if (!Object.hasOwn(LANGUAGES, code)) throw new Error(`"${code}" is not a language the game has (${Object.keys(LANGUAGES).join(', ')}).`);
+  }
+  return opts;
+}
+
+async function apiKey() {
+  if (process.env.ELEVENLABS_API_KEY) return process.env.ELEVENLABS_API_KEY.trim();
+  const env = await readFile(join(ROOT, '.env'), 'utf8').catch(() => '');
+  const line = env.split('\n').find((l) => /^\s*ELEVENLABS_API_KEY\s*=/.test(l));
+  const value = line ? line.slice(line.indexOf('=') + 1).trim().replace(/^["']|["']$/g, '') : '';
+  if (!value) {
+    throw new Error('No API key. Set ELEVENLABS_API_KEY in your terminal, or put a line ELEVENLABS_API_KEY=... in a file named .env in the project folder.');
+  }
+  return value;
+}
+
+/* ---------------- ElevenLabs ---------------- */
+
+/**
+ * @param {string} key
+ * @param {string} path
+ * @param {RequestInit} [init]
+ */
+async function call(key, path, init = {}) {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(API + path, { ...init, headers: { 'xi-api-key': key, ...(init.headers || {}) } });
+    if (response.ok) return response;
+    // busy, or too many at once: wait and try again, a few times
+    if ((response.status === 429 || response.status >= 500) && attempt < 5) {
+      await new Promise((r) => setTimeout(r, 1500 * 2 ** attempt));
+      continue;
+    }
+    const body = await response.text().catch(() => '');
+    let reason = body.slice(0, 300);
+    try {
+      const detail = JSON.parse(body).detail;
+      reason = typeof detail === 'string' ? detail : detail.message || JSON.stringify(detail).slice(0, 300);
+    } catch { /* not JSON: the text will do */ }
+    const hint = response.status === 401 ? ' (is the API key right?)' : '';
+    throw new Error(`ElevenLabs said ${response.status}${hint}: ${reason}`);
+  }
+}
+
+/** Every voice the account can use. @param {string} key */
+async function listVoices(key) {
+  const voices = [];
+  let token = '';
+  do {
+    const query = new URLSearchParams({ page_size: '100', include_total_count: 'false' });
+    if (token) query.set('next_page_token', token);
+    const page = await (await call(key, '/v2/voices?' + query)).json();
+    voices.push(...(page.voices || []));
+    token = page.has_more ? page.next_page_token : '';
+  } while (token);
+  return voices.map((v) => ({ id: v.voice_id, name: v.name, category: v.category, labels: v.labels || {} }));
+}
+
+/* ---------------- casting ---------------- */
+
+/** Everyone who speaks: the students, and the teacher who reads the note out. */
+const SPEAKERS = [...STUDENTS.map((s) => ({ id: s.id, name: s.name, gender: s.pronoun === 'she' ? 'female' : 'male' })), { id: TEACHER_VOICE, name: 'The teacher', gender: 'male' }];
+
+/**
+ * Chooses a voice for everyone who has none in the cast yet: the right gender where there is
+ * one, young before middle-aged before old, and nobody sharing a voice while there are enough.
+ * @param {Record<string, {id?: string, name?: string}>} cast
+ * @param {{id: string, name: string, category: string, labels: Record<string, string>}[]} voices
+ */
+function fillCast(cast, voices) {
+  const age = { young: 0, middle_aged: 1, 'middle aged': 1, old: 2 };
+  const taken = new Set();
+  for (const speaker of SPEAKERS) {
+    const entry = cast[speaker.id];
+    if (!entry) continue;
+    const found = voices.find((v) => v.id === entry.id) || voices.find((v) => v.name.toLowerCase() === String(entry.name || '').toLowerCase())
+      || voices.find((v) => v.name.toLowerCase().startsWith(String(entry.name || '\n').toLowerCase()));
+    if (!found) throw new Error(`cast.json gives ${speaker.id} the voice "${entry.name || entry.id}", which your account doesn't have. Run with --list-voices to see the ones it has.`);
+    cast[speaker.id] = { name: found.name, id: found.id };
+    taken.add(found.id);
+  }
+  for (const speaker of SPEAKERS) {
+    if (cast[speaker.id]) continue;
+    // the teacher is the grown-up in the room; the students are as young as the voices go
+    const want = speaker.id === TEACHER_VOICE ? [1, 2, 0] : [0, 1, 2];
+    const ranked = voices
+      .filter((v) => !v.labels.gender || v.labels.gender === speaker.gender)
+      .sort((a, b) => want.indexOf(age[a.labels.age] ?? 1) - want.indexOf(age[b.labels.age] ?? 1) || a.name.localeCompare(b.name));
+    const pick = ranked.find((v) => !taken.has(v.id)) || ranked[0] || voices[0];
+    if (!pick) throw new Error('Your ElevenLabs account has no voices to use.');
+    cast[speaker.id] = { name: pick.name, id: pick.id };
+    taken.add(pick.id);
+  }
+  return cast;
+}
+
+/* ---------------- the lines ---------------- */
+
+/**
+ * Every line to record in one language: who says it, its name, its text and how it is said.
+ * @param {string} language
+ * @param {string[] | null} only
+ */
+function linesFor(language, only) {
+  setLanguage(language);
+  const lines = [];
+  for (const s of STUDENTS) {
+    if (only && !only.includes(s.id)) continue;
+    for (const group of lineCatalogue(s.id)) {
+      for (const line of group.lines) {
+        lines.push({ who: s.id, slot: line.slot, text: line.text, delivery: SHOUTED.has(group.situation) ? DELIVERY.shouted : DELIVERY.spoken });
+      }
+    }
+  }
+  if (!only || only.includes(TEACHER_VOICE)) {
+    const notes = lookup('note.texts');
+    (Array.isArray(notes) ? notes : []).forEach((text, i) => {
+      if (typeof text === 'string') lines.push({ who: TEACHER_VOICE, slot: 'note.' + i, text, delivery: DELIVERY.read });
+    });
+  }
+  return lines.map((l) => ({ ...l, language, file: join(VOICES_DIR, language, l.who, l.slot + '.mp3') }));
+}
+
+/** @param {string} file */
+const exists = (file) => access(file).then(() => true, () => false);
+
+/* ---------------- main ---------------- */
+
+const opts = parseArgs(process.argv.slice(2));
+const config = JSON.parse(await readFile(CAST_FILE, 'utf8').catch(() => '{}'));
+const model = opts.model || config.model || DEFAULT_MODEL;
+const format = config.format || DEFAULT_FORMAT;
+
+let todo = [];
+for (const language of opts.languages) todo.push(...linesFor(language, opts.who));
+if (opts.who && !todo.length) throw new Error(`Nobody called ${opts.who.join(', ')}. The speakers are: ${SPEAKERS.map((s) => s.id).join(', ')}.`);
+const all = todo.length;
+if (!opts.force) {
+  const there = await Promise.all(todo.map((l) => exists(l.file)));
+  todo = todo.filter((_, i) => !there[i]);
+}
+const characters = todo.reduce((sum, l) => sum + l.text.length, 0);
+console.log(`${todo.length} of ${all} lines to record (${characters.toLocaleString('en')} characters), with ${model}.`);
+
+if (opts.dryRun) {
+  for (const l of todo.slice(0, 12)) console.log(`  ${l.language}/${l.who}/${l.slot}: ${l.text}`);
+  if (todo.length > 12) console.log(`  ...and ${todo.length - 12} more`);
+  console.log('Nothing was sent (dry run).');
+  process.exit(0);
+}
+
+const key = await apiKey();
+const voices = await listVoices(key);
+if (opts.listVoices) {
+  for (const v of voices.sort((a, b) => a.name.localeCompare(b.name))) {
+    console.log(`  ${v.name.padEnd(28)} ${String(v.labels.gender || '').padEnd(8)} ${String(v.labels.age || '').padEnd(12)} ${String(v.labels.accent || '').padEnd(14)} ${v.category}`);
+  }
+  console.log(`${voices.length} voices. Put a name in assets/voices/cast.json to give it to a student.`);
+  process.exit(0);
+}
+
+const cast = fillCast(config.voices || {}, voices);
+await mkdir(VOICES_DIR, { recursive: true });
+await writeFile(CAST_FILE, JSON.stringify({ model, format, voices: cast }, null, 2) + '\n');
+console.log('The cast (assets/voices/cast.json):');
+for (const s of SPEAKERS) console.log(`  ${s.name.padEnd(16)} ${cast[s.id].name}`);
+
+let done = 0, failed = 0;
+const queue = [...todo];
+async function worker() {
+  for (let line = queue.shift(); line; line = queue.shift()) {
+    try {
+      const body = { text: line.text, model_id: model, voice_settings: { ...line.delivery, use_speaker_boost: true } };
+      const response = await call(key, `/v1/text-to-speech/${cast[line.who].id}?output_format=${format}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      await mkdir(dirname(line.file), { recursive: true });
+      await writeFile(line.file, Buffer.from(await response.arrayBuffer()));
+      done++;
+      if (done % 20 === 0 || done === todo.length) console.log(`  ${done} of ${todo.length} recorded`);
+    } catch (err) {
+      failed++;
+      console.error(`  ${line.language}/${line.who}/${line.slot} failed: ${err instanceof Error ? err.message : err}`);
+      // a wrong key or an empty balance fails every line the same way: stop asking
+      if (failed >= 5 && done === 0) queue.length = 0;
+    }
+  }
+}
+await Promise.all(Array.from({ length: AT_ONCE }, worker));
+
+// list what is there now, so the game finds it
+const listed = spawnSync(process.execPath, [fileURLToPath(new URL('./voices.mjs', import.meta.url))], { stdio: 'inherit' });
+console.log(`${done} recorded${failed ? `, ${failed} failed (run again to retry them)` : ''}.`);
+process.exitCode = failed || listed.status ? 1 : 0;

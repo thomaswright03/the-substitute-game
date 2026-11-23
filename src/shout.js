@@ -10,7 +10,7 @@ import { characterData } from './characters.js';
 import { freeArea, placeBubble } from './rollcall.js';
 import { play } from './audio.js';
 import { speak, voicePitch } from './voice.js';
-import { slotOf } from './clips.js';
+import { TEACHER_VOICE, slotOf } from './clips.js';
 
 const SHOUT_SECONDS = 3.5; // of play
 const NOTE_SECONDS = 8; // a note read to the class stays up this long, in play time
@@ -124,12 +124,14 @@ let noteAt = null;
  * voice. The writer's mortified reaction follows once the reading is over.
  * @param {string} id who wrote it
  * @param {string} text
+ * @param {number} index which of the notes it is
  */
-export function readNoteAloud(id, text) {
+export function readNoteAloud(id, text, index) {
   el.noteText.textContent = text;
   el.noteCard.hidden = false;
   noteAt = S.game.elapsed;
-  speak('teacher', text, { priority: 2, placeholder: true });
+  // a recording of the teacher reading it, if the game has one (see scripts/elevenlabs.mjs)
+  speak(TEACHER_VOICE, text, { priority: 2, slot: 'note.' + index });
   // roughly how long the reading takes, with a beat to let the class react
   const wait = Math.min(5.5, 1.5 + text.length * 0.055);
   setTimeout(() => { if (noteAt !== null && S.running && !S.paused) studentReacts(id, 'read'); }, wait * 1000);

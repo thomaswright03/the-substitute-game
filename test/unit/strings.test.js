@@ -13,11 +13,8 @@ const PRONOUNS = {
 };
 
 describe('students', () => {
-  test('each student’s pronoun matches the character model they use', () => {
-    for (const s of STUDENTS) {
-      const expected = /-woman$/.test(s.model) ? 'she' : 'he';
-      assert.equal(s.pronoun, expected, `${s.name} (${s.model})`);
-    }
+  test('each student has a pronoun the texts can use', () => {
+    for (const s of STUDENTS) assert.ok(['he', 'she'].includes(s.pronoun), s.name);
   });
 
   test('no student’s lines use the other set of pronouns', () => {

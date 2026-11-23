@@ -82,7 +82,8 @@ function handleEvent(e) {
       pushLog(t('log.readNote', { name: n }));
       const texts = lookup('note.texts');
       const list = Array.isArray(texts) ? texts.filter((x) => typeof x === 'string') : [];
-      if (list.length) readNoteAloud(e.id, list[Math.floor(Math.random() * list.length)]);
+      const which = Math.floor(Math.random() * list.length);
+      if (list.length) readNoteAloud(e.id, list[which], which);
       break;
     }
     case 'teacherHit': {

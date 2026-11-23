@@ -16,9 +16,7 @@ const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const THREE = join(ROOT, 'node_modules/three');
 const OUT = join(ROOT, 'lib/three');
 const ADDONS = [
-  'loaders/GLTFLoader.js',
-  'utils/SkeletonUtils.js',
-  'libs/meshopt_decoder.module.js',
+  'utils/BufferGeometryUtils.js',
   'postprocessing/EffectComposer.js',
   'postprocessing/RenderPass.js',
   'postprocessing/ShaderPass.js',

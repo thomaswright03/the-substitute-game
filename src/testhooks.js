@@ -58,7 +58,7 @@ export function exposeTestHooks() {
     return g;
   };
   /** @param {string} id */
-  const faceOf = (id) => partsOf(character(id)).faceMesh;
+  const faceOf = (id) => partsOf(character(id)).face;
   onQualityChange(() => qualityChanges.push({ setting: qualitySetting(), ...renderState() }));
   window.__substitute = {
     THREE,

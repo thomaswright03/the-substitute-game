@@ -8,17 +8,19 @@
 //   assets/voices/en/benDover/talk.1.mp3        Ben Dover's second stern-talking-to reply, in English
 //   assets/voices/en/all/delivered.0.wav        "Present!" for any student without their own
 //   assets/voices/es/mikeHunt/active.sleep.2.ogg
+//   assets/voices/en/teacher/note.0.mp3         the teacher reading out the first of the notes
 // The Voice studio lists every line with its exact name, and a line's name is its situation and
 // number, so "talk.1" is the second line the game has for being told off.
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CLIP_EXTENSIONS, WHOLE_CLASS, lineCatalogue } from '../src/clips.js';
+import { CLIP_EXTENSIONS, TEACHER_VOICE, WHOLE_CLASS, lineCatalogue, noteSlots } from '../src/clips.js';
 import { LANGUAGES } from '../src/strings.js';
 import { STUDENTS } from '../src/data.js';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 export const VOICES_DIR = join(ROOT, 'assets', 'voices');
+export { TEACHER_VOICE };
 
 /** @param {string} dir */
 async function subdirs(dir) {
@@ -40,7 +42,7 @@ export async function scanVoices(dir) {
   const clips = {};
   /** @type {string[]} */
   const problems = [];
-  const students = new Set([WHOLE_CLASS, ...STUDENTS.map((s) => s.id)]);
+  const students = new Set([WHOLE_CLASS, TEACHER_VOICE, ...STUDENTS.map((s) => s.id)]);
   for (const language of await subdirs(dir)) {
     if (!Object.hasOwn(LANGUAGES, language)) {
       problems.push(`${language}/: not a language the game has (${Object.keys(LANGUAGES).join(', ')})`);
@@ -48,11 +50,11 @@ export async function scanVoices(dir) {
     }
     for (const who of await subdirs(join(dir, language))) {
       if (!students.has(who)) {
-        problems.push(`${language}/${who}/: not a student id (or "${WHOLE_CLASS}")`);
+        problems.push(`${language}/${who}/: not a student id (or "${WHOLE_CLASS}", or "${TEACHER_VOICE}")`);
         continue;
       }
       // the lines this student can say (the whole class: every line of every kind of student)
-      const slots = new Set(lineCatalogue(who).flatMap((g) => g.lines.map((l) => l.slot)));
+      const slots = new Set(who === TEACHER_VOICE ? noteSlots() : lineCatalogue(who).flatMap((g) => g.lines.map((l) => l.slot)));
       const names = (await readdir(join(dir, language, who), { withFileTypes: true })).filter((e) => e.isFile()).map((e) => e.name).sort();
       for (const file of names) {
         const ext = extname(file).slice(1).toLowerCase();

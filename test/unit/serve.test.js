@@ -35,15 +35,12 @@ describe('the static server (npm start)', () => {
     assert.match(res.body.toString(), /<title>The Substitute<\/title>/);
   });
 
-  test('gzips text and models when the browser accepts it', async () => {
+  test('gzips text when the browser accepts it', async () => {
     const plain = readFileSync(new URL('../../lib/three/three.core.js', import.meta.url));
     const res = await get('/lib/three/three.core.js', { 'Accept-Encoding': 'gzip, deflate, br' });
     assert.equal(res.headers['content-encoding'], 'gzip');
     assert.ok(res.body.length < plain.length / 2);
     assert.deepEqual(gunzipSync(res.body), plain);
-    const glb = await get('/assets/characters/punk-man.glb', { 'Accept-Encoding': 'gzip' });
-    assert.equal(glb.headers['content-type'], 'model/gltf-binary');
-    assert.equal(glb.headers['content-encoding'], 'gzip');
   });
 
   test('sends plain bytes to clients that do not accept gzip, and never gzips fonts', async () => {
@@ -82,12 +79,12 @@ describe('the static server caches cheaply', () => {
   }
 
   test('a repeat request for an unchanged file is a 304 with no body', async () => {
-    const first = await getFrom('/assets/characters/punk-man.glb', { 'Accept-Encoding': 'gzip' });
+    const first = await getFrom('/lib/three/three.core.js', { 'Accept-Encoding': 'gzip' });
     assert.equal(first.status, 200);
     assert.ok(first.headers.etag, 'has an ETag');
     assert.ok(first.headers['last-modified'], 'has a Last-Modified date');
     assert.equal(first.headers['cache-control'], 'no-cache');
-    const again = await getFrom('/assets/characters/punk-man.glb', { 'Accept-Encoding': 'gzip', 'If-None-Match': first.headers.etag });
+    const again = await getFrom('/lib/three/three.core.js', { 'Accept-Encoding': 'gzip', 'If-None-Match': first.headers.etag });
     assert.equal(again.status, 304);
     assert.equal(again.body.length, 0);
     const byDate = await getFrom('/src/main.js', { 'If-Modified-Since': new Date(Date.now() + 60_000).toUTCString() });

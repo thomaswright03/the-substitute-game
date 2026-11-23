@@ -247,7 +247,7 @@ test('the teacher can slap a student up close, and throw back what they carry', 
   const slapped = await hooks(page, (s) => ({ active: s.game.students.steve.active, slaps: s.game.counters.slaps }));
   expect(slapped).toEqual({ active: false, slaps: 1 });
   // the head snaps and the eyes bulge
-  await expect.poll(() => hooks(page, (s) => s.world.students.steve.userData.parts.goofy.eyes[0].group.scale.x)).toBeGreaterThan(1.2);
+  await expect.poll(() => hooks(page, (s) => s.world.students.steve.userData.parts.face.eyes[0].group.scale.x)).toBeGreaterThan(1.2);
 
   // pick something up and throw it at someone else
   await hooks(page, (s) => { s.game.stash.push('apple'); s.game.slapReadyAt = Infinity; });

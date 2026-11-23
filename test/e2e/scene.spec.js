@@ -14,7 +14,7 @@ test('every expressive face sits on its head (students and principal)', async ({
   }
 });
 
-test("every face is the costume's own head, with moving eyes, brows and a mouth under the nose", async ({ page }) => {
+test('every face has moving eyes, brows and a mouth under the nose', async ({ page }) => {
   await openGame(page);
   await hooks(page, (s) => s.ensurePrincipal());
   const ids = await hooks(page, (s) => [...Object.keys(s.world.students), 'principal']);
@@ -22,12 +22,11 @@ test("every face is the costume's own head, with moving eyes, brows and a mouth 
   for (const id of ids) {
     const f = await hooks(page, (s, id) => s.faceReport(id), id);
     expect(f, id).not.toBeNull();
-    // nothing of the costume's head is hidden: its hair, hat, skin and eyes are all drawn
+    // nothing of the face is hidden
     expect(f.hiddenHeadParts, id).toBe(0);
     expect(f.eyeShapes, id).toEqual(expect.arrayContaining(['eyeBlink_L', 'eyeBlink_R', 'eyeSquint_L', 'eyeWide_R', 'eyeLookDown_L']));
     expect(f.mouthShapes, id).toEqual(expect.arrayContaining(['mouthSmile_L', 'mouthSmile_R', 'mouthFrown_L', 'mouthFrown_R', 'jawOpen', 'mouthLeft']));
-    // the worker woman's costume has no brows; everyone else's move
-    if (id !== 'mikeHunt') expect(f.browShapes, id).toEqual(['browDown_L', 'browDown_R', 'browInnerUp']);
+    expect(f.browShapes, id).toEqual(['browDown_L', 'browDown_R', 'browInnerUp']);
     // the mouth sits below the eyes, as far down as a face this size allows
     expect(f.mouthBelowEyes, id).toBeGreaterThan(0.05);
     expect(f.mouthBelowEyes, id).toBeLessThan(0.11);
@@ -239,9 +238,8 @@ test.describe('behaviour tells', () => {
     // frames can be slow under software rendering: wait for a few to pass
     await page.waitForFunction((y) => window.__substitute.world.students.mikeOxlong.rotation.y !== y, before);
     const r = await hooks(page, (s) => {
-      const eyes = s.world.students.mikeHunt.userData.parts.faceMesh.eyes;
       return {
-        blink: eyes.morphTargetInfluences[eyes.morphTargetDictionary.eyeBlink_L],
+        blink: s.world.students.mikeHunt.userData.parts.face.weights.eyeBlink_L,
         tip: s.world.students.steve.rotation.x,
         spin: s.world.students.mikeOxlong.rotation.y,
       };

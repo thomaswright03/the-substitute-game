@@ -1,42 +1,38 @@
-// Character models: loading, building a seated or standing character, and the per-frame body
-// language. The expressive face is in face.js and the behaviour props in props.js.
+// The characters: the eight students and the principal, built here out of rounded shapes (no
+// model files), each with their own colouring, hair and clothes, and the per-frame body language.
+// The face is in face.js and the behaviour props in props.js.
 //
-// Bodies are Quaternius "Ultimate Modular Men/Women" rigs. They have no sit clip, so each one is
-// frozen on the first frame of "Idle_Neutral" and the legs are bent into a seated pose by hand.
-// Gameplay "tells" (nodding off, leaning back, raising a hand...) are applied each frame as
-// OFFSETS from that frozen rest pose.
+// A character is a small skeleton of joints (named like a rig's bones: Hips, UpperArmR, Head...)
+// with solid parts hanging off each one, so posing it is just turning joints. Students are built
+// sitting; the principal stands and can walk. Gameplay "tells" (nodding off, leaning back, raising
+// a hand...) are applied each frame as offsets from the rest pose.
 
 import * as THREE from 'three';
 import './three-setup.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { addGoofy, animateGoofy } from './goofy.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DESK_ITEMS_AT, PROP_BUILDERS, TELL_POSES } from './props.js';
-import { applyExpression, attachExpressiveFace, isMesh } from './face.js';
+import { animateEyes, applyExpression, buildFace } from './face.js';
 
-/** @typedef {import('three/addons/loaders/GLTFLoader.js').GLTF} GLTF */
 /** @typedef {import('./face.js').Face} Face */
 /** @typedef {import('./data.js').Behaviour} Behaviour */
 
 /**
  * The parts of a character that its poses move.
  * @typedef {object} CharacterParts
- * @property {THREE.Object3D | null} head the head bone
- * @property {THREE.Object3D | null} arm the right upper arm
- * @property {THREE.Object3D | null} hand the right wrist
+ * @property {THREE.Object3D} head the head joint, at the top of the neck
+ * @property {THREE.Object3D} headMark a point in the middle of the head, which name tags and speech bubbles hang over
+ * @property {THREE.Object3D} arm the right upper arm
+ * @property {THREE.Object3D} hand the right wrist
  * @property {THREE.Object3D | null} prop the behaviour's prop, if it has one
  * @property {THREE.Object3D | null} deskItems where the things on the student's desk are put (items.js); null for the standing
- * @property {Face | null} faceMesh
- * @property {import('./goofy.js').Goofy | null} goofy the googly eyes and big nose on the head
- * @property {THREE.AnimationMixer} mixer
- * @property {{idle?: THREE.AnimationAction, walk?: THREE.AnimationAction}} actions
- * @property {(THREE.Object3D | null)[]} armBones upper and lower arm, right then left
- * @property {(THREE.Quaternion | null)[]} armRestQ their rest pose
+ * @property {Face} face
+ * @property {{update: (dt: number) => void}} mixer plays the walk, for a character that can
+ * @property {THREE.Object3D[]} armBones upper and lower arm, right then left
+ * @property {THREE.Quaternion[]} armRestQ their rest pose
  * @property {THREE.Quaternion[] | null} tellPose their pose while acting up, if the behaviour has one
- * @property {THREE.Vector3 | null} headForwardLocal where the face points, in the head bone's space
+ * @property {THREE.Vector3} headForwardLocal where the face points, in the head joint's space
  * @property {THREE.Euler} headRest
- * @property {THREE.Euler} armRest
+ * @property {Record<string, THREE.Object3D>} joints every joint, by name
  */
 
 /**
@@ -48,6 +44,8 @@ import { applyExpression, attachExpressiveFace, isMesh } from './face.js';
  * @property {THREE.Vector3} [headVec] the vector headWorld is kept in
  * @property {{fromX: number, fromZ: number, toX: number, toZ: number, t0: number, dur: number}} [seatAnim] a slide to a new desk
  * @property {number} [spinYaw] how far a spinning student has turned
+ * @property {boolean} [walking] the walk is playing
+ * @property {number} [stride] how far through its stride the walk is
  */
 
 /**
@@ -66,83 +64,412 @@ export function partsOf(group) {
 }
 
 const CHAR = {
-  scale: 0.95,
-  // the rig's model-space forward is +Z; the class faces the board at -Z
+  // a character's own forward is +Z; the class faces the board at -Z
   forwardYaw: Math.PI,
-  // Seated pose: the thighs swing forward by this much and the shins swing back by the same
-  // amount, so the shins return to their standing angle. A little under 90 degrees, because the
-  // idle pose already carries the thighs slightly forward: this leaves them level with the seat.
-  sitBend: Math.PI / 2 - 0.28,
   // Where the hip joint rests relative to the top-centre of the chair seat, in metres: above the
-  // seat by the depth of the pelvis, and a touch toward the backrest.
-  hipAboveSeat: 0.09,
+  // seat by half the thickness of the thigh, and a touch toward the backrest.
+  hipAboveSeat: 0.07,
   hipBehindSeatCentre: 0.03,
 };
 
-const loader = new GLTFLoader();
-loader.setMeshoptDecoder(MeshoptDecoder);
+// A student's measurements, in metres. The head is big for the body, as a toy's is.
+const BODY = {
+  ankle: 0.07, shin: 0.4, thigh: 0.38, hipHalf: 0.085, leg: 0.062,
+  torso: 0.34, chest: 0.15, shoulder: 0.175,
+  upperArm: 0.19, foreArm: 0.18, arm: 0.043, hand: 0.05,
+  neck: 0.025, head: 0.185,
+};
 
-/** @type {Record<string, Promise<GLTF>>} */
-const cache = {};
-
-/**
- * Loads a .glb once. onProgress(loadedBytes, totalBytes) is called while it downloads.
- * @param {string} url
- * @param {(loaded: number, total: number) => void} [onProgress]
- * @returns {Promise<GLTF>}
- */
-export function loadGLB(url, onProgress) {
-  if (!cache[url]) {
-    cache[url] = new Promise((resolve, reject) => {
-      loader.load(
-        url,
-        resolve,
-        (e) => onProgress && onProgress(e.loaded || 0, e.lengthComputable ? e.total : 0),
-        (err) => {
-          delete cache[url];
-          reject(err instanceof Error ? err : new Error('Could not load ' + url));
-        },
-      );
-    });
-  }
-  return cache[url];
-}
-
-/** @param {string} variant */
-export function modelUrl(variant) {
-  return 'assets/characters/' + variant + '.glb';
-}
+/* ---------------- who looks like what ---------------- */
 
 /**
- * Downloads several files, reporting combined progress as a 0..1 fraction.
- * @param {string[]} urls
- * @param {(fraction: number) => void} [onFraction]
- * @param {number} [estimateBytes] a file's size until the server says
+ * @typedef {object} Look
+ * @property {number} skin
+ * @property {number} hair
+ * @property {'bun' | 'flat' | 'messy' | 'short' | 'mohawk' | 'afro' | 'spiky' | 'pony' | 'balding'} style
+ * @property {number} shirt
+ * @property {boolean} [sleeves] long sleeves
+ * @property {number} pants
+ * @property {boolean} [shorts]
+ * @property {number} shoes
+ * @property {'bow' | 'headphones' | 'hood' | 'hardhat' | 'glasses' | null} [extra]
+ * @property {number} [tie] a tie of this colour (and a jacket's lapels)
+ * @property {number} [headScale] the head's size, as a share of a student's
  */
-export function loadAll(urls, onFraction, estimateBytes = 520000) {
-  /** @type {Record<string, number>} */
-  const loaded = {};
-  /** @type {Record<string, number>} */
-  const total = {};
-  urls.forEach((u) => { loaded[u] = 0; total[u] = estimateBytes; });
-  const report = () => {
-    let l = 0, t = 0;
-    for (const u of urls) {
-      l += Math.min(loaded[u], total[u]);
-      t += total[u];
+
+/** The students wear the colour of their name tag (css/game.css --student-1 to 8). @type {Record<string, Look>} */
+const LOOKS = {
+  dixieNormous: { skin: 0xf2c6a0, hair: 0x5a3320, style: 'bun', extra: 'bow', shirt: 0xff8f6b, pants: 0x4b5a8a, shorts: true, shoes: 0xf2f2f2 },
+  benDover: { skin: 0xd9a679, hair: 0x23201f, style: 'flat', extra: 'headphones', shirt: 0x6bc5ff, pants: 0x3c4756, shoes: 0xe14b34 },
+  moeLester: { skin: 0xf3d2b0, hair: 0x8a5a2b, style: 'messy', extra: 'hood', shirt: 0xf6d065, sleeves: true, pants: 0x5a6b7d, shoes: 0x2f6a93 },
+  steve: { skin: 0xc68b5c, hair: 0x3a2a1a, style: 'short', extra: 'hardhat', shirt: 0x8be28f, pants: 0x6b5a45, shoes: 0x5a3d22 },
+  hughJass: { skin: 0xf0c6a0, hair: 0xc4338a, style: 'mohawk', shirt: 0xc79bff, pants: 0x25262b, shoes: 0x1d1f22 },
+  mikeHunt: { skin: 0x8a5a3c, hair: 0x1b1b1b, style: 'afro', shirt: 0xff7fb0, sleeves: true, pants: 0x4b5a8a, shoes: 0xf2f2f2 },
+  gabeIches: { skin: 0xf3d2b0, hair: 0x26a69a, style: 'spiky', shirt: 0x5fe0d0, pants: 0x25262b, shorts: true, shoes: 0x7a4fa3 },
+  mikeOxlong: { skin: 0xe0b48a, hair: 0xe8a33d, style: 'pony', shirt: 0xffb55e, pants: 0x3f8f44, shoes: 0xf2b93b },
+  principal: { skin: 0xe0b08a, hair: 0x9a9da3, style: 'balding', extra: 'glasses', shirt: 0x2f3b52, sleeves: true, tie: 0xc8341f, pants: 0x262d3d, shoes: 0x15161a, headScale: 0.84 },
+};
+
+/** @type {Map<string, THREE.MeshStandardMaterial>} one material for each colour and finish */
+const materials = new Map();
+/**
+ * @param {number} colour
+ * @param {number} [roughness]
+ * @param {number} [metalness]
+ */
+function mat(colour, roughness = 0.6, metalness = 0) {
+  const key = colour + '/' + roughness + '/' + metalness;
+  let m = materials.get(key);
+  if (!m) materials.set(key, m = new THREE.MeshStandardMaterial({ color: colour, roughness, metalness }));
+  return m;
+}
+
+/* ---------------- building ---------------- */
+
+/**
+ * A joint.
+ * @param {string} name
+ * @param {THREE.Object3D} parent
+ * @param {number} x
+ * @param {number} y
+ * @param {number} z
+ */
+function joint(name, parent, x, y, z) {
+  const bone = new THREE.Bone();
+  bone.name = name;
+  bone.position.set(x, y, z);
+  parent.add(bone);
+  return bone;
+}
+
+/**
+ * A solid part hanging off a joint. Welded into its joint's other parts by weld().
+ * @param {THREE.Object3D} parent
+ * @param {THREE.BufferGeometry} geo
+ * @param {THREE.Material} material
+ * @param {number} [x]
+ * @param {number} [y]
+ * @param {number} [z]
+ */
+function part(parent, geo, material, x = 0, y = 0, z = 0) {
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.position.set(x, y, z);
+  mesh.userData.part = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+/** A rounded limb `length` long, hanging down from the joint. */
+function limb(/** @type {number} */ radius, /** @type {number} */ length) {
+  return new THREE.CapsuleGeometry(radius, length, 5, 12).translate(0, -length / 2, 0);
+}
+
+// Joins a joint's solid parts into one mesh for each material: a character is then a few dozen
+// meshes, not a few hundred.
+/** @param {THREE.Object3D} root */
+function weld(root) {
+  root.traverse((bone) => {
+    /** @type {Map<THREE.Material, THREE.BufferGeometry[]>} */
+    const groups = new Map();
+    for (const child of [...bone.children]) {
+      const mesh = /** @type {THREE.Mesh} */ (child);
+      if (!mesh.isMesh || !mesh.userData.part || Array.isArray(mesh.material)) continue;
+      mesh.updateMatrix();
+      const geo = (mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()).applyMatrix4(mesh.matrix);
+      for (const name of Object.keys(geo.attributes)) if (name !== 'position' && name !== 'normal') geo.deleteAttribute(name);
+      const list = groups.get(mesh.material) || [];
+      list.push(geo);
+      groups.set(mesh.material, list);
+      bone.remove(mesh);
     }
-    if (onFraction) onFraction(t ? l / t : 0);
-  };
-  return Promise.all(urls.map((u) => loadGLB(u, (l, t) => {
-    loaded[u] = l;
-    if (t) total[u] = t;
-    report();
-  }).then((gltf) => {
-    loaded[u] = total[u];
-    report();
-    return gltf;
-  })));
+    for (const [material, list] of groups) {
+      const mesh = new THREE.Mesh(mergeGeometries(list), material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      bone.add(mesh);
+    }
+  });
 }
+
+/**
+ * Hair, and what is worn on the head. The head is a ball of radius `r` centred `cy` above its joint.
+ * @param {THREE.Object3D} head
+ * @param {Look} look
+ * @param {number} r
+ * @param {number} cy
+ */
+function addHair(head, look, r, cy) {
+  const hair = mat(look.hair, 0.75);
+  // a cap of hair over the top and back of the head, clear of the face
+  /** @param {number} down how far down the head it comes (radians from the crown) @param {number} back how far it is tipped back */
+  const cap = (down, back, scale = 1.04) => {
+    const geo = new THREE.SphereGeometry(r * scale, 24, 14, 0, Math.PI * 2, 0, down);
+    geo.rotateX(-back);
+    return part(head, geo, hair, 0, cy, 0);
+  };
+  /** @param {number} radius @param {number} x @param {number} y @param {number} z */
+  const tuft = (radius, x, y, z, material = hair) => part(head, new THREE.SphereGeometry(radius, 12, 10), material, x, cy + y, z);
+  /** A spike of hair pointing out from the head's middle through (x, y, z). */
+  const spike = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ length, /** @type {number} */ width) => {
+    const dir = new THREE.Vector3(x, y, z).normalize();
+    const geo = new THREE.ConeGeometry(width, length, 8).translate(0, length / 2, 0);
+    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir));
+    return part(head, geo, hair, dir.x * r * 0.9, cy + dir.y * r * 0.9, dir.z * r * 0.9);
+  };
+
+  switch (look.style) {
+    case 'bun':
+      cap(1.6, 0.8);
+      tuft(r * 0.42, 0, r * 0.98, -r * 0.42);
+      // a fringe swept to one side
+      tuft(r * 0.34, r * 0.36, r * 0.82, r * 0.52).scale.set(1.5, 0.6, 0.8);
+      tuft(r * 0.3, -r * 0.34, r * 0.86, r * 0.48).scale.set(1.3, 0.55, 0.8);
+      break;
+    case 'flat':
+      cap(1.5, 0.75);
+      part(head, new THREE.CylinderGeometry(r * 0.8, r * 0.92, r * 0.22, 20), hair, 0, cy + r * 0.9, -r * 0.08);
+      break;
+    case 'messy':
+      cap(1.6, 0.8);
+      for (const [x, y, z] of [[0.5, 0.8, 0.5], [-0.4, 0.9, 0.45], [0.05, 1, 0.3], [-0.75, 0.6, 0.2], [0.8, 0.55, 0.1], [0.2, 0.9, -0.3], [-0.3, 0.85, -0.2]]) spike(x, y, z, r * 0.5, r * 0.22);
+      break;
+    case 'short':
+      cap(1.45, 0.75, 1.03);
+      break;
+    case 'mohawk':
+      cap(1.4, 0.75, 1.015).material = mat(0x3a2f33, 0.8);
+      for (let i = 0; i < 6; i++) {
+        const a = -0.75 + i * 0.42; // from the forehead over the crown to the nape
+        spike(0, Math.cos(a), -Math.sin(a) * 0.999, r * (0.72 - Math.abs(i - 2) * 0.07), r * 0.2);
+      }
+      break;
+    case 'afro':
+      tuft(r * 1.2, 0, r * 0.32, -r * 0.22);
+      for (const [x, y, z] of [[0.75, 0.75, 0.2], [-0.75, 0.75, 0.2], [0, 1.15, 0.25], [1.05, 0.2, -0.1], [-1.05, 0.2, -0.1], [0.5, 1.05, -0.3], [-0.5, 1.05, -0.3]]) tuft(r * 0.5, x * r, y * r, z * r);
+      break;
+    case 'spiky':
+      cap(1.55, 0.8);
+      for (const [x, y, z] of [[0, 1, 0.1], [0.6, 0.8, 0.1], [-0.6, 0.8, 0.1], [0.3, 0.9, 0.5], [-0.3, 0.9, 0.5], [0.9, 0.4, -0.1], [-0.9, 0.4, -0.1], [0, 0.8, -0.6], [0.5, 0.6, -0.6], [-0.5, 0.6, -0.6]]) spike(x, y, z, r * 0.62, r * 0.2);
+      break;
+    case 'pony': {
+      cap(1.6, 0.8);
+      tuft(r * 0.36, r * 0.2, r * 0.84, r * 0.5).scale.set(1.7, 0.55, 0.8);
+      tuft(r * 0.3, -r * 0.42, r * 0.84, r * 0.46).scale.set(1.2, 0.55, 0.8);
+      const tail = part(head, new THREE.CapsuleGeometry(r * 0.2, r * 0.75, 5, 10), hair, 0, cy + r * 0.2, -r * 1.1);
+      tail.rotation.x = -0.45;
+      tuft(r * 0.15, 0, r * 0.62, -r * 0.98, mat(0xe14b34, 0.6));
+      break;
+    }
+    case 'balding': {
+      // grey round the sides and back, a bare crown, and a moustache
+      const band = new THREE.SphereGeometry(r * 1.03, 24, 8, 0, Math.PI * 2, 1.05, 0.75);
+      band.rotateX(-0.6);
+      part(head, band, hair, 0, cy, 0);
+      const tache = part(head, new THREE.CapsuleGeometry(r * 0.075, r * 0.34, 4, 8), hair, 0, cy - r * 0.27, r * 0.93);
+      tache.rotation.z = Math.PI / 2;
+      break;
+    }
+  }
+
+  switch (look.extra) {
+    case 'bow': {
+      const red = mat(0xe14b34, 0.5);
+      for (const side of [-1, 1]) {
+        const loop = part(head, new THREE.ConeGeometry(r * 0.2, r * 0.36, 10), red, r * 0.42 + side * r * 0.17, cy + r * 0.98, r * 0.15);
+        loop.rotation.z = side * Math.PI / 2;
+      }
+      part(head, new THREE.SphereGeometry(r * 0.09, 10, 8), mat(0xb5341f, 0.5), r * 0.42, cy + r * 0.98, r * 0.15);
+      break;
+    }
+    case 'headphones': {
+      const band = part(head, new THREE.TorusGeometry(r * 1.08, r * 0.06, 8, 24, Math.PI), mat(0x2b2d31, 0.4), 0, cy + r * 0.05, 0);
+      band.rotation.y = 0;
+      for (const side of [-1, 1]) {
+        const cup = part(head, new THREE.CylinderGeometry(r * 0.3, r * 0.3, r * 0.2, 16), mat(0x3f6fb5, 0.4), side * r * 1.05, cy, 0);
+        cup.rotation.z = Math.PI / 2;
+      }
+      break;
+    }
+    case 'hood': {
+      const cloth = mat(look.shirt, 0.85);
+      // pushed back, in a heap behind the neck
+      part(head, new THREE.SphereGeometry(r * 0.62, 16, 12).scale(1.25, 0.75, 0.9), cloth, 0, cy - r * 0.95, -r * 0.62);
+      break;
+    }
+    case 'hardhat': {
+      const yellow = mat(0xf2b93b, 0.35);
+      part(head, new THREE.SphereGeometry(r * 1.08, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), yellow, 0, cy + r * 0.52, -r * 0.05);
+      part(head, new THREE.CylinderGeometry(r * 1.3, r * 1.3, r * 0.07, 24), yellow, 0, cy + r * 0.54, r * 0.08);
+      part(head, new THREE.BoxGeometry(r * 0.2, r * 0.14, r * 1.9), mat(0xe0a61f, 0.35), 0, cy + r * 1.54, -r * 0.05);
+      break;
+    }
+    case 'glasses': {
+      const wire = mat(0x25262b, 0.3, 0.6);
+      const eyeX = r * 0.4, eyeY = cy + r * 0.14, z = r * 1.02;
+      for (const side of [-1, 1]) part(head, new THREE.TorusGeometry(r * 0.31, r * 0.03, 6, 20), wire, side * eyeX, eyeY, z);
+      const bridge = part(head, new THREE.CylinderGeometry(r * 0.025, r * 0.025, r * 0.2, 6), wire, 0, eyeY, z);
+      bridge.rotation.z = Math.PI / 2;
+      break;
+    }
+    default: break;
+  }
+}
+
+/**
+ * A character, posed and ready to place: seated at a desk unless opts.seated is false.
+ * @param {{id: string, type: Behaviour | null, seated?: boolean}} opts `id` picks the look
+ */
+export function buildCharacter(opts) {
+  const seated = opts.seated !== false;
+  const look = LOOKS[opts.id] || LOOKS.principal;
+  const B = BODY;
+  const skin = mat(look.skin, 0.5), shirt = mat(look.shirt, 0.7), pants = mat(look.pants, 0.75);
+  const g = new THREE.Group();
+  g.rotation.y = CHAR.forwardYaw;
+  /** @type {Record<string, THREE.Object3D>} */
+  const J = {};
+
+  // hips and legs
+  J.Hips = joint('Hips', g, 0, B.ankle + B.shin + B.thigh, 0);
+  part(J.Hips, new THREE.SphereGeometry(B.chest * 0.98, 16, 12).scale(1, 0.7, 0.8), pants, 0, 0.02, 0);
+  for (const [side, x] of /** @type {[string, number][]} */ ([['L', B.hipHalf], ['R', -B.hipHalf]])) {
+    const thigh = J['UpperLeg' + side] = joint('UpperLeg' + side, J.Hips, x, 0, 0);
+    part(thigh, limb(B.leg, B.thigh), pants);
+    const shin = J['LowerLeg' + side] = joint('LowerLeg' + side, thigh, 0, -B.thigh, 0);
+    part(shin, limb(B.leg * 0.86, B.shin), look.shorts ? skin : pants);
+    const foot = J['Foot' + side] = joint('Foot' + side, shin, 0, -B.shin, 0);
+    if (look.shorts) part(foot, new THREE.CylinderGeometry(B.leg * 0.9, B.leg * 0.9, 0.05, 12), mat(0xf4f4f0, 0.8), 0, 0.045, 0);
+    part(foot, new THREE.CapsuleGeometry(0.05, 0.11, 5, 10).rotateX(Math.PI / 2).scale(1, 0.85, 1), mat(look.shoes, 0.5), 0, -B.ankle + 0.045, 0.05);
+    part(foot, new THREE.BoxGeometry(0.1, 0.018, 0.2), mat(0xf4f4f0, 0.6), 0, -B.ankle + 0.009, 0.05);
+  }
+
+  // torso
+  J.Spine = joint('Spine', J.Hips, 0, 0, 0);
+  part(J.Spine, new THREE.CapsuleGeometry(B.chest, B.torso - B.chest, 6, 16).scale(1, 1, 0.78), shirt, 0, B.torso * 0.52, 0);
+  if (look.tie !== undefined) {
+    // a jacket: a white shirt front and a tie down it
+    part(J.Spine, new THREE.BoxGeometry(0.09, B.torso * 0.62, 0.02), mat(0xf4f4f0, 0.7), 0, B.torso * 0.66, B.chest * 0.75);
+    part(J.Spine, new THREE.BoxGeometry(0.036, B.torso * 0.5, 0.02), mat(look.tie, 0.55), 0, B.torso * 0.64, B.chest * 0.77);
+    part(J.Spine, new THREE.OctahedronGeometry(0.03, 0), mat(look.tie, 0.55), 0, B.torso * 0.93, B.chest * 0.76);
+  } else {
+    // a collar round the neck
+    part(J.Spine, new THREE.TorusGeometry(0.07, 0.022, 8, 18).rotateX(Math.PI / 2), mat(0xf4f4f0, 0.8), 0, B.torso + 0.005, 0);
+  }
+
+  // arms
+  for (const [side, x] of /** @type {[string, number][]} */ ([['L', B.shoulder], ['R', -B.shoulder]])) {
+    const upper = J['UpperArm' + side] = joint('UpperArm' + side, J.Spine, x, B.torso - 0.045, 0);
+    part(upper, limb(B.arm * 1.12, B.upperArm), shirt);
+    const lower = J['LowerArm' + side] = joint('LowerArm' + side, upper, 0, -B.upperArm, 0);
+    part(lower, limb(B.arm, B.foreArm), look.sleeves ? shirt : skin);
+    const wrist = J['Wrist' + side] = joint('Wrist' + side, lower, 0, -B.foreArm, 0);
+    part(wrist, new THREE.SphereGeometry(B.hand, 12, 10).scale(1, 1.1, 0.85), skin, 0, -B.hand * 0.5, 0);
+  }
+
+  // head
+  const r = B.head * (look.headScale || 1), cy = r * 0.86;
+  J.Head = joint('Head', J.Spine, 0, B.torso + B.neck, 0);
+  part(J.Head, new THREE.CylinderGeometry(0.045, 0.05, 0.06, 12), skin, 0, -0.01, 0);
+  part(J.Head, new THREE.SphereGeometry(r, 28, 20).scale(1, 0.96, 0.98), skin, 0, cy, 0);
+  for (const side of [-1, 1]) part(J.Head, new THREE.SphereGeometry(r * 0.2, 10, 8).scale(0.55, 1, 0.9), skin, side * r * 0.97, cy - r * 0.02, 0);
+  addHair(J.Head, look, r, cy);
+  weld(g);
+  const face = buildFace(J.Head, { radius: r, centreY: cy, skin, brow: mat(look.hair === 0xc4338a ? 0x3a2f33 : look.hair, 0.75), seed: g.id });
+
+  if (seated) {
+    // thighs forward along the seat, shins straight down, feet flat
+    for (const side of ['L', 'R']) {
+      J['UpperLeg' + side].rotation.x = -Math.PI / 2;
+      J['LowerLeg' + side].rotation.x = Math.PI / 2;
+    }
+  }
+
+  const head = J.Head, arm = J.UpperArmR, hand = J.WristR;
+  const headMark = new THREE.Object3D();
+  headMark.position.set(0, cy * 0.55, 0);
+  head.add(headMark);
+  const armBones = [J.UpperArmR, J.LowerArmR, J.UpperArmL, J.LowerArmL];
+
+  // Where the hips are decides where the character goes, so that they rest on the seat.
+  const seatOffset = new THREE.Vector3();
+  if (seated) {
+    g.updateMatrixWorld(true);
+    const at = J.Hips.getWorldPosition(new THREE.Vector3());
+    seatOffset.set(-at.x, CHAR.hipAboveSeat - at.y, CHAR.hipBehindSeatCentre - at.z);
+  }
+  // with the group at the origin, the top-centre of the seat is at -seatOffset
+  /** @param {readonly number[]} offset */
+  const seatSpace = (offset) => new THREE.Vector3().fromArray(offset).sub(seatOffset);
+
+  // The arms at rest: a seated student's hands lie on the desk; a standing character's hang.
+  g.updateMatrixWorld(true);
+  if (seated) {
+    reach(J.UpperArmR, J.LowerArmR, J.WristR, seatSpace(REST_HANDS.R));
+    reach(J.UpperArmL, J.LowerArmL, J.WristL, seatSpace(REST_HANDS.L));
+  } else {
+    J.UpperArmR.rotation.z = -0.12;
+    J.UpperArmL.rotation.z = 0.12;
+    J.LowerArmR.rotation.x = J.LowerArmL.rotation.x = -0.15;
+  }
+  const armRestQ = armBones.map((b) => b.quaternion.clone());
+
+  // Arm poses for this behaviour's tell, solved against the character's own proportions.
+  /** @type {THREE.Quaternion[] | null} */
+  let tellPose = null;
+  /** @type {THREE.Object3D | null} */
+  let prop = null;
+  const tell = seated && opts.type ? TELL_POSES[opts.type] : undefined;
+  if (tell) {
+    g.updateMatrixWorld(true);
+    reach(J.UpperArmR, J.LowerArmR, J.WristR, seatSpace(tell.R));
+    reach(J.UpperArmL, J.LowerArmL, J.WristL, seatSpace(tell.L));
+    tellPose = armBones.map((b) => b.quaternion.clone());
+    armBones.forEach((b, i) => b.quaternion.copy(armRestQ[i]));
+    g.updateMatrixWorld(true);
+  }
+  const buildProp = opts.type ? PROP_BUILDERS[opts.type] : undefined;
+  if (tell && buildProp) {
+    const built = buildProp();
+    built.name = 'prop-' + opts.type;
+    built.position.copy(seatSpace(tell.prop));
+    built.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) o.castShadow = true; });
+    built.updateMatrixWorld(true);
+    g.updateMatrixWorld(true);
+    g.attach(built); // keeps the seat-space placement, now riding along with the student
+    built.visible = false;
+    prop = built;
+  }
+
+  // the things on the desk ride along with the student, so they stay on whichever desk they sit at
+  /** @type {THREE.Object3D | null} */
+  let deskItems = null;
+  if (seated) {
+    deskItems = new THREE.Object3D();
+    deskItems.name = 'deskItems';
+    deskItems.position.copy(seatSpace(DESK_ITEMS_AT));
+    g.updateMatrixWorld(true);
+    g.attach(deskItems);
+  }
+
+  /** @type {CharacterData} */
+  const data = {
+    seatOffset,
+    parts: {
+      head, headMark, arm, hand, prop, deskItems, face, armBones, armRestQ, tellPose, joints: J,
+      mixer: { update: (dt) => stride(g, dt) },
+      headForwardLocal: new THREE.Vector3(0, 0, 1),
+      headRest: head.rotation.clone(),
+    },
+  };
+  Object.assign(g.userData, data);
+  return g;
+}
+
+/** Where a seated student's hands lie at rest, from the top-centre of the chair seat (see props.js). */
+const REST_HANDS = {
+  R: [0.17, DESK_ITEMS_AT[1] + 0.05, DESK_ITEMS_AT[2] + 0.07],
+  L: [-0.17, DESK_ITEMS_AT[1] + 0.05, DESK_ITEMS_AT[2] + 0.07],
+};
 
 /* ---------------- arm poses ---------------- */
 
@@ -163,6 +490,9 @@ const _qb = new THREE.Quaternion();
  * @param {number} [iterations]
  */
 function reach(upper, lower, wrist, target, iterations = 16) {
+  // start with the elbow a little bent and out from the body, so it bends the natural way
+  upper.rotation.set(-0.3, 0, upper.position.x > 0 ? 0.35 : -0.35);
+  lower.rotation.set(-0.9, 0, 0);
   upper.updateMatrixWorld(true);
   for (let it = 0; it < iterations; it++) {
     for (const bone of [lower, upper]) {
@@ -171,215 +501,12 @@ function reach(upper, lower, wrist, target, iterations = 16) {
       const toWrist = _b.sub(_a).normalize();
       const toTarget = _c.copy(target).sub(_a).normalize();
       _q.setFromUnitVectors(toWrist, toTarget);
-      parentOf(bone).getWorldQuaternion(_qp);
+      /** @type {THREE.Object3D} */ (bone.parent).getWorldQuaternion(_qp);
       bone.getWorldQuaternion(_qb);
       bone.quaternion.copy(_qp.invert().multiply(_q).multiply(_qb));
       bone.updateMatrixWorld(true);
     }
   }
-}
-
-/**
- * A bone's parent (every bone this moves has one).
- * @param {THREE.Object3D} bone
- */
-function parentOf(bone) {
-  if (!bone.parent) throw new Error('Bone ' + bone.name + ' has no parent');
-  return bone.parent;
-}
-
-/**
- * Rotates a bone by `angle` about an axis given in WORLD space, whatever its own axes are.
- * @param {THREE.Object3D} bone
- * @param {THREE.Vector3} axis
- * @param {number} angle
- */
-function turnAboutWorldAxis(bone, axis, angle) {
-  parentOf(bone).getWorldQuaternion(_qp);
-  _q.setFromAxisAngle(axis, angle);
-  // local' = parentWorld^-1 * turn * parentWorld * local
-  bone.quaternion.premultiply(_qb.copy(_qp).invert().multiply(_q).multiply(_qp));
-  bone.updateMatrixWorld(true);
-}
-
-// Bends the legs into a seated pose. The rigs' leg bones don't share a local axis layout (the
-// men's shins bend about a different local axis from the women's), so the bend is made about
-// the character's own left-right axis in world space. The feet are separate bones hanging off
-// the rig's root, not the shins, so each is carried along with its shin.
-/**
- * @param {THREE.Object3D} g
- * @param {Record<string, THREE.Object3D>} bones
- */
-function sit(g, bones) {
-  g.updateMatrixWorld(true);
-  const forward = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y);
-  const across = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
-  const feet = [['LowerLegL', 'FootL'], ['LowerLegR', 'FootR']]
-    .filter(([shin, foot]) => bones[shin] && bones[foot] && !bones[shin].getObjectById(bones[foot].id))
-    .map(([shin, foot]) => ({
-      shin: bones[shin],
-      foot: bones[foot],
-      // the foot's pose relative to its shin, standing
-      rel: new THREE.Matrix4().copy(bones[shin].matrixWorld).invert().multiply(bones[foot].matrixWorld),
-    }));
-  for (const side of ['L', 'R']) {
-    const thigh = bones['UpperLeg' + side], shin = bones['LowerLeg' + side];
-    if (thigh) turnAboutWorldAxis(thigh, across, CHAR.sitBend);
-    if (shin) turnAboutWorldAxis(shin, across, -CHAR.sitBend);
-  }
-  g.updateMatrixWorld(true);
-  const m = new THREE.Matrix4();
-  for (const { shin, foot, rel } of feet) {
-    m.multiplyMatrices(shin.matrixWorld, rel).premultiply(_m4.copy(parentOf(foot).matrixWorld).invert());
-    m.decompose(foot.position, foot.quaternion, foot.scale);
-    foot.updateMatrixWorld(true);
-  }
-}
-const _m4 = new THREE.Matrix4();
-
-/**
- * @param {THREE.AnimationClip[]} animations
- * @param {string} name
- */
-function findClip(animations, name) {
-  return animations.find((a) => a.name.split('|').pop() === name) || null;
-}
-
-/**
- * A character, posed and ready to place: seated at a desk unless opts.seated is false.
- * @param {GLTF} gltf
- * @param {{type: Behaviour | null, seated?: boolean, model: string}} opts
- */
-export function buildCharacter(gltf, opts) {
-  const seated = opts.seated !== false;
-  const g = cloneSkinned(gltf.scene);
-  g.scale.setScalar(CHAR.scale);
-  g.rotation.y = CHAR.forwardYaw;
-  g.traverse((o) => {
-    if (isMesh(o)) {
-      o.castShadow = true;
-      o.receiveShadow = true;
-      // posed skinned meshes move outside their bind-pose bounds
-      o.frustumCulled = false;
-    }
-  });
-
-  /** @type {Record<string, THREE.Object3D>} */
-  const bones = {};
-  g.traverse((o) => {
-    if (/** @type {THREE.Bone} */ (o).isBone) bones[o.name] = o;
-  });
-
-  const mixer = new THREE.AnimationMixer(g);
-  const idle = findClip(gltf.animations, 'Idle_Neutral');
-  /** @type {CharacterParts['actions']} */
-  const actions = {};
-  if (idle) {
-    const action = mixer.clipAction(idle);
-    action.play();
-    action.paused = true;
-    action.time = 0;
-    mixer.update(0);
-    actions.idle = action;
-  }
-  const walk = findClip(gltf.animations, 'Walk');
-  if (walk) actions.walk = mixer.clipAction(walk);
-
-  if (seated) sit(g, bones);
-
-  const head = bones.Head || null;
-  const arm = bones.UpperArmR || null;
-  const hand = bones.WristR || null;
-  const armBones = ['UpperArmR', 'LowerArmR', 'UpperArmL', 'LowerArmL'].map((n) => bones[n] || null);
-  const armRestQ = armBones.map((b) => (b ? b.quaternion.clone() : null));
-
-  // Measured, not tuned per model: the costumes' rigs differ in proportions and bind pose, so
-  // find where this one's hips ended up and offset the whole character to put them on the seat.
-  const seatOffset = new THREE.Vector3();
-  if (seated) {
-    const hips = bones.Hips || bones.Body || null;
-    if (hips) {
-      g.position.set(0, 0, 0);
-      g.updateMatrixWorld(true);
-      const at = hips.getWorldPosition(new THREE.Vector3());
-      seatOffset.set(-at.x, CHAR.hipAboveSeat - at.y, CHAR.hipBehindSeatCentre - at.z);
-    }
-  }
-  // with the group at the origin, the top-centre of the seat is at -seatOffset
-  /** @param {readonly number[]} offset */
-  const seatSpace = (offset) => new THREE.Vector3().fromArray(offset).sub(seatOffset);
-
-  // Arm poses for this behaviour's tell, solved against this rig's own proportions.
-  /** @type {THREE.Quaternion[] | null} */
-  let tellPose = null;
-  /** @type {THREE.Object3D | null} */
-  let prop = null;
-  const tell = seated && opts.type ? TELL_POSES[opts.type] : undefined;
-  const [upperR, lowerR, upperL, lowerL] = armBones;
-  if (tell && upperR && lowerR && upperL && lowerL && bones.WristR && bones.WristL) {
-    g.updateMatrixWorld(true);
-    reach(upperR, lowerR, bones.WristR, seatSpace(tell.R));
-    reach(upperL, lowerL, bones.WristL, seatSpace(tell.L));
-    tellPose = [upperR, lowerR, upperL, lowerL].map((b) => b.quaternion.clone());
-    armBones.forEach((b, i) => { const q = armRestQ[i]; if (b && q) b.quaternion.copy(q); });
-    g.updateMatrixWorld(true);
-  }
-  const buildProp = opts.type ? PROP_BUILDERS[opts.type] : undefined;
-  if (tell && buildProp) {
-    const built = buildProp();
-    built.name = 'prop-' + opts.type;
-    built.position.copy(seatSpace(tell.prop));
-    built.traverse((o) => { if (isMesh(o)) o.castShadow = true; });
-    built.updateMatrixWorld(true);
-    g.updateMatrixWorld(true);
-    g.attach(built); // keeps the seat-space placement, now riding along with the student
-    built.visible = false;
-    prop = built;
-  }
-
-  // the things on the desk ride along with the student, so they stay on whichever desk they sit at
-  /** @type {THREE.Object3D | null} */
-  let deskItems = null;
-  if (seated) {
-    deskItems = new THREE.Object3D();
-    deskItems.name = 'deskItems';
-    deskItems.position.copy(seatSpace(DESK_ITEMS_AT));
-    g.updateMatrixWorld(true);
-    g.attach(deskItems);
-  }
-
-  const faceMesh = attachExpressiveFace(g, head);
-
-  // the direction the face points at rest, in the head bone's own space
-  let headForwardLocal = null;
-  if (head) {
-    g.updateMatrixWorld(true);
-    const forward = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), CHAR.forwardYaw);
-    headForwardLocal = forward.applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()).invert());
-  }
-
-  // the goofy features, for the students (the principal keeps a straight face)
-  /** @type {import('./goofy.js').Goofy | null} */
-  let goofy = null;
-  if (opts.type && head && faceMesh) {
-    g.updateMatrixWorld(true);
-    const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
-    const skin = faceMesh.headGroup.children.filter(isMesh).find((m) => !Array.isArray(m.material) && m.material.name === 'Skin');
-    const colour = skin && !Array.isArray(skin.material) && 'color' in skin.material ? /** @type {THREE.Color} */ (skin.material.color).getHex() : 0xe0b48a;
-    goofy = addGoofy(head, faceMesh.sockets, forward, colour, g.id);
-  }
-
-  /** @type {CharacterData} */
-  const data = {
-    seatOffset,
-    parts: {
-      head, arm, hand, prop, deskItems, faceMesh, goofy, mixer, actions, armBones, armRestQ, tellPose, headForwardLocal,
-      headRest: head ? head.rotation.clone() : new THREE.Euler(),
-      armRest: arm ? arm.rotation.clone() : new THREE.Euler(),
-    },
-  };
-  Object.assign(g.userData, data);
-  return g;
 }
 
 /**
@@ -389,28 +516,46 @@ export function buildCharacter(gltf, opts) {
  */
 export function headForward(group, target = new THREE.Vector3()) {
   const p = partsOf(group);
-  if (!p.head || !p.headForwardLocal) return null;
   group.updateMatrixWorld(true);
   return target.copy(p.headForwardLocal).applyQuaternion(p.head.getWorldQuaternion(_qb)).normalize();
 }
 
+/* ---------------- walking ---------------- */
+
 /**
- * Switches a standing character between its frozen idle pose and its walk cycle.
+ * Switches a standing character between standing still and walking.
  * @param {THREE.Object3D} group
  * @param {boolean} walking
  */
 export function setWalking(group, walking) {
-  const { actions } = partsOf(group);
-  if (!actions.walk || !actions.idle) return;
-  if (walking) {
-    actions.idle.stop();
-    actions.walk.play();
-  } else {
-    actions.walk.stop();
-    actions.idle.play();
-    actions.idle.paused = true;
-    actions.idle.time = 0;
+  const data = characterData(group);
+  data.walking = walking;
+  if (!walking) {
+    data.stride = 0;
+    stride(group, 0);
   }
+}
+
+// Plays `dt` seconds of the walk: the legs swing against each other, the knees bend as each leg
+// comes forward, the arms swing against the legs and the body bobs.
+/**
+ * @param {THREE.Object3D} group
+ * @param {number} dt
+ */
+function stride(group, dt) {
+  const data = characterData(group);
+  const J = data.parts.joints;
+  data.stride = data.walking ? (data.stride || 0) + dt * 7.5 : 0;
+  const swing = data.walking ? Math.sin(data.stride) : 0;
+  for (const [side, way] of /** @type {[string, number][]} */ ([['L', 1], ['R', -1]])) {
+    const s = swing * way;
+    J['UpperLeg' + side].rotation.x = -s * 0.55;
+    J['LowerLeg' + side].rotation.x = Math.max(0, -s) * 0.7 + (data.walking ? 0.1 : 0);
+    J['UpperArm' + side].rotation.x = s * 0.5;
+    J['LowerArm' + side].rotation.x = -0.15 - Math.max(0, s) * 0.35;
+  }
+  J.Hips.position.y = BODY.ankle + BODY.shin + BODY.thigh - (data.walking ? Math.abs(Math.cos(data.stride)) * 0.025 : 0);
+  J.Spine.rotation.x = data.walking ? 0.06 : 0;
 }
 
 /* ---------------- body language ---------------- */
@@ -433,6 +578,17 @@ function blinkAt(t, seed) {
  * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'throwing' | 'smacked', type: Behaviour | null, argueReady: boolean, age: number}} PoseState
  */
 
+// An arm held up: the upper arm swung forward and up by `lift` radians, the forearm bent by `bend`.
+/**
+ * @param {CharacterParts} p
+ * @param {number} lift
+ * @param {number} bend
+ */
+function raiseRightArm(p, lift, bend) {
+  p.arm.rotation.set(-lift, 0, -0.18);
+  p.armBones[1].rotation.set(-bend, 0, 0);
+}
+
 // t is the animation clock and dt the time since the last pose, both in seconds.
 const SPIN_SPEED = 4.8; // radians a second
 /**
@@ -444,48 +600,50 @@ const SPIN_SPEED = 4.8; // radians a second
 export function poseCharacter(group, state, t, dt) {
   const data = characterData(group);
   const p = data.parts;
-  const face = p.faceMesh;
+  const face = p.face;
   const showTell = state.kind === 'active';
   if (p.prop) p.prop.visible = showTell;
-  if (p.goofy && p.headForwardLocal) animateGoofy(p.goofy, state.kind === 'smacked' ? 'smacked' : showTell ? 'active' : 'calm', t, dt, p.headForwardLocal);
+  animateEyes(face, state.kind === 'smacked' ? 'smacked' : showTell ? 'active' : 'calm', t, dt);
   group.rotation.x = 0;
-  if (p.head) p.head.rotation.copy(p.headRest);
-  p.armBones.forEach((b, i) => { const q = p.armRestQ[i]; if (b && q) b.quaternion.copy(q); });
+  p.head.rotation.copy(p.headRest);
+  p.armBones.forEach((b, i) => b.quaternion.copy(p.armRestQ[i]));
   const tellPose = p.tellPose;
-  if (showTell && tellPose) p.armBones.forEach((b, i) => { if (b) b.quaternion.copy(tellPose[i]); });
+  if (showTell && tellPose) p.armBones.forEach((b, i) => b.quaternion.copy(tellPose[i]));
   if (state.kind !== 'active' || state.type !== 'spin') group.rotation.y = CHAR.forwardYaw;
+  // everyone breathes
+  p.joints.Spine.scale.y = 1 + Math.sin(t * 1.6 + group.id) * 0.012;
 
   switch (state.kind) {
     case 'shake':
-      if (p.head) p.head.rotation.y = p.headRest.y + Math.sin(t * 22) * 0.3;
+      p.head.rotation.y = p.headRest.y + Math.sin(t * 22) * 0.3;
       applyExpression(face, { browDown_L: 0.7, browDown_R: 0.7, mouthFrown_L: 0.6, mouthFrown_R: 0.6 });
       return;
     case 'hand':
-      if (p.arm) p.arm.rotation.x = p.armRest.x - 1.3;
-      if (p.head) p.head.rotation.x = p.headRest.x - 0.08;
-      applyExpression(face, { mouthSmile_L: 0.5, mouthSmile_R: 0.5, browInnerUp: 0.4 });
+      raiseRightArm(p, 2.85, 0.1);
+      p.head.rotation.x = p.headRest.x - 0.08;
+      applyExpression(face, { mouthSmile_L: 0.7, mouthSmile_R: 0.7, browInnerUp: 0.4, jawOpen: 0.25 });
       return;
     case 'throwing':
-      if (p.arm) p.arm.rotation.x = p.armRest.x - 2.1;
+      raiseRightArm(p, 2.4, 1.1);
       applyExpression(face, { mouthSmile_L: 0.9, mouthSmile_R: 0.9, eyeSquint_L: 0.5, eyeSquint_R: 0.5 });
       return;
     case 'smacked':
       // the head snaps sideways and rings like a bell, the face scrunched
-      if (p.head) {
-        p.head.rotation.y = p.headRest.y + Math.sin(t * 38) * 0.55 * Math.exp(-(state.age || 0) * 3);
-        p.head.rotation.z = p.headRest.z + 0.18 * Math.sin(t * 30);
-      }
+      p.head.rotation.y = p.headRest.y + Math.sin(t * 38) * 0.55 * Math.exp(-(state.age || 0) * 3);
+      p.head.rotation.z = p.headRest.z + 0.18 * Math.sin(t * 30);
       applyExpression(face, { eyeWide_L: 1, eyeWide_R: 1, jawOpen: 0.7, browInnerUp: 0.9 });
       return;
     case 'detained':
       // head hung, sulking
-      if (p.head) p.head.rotation.x = p.headRest.x + 0.22;
-      applyExpression(face, { mouthFrown_L: 0.5, mouthFrown_R: 0.5, browInnerUp: 0.5, eyeLookDown_L: 0.5, eyeLookDown_R: 0.5 });
+      p.head.rotation.x = p.headRest.x + 0.22;
+      applyExpression(face, { mouthFrown_L: 0.7, mouthFrown_R: 0.7, browInnerUp: 0.6, eyeLookDown_L: 0.6, eyeLookDown_R: 0.6 });
       return;
     case 'active':
       break;
     default: {
       const blink = blinkAt(t, group.id);
+      // a calm student looks about a little
+      p.head.rotation.y = p.headRest.y + Math.sin(t * 0.5 + group.id * 1.3) * 0.1;
       applyExpression(face, blink ? { eyeBlink_L: blink, eyeBlink_R: blink } : null);
       return;
     }
@@ -494,38 +652,37 @@ export function poseCharacter(group, state, t, dt) {
   switch (state.type) {
     case 'tip':
       group.rotation.x = -0.16;
-      applyExpression(face, { browDown_L: 0.3, browDown_R: 0.3, mouthLeft: 0.4 });
+      applyExpression(face, { browDown_L: 0.3, browDown_R: 0.3, mouthLeft: 0.6, mouthSmile_L: 0.5, mouthSmile_R: 0.5 });
       break;
     case 'spin':
       data.spinYaw = (data.spinYaw || 0) + SPIN_SPEED * dt;
       group.rotation.y = CHAR.forwardYaw + data.spinYaw;
-      applyExpression(face, { mouthSmile_L: 0.8, mouthSmile_R: 0.8, eyeWide_L: 0.3, eyeWide_R: 0.3 });
+      applyExpression(face, { mouthSmile_L: 0.9, mouthSmile_R: 0.9, jawOpen: 0.4, eyeWide_L: 0.3, eyeWide_R: 0.3 });
       break;
     case 'sleep':
-      if (p.head) p.head.rotation.x = p.headRest.x - 0.32 + Math.sin(t * 2.4) * 0.06;
-      applyExpression(face, { eyeBlink_L: 1, eyeBlink_R: 1, jawOpen: 0.15 + Math.sin(t * 2.4) * 0.05 });
+      p.head.rotation.x = p.headRest.x - 0.32 + Math.sin(t * 2.4) * 0.06;
+      applyExpression(face, { eyeBlink_L: 1, eyeBlink_R: 1, jawOpen: 0.3 + Math.sin(t * 2.4) * 0.12 });
       break;
     case 'phone':
     case 'notes':
-      // head bowed over the desk (+x pitches every rig's head forward and down)
-      if (p.head) p.head.rotation.x = p.headRest.x + 0.42 + Math.sin(t * 1.7) * 0.03;
-      applyExpression(face, { eyeLookDown_L: 0.6, eyeLookDown_R: 0.6, mouthSmile_L: 0.3, mouthSmile_R: 0.3 });
+      // head bowed over the desk (+x pitches the head forward and down)
+      p.head.rotation.x = p.headRest.x + 0.42 + Math.sin(t * 1.7) * 0.03;
+      applyExpression(face, { eyeLookDown_L: 0.7, eyeLookDown_R: 0.7, mouthSmile_L: 0.5, mouthSmile_R: 0.5 });
       break;
     case 'snack':
-      if (p.head) p.head.rotation.x = p.headRest.x + Math.sin(t * 5) * 0.12;
-      applyExpression(face, { jawOpen: 0.25 + Math.sin(t * 5) * 0.2 });
+      p.head.rotation.x = p.headRest.x + Math.sin(t * 5) * 0.12;
+      applyExpression(face, { jawOpen: 0.3 + Math.sin(t * 5) * 0.25, mouthSmile_L: 0.3, mouthSmile_R: 0.3 });
       break;
     case 'argue':
-      if (p.arm) p.arm.rotation.x = p.armRest.x + (state.argueReady ? 0 : -1.0);
-      if (p.head) p.head.rotation.y = p.headRest.y + (state.argueReady ? 0 : Math.sin(t * 9) * 0.12);
+      if (!state.argueReady) raiseRightArm(p, 1.9, 1.3 + Math.sin(t * 9) * 0.25);
+      p.head.rotation.y = p.headRest.y + (state.argueReady ? 0 : Math.sin(t * 9) * 0.12);
       applyExpression(face, state.argueReady
         ? { browInnerUp: 0.4, jawOpen: 0.05 }
-        : { browDown_L: 0.8, browDown_R: 0.8, jawOpen: 0.35 + Math.sin(t * 12) * 0.15 });
+        : { browDown_L: 0.8, browDown_R: 0.8, jawOpen: 0.45 + Math.sin(t * 12) * 0.25 });
       break;
     case 'plane':
-      if (p.head) p.head.rotation.x = p.headRest.x + 0.3;
-      applyExpression(face, { mouthSmile_L: 0.6, mouthSmile_R: 0.3, eyeSquint_L: 0.3 });
+      p.head.rotation.x = p.headRest.x + 0.3;
+      applyExpression(face, { mouthSmile_L: 0.8, mouthSmile_R: 0.4, eyeSquint_L: 0.4 });
       break;
   }
 }
-
