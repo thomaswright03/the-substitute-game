@@ -112,3 +112,15 @@ export function whoWasCalled(heard, roster) {
   const closest = fits.reduce((a, b) => (b.score > a.score ? b : a));
   return { ids: [], nearly: closest.score >= NEARLY ? closest.id : null };
 }
+
+// The words that bring a certain visitor through the door: "Triple T is in the house". The
+// browser writes it down in all sorts of ways ("triplet is in the house", "triple tea's in the
+// house", "3T is in the haus"), so this goes by the sound of it. His own drum works too.
+const TRIPLE = /(tr[iy]p+[aeiou]?l|tipple|cripple|treble|\b3 ?t|\bttt\b|\bt t t\b)/;
+const HOUSE = /(hous|haus|how ?s\b|home|casa|maison|place|building|room)/;
+const DRUM = /\b(tung|tongue?|tong|toon|dung)s?\b.*\b(tung|tongue?|tong|toon|dung)s?\b/;
+/** @param {string} heard */
+export function saidTripleT(heard) {
+  const said = heard.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ');
+  return (TRIPLE.test(said) && HOUSE.test(said)) || DRUM.test(said);
+}

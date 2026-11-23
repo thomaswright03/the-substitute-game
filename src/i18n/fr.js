@@ -216,6 +216,7 @@ export default {
     sayName: 'Maintenez {rollCallKey} et lisez à voix haute un nom de votre feuille.',
     sayNameTouch: 'Maintenez Appeler et lisez à voix haute un nom de votre feuille.',
     listening: 'J’écoute… dites un nom.',
+    listeningAny: 'J’écoute…',
     heard: 'Entendu : « {heard} »',
     callNext: 'Appuyez sur {rollCallKey} pour appeler le suivant : {name}.',
     callNextTouch: 'Touchez Appeler pour appeler le suivant : {name}.',

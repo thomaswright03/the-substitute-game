@@ -10,6 +10,7 @@ import { startCalling, stopCalling } from './call.js';
 import { setSeatChart, toggleSeatChart } from './seating.js';
 import { chooseDiscipline, closeDiscipline } from './discipline.js';
 import { closeKeypad, keypadKey } from './alarm.js';
+import { summonTripleT } from './triplet.js';
 import { cancelConfirm, refreshButtonLabels, setPaused } from './round.js';
 import { closeSheet, isSheet } from './sheets.js';
 import { audioPrefs, setMuted } from './audio.js';
@@ -18,6 +19,11 @@ import { DIGITS, HELD_KEYS, actionFor, eventCode, learnFromKeyEvent } from './ke
 const LOOK_SENS = 0.0034;
 const POINTER_LOCK_SENS = 0.0024;
 const MAX_LOCKED_DELTA = 250; // browsers sometimes report one huge jump right after locking
+
+// Typed in a row during a period, these do what saying a certain sentence out loud does (triplet.js).
+const DRUMMED = ['KeyT', 'KeyU', 'KeyN', 'KeyG'];
+/** @type {string[]} the last few keys pressed */
+const typed = [];
 
 let lastPX = 0, lastPY = 0;
 /** @type {number | null} the finger that is turning the view */
@@ -191,6 +197,12 @@ function onKeyDown(e) {
     return;
   }
   if (e.repeat) return;
+  typed.push(code);
+  if (typed.length > DRUMMED.length) typed.shift();
+  if (DRUMMED.every((key, i) => typed[i] === key)) {
+    typed.length = 0;
+    summonTripleT();
+  }
   if (code === 'Escape') {
     if (S.seatChartOpen) setSeatChart(false);
     else if (!justPausedByEsc()) setPaused(true);

@@ -10,6 +10,7 @@ import { flashPose, scene, world } from './world.js';
 import { player } from './player.js';
 import { doorObject } from './decor.js';
 import { onPhrase } from './call.js';
+import { saidTripleT } from './hearing.js';
 import { pushLog } from './log.js';
 import { t } from './strings.js';
 import { play } from './audio.js';
@@ -82,13 +83,8 @@ function build() {
   return { body: g, batArm, legs };
 }
 
-/** @param {string} heard */
-function saidIt(heard) {
-  const said = heard.toLowerCase().replace(/[^a-z\s]/g, ' ');
-  return /\btr[iy]p+le?\b/.test(said) && /\b(house|casa|maison|place)\b/.test(said);
-}
-
-function arrive() {
+/** He is on his way: the words were said (or, with no microphone, his name was drummed out on the keys). */
+export function summonTripleT() {
   if (visit || !S.running || S.cutscene) return;
   const made = build();
   made.body.position.set(ROOM.doorX, 0, ROOM.backZ + 1.2);
@@ -239,8 +235,8 @@ export function setupTripleT() {
   const leaf = doorObject();
   if (leaf) leaf.userData.hung = { position: leaf.position.clone() };
   onPhrase((heard) => {
-    if (!saidIt(heard) || visit) return false;
-    arrive();
+    if (!saidTripleT(heard) || visit) return false;
+    summonTripleT();
     return true;
   });
 }

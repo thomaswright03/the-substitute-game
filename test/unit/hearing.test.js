@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { whoWasCalled } from '../../src/hearing.js';
+import { saidTripleT, whoWasCalled } from '../../src/hearing.js';
 import { STUDENTS } from '../../src/data.js';
 
 const called = (heard) => whoWasCalled(heard, STUDENTS);
@@ -48,5 +48,21 @@ describe('working out who was called from what the microphone heard', () => {
     assert.deepEqual(miss.ids, []);
     assert.equal(miss.nearly, 'gabeIches');
     assert.equal(called('rhinoceros').nearly, null);
+  });
+});
+
+describe('the words that bring Triple T', () => {
+  test('are heard however the browser writes them down', () => {
+    for (const heard of [
+      'Triple T is in the house', 'triple tea is in the house', 'Triplet is in the house', "Triple T's in the house",
+      'tripple tee in the haus', '3T is in the house', 'Triple-T is in da house!', 'triple t is in the building',
+      'Triple T está en la casa', 'Triple T est dans la maison', 'tung tung tung sahur', 'tongue tongue tongue',
+    ]) assert.equal(saidTripleT(heard), true, heard);
+  });
+
+  test('and not in the ordinary run of a lesson', () => {
+    for (const heard of ['Ben Dover', 'Mike Hunt sit down', 'is anyone in the house', 'triple check your work', 'Hugh Jass', 'stick out your tongue', 'i c u p']) {
+      assert.equal(saidTripleT(heard), false, heard);
+    }
   });
 });

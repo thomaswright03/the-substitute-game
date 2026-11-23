@@ -222,6 +222,10 @@ export function updatePromptAndActions() {
   // the teacher can speak for the whole period: names off the sheet first, shouts after
   const voice = callsByVoice();
   const canAsk = S.running && !frozen() && (game.phase === 'attendance' || voice || touchable(ctx));
+  // once the sheet is put away, a pill shows what the microphone is making of the teacher's words
+  const listening = calling.held && voice && S.running && game.phase !== 'attendance';
+  if (el.heardPill.hidden === listening) el.heardPill.hidden = !listening;
+  if (listening) setText(el.heardPill, calling.heard ? t('attendance.heard', { heard: calling.heard }) : t('attendance.listeningAny'));
   if (samePromptInputs(ctx, game, canAsk)) return;
   /** @type {{key: string | null, text: string}[]} */
   const parts = [];

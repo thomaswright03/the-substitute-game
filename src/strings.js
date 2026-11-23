@@ -232,6 +232,7 @@ const EN = {
     sayName: 'Hold {rollCallKey} and read a name off your sheet, out loud.',
     sayNameTouch: 'Hold Call and read a name off your sheet, out loud.',
     listening: 'Listening… say a name.',
+    listeningAny: 'Listening…',
     heard: 'Heard: “{heard}”',
     callNext: 'Press {rollCallKey} to call the next name: {name}.',
     callNextTouch: 'Tap Call to call the next name: {name}.',

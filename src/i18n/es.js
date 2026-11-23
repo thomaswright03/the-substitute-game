@@ -216,6 +216,7 @@ export default {
     sayName: 'Mantén pulsada {rollCallKey} y lee en voz alta un nombre de tu hoja.',
     sayNameTouch: 'Mantén pulsado Llamar y lee en voz alta un nombre de tu hoja.',
     listening: 'Escuchando… di un nombre.',
+    listeningAny: 'Escuchando…',
     heard: 'He oído: «{heard}»',
     callNext: 'Pulsa {rollCallKey} para llamar al siguiente: {name}.',
     callNextTouch: 'Toca Llamar para llamar al siguiente: {name}.',
