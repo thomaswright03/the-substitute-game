@@ -110,7 +110,8 @@ buttons turn into key hints, since there is no cursor to click them with; Esc fr
 ## Hosting
 
 The game is published to GitHub Pages by `.github/workflows/pages.yml`. Every push to `main`
-runs the full test suite, builds the site and deploys it. Nothing else deploys.
+runs the quick checks (lint, types and the unit tests), builds the site and deploys it; the
+browser tests run separately, in `.github/workflows/ci.yml`. Nothing else deploys.
 
 **Switching it on (once).** In the repository on GitHub, open *Settings > Pages* and under
 *Build and deployment* set *Source* to **GitHub Actions**. The next push to `main` publishes
