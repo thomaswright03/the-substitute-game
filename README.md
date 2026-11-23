@@ -327,6 +327,12 @@ better) and writes the choice to `assets/voices/cast.json`; put another voice's 
 run again with `--force --who <student>` to recast someone. The model is
 `eleven_multilingual_v2` unless `cast.json` or `--model` says otherwise.
 
+The same script runs on GitHub without the key ever being on your machine: save the key as the
+repository secret `ELEVENLABS_API_KEY` (Settings > Secrets and variables > Actions), then run
+the **Record voices (ElevenLabs)** workflow from the Actions tab. It records onto a new branch
+(`voices/run-N`) and links to a pull request for it, so you can listen before the lines go
+live.
+
 **Test hooks.** Adding `?test` to the URL exposes `window.__substitute` for the browser
 tests. Nothing is exposed without it.
 

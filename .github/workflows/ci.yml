@@ -6,8 +6,10 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # pinned: the Playwright version in package.json installs its browser on this release (a newer
+    # ubuntu-latest broke the install), and the browser tests take about half an hour on a runner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

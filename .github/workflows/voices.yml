@@ -1,0 +1,76 @@
+name: Record voices (ElevenLabs)
+
+# Records the students' lines with ElevenLabs and puts them on a new branch for you to listen to
+# and merge. Run it by hand: Actions > Record voices (ElevenLabs) > Run workflow.
+#
+# The API key is the repository secret ELEVENLABS_API_KEY (Settings > Secrets and variables >
+# Actions > New repository secret). It is only given to the one step that calls ElevenLabs; it is
+# never printed, never written to a file and never part of the published game.
+on:
+  workflow_dispatch:
+    inputs:
+      languages:
+        description: Languages to record, comma-separated (en, es, fr)
+        default: en
+      who:
+        description: Only these speakers, comma-separated (blank for everyone; "teacher" is the note-reader)
+        default: ''
+      force:
+        description: Record again the lines that already have a recording
+        type: boolean
+        default: false
+      dry_run:
+        description: Only count the lines and characters; send nothing to ElevenLabs
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: voices
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # the generator uses nothing but Node itself, so there is nothing to install
+      - name: Record
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          LANGUAGES: ${{ inputs.languages }}
+          WHO: ${{ inputs.who }}
+          FORCE: ${{ inputs.force }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(--lang "$LANGUAGES")
+          if [ -n "$WHO" ]; then args+=(--who "$WHO"); fi
+          if [ "$FORCE" = "true" ]; then args+=(--force); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          node scripts/elevenlabs.mjs "${args[@]}"
+      - name: Put the recordings on a branch
+        if: ${{ !inputs.dry_run }}
+        env:
+          LANGUAGES: ${{ inputs.languages }}
+        run: |
+          if [ -z "$(git status --porcelain assets/voices)" ]; then
+            echo "Nothing new was recorded." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="voices/run-${{ github.run_number }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add assets/voices
+          git commit -m "Record voice lines with ElevenLabs ($LANGUAGES)"
+          git push origin "$branch"
+          {
+            echo "Recorded $(git diff --name-only HEAD~1 | grep -c '\.mp3$') lines on the branch \`$branch\`."
+            echo "Listen, then open a pull request: ${{ github.server_url }}/${{ github.repository }}/compare/${{ github.ref_name }}...$branch?expand=1"
+          } >> "$GITHUB_STEP_SUMMARY"
