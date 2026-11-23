@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  adjacentFriend, argueReady, callName, canCall, chaos, collectItem, discipline, disciplineEligibility, disciplineMenu,
+  adjacentFriend, argueReady, callName, canCall, chaos, classReacts, collectItem, discipline, disciplineEligibility, disciplineMenu,
   escalationRate, help, interventions, nextName, pelt, report, shoutAt, slap, swapSeats, tick,
   timeUntilArgueReady,
 } from '../../src/rules.js';
@@ -810,5 +810,22 @@ describe('messages', () => {
     }
     run(game, 1);
     assert.equal(eventsOf(game, 'eggedOn').length, 1);
+  });
+});
+
+describe('the class reacting to something the teacher said', () => {
+  test('a howl winds up everyone acting up, respect settles them, and the calm are left alone', () => {
+    const game = newGame();
+    const [a, b, c] = game.roster.map((s) => s.id);
+    for (const id of [a, b]) Object.assign(game.students[id], { active: true, escalation: 30 });
+    classReacts(game, 6);
+    assert.equal(game.students[a].escalation, 36);
+    assert.equal(game.students[b].escalation, 36);
+    assert.equal(game.students[c].escalation, 0);
+    classReacts(game, -4);
+    assert.equal(game.students[a].escalation, 32);
+    game.phase = 'over';
+    classReacts(game, 50);
+    assert.equal(game.students[a].escalation, 32);
   });
 });

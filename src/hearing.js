@@ -124,3 +124,30 @@ export function saidTripleT(heard) {
   const said = heard.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ');
   return (TRIPLE.test(said) && HOUSE.test(said)) || DRUM.test(said);
 }
+
+/**
+ * How much of `text` was said, from 0 to 1: the share of its words that turn up, by sound, in
+ * what was heard. For lines the teacher reads out word for word.
+ * @param {string} heard
+ * @param {string} text
+ */
+export function shareSaid(heard, text) {
+  const said = soundOf(heard).split(' ').filter(Boolean);
+  const want = soundOf(text).split(' ').filter(Boolean);
+  if (!want.length) return 0;
+  let got = 0;
+  for (const word of want) {
+    if (said.some((s) => s === word || (word.length > 3 && distance(s, word) <= 1))) got++;
+  }
+  return got / want.length;
+}
+
+/**
+ * Whether what was heard has one of these phrases in it, by sound.
+ * @param {string} heard
+ * @param {string[]} phrases
+ */
+export function saidAnyOf(heard, phrases) {
+  const said = ' ' + soundOf(heard) + ' ';
+  return phrases.some((p) => soundOf(p) !== '' && said.includes(' ' + soundOf(p) + ' '));
+}

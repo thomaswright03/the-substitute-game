@@ -12,6 +12,7 @@ import { currentContext, disciplineAction, inSlapRange, peltAction, primaryActio
 import { calling, callsByVoice, startCalling, stopCalling } from './call.js';
 import { toggleSeatChart } from './seating.js';
 import { alarmState } from './alarm.js';
+import { asideWaiting } from './asides.js';
 import { keyLabel, keyLabelsVersion } from './keys.js';
 
 /**
@@ -221,7 +222,7 @@ export function updatePromptAndActions() {
   const ctx = S.running && !frozen() ? currentContext() : null;
   // the teacher can speak for the whole period: names off the sheet first, shouts after
   const voice = callsByVoice();
-  const canAsk = S.running && !frozen() && (game.phase === 'attendance' || voice || touchable(ctx));
+  const canAsk = S.running && !frozen() && (game.phase === 'attendance' || voice || touchable(ctx) || asideWaiting());
   // once the sheet is put away, a pill shows what the microphone is making of the teacher's words
   const listening = calling.held && voice && S.running && game.phase !== 'attendance';
   if (el.heardPill.hidden === listening) el.heardPill.hidden = !listening;

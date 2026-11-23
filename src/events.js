@@ -13,7 +13,8 @@ import { startPrincipal } from './principal.js';
 import { endRound } from './round.js';
 import { play } from './audio.js';
 import { on } from './bus.js';
-import { readNoteAloud, studentReacts } from './shout.js';
+import { studentReacts } from './shout.js';
+import { readNote } from './asides.js';
 import { STUDENTS } from './data.js';
 
 /** @type {Record<string, string>} how each student acts up, for what they say when they start */
@@ -107,7 +108,7 @@ function handleEvent(e) {
       const texts = lookup('note.texts');
       const list = Array.isArray(texts) ? texts.filter((x) => typeof x === 'string') : [];
       const which = Math.floor(Math.random() * list.length);
-      if (list.length) readNoteAloud(e.id, list[which], which);
+      if (list.length) readNote(e.id, list[which], which);
       break;
     }
     case 'teacherHit': {

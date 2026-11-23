@@ -174,6 +174,10 @@ export const TUNING = {
   zapCommotionEscalation: 15,
   // Reading a caught note-passer's note aloud: it settles the writer, but the class howls.
   readClassBump: 8,
+  // the teacher falls for a prank question (or a prank call): everyone acting up gets worse by
+  // this much; seeing through it settles them by asideSettle
+  asideHowl: 6,
+  asideSettle: 4,
 
   // Attendance: the teacher calls names, and a student who hears theirs answers. The voice
   // carries hearQuiet metres over a quiet class, down to hearLoud when chaos reaches 100%.

@@ -18,6 +18,7 @@ import {
 } from './hud.js';
 import { refreshSpeech, updateSpeech } from './rollcall.js';
 import { refreshShout, updateShout } from './shout.js';
+import { refreshAside, setupAsides, updateAsides } from './asides.js';
 import { setupVoices } from './voice.js';
 import { setupClips } from './clips.js';
 import { setupSheets } from './sheets.js';
@@ -122,6 +123,7 @@ function step(now) {
   updateAttendancePanel();
   updateSpeech();
   updateShout();
+  updateAsides();
   updateCountdown();
   updateHud();
   updateHands(S.paused || frozen() ? 0 : realDt);
@@ -138,6 +140,7 @@ function refreshDrawnText() {
   refreshButtonLabels();
   refreshSpeech();
   refreshShout();
+  refreshAside();
   invalidateAttendancePanel();
   invalidateTags();
   invalidateHud();
@@ -190,6 +193,7 @@ async function init() {
   buildAlarm();
   setupAlarm();
   setupTripleT();
+  setupAsides();
   setupDialogs();
   setupEvents();
   setupInput();

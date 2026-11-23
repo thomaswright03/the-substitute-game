@@ -579,6 +579,17 @@ export function shoutAt(game, id, distance) {
   return result;
 }
 
+/**
+ * The whole class reacts to something the teacher said: a howl of laughter winds up everyone who
+ * is acting up (delta > 0); a moment of respect settles them (delta < 0).
+ * @param {Game} game
+ * @param {number} delta
+ */
+export function classReacts(game, delta) {
+  if (game.phase === 'over') return;
+  bumpOthers(game, '', delta);
+}
+
 // The next name down the sheet after the one called last: what calling "the next name" calls.
 /** @param {Game} game */
 export function nextName(game) {

@@ -19,6 +19,7 @@ import { stormsNow } from './lightning.js';
 import { tripleTNow } from './triplet.js';
 import { aliensNow } from './aliens.js';
 import { alarmState } from './alarm.js';
+import { asideNow, startAside } from './asides.js';
 import { calling, callsByVoice } from './call.js';
 import { updatePrincipal } from './principal.js';
 
@@ -90,6 +91,8 @@ export function exposeTestHooks() {
     tripleT: tripleTNow,
     aliens: aliensNow,
     alarm: alarmState,
+    aside: asideNow,
+    startAside,
     calling: () => ({ ...calling, byVoice: callsByVoice() }),
     // run the rules forward as if `seconds` of unpaused play had passed
     /**

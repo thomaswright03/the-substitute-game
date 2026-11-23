@@ -262,6 +262,12 @@ const CUES = {
     tone(a, dest, at, { freq: 330, to: 150, dur: 0.16, peak: 0.55 });
     noise(a, dest, at, { dur: 0.05, peak: 0.3, freq: 900, q: 2 });
   },
+  // the office intercom: bing, bong, and a crackle of static
+  intercom(a, dest, at) {
+    tone(a, dest, at, { type: 'sine', freq: 784, dur: 0.5, peak: 0.22, attack: 0.01, hold: 0.1 });
+    tone(a, dest, at + 0.38, { type: 'sine', freq: 622, dur: 0.7, peak: 0.22, attack: 0.01, hold: 0.15 });
+    noise(a, dest, at + 0.9, { dur: 0.35, peak: 0.08, filter: 'highpass', freq: 3200, q: 0.5 });
+  },
   // the keypad says no: two flat buzzes
   buzz(a, dest, at) {
     for (const when of [0, 0.16]) tone(a, dest, at + when, { type: 'square', freq: 130, dur: 0.12, peak: 0.16, attack: 0.004 });

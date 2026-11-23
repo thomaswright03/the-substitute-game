@@ -40,6 +40,8 @@ let nearly = null;
 const queue = [];
 /** @type {((heard: string, done: boolean) => boolean)[]} */
 const phraseListeners = [];
+/** @type {(() => boolean)[]} */
+const keyListeners = [];
 let phraseTaken = false;
 
 function changed() {
@@ -54,6 +56,15 @@ function changed() {
  */
 export function onPhrase(fn) {
   phraseListeners.push(fn);
+}
+
+/**
+ * Without a microphone the call key does the talking. `fn()` is asked first, on each press,
+ * whether the press is its to answer (the teacher saying whatever is being waited for).
+ * @param {() => boolean} fn
+ */
+export function onCallKey(fn) {
+  keyListeners.push(fn);
 }
 
 /** Whether the player has chosen to speak with their voice (and the browser can listen). */
@@ -98,6 +109,7 @@ function say(id) {
 // or (once attendance is done) shouts at whoever is in the crosshairs.
 function sayByKey() {
   const game = S.game;
+  if (keyListeners.some((fn) => fn())) return;
   if (game.phase === 'attendance') {
     const id = R.nextName(game);
     if (!id || !R.canCall(game)) return;

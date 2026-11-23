@@ -10,7 +10,8 @@ import { closeDialog, openDialog } from './dialogs.js';
 import { clearLog, pushLog } from './log.js';
 import { invalidateAttendancePanel } from './hud.js';
 import { clearSpeech } from './rollcall.js';
-import { clearNote, clearShout } from './shout.js';
+import { clearShout } from './shout.js';
+import { clearAsides } from './asides.js';
 import { silenceVoices } from './voice.js';
 import { closeSeatChartForRoundEnd } from './seating.js';
 import { clearFloor, clearHandsOn, clearProjectile } from './effects.js';
@@ -116,7 +117,7 @@ function resetVisuals() {
   resetAlarm();
   clearSpeech();
   clearShout();
-  clearNote();
+  clearAsides();
   silenceVoices();
   clearLog();
   closeSeatChartForRoundEnd();
