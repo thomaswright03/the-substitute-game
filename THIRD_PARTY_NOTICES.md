@@ -38,6 +38,24 @@ The full licence text for each font is in `assets/fonts/OFL-Fredoka.txt`,
 `assets/fonts/OFL-Nunito.txt` and `assets/fonts/OFL-JetBrainsMono.txt`. The fonts are served
 from this repository; the page does not load them from Google or any other host.
 
+## Sound effects (`assets/sfx/`)
+
+Four recordings, chosen and downloaded by the repository owner on 2026-11-23, replace the
+synthesized sounds of the same name. Going by their file names they come from Pixabay's sound
+effects library (which needs no credit); the uploaders are named here anyway.
+
+- `footstep.mp3`: "Footstep 1" (`freesound_community-footstep-1-83098.mp3`), uploader
+  freesound_community. Made louder and saved in mono.
+- `batDrag.mp3`: "Dragging baseball bat" (`freesound_community-dragging-baseball-bat-86213.mp3`),
+  uploader freesound_community. Cut to the two seconds of dragging in the middle of it, made
+  louder and saved in mono.
+- `batHit-1.mp3` to `batHit-4.mp3`: four single blows cut from "Hitting wood against floor"
+  (`freesound_community-hitting-wood-against-floor-68272.mp3`), uploader freesound_community,
+  saved in mono.
+- `breathing.mp3`: "Heavy breathing sound effect type 01"
+  (`ribhavagrawal-heavy-breathing-sound-effect-type-01-294190.mp3`), uploader ribhavagrawal.
+  Cut to its first five seconds, made louder, and faded out.
+
 ## Removed: expressive face model (`assets/face.glb`) — licence unknown
 
 An earlier version of this repository (root commit `43e1b65`, still in git history) contained

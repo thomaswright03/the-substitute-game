@@ -11,14 +11,15 @@ this folder replaces the synthesized sound of the same name.
 {
   "sounds": {
     "footstep": ["footstep-1.mp3", "footstep-2.mp3", "footstep-3.mp3"],
-    "breath": ["breath-1.mp3", "breath-2.mp3"],
+    "breathing": ["breathing.mp3"],
     "generator": ["power-down.mp3"]
   }
 }
 ```
 
-Names worth replacing first (the Triple T visit): `footstep` (one step), `breath` (one breath
-in and out), `generator` (about three seconds of something winding down), `heartbeat` (one
+Names worth replacing first (the Triple T visit): `batDrag` (about two seconds of a bat scraping along a floor), `batHit` (one blow of
+the bat), `footstep` (one step), `breathing` (five
+seconds of it), `generator` (about three seconds of something winding down), `heartbeat` (one
 beat), `tungFar` and `tung` (three drum beats), `crash` (the door), `stinger` (the scare),
 `drone`, `flicker`, `powerDown`. Elsewhere: `bonk`, `hit`, `slap`, `laugh`, `gasp`, `bell`,
 `alarm`, `rumble`, `ufo`, `beam`, `intercom`, `buzz`, `knock`, `zap`, `zapCharge`.

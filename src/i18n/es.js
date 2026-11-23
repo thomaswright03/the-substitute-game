@@ -27,6 +27,24 @@ export default {
     scrawl1: 'TUNG TUNG TUNG',
     scrawl2: 'ESTÁ EN LA CASA',
   },
+  // the protest outside the windows (protest.js): the banner across the front of it, and the signs
+  protest: {
+    banner: 'BASTA DE CÓLICOS MENSTRUALES',
+    signs: [
+      'BASTA DE CÓLICOS',
+      'HOMBRES CONTRA LOS CÓLICOS',
+      'CÓLICOS: NO EN NUESTRA GUARDIA',
+      'PAPÁS POR LAS BOLSAS DE AGUA CALIENTE',
+      'PITA SI ODIAS LOS CÓLICOS',
+      'NO LO ENTENDEMOS PERO ESTAMOS ENFADADOS',
+      'ME MANDÓ MI MUJER',
+      'FIN A LOS CÓLICOS YA',
+      'COLEGAS ANTES QUE CÓLICOS',
+      'MANTAS ELÉCTRICAS PARA TODAS',
+      '¿QUÉ QUEREMOS? ¡CERO CÓLICOS!',
+      'YO SOLO VINE POR LA MERIENDA',
+    ],
+  },
   hud: {
     clock: 'Horario',
     title: 'El Sustituto',

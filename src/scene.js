@@ -5,6 +5,7 @@ import { onLanguageChange, t } from './strings.js';
 import { ROOM } from './data.js';
 import { canvasTexture, ceilingTexture, drawSlate, floorTextures, redrawTexture, wallTexture } from './textures.js';
 import { RAIL_Y, WINDOWS, box, buildDecor, mergeStatic, shadows } from './decor.js';
+import { buildProtest } from './protest.js';
 import { buildAtmosphere } from './atmosphere.js';
 
 export { ROOM };
@@ -359,6 +360,7 @@ export function buildRoom(scene) {
 
   buildChalkboard(scene);
   buildDecor(scene);
+  buildProtest(scene);
   buildAtmosphere(scene, WINDOWS, SUN_DIR);
 
   const teacherDesk = buildTeacherDesk();

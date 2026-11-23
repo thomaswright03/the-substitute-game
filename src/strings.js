@@ -40,6 +40,24 @@ const EN = {
     scrawl1: 'TUNG TUNG TUNG',
     scrawl2: 'HE IS IN THE HOUSE',
   },
+  // the protest outside the windows (protest.js): the banner across the front of it, and the signs
+  protest: {
+    banner: 'STOP PERIOD CRAMPS',
+    signs: [
+      'STOP PERIOD CRAMPS',
+      'MEN AGAINST CRAMPS',
+      'CRAMPS: NOT ON OUR WATCH',
+      'DADS FOR HEATING PADS',
+      'HONK IF YOU HATE CRAMPS',
+      'WE DON’T GET IT BUT WE’RE MAD',
+      'MY WIFE SENT ME',
+      'END THE CRAMPS NOW',
+      'BROS BEFORE CRAMPS',
+      'HOT WATER BOTTLES FOR ALL',
+      'WHAT DO WE WANT? NO CRAMPS!',
+      'I’M JUST HERE FOR THE SNACKS',
+    ],
+  },
   hud: {
     clock: 'Bell Schedule',
     title: 'The Substitute',

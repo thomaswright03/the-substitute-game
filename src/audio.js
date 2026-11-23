@@ -388,11 +388,14 @@ const CUES = {
     noise(a, dest, at, { dur: 0.07, peak: 0.1 + loud * 0.28, filter: 'lowpass', freq: 380 + loud * 500, attack: 0.003 });
     tone(a, dest, at + 0.09, { type: 'triangle', freq: 310, to: 250, dur: 0.14, peak: 0.01 + loud * 0.03, attack: 0.03 });
   },
-  // a breath in the dark, in and out, close enough to feel
-  breath(a, dest, at, { loud = 0.5 }) {
-    noise(a, dest, at, { dur: 0.5, peak: 0.05 + loud * 0.14, filter: 'bandpass', freq: 900, to: 1700, q: 1.2, attack: 0.3, hold: 0.1 });
-    noise(a, dest, at + 0.55, { dur: 0.65, peak: 0.07 + loud * 0.2, filter: 'bandpass', freq: 750, to: 380, q: 0.9, attack: 0.12, hold: 0.15 });
-    tone(a, dest, at + 0.55, { type: 'sine', freq: 95, to: 70, dur: 0.6, peak: 0.02 + loud * 0.05, attack: 0.15, hold: 0.2 });
+  // breathing in the dark, in and out, four times, each closer than the last: five seconds of it
+  breathing(a, dest, at) {
+    [0, 1.25, 2.5, 3.75].forEach((when, i) => {
+      const loud = (i + 1) / 4;
+      noise(a, dest, at + when, { dur: 0.5, peak: 0.05 + loud * 0.14, filter: 'bandpass', freq: 900, to: 1700, q: 1.2, attack: 0.3, hold: 0.1 });
+      noise(a, dest, at + when + 0.55, { dur: 0.65, peak: 0.07 + loud * 0.2, filter: 'bandpass', freq: 750, to: 380, q: 0.9, attack: 0.12, hold: 0.15 });
+      tone(a, dest, at + when + 0.55, { type: 'sine', freq: 95, to: 70, dur: 0.6, peak: 0.02 + loud * 0.05, attack: 0.15, hold: 0.2 });
+    });
   },
   // your own heart: two soft thumps, low in the chest
   heartbeat(a, dest, at) {
@@ -414,11 +417,23 @@ const CUES = {
       noise(a, dest, at + when, { dur: 0.25, peak: 0.08 + loud * 0.3, filter: 'lowpass', freq: 160 + loud * 500, attack: 0.004 });
     }
   },
+  // a bat dragged along a floor: a long dry scrape, catching twice
+  batDrag(a, dest, at) {
+    noise(a, dest, at, { dur: 1.8, peak: 0.16, filter: 'bandpass', freq: 1400, to: 900, q: 1.6, attack: 0.15, hold: 1.3 });
+    noise(a, dest, at, { dur: 1.8, peak: 0.1, filter: 'lowpass', freq: 260, attack: 0.2, hold: 1.3 });
+    for (const when of [0.5, 1.2]) tone(a, dest, at + when, { type: 'triangle', freq: 180, to: 120, dur: 0.09, peak: 0.12, attack: 0.005 });
+  },
   // the door goes: every wrong note at once
   stinger(a, dest, at) {
     for (const freq of [110, 116.5, 155.6, 233, 246.9, 466]) tone(a, dest, at, { type: 'sawtooth', freq, to: freq * 0.97, dur: 1.4, peak: 0.07, attack: 0.005, hold: 0.5 });
     noise(a, dest, at, { dur: 0.9, peak: 0.3, filter: 'highpass', freq: 2400, to: 600, q: 0.5, attack: 0.004, hold: 0.15 });
     tone(a, dest, at, { type: 'sine', freq: 55, to: 30, dur: 1.2, peak: 0.6, attack: 0.004, hold: 0.3 });
+  },
+  // the bat landing: wood on something that isn't, once
+  batHit(a, dest, at) {
+    tone(a, dest, at, { freq: 300, to: 110, dur: 0.18, peak: 0.7, attack: 0.003 });
+    noise(a, dest, at, { dur: 0.07, peak: 0.45, freq: 1100, q: 1.5, attack: 0.003 });
+    tone(a, dest, at, { type: 'sine', freq: 70, to: 40, dur: 0.22, peak: 0.5, attack: 0.004 });
   },
   // three beats on a hollow log
   tung(a, dest, at) {

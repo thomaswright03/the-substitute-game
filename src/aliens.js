@@ -10,6 +10,7 @@ import { S, name } from './session.js';
 import { camera, scene, setExposureScale, world } from './world.js';
 import { player, EYE_HEIGHT } from './player.js';
 import { hideAtmosphere } from './atmosphere.js';
+import { setProtestLight } from './protest.js';
 import { pushLog } from './log.js';
 import { t } from './strings.js';
 import { play } from './audio.js';
@@ -284,6 +285,7 @@ export function updateAliens(dt) {
   /** @type {THREE.PointsMaterial} */ (stars.material).opacity = dark;
   if (outside) /** @type {THREE.MeshBasicMaterial} */ (/** @type {THREE.Mesh} */ (outside).material).color.setScalar(1.25 * (1 - dark * 0.96));
   if (dark > 0.1) hideAtmosphere(true);
+  setProtestLight(1 - dark * 0.93); // (the protest carries on in the dark; it would)
   const glow = /** @type {THREE.PointLight} */ (saucer.getObjectByName('glow'));
   glow.intensity = saucer.visible ? 42 + Math.sin(s.t * 6) * 10 : 0;
   // the saucer's hum
@@ -435,6 +437,7 @@ export function clearAliens() {
   if (stars) /** @type {THREE.PointsMaterial} */ (stars.material).opacity = 0;
   if (alarmLight) alarmLight.intensity = 0;
   hideAtmosphere(false);
+  setProtestLight(1);
   camera.rotation.z = 0;
   setExposureScale(1);
 }
