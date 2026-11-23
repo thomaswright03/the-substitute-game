@@ -106,13 +106,21 @@ test('the lightning gathers, strikes and leaves its target scorched for a while'
   await activate(page, 'gabeIches', 50);
   await faceStudent(page, 'gabeIches');
   await page.keyboard.press('f');
+  await expect(page.locator('#disciplineOverlay')).toBeVisible();
+  // from here the test keeps the clock, so a slow machine can't skip an act of the show
+  await hooks(page, (s) => s.holdTime());
   await page.keyboard.press('4');
+  await page.evaluate(() => window.__substitute.advance(100));
   await expect(page.locator('#log')).toContainText('a storm cloud gathers over Gabe Iches');
   expect(await hooks(page, (s) => s.storms())).toEqual([{ id: 'gabeIches', act: 'gathering' }]);
   // she is calm at once, frozen under the cloud; the bolt lands a moment later
   expect(await hooks(page, (s) => s.game.students.gabeIches.active)).toBe(false);
-  await expect(page.locator('#log')).toContainText('CRACK! The bolt lands on Gabe Iches', { timeout: 30_000 });
-  await expect.poll(() => hooks(page, (s) => s.storms()[0] && s.storms()[0].act), { timeout: 30_000 }).toBe('smoking');
+  await page.evaluate(async () => {
+    const s = window.__substitute;
+    for (let i = 0; i < 100 && !(s.storms()[0] && s.storms()[0].act === 'smoking'); i++) await s.advance(100);
+  });
+  await expect(page.locator('#log')).toContainText('CRACK! The bolt lands on Gabe Iches');
+  expect((await hooks(page, (s) => s.storms()))[0].act).toBe('smoking');
   // scorched: her clothes are soot, her skeleton is put away again
   const look = await hooks(page, (s) => {
     const struck = s.world.students.gabeIches.userData.struck;

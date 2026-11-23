@@ -29,7 +29,7 @@ const MANIFEST_URL = 'assets/voices/manifest.json';
  */
 export const SITUATIONS = [
   'active', 'warn', 'calm', 'talk', 'detention', 'principal', 'zapFear', 'zap', 'read', 'slap', 'pelt', 'caught', 'hit',
-  'called', 'wrongStudent', 'nearlyLost', 'rollcall',
+  'called', 'shouted', 'wrongStudent', 'nearlyLost', 'rollcall',
 ];
 
 /**
@@ -143,7 +143,8 @@ export function lineCatalogue(who) {
 
 /**
  * What the teacher says: each confiscated note read out ('note.0', 'note.1'...), and each
- * student's name called off the attendance sheet ('call.<student id>').
+ * student's name called off the attendance sheet ('call.<student id>') or shouted across the
+ * room ('shout.<student id>').
  * @returns {{slot: string, text: string}[]}
  */
 export function teacherLines() {
@@ -152,6 +153,8 @@ export function teacherLines() {
   /** @type {{slot: string, text: string}[]} */
   const lines = (Array.isArray(notes) ? notes : []).flatMap((text, i) => (typeof text === 'string' ? [{ slot: 'note.' + i, text }] : []));
   if (typeof call === 'string') for (const s of STUDENTS) lines.push({ slot: 'call.' + s.id, text: call.replace('{name}', s.name) });
+  const shout = lookup('attendance.shoutOut');
+  if (typeof shout === 'string') for (const s of STUDENTS) lines.push({ slot: 'shout.' + s.id, text: shout.replace('{name}', s.name) });
   return lines;
 }
 

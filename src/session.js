@@ -42,6 +42,10 @@ export const S = {
   disciplineTarget: null,
   /** @type {PrincipalVisit | null} the principal's walk, while it plays */
   principalSeq: null,
+  /** @type {'tripleT' | 'aliens' | null} something has taken the period over: the class is out of the teacher's hands */
+  cutscene: null,
+  /** @type {Set<string>} students laid out cold (by a visitor with a bat) */
+  floored: new Set(),
   /** @type {Projectile | null} */
   projectile: null,
   /** @type {Speech | null} the latest roll-call answer */
@@ -57,7 +61,7 @@ export const TEST_MODE = new URLSearchParams(window.location.search).has('test')
 
 // The class is frozen while a menu or the principal's visit is on screen.
 export function frozen() {
-  return S.paused || S.disciplineTarget !== null || S.principalSeq !== null;
+  return S.paused || S.disciplineTarget !== null || S.principalSeq !== null || S.cutscene !== null;
 }
 
 /**

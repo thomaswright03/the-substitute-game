@@ -85,9 +85,10 @@ function somewhere(rnd) {
  * @param {number} dt seconds
  * @param {number} leaving how far through leaving for good they are, 0 to 1 (drives the climb out)
  * @param {() => number} [rnd]
+ * @param {boolean} [panic] running, not strolling (and never standing about)
  * @returns {Standing | null} null when they are sitting down
  */
-export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random) {
+export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic = false) {
   let r = roaming.get(id);
   if (!r) {
     if (want === 'seat') return null;
@@ -113,7 +114,7 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random) {
   }
 
   // walk
-  const speed = r.mode === 'wander' ? WALK : HURRY;
+  const speed = r.mode === 'wander' && !panic ? WALK : HURRY * (panic ? 1.3 : 1);
   let left = speed * dt;
   r.moving = false;
   while (left > 0 && r.path.length) {
@@ -140,7 +141,7 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random) {
     if (r.mode === 'wander') {
       // stand about for a moment, then somewhere else
       r.wait -= dt;
-      if (r.wait <= 0) {
+      if (r.wait <= 0 || panic) {
         r.wait = 0.6 + rnd() * 1.6;
         r.path = wayBetween(r.pos, somewhere(rnd));
       }

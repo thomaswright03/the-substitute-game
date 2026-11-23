@@ -27,6 +27,7 @@ import { setupDiscipline } from './discipline.js';
 import { updateHandsOn, updateProjectile } from './effects.js';
 import { updateLightning } from './lightning.js';
 import { buildHands, updateHands } from './hands.js';
+import { setupTripleT, updateTripleT } from './triplet.js';
 import { updatePrincipal } from './principal.js';
 import { refreshButtonLabels, setupRound, showBest, updateCountdown } from './round.js';
 import { setupAudio } from './audio.js';
@@ -89,7 +90,8 @@ function step(now) {
   lastT = nowS;
   noteFrame(realDt);
 
-  if (S.running && !frozen()) stepPlayer(realDt);
+  // (while a certain visitor has the run of the room, the teacher can still run for it)
+  if (S.running && (!frozen() || (S.cutscene === 'tripleT' && !S.paused))) stepPlayer(realDt);
   syncCamera(camera);
   drift(nowS);
   applyCameraOverride();
@@ -110,6 +112,7 @@ function step(now) {
     updateHandsOn(realDt);
     updateLightning(realDt);
   }
+  if (S.running && S.cutscene === 'tripleT') updateTripleT(realDt);
   updateTags();
   updatePromptAndActions();
   updateAttendancePanel();
@@ -180,6 +183,7 @@ async function init() {
     return;
   }
   buildHands();
+  setupTripleT();
   setupDialogs();
   setupEvents();
   setupInput();

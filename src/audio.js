@@ -262,6 +262,19 @@ const CUES = {
     tone(a, dest, at, { freq: 330, to: 150, dur: 0.16, peak: 0.55 });
     noise(a, dest, at, { dur: 0.05, peak: 0.3, freq: 900, q: 2 });
   },
+  // three beats on a hollow log
+  tung(a, dest, at) {
+    for (const [when, freq] of [[0, 150], [0.2, 150], [0.4, 118]]) {
+      tone(a, dest, at + when, { type: 'sine', freq, to: freq * 0.72, dur: 0.16, peak: 0.6, attack: 0.004 });
+      noise(a, dest, at + when, { dur: 0.03, peak: 0.25, freq: 900, q: 2 });
+    }
+  },
+  // a door leaving its frame
+  crash(a, dest, at) {
+    noise(a, dest, at, { dur: 0.5, peak: 0.9, filter: 'lowpass', freq: 2400, to: 200, attack: 0.003, hold: 0.08 });
+    tone(a, dest, at, { freq: 110, to: 40, dur: 0.45, peak: 0.7 });
+    for (const when of [0.12, 0.26, 0.4]) noise(a, dest, at + when, { dur: 0.06, peak: 0.35, filter: 'highpass', freq: 2600, q: 0.6 });
+  },
   // the storm gathering: a hum that climbs, with crackles of static coming faster
   zapCharge(a, dest, at) {
     tone(a, dest, at, { type: 'sawtooth', freq: 55, to: 230, dur: 1.6, peak: 0.07, attack: 0.5, hold: 0.9 });

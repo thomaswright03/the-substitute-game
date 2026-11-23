@@ -17,6 +17,12 @@ export function watchPage(page) {
 }
 
 export async function openGame(page, query = '?test') {
+  // The tests are about what the game does, not how it is drawn: unless a test has chosen a
+  // graphics level, the classroom is drawn at the cheapest one, so that frames come quickly
+  // under software rendering (a test of the graphics settings sets its own, quality.spec.js).
+  await page.addInitScript(() => {
+    if (localStorage.getItem('substitute.quality') === null) localStorage.setItem('substitute.quality', 'minimum');
+  });
   // names are called by key in the tests (a test that wants the microphone sets this back to '1')
   await page.addInitScript(() => { if (localStorage.getItem('substitute.callByVoice') === null) localStorage.setItem('substitute.callByVoice', '0'); });
   await page.goto('/' + query);

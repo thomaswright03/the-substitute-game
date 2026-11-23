@@ -16,6 +16,7 @@ import { audioStarted, playedCues } from './audio.js';
 import { playedClips, spokenLines } from './voice.js';
 import { currentShout } from './shout.js';
 import { stormsNow } from './lightning.js';
+import { tripleTNow } from './triplet.js';
 import { calling, callsByVoice } from './call.js';
 import { updatePrincipal } from './principal.js';
 
@@ -84,6 +85,7 @@ export function exposeTestHooks() {
     voice: { lines: () => spokenLines.map((l) => ({ ...l })), clips: () => [...playedClips] },
     shout: currentShout,
     storms: stormsNow,
+    tripleT: tripleTNow,
     calling: () => ({ ...calling, byVoice: callsByVoice() }),
     // run the rules forward as if `seconds` of unpaused play had passed
     /**

@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   adjacentFriend, argueReady, callName, canCall, chaos, collectItem, discipline, disciplineEligibility, disciplineMenu,
-  escalationRate, help, interventions, nextName, pelt, report, slap, swapSeats, tick,
+  escalationRate, help, interventions, nextName, pelt, report, shoutAt, slap, swapSeats, tick,
   timeUntilArgueReady,
 } from '../../src/rules.js';
 import { STUDENTS, TUNING } from '../../src/data.js';
@@ -252,6 +252,48 @@ describe('escalation', () => {
     const duringAttendance = escalationRate(game, 'mikeHunt');
     finishAttendance(game);
     assert.ok(escalationRate(game, 'mikeHunt') > duringAttendance);
+  });
+});
+
+describe('shouting a name', () => {
+  test('stops a student who is acting up for a moment, and takes a little off', () => {
+    const game = newGame();
+    noSpawns(game);
+    activateNow(game, 'steve', 50);
+    assert.equal(shoutAt(game, 'steve', 3), 'froze');
+    assert.equal(game.students.steve.escalation, 50 - TUNING.shoutCalm);
+    const before = game.students.steve.escalation;
+    run(game, TUNING.shoutFreeze - 0.2);
+    assert.equal(game.students.steve.escalation, before, 'no worse while frozen');
+    run(game, 1);
+    assert.ok(game.students.steve.escalation > before, 'and then they carry on');
+  });
+
+  test('wears thin on the same student, startles one who was behaving, and has to be heard', () => {
+    const game = newGame();
+    noSpawns(game);
+    activateNow(game, 'steve', 50);
+    shoutAt(game, 'steve', 3);
+    run(game, TUNING.callCooldown + 0.1);
+    assert.equal(shoutAt(game, 'steve', 3), 'ignored');
+    run(game, TUNING.callCooldown + 0.1);
+    assert.equal(shoutAt(game, 'benDover', 3), 'startled');
+    assert.equal(game.students.benDover.active, false);
+    run(game, TUNING.callCooldown + 0.1);
+    activateNow(game, 'gabeIches', 50);
+    assert.equal(shoutAt(game, 'gabeIches', 30), 'unheard');
+    assert.equal(game.students.gabeIches.escalation > 50 - TUNING.shoutCalm, true);
+    assert.equal(shoutAt(game, 'gabeIches', 3), null, 'the teacher needs a breath first');
+  });
+
+  test('stops a throw being wound up, and the thrower is caught', () => {
+    const game = newGame();
+    noSpawns(game);
+    game.throw = { id: 'steve', phase: 'windup', t: 0, item: game.kit[0] };
+    assert.equal(shoutAt(game, 'steve', 4), 'stoppedThrow');
+    assert.equal(game.throw, null);
+    assert.equal(disciplineEligibility(game, 'steve').ok, true);
+    assert.equal(game.students.steve.items.length, 3, 'nothing left the desk');
   });
 });
 

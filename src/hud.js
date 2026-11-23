@@ -183,9 +183,11 @@ function touchable(ctx) {
  * @param {import('./rules.js').Game} game
  */
 function handsKey(ctx, game) {
-  if (!touchable(ctx)) return '';
+  // (the call button's label goes by the phase of the period and by whether the microphone is in use)
+  const speaking = game.phase + (callsByVoice() ? 'v' : 'k') + '|';
+  if (!touchable(ctx)) return speaking;
   const slap = inSlapRange() && R.canSlap(game, ctx ? ctx.id : '') ? 's' : '';
-  return slap + game.stash.join(',');
+  return speaking + slap + game.stash.join(',');
 }
 
 /**
@@ -215,8 +217,9 @@ function samePromptInputs(ctx, game, canAsk) {
 export function updatePromptAndActions() {
   const game = S.game;
   const ctx = S.running && !frozen() ? currentContext() : null;
-  // names can be called for as long as attendance lasts
-  const canAsk = S.running && !frozen() && game.phase === 'attendance';
+  // the teacher can speak for the whole period: names off the sheet first, shouts after
+  const voice = callsByVoice();
+  const canAsk = S.running && !frozen() && (game.phase === 'attendance' || voice || touchable(ctx));
   if (samePromptInputs(ctx, game, canAsk)) return;
   /** @type {{key: string | null, text: string}[]} */
   const parts = [];
@@ -264,7 +267,11 @@ export function updatePromptAndActions() {
   el.actPelt.hidden = !canThrowNow;
   if (canThrowNow) setButton(el.actPelt, keyLabel('pelt'), t('actions.pelt') + ' ' + t('items.' + thrown));
   el.actRollCall.hidden = !canAsk;
-  if (canAsk) setButton(el.actRollCall, keyLabel('rollCall'), t(callsByVoice() ? 'rollCall.buttonVoice' : 'rollCall.button'));
+  if (canAsk) {
+    const label = game.phase === 'attendance' ? t(voice ? 'rollCall.buttonVoice' : 'rollCall.button')
+      : voice ? t('rollCall.buttonShout') : t('rollCall.buttonShoutAt', { name: ctx ? name(ctx.id) : '' });
+    setButton(el.actRollCall, keyLabel('rollCall'), label);
+  }
   el.actSeats.hidden = !S.running;
   setButton(el.actSeats, keyLabel('seats'), t('actions.seats'));
   el.actSeats.setAttribute('aria-pressed', String(S.seatChartOpen));

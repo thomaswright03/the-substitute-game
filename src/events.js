@@ -59,6 +59,17 @@ function handleEvent(e) {
         pushLog(t('log.calledAlready', { name: n }));
       }
       break;
+    case 'shouted':
+      if (e.result === 'unheard') pushLog(t('log.calledUnheard', { name: n }));
+      else {
+        pushLog(t({ stoppedThrow: 'log.shoutStopped', froze: 'log.shoutFroze', ignored: 'log.shoutIgnored', startled: 'log.shoutStartled' }[e.result], { name: n }));
+        if (e.result !== 'ignored') {
+          flashPose(e.id, 'shake', 0.5);
+          studentReacts(e.id, 'shouted');
+        }
+        if (e.result === 'stoppedThrow') clearProjectile();
+      }
+      break;
     case 'markedByOffice':
       pushLog(t('log.markedByOffice', { name: n }));
       break;
@@ -142,7 +153,7 @@ function handleEvent(e) {
       break;
     case 'over':
       // the bell only rings when time runs out; a student storming off ends the period early
-      if (e.outcome.reason !== 'student') play('bell', { long: true });
+      if (e.outcome.reason === 'bell' || e.outcome.reason === 'attendance') play('bell', { long: true });
       endRound(e.outcome);
       break;
     default: break;

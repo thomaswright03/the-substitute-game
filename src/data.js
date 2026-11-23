@@ -180,6 +180,12 @@ export const TUNING = {
   hearQuiet: 6.5,
   hearLoud: 2.6,
   callCooldown: 1.2, // seconds between one name and the next
+  // Shouting a name (any time): it carries further than a called name, stops the student for
+  // shoutFreeze seconds and takes a little off, but the same student shrugs it off for a while after.
+  shoutCarries: 1.5,
+  shoutFreeze: 4,
+  shoutCalm: 8,
+  shoutAgain: 12,
 
   // Hands-on teaching: slapping a student (up close) and pelting them with something you carry.
   slapRange: 1.8, // metres

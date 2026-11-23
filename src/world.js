@@ -454,7 +454,9 @@ export function updateStudents(dt) {
       // off their seat (wandering, making for an exit, or on the way back), or sitting in it
       const chair = seatPosition(S.game.seats[s.id]);
       const leaving = (st.escalation - S.game.tuning.warnAt) / (S.game.tuning.failAt - S.game.tuning.warnAt);
-      const up = stepRoam(s.id, roamWant(s, st), chair, dt, leaving);
+      // (one who has just been shouted at stands stock still)
+      const floored = S.floored.has(s.id), panic = S.cutscene === 'tripleT';
+      const up = stepRoam(s.id, panic ? 'wander' : roamWant(s, st), chair, floored || S.game.elapsed < st.frozenUntil ? 0 : dt, leaving, Math.random, panic);
       const items = data.parts.deskItems;
       if (up) {
         // what is on their desk stays on it
@@ -479,8 +481,14 @@ export function updateStudents(dt) {
       }
       const state = poseStateFor(s, st, now);
       state.standing = !!up;
-      state.moving = !!up && up.moving;
+      state.moving = !!up && up.moving && !floored;
       state.lean = up ? up.lean : 0;
+      if (floored) {
+        // laid out flat on their back, seeing stars
+        if (state.kind !== 'smacked') state.kind = 'fried';
+        state.lean = -1.45;
+        g.position.y = 0.12;
+      } else if (panic && state.kind !== 'smacked') state.kind = 'dread';
       poseCharacter(g, state, now, dt);
     }
     g.updateMatrixWorld(true);

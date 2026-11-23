@@ -29,7 +29,7 @@ const REACTIONS = {
   detention: { sounds: ['groan'], gap: 0.8, priority: 2, yell: true },
   principal: { sounds: ['sigh'], gap: 0.9, priority: 2 },
   zapFear: { sounds: ['gasp'], gap: 0.35, priority: 2 },
-  zap: { sounds: ['yelp'], gap: 0.4, priority: 3, yell: true },
+  zap: { sounds: ['yelp'], gap: 0.4, priority: 2, yell: true },
   read: { sounds: ['gasp'], gap: 0.3, priority: 2, yell: true },
   slap: { sounds: ['yelp'], gap: 0.3, priority: 3, yell: true },
   pelt: { sounds: ['yelp'], gap: 0.25, priority: 2, yell: true },
@@ -40,6 +40,7 @@ const REACTIONS = {
   calm: { sounds: ['sigh'], gap: 0.9, priority: 1 },
   wrongStudent: { sounds: ['grunt'], gap: 0.35, priority: 1 },
   called: { priority: 1 },
+  shouted: { sounds: ['gasp'], gap: 0.3, priority: 2 },
   nearlyLost: { sounds: ['groan'], gap: 0.7, priority: 2, yell: true },
 };
 

@@ -23,6 +23,8 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {number} activatedAt game time they started acting up
  * @property {number} warnedUntil the phone warning lasts until this game time
  * @property {boolean} warnedHigh the "about to lose it" warning was given
+ * @property {number} frozenUntil stopped in their tracks by a shout until this game time
+ * @property {number} shoutedAt when the teacher last shouted their name
  * @property {boolean} up out of their seat (said once, when their escalation first passes upAt)
  * @property {number} caughtUntil caught throwing: can be disciplined until this game time
  * @property {number} lastHelpAt
@@ -36,6 +38,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * How a period ended.
  * @typedef {{won: true, reason: 'bell'}
  *   | {won: false, reason: 'attendance', unmarked: number}
+ *   | {won: false, reason: 'tripleT' | 'abducted'}
  *   | {won: false, reason: 'student', culpritId: string}} Outcome
  */
 
@@ -48,6 +51,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @typedef {{type: 'activate' | 'nearlyLost' | 'markedByOffice' | 'gotUp'
  *     | 'principal' | 'throwWindup' | 'throwCancelled', id: string}
  *   | {type: 'called', id: string, result: CallResult}
+ *   | {type: 'shouted', id: string, result: ShoutResult}
  *   | {type: 'throwLaunched' | 'caught', id: string, item: import('./data.js').ItemId}
  *   | {type: 'eggedOn', id: string, friendId: string}
  *   | {type: 'attendanceComplete'}
@@ -140,6 +144,8 @@ export function createGame(options = {}) {
       warnedUntil: -1,
       warnedHigh: false,
       up: false,
+      frozenUntil: -1,
+      shoutedAt: -Infinity,
       caughtUntil: -1,
       lastHelpAt: -Infinity,
       eggedOnNoted: false,
@@ -454,6 +460,8 @@ export function tick(game, dt, view = {}) {
       if (game.students[friend].active) game.students[friend].eggedOnNoted = true;
       emit(game, { type: 'eggedOn', id: s.id, friendId: friend });
     }
+    // stopped in their tracks by a shout: for a moment they get no worse
+    if (game.elapsed < st.frozenUntil) continue;
     st.escalation += escalationRate(game, s.id) * dt;
     checkFail(game, s.id);
     if (isOver(game)) return;
@@ -527,6 +535,47 @@ export function callName(game, id, distance) {
   }
   emit(game, { type: 'called', id, result });
   if (result === 'present') completeAttendanceIfDone(game);
+  return result;
+}
+
+/** @typedef {'stoppedThrow' | 'froze' | 'ignored' | 'startled' | 'unheard'} ShoutResult */
+
+/** @param {Game} game */
+export function canShout(game) {
+  return game.phase !== 'over' && game.elapsed >= game.attendance.callReadyAt;
+}
+
+// The teacher shouts a student's name across the room. It stops a throw being wound up (and
+// the thrower is caught), and stops a student who is acting up in their tracks for a moment,
+// a little calmer for it. It only works now and then on the same student, and never on one who
+// can't hear it. `distance` is how far away they are, in metres.
+/**
+ * @param {Game} game
+ * @param {string} id
+ * @param {number} distance
+ * @returns {ShoutResult | null}
+ */
+export function shoutAt(game, id, distance) {
+  const st = game.students[id];
+  const t = game.tuning;
+  if (!canShout(game) || !st || !canMisbehave(game, id)) return null;
+  game.attendance.callReadyAt = game.elapsed + t.callCooldown;
+  /** @type {ShoutResult} */
+  let result;
+  if (distance > hearingRange(game) * t.shoutCarries) result = 'unheard';
+  else if (game.throw && game.throw.id === id && game.throw.phase === 'windup') {
+    game.throw = null;
+    st.caughtUntil = game.elapsed + t.caughtWindow;
+    result = 'stoppedThrow';
+  } else if (!st.active) result = 'startled';
+  else if (game.elapsed - st.shoutedAt < t.shoutAgain) result = 'ignored';
+  else {
+    st.frozenUntil = game.elapsed + t.shoutFreeze;
+    changeEscalation(game, id, -t.shoutCalm);
+    result = 'froze';
+  }
+  if (result !== 'unheard') st.shoutedAt = game.elapsed;
+  emit(game, { type: 'shouted', id, result });
   return result;
 }
 
@@ -905,6 +954,15 @@ export function pelt(game, id) {
   takeIt(game, id, t.peltCalm, t.peltAnger);
   emit(game, { type: 'teacherHit', id, how: 'throw', item, angry });
   return true;
+}
+
+// The period ends some way the school has no form for: a visitor through the door, or the sky.
+/**
+ * @param {Game} game
+ * @param {'tripleT' | 'abducted'} reason
+ */
+export function endSpecial(game, reason) {
+  finish(game, { won: false, reason });
 }
 
 /* ---------------- end of period ---------------- */
