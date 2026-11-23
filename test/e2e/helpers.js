@@ -17,6 +17,8 @@ export function watchPage(page) {
 }
 
 export async function openGame(page, query = '?test') {
+  // names are called by key in the tests (a test that wants the microphone sets this back to '1')
+  await page.addInitScript(() => { if (localStorage.getItem('substitute.callByVoice') === null) localStorage.setItem('substitute.callByVoice', '0'); });
   await page.goto('/' + query);
   await expect(page.locator('#startOverlay')).toBeVisible({ timeout: 90_000 });
 }
@@ -70,16 +72,22 @@ export async function faceStudent(page, id) {
   }, id);
 }
 
-export async function faceCard(page, id) {
-  await hooks(page, (s, cid) => {
-    const p = s.world.cards[cid].position;
-    s.lookAt(p.x, p.y, p.z, p.x * 0.6, -4.4);
+// Stands the teacher at the board, back to the class, with `id` the next name on the sheet: the
+// next press of the call key calls them, and they are close enough to hear and behind the teacher.
+export async function readyToCall(page, id) {
+  await hooks(page, (s, sid) => {
+    const x = s.world.students[sid].position.x * 0.6;
+    s.lookAt(x, 1.85, -6.2, x, -4.4);
+    const order = s.game.roster.map((r) => r.id);
+    s.game.attendance.lastCalled = order[(order.indexOf(sid) + order.length - 1) % order.length];
+    s.game.attendance.callReadyAt = 0;
   }, id);
-  await page.waitForFunction((cid) => {
-    const c = window.__substitute.context();
-    return c && c.kind === 'pickup' && c.id === cid;
+  await page.waitForFunction((sid) => {
+    const s = window.__substitute;
+    return s.rules.nextName(s.game) === sid && Math.abs(s.camera.position.z + 4.4) < 0.05;
   }, id);
 }
+
 
 // Opens the settings sheet from whichever of the start or pause screens is showing.
 export async function openSettings(page) {

@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { freezeRandomness, hooks, openGame, startRound } from './helpers.js';
 
-// Win the current period on the spot: every card handed out, then the bell.
+// Win the current period on the spot: everyone marked present, then the bell.
 async function winPeriod(page, extra) {
   await freezeRandomness(page);
   await hooks(page, (s, extra) => {
     const g = s.game, R = s.rules;
-    for (const id of [...g.attendance.remaining]) { R.pickupCard(g, id); R.deliverCard(g, id); }
+    for (const id of [...g.attendance.remaining]) { g.attendance.callReadyAt = 0; R.callName(g, id, 1); }
     g.spawnTimer = Infinity; // the lesson would start its own timer
     // the report card counts these: a zap and a detention take 15 points, a B
     if (extra === 'penalties') Object.assign(g.counters, { zaps: 1, detentions: 1 });

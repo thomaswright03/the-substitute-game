@@ -1,5 +1,7 @@
 // The player's settings on the start and pause screens, and the mute button in the HUD. Every
 // copy of a control shows the same value.
+import { setVoiceCalls, voiceCallsWanted } from './call.js';
+import { canListen } from './listen.js';
 import { audioPrefs, onAudioPrefsChange, setMuted, setVoices, setVolume } from './audio.js';
 import { $, allInputs, allSelects } from './dom.js';
 import { LANGUAGES, currentLanguage, onLanguageChange, setLanguage, t } from './strings.js';
@@ -132,6 +134,12 @@ export function setupSettings() {
   });
   allInputs('[data-volume]').forEach((range) => {
     range.addEventListener('input', () => setVolume(Number(range.value) / 100));
+  });
+  // calling names by voice: on unless the player turns it off, and greyed out where the browser can't listen
+  allInputs('[data-voicecalls]').forEach((box) => {
+    box.checked = voiceCallsWanted() && canListen();
+    box.disabled = !canListen();
+    box.addEventListener('change', () => setVoiceCalls(box.checked));
   });
   $('muteBtn').addEventListener('click', () => setMuted(!audioPrefs().muted));
   current = difficulty();

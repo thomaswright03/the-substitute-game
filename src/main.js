@@ -6,10 +6,11 @@ import { applyStaticStrings, onLanguageChange, t } from './strings.js';
 import { el } from './dom.js';
 import { S, TEST_MODE, frozen } from './session.js';
 import { buildWorld, camera, createRenderer, ensurePrincipal, render, resizeRenderer, updateAir, updateStudents } from './world.js';
-import { facingBoard, releaseKeys, stepPlayer, syncCamera } from './player.js';
+import { releaseKeys, stepPlayer, syncCamera } from './player.js';
 import { setupDialogs, openDialog } from './dialogs.js';
 import { renderControlsLists, setTouch, setupInput } from './input.js';
-import { updateAim } from './aim.js';
+import { unseenStudents, updateAim } from './aim.js';
+import { setupCalling, updateCalling } from './call.js';
 import { drainEvents, setupEvents } from './events.js';
 import {
   buildTags, invalidateAttendancePanel, invalidateHud, invalidateTags, setupActionButtons, updateAttendancePanel, updateHud,
@@ -24,6 +25,8 @@ import { setupStudio } from './studio.js';
 import { renderSeatChart, setupSeating } from './seating.js';
 import { setupDiscipline } from './discipline.js';
 import { updateHandsOn, updateProjectile } from './effects.js';
+import { updateLightning } from './lightning.js';
+import { buildHands, updateHands } from './hands.js';
 import { updatePrincipal } from './principal.js';
 import { refreshButtonLabels, setupRound, showBest, updateCountdown } from './round.js';
 import { setupAudio } from './audio.js';
@@ -94,15 +97,19 @@ function step(now) {
   if (TEST_MODE) testFault();
   if (S.running && !frozen()) {
     // the rules advance by real elapsed time, so the period lasts the same on any machine
-    R.tick(S.game, realDt, { facingBoard: facingBoard() });
+    R.tick(S.game, realDt, { unseen: unseenStudents() });
   }
   drainEvents();
   updatePrincipal(Math.min(realDt, CUTSCENE_MAX_DT));
   // the students hold still while the game is paused or a menu is open over the class
   updateStudents(S.paused || S.disciplineTarget !== null ? 0 : realDt);
   updateAim();
+  updateCalling();
   updateProjectile();
-  if (S.running && !frozen()) updateHandsOn(realDt);
+  if (S.running && !frozen()) {
+    updateHandsOn(realDt);
+    updateLightning(realDt);
+  }
   updateTags();
   updatePromptAndActions();
   updateAttendancePanel();
@@ -110,6 +117,7 @@ function step(now) {
   updateShout();
   updateCountdown();
   updateHud();
+  updateHands(S.paused || frozen() ? 0 : realDt);
   updateAir(S.paused ? 0 : realDt);
   render();
 }
@@ -141,6 +149,7 @@ async function init() {
   renderControlsLists();
   setupAudio();
   setupVoices();
+  setupCalling();
   setupClips().catch(() => { /* no recordings: the placeholder voices speak */ });
   setupSettings();
   setupSheets();
@@ -170,6 +179,7 @@ async function init() {
     boot.fail(err);
     return;
   }
+  buildHands();
   setupDialogs();
   setupEvents();
   setupInput();

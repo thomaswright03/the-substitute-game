@@ -169,9 +169,16 @@ export const TUNING = {
   principalCallsPerPeriod: 1,
   principalClassCalm: 20,
   zapCooldown: 20,
+  zapBuildUp: 1.6, // seconds the storm gathers before the bolt lands
   zapCommotionEscalation: 15,
   // Reading a caught note-passer's note aloud: it settles the writer, but the class howls.
   readClassBump: 8,
+
+  // Attendance: the teacher calls names, and a student who hears theirs answers. The voice
+  // carries hearQuiet metres over a quiet class, down to hearLoud when chaos reaches 100%.
+  hearQuiet: 6.5,
+  hearLoud: 2.6,
+  callCooldown: 1.2, // seconds between one name and the next
 
   // Hands-on teaching: slapping a student (up close) and pelting them with something you carry.
   slapRange: 1.8, // metres
@@ -186,6 +193,8 @@ export const TUNING = {
   // Thrown objects: only while the teacher faces the board.
   throwChanceAttendance: 0.18,
   throwChanceLesson: 0.28,
+  // the chance is at its full when this many students who might throw are out of sight
+  throwFullCrowd: 3,
   throwWindup: 0.8,
   throwFlight: 0.6,
   hitThrowerBump: 20,

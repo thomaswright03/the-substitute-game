@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { faceCard, faceStudent, freezeRandomness, hooks, openGame, startRound } from './helpers.js';
+import { faceStudent, freezeRandomness, hooks, openGame, readyToCall, startRound } from './helpers.js';
 
 test('during play only the log is announced to screen readers', async ({ page }) => {
   await openGame(page);
@@ -13,9 +13,10 @@ test('frames with a roll-call answer showing do not measure the page layout', as
   await openGame(page);
   await startRound(page);
   await freezeRandomness(page);
-  await faceCard(page, 'moeLester');
-  await page.keyboard.press('e');
+  await readyToCall(page, 'moeLester');
   await page.keyboard.press('q');
+  await expect.poll(() => hooks(page, (s) => !!s.speech)).toBe(true);
+  await hooks(page, (s) => { s.speech.until = s.game.elapsed + 600; });
   await expect(page.locator('#dirArrow')).toBeVisible();
   await expect(page.locator('#attAnswer')).toBeVisible();
   // let the panels settle (a panel that changes size is measured again once), then count the
@@ -35,7 +36,7 @@ test('frames with a roll-call answer showing do not measure the page layout', as
     requestAnimationFrame(tick);
   }));
   expect(reads).toBe(0);
-  expect(await hooks(page, (s) => s.game.attendance.holding)).toBe('moeLester');
+  expect(await hooks(page, (s) => s.speech && s.speech.id)).toBe('moeLester');
 });
 
 test('the chaos meter and the rings over the students change colour at the tuning table\'s thresholds', async ({ page }) => {

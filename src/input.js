@@ -6,7 +6,7 @@ import { applyLookDelta, joy, keys, look, releaseKeys } from './player.js';
 import { topDialog } from './dialogs.js';
 import { justPausedByEsc, requestLook, setupPointerLock, stopHoverLook, takeSkipNextMove } from './pointer.js';
 import { disciplineAction, peltAction, primaryAction, slapAction } from './aim.js';
-import { askRollCall } from './rollcall.js';
+import { startCalling, stopCalling } from './call.js';
 import { setSeatChart, toggleSeatChart } from './seating.js';
 import { chooseDiscipline, closeDiscipline } from './discipline.js';
 import { cancelConfirm, refreshButtonLabels, setPaused } from './round.js';
@@ -195,7 +195,7 @@ function onKeyDown(e) {
     case 'slap': slapAction(); break;
     case 'pelt': peltAction(); break;
     case 'seats': toggleSeatChart(true); break; // keyboard users land on the chart's first seat
-    case 'rollCall': askRollCall(); break;
+    case 'rollCall': startCalling(); break; // held while the name is said: see keyup
     case 'pause': setPaused(true); break;
     case 'mute': setMuted(!audioPrefs().muted); break;
     default: return;
@@ -207,6 +207,13 @@ export function setupInput() {
   setupPointer();
   setupJoystick();
   window.addEventListener('keydown', onKeyDown);
-  window.addEventListener('keyup', (e) => { keys[eventCode(e)] = false; });
-  window.addEventListener('blur', releaseKeys);
+  window.addEventListener('keyup', (e) => {
+    const code = eventCode(e);
+    keys[code] = false;
+    if (actionFor(code) === 'rollCall') stopCalling();
+  });
+  window.addEventListener('blur', () => {
+    releaseKeys();
+    stopCalling();
+  });
 }

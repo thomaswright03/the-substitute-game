@@ -1,4 +1,5 @@
-// Short visual effects: the hit flash, the zap bolt, the thrown item and what lands on the floor.
+// Short visual effects: the hit flash, the thrown item and what lands on the floor. (The
+// lightning has a module of its own, lightning.js.)
 import * as THREE from 'three';
 import { el, restartAnimation } from './dom.js';
 import { S } from './session.js';
@@ -15,21 +16,6 @@ import { t } from './strings.js';
 export function hitFlash() {
   restartAnimation(el.hitVignette, 'show');
   restartAnimation(el.stage, 'hit');
-}
-
-/** @param {string} id */
-export function zapVisual(id) {
-  restartAnimation(el.flash, 'zap');
-  const g = world.students[id];
-  const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.07, 2.7, 5), new THREE.MeshBasicMaterial({ color: 0xfff27a }));
-  bolt.rotation.z = 0.16;
-  bolt.position.set(g.position.x, 2.55, g.position.z);
-  scene.add(bolt);
-  setTimeout(() => {
-    scene.remove(bolt);
-    bolt.geometry.dispose();
-    bolt.material.dispose();
-  }, 350);
 }
 
 const flightTarget = new THREE.Vector3();
@@ -185,12 +171,11 @@ function smacked(id) {
 }
 
 /**
- * The teacher's slap: a hand swings across the screen, and the student sees stars.
+ * The teacher's slap lands (the hand is hands.js's): the student sees stars.
  * @param {string} id
  */
 export function slapVisual(id) {
-  restartAnimation(el.slapHand, 'show');
-  // the hand lands a moment into its swing
+  // the hand reaches them a moment into its swing
   setTimeout(() => smacked(id), 170);
 }
 

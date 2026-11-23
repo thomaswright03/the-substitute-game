@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {
-  activate, faceCard, faceStudent, freezeRandomness, hooks, lastLog, openGame, startRound,
+  activate, faceStudent, freezeRandomness, hooks, lastLog, openGame, readyToCall, startRound,
 } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
@@ -14,32 +14,47 @@ test('an idle round does not end on the win screen', async ({ page }) => {
   await expect(page.locator('#endTitle')).not.toHaveText('You Made It');
 });
 
-test('attendance: pick up a card, get rejected by the wrong student, deliver to the right one', async ({ page }) => {
+const canCall = (page) => expect.poll(() => hooks(page, (s) => s.rules.canCall(s.game))).toBe(true);
+
+test('attendance: a called student answers if they can hear, and not if they are too far or too busy', async ({ page }) => {
   await freezeRandomness(page);
-  await faceCard(page, 'gabeIches');
-  await page.keyboard.press('e');
-  await expect(page.locator('#attQuestion')).toHaveText('Carrying Gabe Iches’s card');
+  await expect(page.locator('#attQuestion')).toHaveText('8 names left to call');
+  await expect(page.locator('#attHint')).toHaveText('Press Q to call the next name: Dixie Normous.');
+  // from the back of the room, the front row is out of earshot
+  await page.keyboard.press('q');
+  await expect(lastLog(page)).toContainText('Dixie Normous can’t hear you over the noise');
+  expect(await hooks(page, (s) => s.game.attendance.delivered)).toBe(0);
 
-  await faceStudent(page, 'mikeOxlong');
-  await page.keyboard.press('e');
-  await expect(lastLog(page)).toContainText('That’s not my name');
-  expect(await hooks(page, (s) => s.game.attendance.holding)).toBe('gabeIches');
+  // up close she answers, and is ticked off
+  await readyToCall(page, 'dixieNormous');
+  await page.keyboard.press('q');
+  await expect(page.locator('#log')).toContainText('Dixie Normous answered from');
+  await expect(page.locator('#attQuestion')).toHaveText('7 names left to call');
+  expect(await hooks(page, (s) => s.game.attendance.remaining.includes('dixieNormous'))).toBe(false);
+  await expect(page.locator('#attPips .done')).toHaveCount(1);
 
-  await faceStudent(page, 'gabeIches');
+  // a student who is acting up is too busy to hear, until they are settled
+  await activate(page, 'steve', 30);
+  await readyToCall(page, 'steve');
+  await page.keyboard.press('q');
+  await expect(lastLog(page)).toContainText('Steve is too busy acting up to hear their name');
+  await faceStudent(page, 'steve');
   await page.keyboard.press('e');
-  await expect(lastLog(page)).toContainText('Marked present');
-  await expect(page.locator('#attQuestion')).toHaveText('7 name cards left on the board');
+  await expect.poll(() => hooks(page, (s) => s.game.students.steve.active)).toBe(false);
+  await readyToCall(page, 'steve');
+  await canCall(page);
+  await page.keyboard.press('q');
+  await expect(page.locator('#log')).toContainText('Steve answered from');
 });
 
-test('roll call: the answer is readable without turning around', async ({ page }) => {
+test('the answer is readable without turning around', async ({ page }) => {
   await freezeRandomness(page);
-  await faceCard(page, 'moeLester');
-  await page.keyboard.press('e');
+  await readyToCall(page, 'moeLester');
   await expect(page.locator('#actRollCall')).toBeVisible();
   await page.keyboard.press('q');
-  // the answer stays for 9 seconds of play; give it longer so a loaded machine can't use them
-  // up before the first look
-  await expect.poll(() => hooks(page, (s) => !!s.speech && s.game.attendance.asked)).toBe(true);
+  // the answer stays for a few seconds of play; give it longer so a loaded machine can't use
+  // them up before the first look
+  await expect.poll(() => hooks(page, (s) => !!s.speech)).toBe(true);
   await hooks(page, (s) => { s.speech.until = s.game.elapsed + 600; });
   const answer = page.locator('#attAnswer');
   await expect(answer).toBeVisible();
@@ -54,42 +69,11 @@ test('roll call: the answer is readable without turning around', async ({ page }
   await page.locator('#resumeBtn').click();
   await expect(page.locator('#dirArrow')).toBeVisible();
 
-  // and it goes the moment the card is handed over, however long it had left
-  await hooks(page, (s) => { s.speech.until = s.game.elapsed + 600; });
+  // facing them, the answer is a bubble over their head; and it goes when its time is up
   await faceStudent(page, 'moeLester');
   await expect(page.locator('#speechBubble')).toBeVisible();
-  await page.keyboard.press('e');
-  await expect(lastLog(page)).toContainText('Marked present');
+  await hooks(page, (s) => { s.speech.until = s.game.elapsed; });
   await expect(page.locator('#speechBubble')).toBeHidden();
-  await expect(page.locator('#dirArrow')).toBeHidden();
-  expect(await hooks(page, (s) => s.speech)).toBe(null);
-});
-
-test('a lost round keeps its final HUD values; the stats sit three by two', async ({ page }) => {
-  await freezeRandomness(page);
-  await activate(page, 'steve', 99.95);
-  await expect(page.locator('#endOverlay')).toBeVisible();
-  await expect(page.locator('#chaosValue')).toHaveText('100%');
-  await expect(page.locator('#chaosBadge')).toHaveAttribute('aria-valuenow', '100');
-  for (const width of [1280, 375]) {
-    await page.setViewportSize({ width, height: 800 });
-    const boxes = await page.locator('#endOverlay .stats > div').evaluateAll((nodes) => nodes.map((n) => {
-      const r = n.getBoundingClientRect();
-      return [Math.round(r.left), Math.round(r.top)];
-    }));
-    expect(new Set(boxes.map(([, y]) => y)).size, `rows at ${width}px`).toBe(2);
-    expect(new Set(boxes.map(([x]) => x)).size, `columns at ${width}px`).toBe(3);
-  }
-});
-
-test('a student reaching 100% ends the round with the right copy', async ({ page }) => {
-  await freezeRandomness(page);
-  await activate(page, 'steve', 99.95);
-  await expect(page.locator('#endOverlay')).toBeVisible();
-  await expect(page.locator('#endTitle')).toHaveText('Someone Got Hurt');
-  await expect(page.locator('#endText')).toContainText('Steve tips too far back');
-  await expect(page.locator('#endTip')).toContainText('The chair-tipper is quick');
-  await expect(page.locator('#restartBtn')).toBeFocused();
 });
 
 test('unfinished attendance at the bell is a loss', async ({ page }) => {
@@ -97,7 +81,7 @@ test('unfinished attendance at the bell is a loss', async ({ page }) => {
   await hooks(page, (s) => s.fastForward(s.game.tuning.period + 1));
   await expect(page.locator('#endTitle')).toHaveText('Attendance Not Taken');
   await expect(page.locator('#endText')).toContainText('8 students still unmarked');
-  await expect(page.locator('#endTip')).toContainText('ask with roll call (Q)');
+  await expect(page.locator('#endTip')).toContainText('Call names as you walk the room');
 });
 
 test('discipline is refused for a student who is behaving', async ({ page }) => {
@@ -247,7 +231,7 @@ test('the teacher can slap a student up close, and throw back what they carry', 
   const slapped = await hooks(page, (s) => ({ active: s.game.students.steve.active, slaps: s.game.counters.slaps }));
   expect(slapped).toEqual({ active: false, slaps: 1 });
   // the head snaps and the eyes bulge
-  await expect.poll(() => hooks(page, (s) => s.world.students.steve.userData.parts.face.eyes[0].group.scale.x)).toBeGreaterThan(1.2);
+  await page.waitForFunction(() => window.__substitute.world.students.steve.userData.parts.face.eyes[0].group.scale.x > 1.2);
 
   // pick something up and throw it at someone else
   await hooks(page, (s) => { s.game.stash.push('apple'); s.game.slapReadyAt = Infinity; });
@@ -296,7 +280,7 @@ test('a won round reports removals, detentions and every intervention', async ({
   await freezeRandomness(page);
   await hooks(page, (s) => {
     const g = s.game, R = s.rules;
-    for (const id of [...g.attendance.remaining]) { R.pickupCard(g, id); R.deliverCard(g, id); }
+    for (const id of [...g.attendance.remaining]) { g.attendance.callReadyAt = 0; R.callName(g, id, 1); }
     const act = (id) => { const st = g.students[id]; st.active = true; st.escalation = 30; st.activatedAt = g.elapsed; };
     act('moeLester'); R.discipline(g, 'moeLester', 'principal');
     act('steve'); R.discipline(g, 'steve', 'detention');

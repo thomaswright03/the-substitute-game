@@ -644,17 +644,8 @@ body.touch .log div:nth-last-child(n+3) { display: none; }
 
 /* ================= effects ================= */
 .flash { position: absolute; inset: 0; z-index: 9; background: var(--white); opacity: 0; pointer-events: none; }
-/* the teacher's hand, swinging across the screen for a slap */
-.slapHand { position: absolute; z-index: 9; left: 0; top: 40%; font-size: clamp(72px, 14cqw, 140px); line-height: 1; opacity: 0; pointer-events: none; transform: translateX(110cqw) rotate(-20deg) scaleX(-1); }
-.slapHand.show { animation: slapSwing 0.4s cubic-bezier(.2,.7,.3,1); }
-@keyframes slapSwing {
-  0% { opacity: 1; transform: translateX(105cqw) rotate(-35deg) scaleX(-1); }
-  45% { opacity: 1; transform: translateX(42cqw) rotate(10deg) scaleX(-1); }
-  70% { opacity: 1; transform: translateX(36cqw) rotate(0deg) scaleX(-1); }
-  100% { opacity: 0; transform: translateX(20cqw) rotate(-10deg) scaleX(-1); }
-}
-.flash.zap { animation: zapFlash 0.4s ease-out; }
-@keyframes zapFlash { 0% { opacity: 0.95; } 100% { opacity: 0; } }
+.flash.zap { animation: zapFlash 0.16s ease-out; }
+@keyframes zapFlash { 0% { opacity: 0.6; } 100% { opacity: 0; } }
 .hitVignette {
   position: absolute; inset: 0; z-index: 9; pointer-events: none; opacity: 0;
   background: radial-gradient(ellipse at center, transparent 42%, color-mix(in srgb, var(--hit-red) 50%, transparent) 80%, color-mix(in srgb, var(--hit-red-deep) 78%, transparent) 100%);
@@ -961,7 +952,6 @@ body.touch .log div:nth-last-child(n+3) { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .stage.hit, .tag.critical .ring-wrap, .threatCue, .badge.chaos.hot::before, .loadingCard .apple, .overlay, .panel, .discPanel, .sheet,
-  .slapHand.show { animation: none; }
   .attendancePanel, .seatChart, .log div:last-child, .speechBubble .bubbleText, .endPanel .apple, .reportCard .grade { animation: none; }
   .final-bell .stage::after { animation: none; opacity: 0.9; }
   * { transition-duration: 0.01ms !important; }

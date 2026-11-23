@@ -14,6 +14,7 @@ import { clearNote, clearShout } from './shout.js';
 import { silenceVoices } from './voice.js';
 import { closeSeatChartForRoundEnd } from './seating.js';
 import { clearFloor, clearHandsOn, clearProjectile } from './effects.js';
+import { clearLightning } from './lightning.js';
 import { releaseLook, requestLook, stopHoverLook } from './pointer.js';
 import { on } from './bus.js';
 import { play } from './audio.js';
@@ -106,6 +107,7 @@ function resetVisuals() {
   clearProjectile();
   clearFloor();
   clearHandsOn();
+  clearLightning();
   clearSpeech();
   clearShout();
   clearNote();

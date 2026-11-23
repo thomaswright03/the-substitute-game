@@ -9,12 +9,13 @@
 //   assets/voices/en/all/delivered.0.wav        "Present!" for any student without their own
 //   assets/voices/es/mikeHunt/active.sleep.2.ogg
 //   assets/voices/en/teacher/note.0.mp3         the teacher reading out the first of the notes
+//   assets/voices/en/teacher/call.steve.mp3     the teacher calling Steve's name off the sheet
 // The Voice studio lists every line with its exact name, and a line's name is its situation and
 // number, so "talk.1" is the second line the game has for being told off.
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CLIP_EXTENSIONS, TEACHER_VOICE, WHOLE_CLASS, lineCatalogue, noteSlots } from '../src/clips.js';
+import { CLIP_EXTENSIONS, TEACHER_VOICE, WHOLE_CLASS, lineCatalogue, teacherLines } from '../src/clips.js';
 import { LANGUAGES } from '../src/strings.js';
 import { STUDENTS } from '../src/data.js';
 
@@ -54,7 +55,7 @@ export async function scanVoices(dir) {
         continue;
       }
       // the lines this student can say (the whole class: every line of every kind of student)
-      const slots = new Set(who === TEACHER_VOICE ? noteSlots() : lineCatalogue(who).flatMap((g) => g.lines.map((l) => l.slot)));
+      const slots = new Set(who === TEACHER_VOICE ? teacherLines().map((l) => l.slot) : lineCatalogue(who).flatMap((g) => g.lines.map((l) => l.slot)));
       const names = (await readdir(join(dir, language, who), { withFileTypes: true })).filter((e) => e.isFile()).map((e) => e.name).sort();
       for (const file of names) {
         const ext = extname(file).slice(1).toLowerCase();

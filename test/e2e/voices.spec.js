@@ -43,7 +43,7 @@ test('each student has their own voice, and muting or switching voices off silen
   for (const [i, id] of ids.entries()) {
     await hooks(page, (s, sid) => {
       s.game.elapsed += 5; // a new line, not one cut short by the last
-      s.game.events.push({ type: 'zap', id: sid, setOffId: null, t: s.game.elapsed });
+      s.game.events.push({ type: 'zapStrike', id: sid, setOffId: null, t: s.game.elapsed });
       s.fastForward(0);
     }, id);
     await page.waitForFunction((n) => window.__said.length > n, i);

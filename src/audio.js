@@ -262,11 +262,24 @@ const CUES = {
     tone(a, dest, at, { freq: 330, to: 150, dur: 0.16, peak: 0.55 });
     noise(a, dest, at, { dur: 0.05, peak: 0.3, freq: 900, q: 2 });
   },
-  // the lightning zap: a falling buzz with crackle
+  // the storm gathering: a hum that climbs, with crackles of static coming faster
+  zapCharge(a, dest, at) {
+    tone(a, dest, at, { type: 'sawtooth', freq: 55, to: 230, dur: 1.6, peak: 0.07, attack: 0.5, hold: 0.9 });
+    tone(a, dest, at, { type: 'sine', freq: 110, to: 520, dur: 1.6, peak: 0.05, attack: 0.8, hold: 0.6 });
+    noise(a, dest, at, { dur: 1.6, peak: 0.12, filter: 'lowpass', freq: 180, to: 420, attack: 0.9, hold: 0.5 });
+    for (const [when, loud] of [[0.35, 0.1], [0.7, 0.14], [0.95, 0.16], [1.15, 0.2], [1.3, 0.22], [1.42, 0.26], [1.52, 0.3]]) {
+      noise(a, dest, at + when, { dur: 0.035, peak: loud, filter: 'highpass', freq: 3500, q: 0.6 });
+    }
+  },
+  // the lightning: a crack that splits the air, the boom under it, thunder rolling away, and a sizzle
   zap(a, dest, at) {
-    tone(a, dest, at, { type: 'sawtooth', freq: 1400, to: 70, dur: 0.55, peak: 0.18 });
-    tone(a, dest, at, { type: 'square', freq: 90, to: 60, dur: 0.45, peak: 0.06 });
-    noise(a, dest, at, { dur: 0.5, peak: 0.25, filter: 'highpass', freq: 3000, q: 0.5 });
+    noise(a, dest, at, { dur: 0.14, peak: 0.95, filter: 'highpass', freq: 1800, q: 0.5 });
+    tone(a, dest, at, { type: 'square', freq: 2400, to: 90, dur: 0.22, peak: 0.22 });
+    for (const again of [0.09, 0.2]) noise(a, dest, at + again, { dur: 0.08, peak: 0.6, filter: 'highpass', freq: 2200, q: 0.5 });
+    tone(a, dest, at + 0.02, { type: 'sine', freq: 85, to: 32, dur: 1.5, peak: 0.6, attack: 0.01, hold: 0.25 });
+    noise(a, dest, at + 0.05, { dur: 2.4, peak: 0.42, filter: 'lowpass', freq: 520, to: 70, attack: 0.03, hold: 0.5 });
+    noise(a, dest, at + 0.9, { dur: 1.4, peak: 0.2, filter: 'lowpass', freq: 260, to: 60, attack: 0.3, hold: 0.3 });
+    noise(a, dest, at + 0.45, { dur: 1.1, peak: 0.07, filter: 'highpass', freq: 5200, q: 0.4, attack: 0.05, hold: 0.4 });
   },
   // the principal at the door: two knocks on wood
   knock(a, dest, at) {

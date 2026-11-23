@@ -28,8 +28,8 @@ const MANIFEST_URL = 'assets/voices/manifest.json';
  * line a student blurts out when they start acting up (it depends on how they act up).
  */
 export const SITUATIONS = [
-  'active', 'warn', 'calm', 'talk', 'detention', 'principal', 'zap', 'read', 'slap', 'pelt', 'caught', 'hit',
-  'wrongStudent', 'delivered', 'nearlyLost', 'rollcall',
+  'active', 'warn', 'calm', 'talk', 'detention', 'principal', 'zapFear', 'zap', 'read', 'slap', 'pelt', 'caught', 'hit',
+  'called', 'wrongStudent', 'nearlyLost', 'rollcall',
 ];
 
 /**
@@ -141,10 +141,18 @@ export function lineCatalogue(who) {
   return groups.filter((g) => g.lines.length);
 }
 
-/** The names of the teacher's lines: one for each note that can be read out ('note.0', 'note.1'...). */
-export function noteSlots() {
+/**
+ * What the teacher says: each confiscated note read out ('note.0', 'note.1'...), and each
+ * student's name called off the attendance sheet ('call.<student id>').
+ * @returns {{slot: string, text: string}[]}
+ */
+export function teacherLines() {
   const notes = lookup('note.texts');
-  return (Array.isArray(notes) ? notes : []).map((_, i) => 'note.' + i);
+  const call = lookup('attendance.callOut');
+  /** @type {{slot: string, text: string}[]} */
+  const lines = (Array.isArray(notes) ? notes : []).flatMap((text, i) => (typeof text === 'string' ? [{ slot: 'note.' + i, text }] : []));
+  if (typeof call === 'string') for (const s of STUDENTS) lines.push({ slot: 'call.' + s.id, text: call.replace('{name}', s.name) });
+  return lines;
 }
 
 /**

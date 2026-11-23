@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import ES from '../../src/i18n/es.js';
 import FR from '../../src/i18n/fr.js';
-import { activate, closeSheet, faceStudent, freezeRandomness, hooks, openGame, openSettings, startRound } from './helpers.js';
+import { activate, closeSheet, faceStudent, freezeRandomness, hooks, openGame, openSettings, readyToCall, startRound } from './helpers.js';
 
 // A French text with its {placeholders} filled.
 function french(text, params) {
@@ -103,10 +103,8 @@ test('a roll-call answer on screen switches language too', async ({ page }) => {
   await startRound(page);
   await freezeRandomness(page);
   // the clock stops, so the answer stays on screen however slowly the machine draws frames
-  await hooks(page, (s) => {
-    s.holdTime();
-    s.rules.pickupCard(s.game, 'moeLester');
-  });
+  await readyToCall(page, 'moeLester');
+  await hooks(page, (s) => s.holdTime());
   await page.keyboard.press('q');
   await expect(page.locator('#attAnswer')).toContainText('Moe Lester answered from');
   const line = await hooks(page, (s) => s.speech.line);

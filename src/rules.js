@@ -1,7 +1,7 @@
 // The rules of a class period, independent of rendering and input.
 //
 // A game is a plain object created by createGame(). The UI calls tick() once per frame with
-// the unpaused real time that passed, plus the player's action functions (pickupCard, help,
+// the unpaused real time that passed, plus the player's action functions (callName, help,
 // discipline, ...). The rules never produce text: they push semantic events onto
 // game.events, which the UI drains and turns into log lines, sounds and effects.
 import { DIFFICULTY, ITEMS, ITEMS_PER_DESK, STUDENTS, TUNING, isDifficulty } from './data.js';
@@ -44,16 +44,17 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
 
 /**
  * What the rules report to the UI, which turns each one into log lines, sounds and effects.
- * @typedef {{type: 'activate' | 'nearlyLost' | 'cardPicked' | 'cardDelivered' | 'cardResolvedByOffice'
- *     | 'rollCall' | 'principal' | 'throwWindup' | 'throwCancelled', id: string}
+ * @typedef {{type: 'activate' | 'nearlyLost' | 'markedByOffice'
+ *     | 'principal' | 'throwWindup' | 'throwCancelled', id: string}
+ *   | {type: 'called', id: string, result: CallResult}
  *   | {type: 'throwLaunched' | 'caught', id: string, item: import('./data.js').ItemId}
  *   | {type: 'eggedOn', id: string, friendId: string}
- *   | {type: 'wrongStudent', id: string, heldId: string}
  *   | {type: 'attendanceComplete'}
  *   | {type: 'help', id: string, result: HelpResult}
  *   | {type: 'talk', id: string, stillActive: boolean}
  *   | {type: 'detention', id: string, left: number}
- *   | {type: 'zap', id: string, setOffId: string | null}
+ *   | {type: 'zap', id: string}
+ *   | {type: 'zapStrike', id: string, setOffId: string | null}
  *   | {type: 'readNote', id: string}
  *   | {type: 'teacherHit', id: string, how: 'slap' | 'throw', item: import('./data.js').ItemId | null, angry: boolean}
  *   | {type: 'swap', a: string, b: string, separated: string[][], together: string[][]}
@@ -74,9 +75,10 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {number} spawnTimer
  * @property {Record<string, Seat>} seats
  * @property {Record<string, StudentState>} students
- * @property {{remaining: string[], holding: string | null, delivered: number, asked: boolean}} attendance
+ * @property {{remaining: string[], delivered: number, callReadyAt: number, lastCalled: string | null}} attendance who is still to be marked present, and when the teacher can next call a name
  * @property {{helps: number, talks: number, detentions: number, principalCalls: number, zaps: number, hits: number, catches: number, slaps: number, pelts: number}} counters
  * @property {number} zapReadyAt
+ * @property {{id: string, at: number} | null} zapStrike a bolt on its way: who it is for, and the game time it lands
  * @property {Throw | null} throw
  * @property {import('./data.js').ItemId[]} kit the things on every desk this period
  * @property {{id: string, item: import('./data.js').ItemId}[]} floor what has hit the teacher, and who threw it
@@ -109,14 +111,15 @@ export function createGame(options = {}) {
     students: {},
     attendance: {
       remaining: roster.map((s) => s.id),
-      holding: null,
       delivered: 0,
-      asked: false,
+      callReadyAt: 0,
+      lastCalled: null,
     },
     counters: {
       helps: 0, talks: 0, detentions: 0, principalCalls: 0, zaps: 0, hits: 0, catches: 0, slaps: 0, pelts: 0,
     },
     zapReadyAt: 0,
+    zapStrike: null,
     throw: null,
     kit: pickKit(options.rng || Math.random),
     floor: [],
@@ -401,11 +404,23 @@ function completeAttendanceIfDone(game) {
 
 /* ---------------- the clock ---------------- */
 
-// view.facingBoard: the teacher is at the chalkboard with their back to the class.
+// What the teacher can't see decides who dares to throw. view.unseen lists the students out of
+// the teacher's sight (behind them); view.facingBoard says the teacher has their back to the
+// whole class.
+/** @typedef {{facingBoard?: boolean, unseen?: readonly string[]}} View */
+
+/**
+ * @param {View} view
+ * @param {string} id
+ */
+function unseen(view, id) {
+  return !!view.facingBoard || (!!view.unseen && view.unseen.includes(id));
+}
+
 /**
  * @param {Game} game
  * @param {number} dt
- * @param {{facingBoard?: boolean}} [view]
+ * @param {View} [view]
  */
 export function tick(game, dt, view = {}) {
   if (game.phase === 'over' || !(dt > 0)) return;
@@ -435,7 +450,17 @@ export function tick(game, dt, view = {}) {
     if (isOver(game)) return;
   }
 
-  updateThrow(game, dt, !!view.facingBoard);
+  // the bolt lands: the commotion sets someone else off
+  if (game.zapStrike && game.elapsed >= game.zapStrike.at) {
+    const { id } = game.zapStrike;
+    game.zapStrike = null;
+    const pool = calmPool(game).filter((s) => s.id !== id);
+    const setOff = pool.length ? pick(game, pool).id : null;
+    emit(game, { type: 'zapStrike', id, setOffId: setOff });
+    if (setOff) activate(game, setOff, t.zapCommotionEscalation);
+  }
+
+  updateThrow(game, dt, view);
   if (isOver(game)) return;
 
   game.maxChaos = Math.max(game.maxChaos, chaos(game));
@@ -451,57 +476,66 @@ export function tick(game, dt, view = {}) {
 
 /* ---------------- attendance ---------------- */
 
+// How far the teacher's voice carries: across the room when the class is quiet, only to the
+// nearest desks when it is in uproar.
+/** @param {Game} game */
+function hearingRange(game) {
+  const t = game.tuning;
+  return t.hearQuiet - (t.hearQuiet - t.hearLoud) * Math.min(1, chaos(game) / 100);
+}
+
+/** @param {Game} game */
+export function canCall(game) {
+  return game.phase === 'attendance' && game.elapsed >= game.attendance.callReadyAt;
+}
+
+/** @typedef {'present' | 'busy' | 'unheard' | 'already'} CallResult */
+
+// The teacher calls a name off the attendance sheet. A student who hears it, and isn't too
+// busy acting up to notice, answers and is marked present. `distance` is how far away they
+// sit, in metres. Returns what happened, or null when it isn't the time to call anyone.
 /**
  * @param {Game} game
  * @param {string} id
+ * @param {number} distance
+ * @returns {CallResult | null}
  */
-export function pickupCard(game, id) {
+export function callName(game, id, distance) {
   const a = game.attendance;
-  if (game.phase !== 'attendance' || a.holding || !a.remaining.includes(id)) return false;
-  a.remaining.splice(a.remaining.indexOf(id), 1);
-  a.holding = id;
-  a.asked = false;
-  emit(game, { type: 'cardPicked', id });
-  return true;
-}
-
-// Returns 'delivered', 'wrong' or null when there is nothing to deliver.
-/**
- * @param {Game} game
- * @param {string} targetId
- */
-export function deliverCard(game, targetId) {
-  const a = game.attendance;
-  if (game.phase !== 'attendance' || !a.holding || game.students[targetId].removed) return null;
-  const heldId = a.holding;
-  if (targetId !== heldId) {
-    emit(game, { type: 'wrongStudent', id: targetId, heldId });
-    return 'wrong';
+  const st = game.students[id];
+  if (!canCall(game) || !st) return null;
+  a.callReadyAt = game.elapsed + game.tuning.callCooldown;
+  a.lastCalled = id;
+  /** @type {CallResult} */
+  let result;
+  if (!a.remaining.includes(id)) result = 'already';
+  else if (distance > hearingRange(game)) result = 'unheard';
+  else if (st.active && canMisbehave(game, id)) result = 'busy';
+  else result = 'present';
+  if (result === 'present') {
+    a.remaining.splice(a.remaining.indexOf(id), 1);
+    a.delivered++;
   }
-  a.holding = null;
-  a.delivered++;
-  emit(game, { type: 'cardDelivered', id: heldId });
-  completeAttendanceIfDone(game);
-  return 'delivered';
+  emit(game, { type: 'called', id, result });
+  if (result === 'present') completeAttendanceIfDone(game);
+  return result;
 }
 
+// The next name down the sheet after the one called last: what calling "the next name" calls.
 /** @param {Game} game */
-export function canRollCall(game) {
+export function nextName(game) {
   const a = game.attendance;
-  return game.phase === 'attendance' && !!a.holding && !a.asked;
+  if (!a.remaining.length) return null;
+  const order = game.roster.map((s) => s.id);
+  const from = a.lastCalled ? order.indexOf(a.lastCalled) : -1;
+  for (let i = 1; i <= order.length; i++) {
+    const id = order[(from + i) % order.length];
+    if (a.remaining.includes(id)) return id;
+  }
+  return null;
 }
 
-// Asks "Is <name> present?" once per card. Returns the id of the student who answers.
-/** @param {Game} game */
-export function rollCall(game) {
-  const id = game.attendance.holding;
-  if (!canRollCall(game) || !id) return null;
-  game.attendance.asked = true;
-  emit(game, { type: 'rollCall', id });
-  return id;
-}
-
-// A student marched out by the principal can't take their card, so the office marks them.
+// A student marched out by the principal can't answer to their name, so the office marks them.
 /**
  * @param {Game} game
  * @param {string} id
@@ -509,16 +543,10 @@ export function rollCall(game) {
 function resolveAttendanceForRemoved(game, id) {
   const a = game.attendance;
   if (game.phase !== 'attendance') return;
-  if (a.holding === id) {
-    a.holding = null;
-    a.delivered++;
-  } else if (a.remaining.includes(id)) {
-    a.remaining.splice(a.remaining.indexOf(id), 1);
-    a.delivered++;
-  } else {
-    return;
-  }
-  emit(game, { type: 'cardResolvedByOffice', id });
+  if (!a.remaining.includes(id)) return;
+  a.remaining.splice(a.remaining.indexOf(id), 1);
+  a.delivered++;
+  emit(game, { type: 'markedByOffice', id });
   completeAttendanceIfDone(game);
 }
 
@@ -650,10 +678,9 @@ export function discipline(game, id, option) {
       game.counters.zaps++;
       calm(game, id);
       game.zapReadyAt = game.elapsed + t.zapCooldown;
-      const pool = calmPool(game).filter((s) => s.id !== id);
-      const setOff = pool.length ? pick(game, pool).id : null;
-      emit(game, { type: 'zap', id, setOffId: setOff });
-      if (setOff) activate(game, setOff, t.zapCommotionEscalation);
+      // the student freezes as the storm gathers over them; the bolt lands a moment later
+      game.zapStrike = { id, at: game.elapsed + t.zapBuildUp };
+      emit(game, { type: 'zap', id });
       break;
     }
   }
@@ -709,17 +736,19 @@ function throwCandidates(game) {
 /**
  * @param {Game} game
  * @param {number} dt
- * @param {boolean} facingBoard
+ * @param {View} view
  */
-function updateThrow(game, dt, facingBoard) {
+function updateThrow(game, dt, view) {
   const t = game.tuning;
   const th = game.throw;
   if (!th) {
     // a hit sets the thrower off and bumps the class, so the gentle start holds all throws
-    if (!facingBoard || gentleWindow(game)) return;
-    const chance = game.phase === 'attendance' ? t.throwChanceAttendance : t.throwChanceLesson;
+    if (gentleWindow(game)) return;
+    // only someone the teacher can't see dares, and the more of them there are the likelier it is
+    const pool = throwCandidates(game).filter((s) => unseen(view, s.id));
+    if (!pool.length) return;
+    const chance = (game.phase === 'attendance' ? t.throwChanceAttendance : t.throwChanceLesson) * Math.min(1, pool.length / t.throwFullCrowd);
     if (game.rng() < chance * dt) {
-      const pool = throwCandidates(game);
       if (!pool.length) return;
       const id = pick(game, pool).id;
       const items = game.students[id].items;
@@ -742,7 +771,8 @@ function updateThrow(game, dt, facingBoard) {
     emit(game, { type: 'throwLaunched', id: th.id, item: th.item });
   } else if (th.phase === 'flight' && th.t >= t.throwFlight) {
     game.throw = null;
-    if (facingBoard) throwHit(game, th.id, th.item);
+    // still out of sight when it lands: a hit. Turned round in time: caught in the act
+    if (unseen(view, th.id)) throwHit(game, th.id, th.item);
     else throwCaught(game, th.id, th.item);
   }
 }

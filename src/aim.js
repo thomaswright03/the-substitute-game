@@ -14,20 +14,6 @@ const INTERACT_RANGE = 3.3;
 const INTERACT_COS = 0.82;
 const tmpV = new THREE.Vector3();
 
-function nearestCard() {
-  const a = S.game.attendance;
-  if (S.game.phase !== 'attendance' || a.holding) return null;
-  let best = null, bestScore = INTERACT_COS;
-  for (const id of a.remaining) {
-    const d = tmpV.copy(world.cards[id].position).sub(camera.position);
-    const dist = d.length();
-    if (dist >= INTERACT_RANGE) continue;
-    const dot = d.normalize().dot(camForward);
-    if (dot > bestScore) { bestScore = dot; best = id; }
-  }
-  return best;
-}
-
 let aimedDistance = Infinity;
 function nearestStudent() {
   let best = null, bestScore = INTERACT_COS;
@@ -45,15 +31,30 @@ function nearestStudent() {
   return best;
 }
 
+// The students the teacher can't see: the ones well behind them. Those are the ones who dare to
+// throw something (rules.js).
+const UNSEEN_COS = -0.25;
+/** @type {string[]} */
+const unseen = [];
+export function unseenStudents() {
+  unseen.length = 0;
+  for (const s of STUDENTS) {
+    const g = world.students[s.id];
+    const dx = g.position.x - camera.position.x, dz = g.position.z - camera.position.z;
+    const len = Math.hypot(dx, dz) || 1;
+    if ((dx * camForward.x + dz * camForward.z) / len < UNSEEN_COS) unseen.push(s.id);
+  }
+  return unseen;
+}
+
 export function updateAim() {
   S.aim.studentId = S.running ? nearestStudent() : null;
   S.aim.distance = S.aim.studentId ? aimedDistance : Infinity;
-  S.aim.cardId = S.running ? nearestCard() : null;
 }
 
 // What E / F would act on right now, or null. The same object is reused on every call (this
 // runs every frame), so read it straight away.
-/** @typedef {'swap' | 'pickup' | 'help' | 'give' | 'caught' | 'detained' | 'calm'} ContextKind */
+/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm'} ContextKind */
 /** @type {{kind: ContextKind, id: string}} */
 const context = { kind: 'calm', id: '' };
 /**
@@ -71,11 +72,9 @@ export function currentContext() {
   if (!S.running || game.phase === 'over') return null;
   const id = S.aim.studentId;
   if (S.seatChartOpen && id) return ctx('swap', id);
-  if (S.aim.cardId) return ctx('pickup', S.aim.cardId);
   if (!id) return null;
   const st = game.students[id];
   if (st.active && R.canMisbehave(game, id)) return ctx('help', id);
-  if (game.phase === 'attendance' && game.attendance.holding) return ctx('give', id);
   if (R.disciplineEligibility(game, id).ok) return ctx('caught', id);
   return ctx(st.detained ? 'detained' : 'calm', id);
 }
@@ -86,8 +85,6 @@ export function primaryAction() {
   if (!ctx) return;
   switch (ctx.kind) {
     case 'swap': pickSeat(ctx.id); break;
-    case 'pickup': R.pickupCard(S.game, ctx.id); break;
-    case 'give': R.deliverCard(S.game, ctx.id); break;
     case 'help': R.help(S.game, ctx.id); break;
     case 'caught': openDiscipline(ctx.id); break;
     default: break;
@@ -121,6 +118,6 @@ export function peltAction() {
 export function disciplineAction() {
   if (!S.running || frozen()) return;
   const ctx = currentContext();
-  if (!ctx || !['help', 'caught', 'calm', 'detained', 'give', 'swap'].includes(ctx.kind)) return;
+  if (!ctx || !['help', 'caught', 'calm', 'detained', 'swap'].includes(ctx.kind)) return;
   openDiscipline(ctx.id);
 }

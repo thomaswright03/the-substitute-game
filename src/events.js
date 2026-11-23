@@ -6,7 +6,9 @@ import { pushLog } from './log.js';
 import { showRollCallAnswer } from './rollcall.js';
 import { onSwap, renderSeatChart } from './seating.js';
 import { openDiscipline } from './discipline.js';
-import { clearProjectile, dropOnFloor, hitFlash, launchProjectile, slapVisual, throwAtStudent, zapVisual } from './effects.js';
+import { clearProjectile, dropOnFloor, hitFlash, launchProjectile, slapVisual, throwAtStudent } from './effects.js';
+import { gatherStorm, strike } from './lightning.js';
+import { handAction } from './hands.js';
 import { startPrincipal } from './principal.js';
 import { endRound } from './round.js';
 import { play } from './audio.js';
@@ -37,27 +39,26 @@ function handleEvent(e) {
       break;
     case 'nearlyLost': pushLog(t('log.nearlyLost', { name: n })); studentReacts(e.id, 'nearlyLost'); break;
     case 'eggedOn': pushLog(t('log.eggedOn', { name: n, friend: name(e.friendId) })); break;
-    case 'cardPicked':
-      pushLog(t('log.cardPicked', { name: n }));
-      world.cards[e.id].mesh.visible = false;
+    case 'called':
+      if (e.result === 'present') {
+        // they answer, hand up, and the sheet ticks them off (hands.js)
+        showRollCallAnswer(e.id);
+        flashPose(e.id, 'hand', 1.6);
+      } else if (e.result === 'busy') {
+        pushLog(t('log.calledBusy', { name: n }));
+        studentReacts(e.id, 'called');
+      } else if (e.result === 'unheard') {
+        pushLog(t('log.calledUnheard', { name: n }));
+      } else {
+        pushLog(t('log.calledAlready', { name: n }));
+      }
       break;
-    case 'cardDelivered':
-      pushLog(t('log.cardDelivered', { name: n }));
-      flashPose(e.id, 'hand', 1.2);
-      studentReacts(e.id, 'delivered');
-      break;
-    case 'wrongStudent':
-      pushLog(t('log.wrongStudent', { name: n, held: name(e.heldId) }));
-      flashPose(e.id, 'shake', 0.8);
-      studentReacts(e.id, 'wrongStudent');
-      break;
-    case 'cardResolvedByOffice':
-      pushLog(t('log.cardResolvedByOffice', { name: n }));
-      world.cards[e.id].mesh.visible = false;
+    case 'markedByOffice':
+      pushLog(t('log.markedByOffice', { name: n }));
       break;
     case 'attendanceComplete': pushLog(t('log.attendanceComplete')); break;
-    case 'rollCall': showRollCallAnswer(e.id); break;
     case 'help':
+      handAction('help');
       if (e.result === 'warned') {
         pushLog(t('students.' + e.id + '.warn'));
         studentReacts(e.id, 'warn');
@@ -72,10 +73,16 @@ function handleEvent(e) {
     case 'detention': pushLog(t('log.detention', { name: n })); renderSeatChart(); studentReacts(e.id, 'detention'); break;
     case 'principal': play('knock'); startPrincipal(e.id); renderSeatChart(); studentReacts(e.id, 'principal'); break;
     case 'zap':
+      // the storm gathers; the bolt (zapStrike) follows
+      pushLog(t('log.zapGather', { name: n }));
+      handAction('zap');
+      gatherStorm(e.id, S.game.tuning.zapBuildUp);
+      studentReacts(e.id, 'zapFear');
+      break;
+    case 'zapStrike':
       pushLog(t('log.zap', { name: n }));
-      play('zap');
+      strike(e.id);
       studentReacts(e.id, 'zap');
-      zapVisual(e.id);
       if (e.setOffId) pushLog(t('log.zapSetOff', { name: name(e.setOffId) }));
       break;
     case 'readNote': {
@@ -91,12 +98,14 @@ function handleEvent(e) {
         play('slap');
         pushLog(t('log.slap', { name: n }));
         if (e.angry) pushLog(t('log.slapFumes', { name: n }));
+        handAction('slap');
         slapVisual(e.id);
         studentReacts(e.id, 'slap');
       } else if (e.item) {
         play('bonk');
         pushLog(t('log.pelt', { name: n, item: t('items.' + e.item) }));
         if (e.angry) pushLog(t('log.peltFumes', { name: n }));
+        handAction('throw');
         throwAtStudent(e.id, e.item);
         studentReacts(e.id, 'pelt');
       }

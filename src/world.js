@@ -12,7 +12,7 @@ import { STUDENTS } from './data.js';
 import * as R from './rules.js';
 import { el } from './dom.js';
 import { S } from './session.js';
-import { TEACHER_DESK, buildAttendanceCards, buildDesks, buildRoom, deskPosition, seatPosition, setSunShadows } from './scene.js';
+import { TEACHER_DESK, buildDesks, buildRoom, deskPosition, seatPosition, setSunShadows } from './scene.js';
 import { setAtmosphere, updateAtmosphere } from './atmosphere.js';
 import { DECOR_COLLIDERS } from './decor.js';
 import { showDeskItems } from './items.js';
@@ -29,16 +29,16 @@ let composer = null;
 export const scene = new THREE.Scene();
 export const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 60);
 camera.rotation.order = 'YXZ';
+// the camera is in the scene so that what hangs off it (the teacher's hands) is drawn
+scene.add(camera);
 
 /**
- * The classroom's contents: the students (by id), the name cards, the principal once his
+ * The classroom's contents: the students (by id), the principal once his
  * model has arrived, and what the teacher bumps into.
  */
 export const world = {
   /** @type {Record<string, THREE.Object3D>} */
   students: {},
-  /** @type {Record<string, import('./scene.js').Card>} */
-  cards: {},
   /** @type {THREE.Object3D | null} */
   principal: null,
   /** @type {Promise<THREE.Object3D> | null} */
@@ -223,6 +223,14 @@ export function resizeRenderer(w, h) {
   if (composer) composer.setSize(w, h);
 }
 
+/**
+ * Dims the whole picture, as when a storm cloud gathers indoors: 1 is normal, less is darker.
+ * @param {number} scale
+ */
+export function setExposureScale(scale) {
+  if (renderer) renderer.toneMappingExposure = EXPOSURE * scale;
+}
+
 /** @param {number} dt seconds since the last frame, for what drifts in the air */
 export function updateAir(dt) {
   updateAtmosphere(dt, renderer ? renderer.domElement.height : 720);
@@ -253,7 +261,6 @@ export async function buildWorld(onProgress) {
   onProgress(0);
   await waitForFonts();
   buildRoom(scene);
-  world.cards = buildAttendanceCards(scene, STUDENTS);
   setSunShadows(QUALITY_LEVELS[qualityLevel].shadows);
 
   // desks stay put; students move between them when seats are swapped
@@ -335,7 +342,6 @@ export function resetStudentVisuals() {
     const data = characterData(g);
     delete data.seatAnim;
     delete data.spinYaw;
-    world.cards[s.id].mesh.visible = true;
     delete flashPoses[s.id];
   }
   if (world.principal) world.principal.visible = false;

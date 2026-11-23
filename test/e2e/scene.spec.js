@@ -73,21 +73,21 @@ test('faces stay on the head while it nods, shakes and the chair spins', async (
   for (const id of ['mikeHunt', 'mikeOxlong', 'benDover']) expect(Math.abs(offsets[id] - rest[id]), id).toBeLessThan(0.02);
 });
 
-test('the green chalkboard is in front of its frame and behind the name cards', async ({ page }) => {
+test('the green chalkboard is in front of its frame, with nothing pinned over it', async ({ page }) => {
   await openGame(page);
   const hits = await hooks(page, (s) => {
     const T = s.THREE;
     const ray = new T.Raycaster();
     const names = [];
-    // one ray at open board (top-left corner area), one at a card
-    for (const target of [[-2.0, 2.7], [-1.65, 2.2]]) {
+    // one ray at the top-left corner of the board, one at its middle
+    for (const target of [[-2.0, 2.7], [0, 1.85]]) {
       ray.set(new T.Vector3(target[0], target[1], 0), new T.Vector3(0, 0, -1));
       const first = ray.intersectObjects(s.scene.children, true).find((h) => h.object.visible);
       names.push(first && first.object.name);
     }
     return names;
   });
-  expect(hits).toEqual(['chalkboard', 'card-dixieNormous']);
+  expect(hits).toEqual(['chalkboard', 'chalkboard']);
 });
 
 test('every student sits on their chair, knees under the desk and feet on the floor', async ({ page }) => {

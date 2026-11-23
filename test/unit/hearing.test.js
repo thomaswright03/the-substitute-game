@@ -1,0 +1,52 @@
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { whoWasCalled } from '../../src/hearing.js';
+import { STUDENTS } from '../../src/data.js';
+
+const called = (heard) => whoWasCalled(heard, STUDENTS);
+
+describe('working out who was called from what the microphone heard', () => {
+  test('every name is recognised as it is written', () => {
+    for (const s of STUDENTS) assert.deepEqual(called(s.name).ids, [s.id], s.name);
+  });
+
+  test('a name is recognised from the ordinary words it sounds like', () => {
+    const heardAs = {
+      'bend over': 'benDover', 'Dixie enormous': 'dixieNormous', molester: 'moeLester', 'huge ass': 'hughJass',
+      'my hunt': 'mikeHunt', 'gabe itches': 'gabeIches', 'Mike ox long': 'mikeOxlong', Steven: 'steve',
+    };
+    for (const [heard, id] of Object.entries(heardAs)) assert.deepEqual(called(heard).ids, [id], heard);
+  });
+
+  test('a recogniser that stars out rude words is still understood', () => {
+    assert.deepEqual(called('my c*** is long').ids, ['mikeOxlong']);
+    assert.deepEqual(called('gay b******').ids, ['gabeIches']);
+  });
+
+  test('a name is found in the middle of a sentence', () => {
+    assert.deepEqual(called('um, is Steve here today').ids, ['steve']);
+    assert.deepEqual(called('okay Ben Dover please').ids, ['benDover']);
+  });
+
+  test('several names in one breath come out in the order they were said', () => {
+    assert.deepEqual(called('Mike Hunt and Steve and Hugh Jass').ids, ['mikeHunt', 'steve', 'hughJass']);
+  });
+
+  test('a first name alone is enough, unless two students share it', () => {
+    assert.deepEqual(called('Dixie').ids, ['dixieNormous']);
+    assert.deepEqual(called('Mike').ids, [], 'which Mike?');
+  });
+
+  test('other talk names nobody', () => {
+    for (const heard of ['', 'hello class', 'sit down please', 'banana', 'what time is it']) {
+      assert.deepEqual(called(heard).ids, [], heard);
+    }
+  });
+
+  test('a near miss is put down to the student it sounded most like', () => {
+    const miss = called('Gary Inches');
+    assert.deepEqual(miss.ids, []);
+    assert.equal(miss.nearly, 'gabeIches');
+    assert.equal(called('rhinoceros').nearly, null);
+  });
+});

@@ -15,6 +15,8 @@ import { renderControlsLists } from './input.js';
 import { audioStarted, playedCues } from './audio.js';
 import { playedClips, spokenLines } from './voice.js';
 import { currentShout } from './shout.js';
+import { stormsNow } from './lightning.js';
+import { calling, callsByVoice } from './call.js';
 import { updatePrincipal } from './principal.js';
 
 /** @type {{position: THREE.Vector3, target: THREE.Vector3} | null} look at the scene from anywhere */
@@ -81,6 +83,8 @@ export function exposeTestHooks() {
     audio: { started: audioStarted, cues: () => [...playedCues] },
     voice: { lines: () => spokenLines.map((l) => ({ ...l })), clips: () => [...playedClips] },
     shout: currentShout,
+    storms: stormsNow,
+    calling: () => ({ ...calling, byVoice: callsByVoice() }),
     // run the rules forward as if `seconds` of unpaused play had passed
     /**
      * @param {number} seconds
