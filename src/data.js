@@ -176,6 +176,16 @@ export const TUNING = {
   // Reading a caught note-passer's note aloud: it settles the writer, but the class howls.
   readClassBump: 8,
 
+  // Hands-on teaching: slapping a student (up close) and pelting them with something you carry.
+  slapRange: 1.8, // metres
+  slapCooldown: 3,
+  slapClassBump: 6, // the class is shocked, and rowdier for it
+  peltCalm: 40,
+  // a student who wasn't acting up gets cross about it
+  slapAnger: 35,
+  peltAnger: 15,
+  stashMax: 3,
+
   // Thrown objects: only while the teacher faces the board.
   throwChanceAttendance: 0.18,
   throwChanceLesson: 0.28,
@@ -192,6 +202,8 @@ export const TUNING = {
     detention: 5,
     principal: 15,
     zap: 10,
+    slap: 8,
+    pelt: 3,
     closeCall: 5, // the period's closest call reached closeCallAt
     closeCallAt: 75,
     veryCloseCall: 10, // the period's closest call reached veryCloseCallAt

@@ -23,7 +23,7 @@ import { setupSheets } from './sheets.js';
 import { setupStudio } from './studio.js';
 import { renderSeatChart, setupSeating } from './seating.js';
 import { setupDiscipline } from './discipline.js';
-import { updateProjectile } from './effects.js';
+import { updateHandsOn, updateProjectile } from './effects.js';
 import { updatePrincipal } from './principal.js';
 import { refreshButtonLabels, setupRound, showBest, updateCountdown } from './round.js';
 import { setupAudio } from './audio.js';
@@ -102,6 +102,7 @@ function step(now) {
   updateStudents(S.paused || S.disciplineTarget !== null ? 0 : realDt);
   updateAim();
   updateProjectile();
+  if (S.running && !frozen()) updateHandsOn(realDt);
   updateTags();
   updatePromptAndActions();
   updateAttendancePanel();

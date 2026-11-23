@@ -45,7 +45,9 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
 3. **Watch your back.** While you face the board, someone may throw something. If it hits
    you, the thrower and everyone acting up get rowdier. Turn around in time and you catch
    the thrower, who you can then discipline. (On Relaxed, nobody throws until you've handed
-   out the first card.)
+   out the first card.) Every desk holds the same three things (an eraser, an apple, a ruler...),
+   and a hit doesn't say who threw it: turn around, see what landed on the floor, then look over
+   the desks for the one that's missing it. Catching the thrower confiscates the item.
 4. **Split up friends.** Three pairs of friends start out sitting side by side, and a friend
    next door makes a misbehaving student escalate 60% faster. Open the **seating chart** (R)
    to swap seats. The log tells you when a swap splits friends up (or puts them together).
@@ -60,6 +62,14 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
    - *Read the note to the class* (5, only for the note-passer): settles her for good and puts the note
      up on screen, read aloud in the teacher's voice, but the class howls (+8% to the others acting up).
 
+6. **Get hands-on.** Every student has googly eyes and a big nose, and you can use your hands:
+   - *Slap* (G, up close): settles a student who was acting up, but the class is shocked and
+     gets rowdier (+6%), and it costs report points. Slap a student who was behaving and they
+     get furious. 3-second cooldown.
+   - *Throw* (T): throw whatever you're carrying at the student in your crosshairs: things you
+     confiscated, or ones that hit you (walk over them to pick them up; you carry three). It
+     calms an acting-up student (−40%) for a few report points, but annoys one who was behaving.
+
 Reach the bell and you get a report card (A to D). Points come off for hits taken, heavy
 discipline and close calls.
 
@@ -72,6 +82,7 @@ discipline and close calls.
 | Look up / down | Shift+↑/↓ or Page Up / Page Down, or the mouse | drag the view |
 | Help / pick up / give card | E | action button |
 | Discipline | F, then 1–5 | Discipline button |
+| Slap / throw | G (close) / T | Slap / Throw buttons |
 | Seating chart | R (Tab / Enter to pick seats) | Seats button |
 | Roll call | Q | Roll call button |
 | Pause | Esc or P | pause button |

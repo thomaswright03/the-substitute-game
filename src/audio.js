@@ -251,6 +251,17 @@ const CUES = {
     noise(a, dest, at, { dur: 0.06, peak: 0.5, filter: 'highpass', freq: 1800, q: 0.7 });
     tone(a, dest, at, { type: 'triangle', freq: 520, to: 380, dur: 0.08, peak: 0.2 });
   },
+  // a slap across the face: a sharp crack, then a wobbling "boing" as the head rings
+  slap(a, dest, at) {
+    noise(a, dest, at, { dur: 0.09, peak: 0.7, filter: 'highpass', freq: 2200, q: 0.7 });
+    tone(a, dest, at, { type: 'triangle', freq: 700, to: 300, dur: 0.12, peak: 0.3 });
+    tone(a, dest, at + 0.08, { type: 'sine', freq: 420, to: 260, dur: 0.45, peak: 0.16 });
+  },
+  // something bonks a student on the head: a hollow wooden thunk
+  bonk(a, dest, at) {
+    tone(a, dest, at, { freq: 330, to: 150, dur: 0.16, peak: 0.55 });
+    noise(a, dest, at, { dur: 0.05, peak: 0.3, freq: 900, q: 2 });
+  },
   // the lightning zap: a falling buzz with crackle
   zap(a, dest, at) {
     tone(a, dest, at, { type: 'sawtooth', freq: 1400, to: 70, dur: 0.55, peak: 0.18 });

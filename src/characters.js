@@ -11,6 +11,7 @@ import './three-setup.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { addGoofy, animateGoofy } from './goofy.js';
 import { DESK_ITEMS_AT, PROP_BUILDERS, TELL_POSES } from './props.js';
 import { applyExpression, attachExpressiveFace, isMesh } from './face.js';
 
@@ -27,6 +28,7 @@ import { applyExpression, attachExpressiveFace, isMesh } from './face.js';
  * @property {THREE.Object3D | null} prop the behaviour's prop, if it has one
  * @property {THREE.Object3D | null} deskItems where the things on the student's desk are put (items.js); null for the standing
  * @property {Face | null} faceMesh
+ * @property {import('./goofy.js').Goofy | null} goofy the googly eyes and big nose on the head
  * @property {THREE.AnimationMixer} mixer
  * @property {{idle?: THREE.AnimationAction, walk?: THREE.AnimationAction}} actions
  * @property {(THREE.Object3D | null)[]} armBones upper and lower arm, right then left
@@ -356,11 +358,22 @@ export function buildCharacter(gltf, opts) {
     headForwardLocal = forward.applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()).invert());
   }
 
+  // the goofy features, for the students (the principal keeps a straight face)
+  /** @type {import('./goofy.js').Goofy | null} */
+  let goofy = null;
+  if (opts.type && head && faceMesh) {
+    g.updateMatrixWorld(true);
+    const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
+    const skin = faceMesh.headGroup.children.filter(isMesh).find((m) => !Array.isArray(m.material) && m.material.name === 'Skin');
+    const colour = skin && !Array.isArray(skin.material) && 'color' in skin.material ? /** @type {THREE.Color} */ (skin.material.color).getHex() : 0xe0b48a;
+    goofy = addGoofy(head, faceMesh.sockets, forward, colour, g.id);
+  }
+
   /** @type {CharacterData} */
   const data = {
     seatOffset,
     parts: {
-      head, arm, hand, prop, deskItems, faceMesh, mixer, actions, armBones, armRestQ, tellPose, headForwardLocal,
+      head, arm, hand, prop, deskItems, faceMesh, goofy, mixer, actions, armBones, armRestQ, tellPose, headForwardLocal,
       headRest: head ? head.rotation.clone() : new THREE.Euler(),
       armRest: arm ? arm.rotation.clone() : new THREE.Euler(),
     },
@@ -417,7 +430,7 @@ function blinkAt(t, seed) {
 
 /**
  * How a student is posed this frame. kind 'shake' is a wrong card, 'hand' is marked present.
- * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'throwing', type: Behaviour | null, argueReady: boolean}} PoseState
+ * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'throwing' | 'smacked', type: Behaviour | null, argueReady: boolean, age: number}} PoseState
  */
 
 // t is the animation clock and dt the time since the last pose, both in seconds.
@@ -434,6 +447,7 @@ export function poseCharacter(group, state, t, dt) {
   const face = p.faceMesh;
   const showTell = state.kind === 'active';
   if (p.prop) p.prop.visible = showTell;
+  if (p.goofy && p.headForwardLocal) animateGoofy(p.goofy, state.kind === 'smacked' ? 'smacked' : showTell ? 'active' : 'calm', t, dt, p.headForwardLocal);
   group.rotation.x = 0;
   if (p.head) p.head.rotation.copy(p.headRest);
   p.armBones.forEach((b, i) => { const q = p.armRestQ[i]; if (b && q) b.quaternion.copy(q); });
@@ -454,6 +468,14 @@ export function poseCharacter(group, state, t, dt) {
     case 'throwing':
       if (p.arm) p.arm.rotation.x = p.armRest.x - 2.1;
       applyExpression(face, { mouthSmile_L: 0.9, mouthSmile_R: 0.9, eyeSquint_L: 0.5, eyeSquint_R: 0.5 });
+      return;
+    case 'smacked':
+      // the head snaps sideways and rings like a bell, the face scrunched
+      if (p.head) {
+        p.head.rotation.y = p.headRest.y + Math.sin(t * 38) * 0.55 * Math.exp(-(state.age || 0) * 3);
+        p.head.rotation.z = p.headRest.z + 0.18 * Math.sin(t * 30);
+      }
+      applyExpression(face, { eyeWide_L: 1, eyeWide_R: 1, jawOpen: 0.7, browInnerUp: 0.9 });
       return;
     case 'detained':
       // head hung, sulking

@@ -30,6 +30,8 @@ const REACTIONS = {
   principal: { sounds: ['sigh'], gap: 0.9, priority: 2 },
   zap: { sounds: ['yelp'], gap: 0.4, priority: 2, yell: true },
   read: { sounds: ['gasp'], gap: 0.3, priority: 2, yell: true },
+  slap: { sounds: ['yelp'], gap: 0.3, priority: 3, yell: true },
+  pelt: { sounds: ['yelp'], gap: 0.25, priority: 2, yell: true },
   caught: { sounds: ['gasp'], gap: 0.3, priority: 2 },
   // the thrower laughs, but nothing on screen says who: the teacher has to find the empty spot on a desk
   hit: { sounds: ['laugh'], gap: 0.6, priority: 2, yell: true, hidden: true },

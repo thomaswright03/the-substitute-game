@@ -55,6 +55,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  *   | {type: 'detention', id: string, left: number}
  *   | {type: 'zap', id: string, setOffId: string | null}
  *   | {type: 'readNote', id: string}
+ *   | {type: 'teacherHit', id: string, how: 'slap' | 'throw', item: import('./data.js').ItemId | null, angry: boolean}
  *   | {type: 'swap', a: string, b: string, separated: string[][], together: string[][]}
  *   | {type: 'hit', id: string, first: boolean, item: import('./data.js').ItemId}
  *   | {type: 'over', outcome: Outcome}} RuleEvent
@@ -74,11 +75,13 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {Record<string, Seat>} seats
  * @property {Record<string, StudentState>} students
  * @property {{remaining: string[], holding: string | null, delivered: number, asked: boolean}} attendance
- * @property {{helps: number, talks: number, detentions: number, principalCalls: number, zaps: number, hits: number, catches: number}} counters
+ * @property {{helps: number, talks: number, detentions: number, principalCalls: number, zaps: number, hits: number, catches: number, slaps: number, pelts: number}} counters
  * @property {number} zapReadyAt
  * @property {Throw | null} throw
  * @property {import('./data.js').ItemId[]} kit the things on every desk this period
  * @property {{id: string, item: import('./data.js').ItemId}[]} floor what has hit the teacher, and who threw it
+ * @property {import('./data.js').ItemId[]} stash what the teacher is carrying, ready to throw back
+ * @property {number} slapReadyAt
  * @property {number} maxChaos the highest chaos this period
  * @property {GameEvent[]} events
  */
@@ -111,12 +114,14 @@ export function createGame(options = {}) {
       asked: false,
     },
     counters: {
-      helps: 0, talks: 0, detentions: 0, principalCalls: 0, zaps: 0, hits: 0, catches: 0,
+      helps: 0, talks: 0, detentions: 0, principalCalls: 0, zaps: 0, hits: 0, catches: 0, slaps: 0, pelts: 0,
     },
     zapReadyAt: 0,
     throw: null,
     kit: pickKit(options.rng || Math.random),
     floor: [],
+    stash: [],
+    slapReadyAt: 0,
     maxChaos: 0,
     events: [],
   };
@@ -767,7 +772,100 @@ function throwHit(game, id, item) {
 function throwCaught(game, id, item) {
   game.counters.catches++;
   game.students[id].caughtUntil = game.elapsed + game.tuning.caughtWindow;
+  stow(game, item); // confiscated
   emit(game, { type: 'caught', id, item });
+}
+
+/* ---------------- hands-on teaching ---------------- */
+
+/**
+ * @param {Game} game
+ * @param {import('./data.js').ItemId} item
+ */
+function stow(game, item) {
+  if (game.stash.length < game.tuning.stashMax) game.stash.push(item);
+}
+
+/**
+ * Picks an item up off the floor (one that hit you) and keeps it to throw back.
+ * @param {Game} game
+ * @param {import('./data.js').ItemId} item
+ */
+export function collectItem(game, item) {
+  const at = game.floor.findIndex((f) => f.item === item);
+  if (at < 0 || game.stash.length >= game.tuning.stashMax) return false;
+  game.floor.splice(at, 1);
+  game.stash.push(item);
+  return true;
+}
+
+/**
+ * Whether a student can be slapped or pelted now: anyone in the room.
+ * @param {Game} game
+ * @param {string} id
+ */
+function canTouch(game, id) {
+  const st = game.students[id];
+  return game.phase !== 'over' && !!st && !st.removed;
+}
+
+// A student who was behaving takes it badly; one who was acting up is settled.
+/**
+ * @param {Game} game
+ * @param {string} id
+ * @param {number} calmBy
+ * @param {number} anger
+ */
+function takeIt(game, id, calmBy, anger) {
+  const st = game.students[id];
+  if (st.active) {
+    if (calmBy >= st.escalation) calm(game, id);
+    else changeEscalation(game, id, -calmBy);
+  } else if (!st.detained) activate(game, id, anger);
+}
+
+/**
+ * Whether the teacher can slap now (the caller checks they are close enough).
+ * @param {Game} game
+ * @param {string} id
+ */
+export function canSlap(game, id) {
+  return canTouch(game, id) && game.elapsed >= game.slapReadyAt;
+}
+
+/**
+ * A slap: settles a student who was acting up, upsets one who wasn't, and shocks the class.
+ * @param {Game} game
+ * @param {string} id
+ */
+export function slap(game, id) {
+  if (!canSlap(game, id)) return false;
+  const t = game.tuning;
+  game.counters.slaps++;
+  game.slapReadyAt = game.elapsed + t.slapCooldown;
+  game.students[id].caughtUntil = -1;
+  const angry = !game.students[id].active;
+  takeIt(game, id, Infinity, t.slapAnger);
+  emit(game, { type: 'teacherHit', id, how: 'slap', item: null, angry });
+  bumpOthers(game, id, t.slapClassBump);
+  return true;
+}
+
+/**
+ * Throws the first thing the teacher is carrying at a student.
+ * @param {Game} game
+ * @param {string} id
+ */
+export function pelt(game, id) {
+  if (!canTouch(game, id) || !game.stash.length) return false;
+  const t = game.tuning;
+  const item = /** @type {import('./data.js').ItemId} */ (game.stash.shift());
+  game.counters.pelts++;
+  game.students[id].caughtUntil = -1;
+  const angry = !game.students[id].active;
+  takeIt(game, id, t.peltCalm, t.peltAnger);
+  emit(game, { type: 'teacherHit', id, how: 'throw', item, angry });
+  return true;
 }
 
 /* ---------------- end of period ---------------- */
@@ -775,7 +873,7 @@ function throwCaught(game, id, item) {
 /** @param {Game} game */
 export function interventions(game) {
   const c = game.counters;
-  return c.helps + c.talks + c.detentions + c.principalCalls + c.zaps;
+  return c.helps + c.talks + c.detentions + c.principalCalls + c.zaps + c.slaps + c.pelts;
 }
 
 // The report card for a round that reached the bell. Every deduction is listed.
@@ -788,6 +886,8 @@ export function report(game) {
   if (c.detentions) deductions.push({ kind: 'detentions', count: c.detentions, points: c.detentions * p.detention });
   if (c.principalCalls) deductions.push({ kind: 'principal', count: c.principalCalls, points: c.principalCalls * p.principal });
   if (c.zaps) deductions.push({ kind: 'zaps', count: c.zaps, points: c.zaps * p.zap });
+  if (c.slaps) deductions.push({ kind: 'slaps', count: c.slaps, points: c.slaps * p.slap });
+  if (c.pelts) deductions.push({ kind: 'pelts', count: c.pelts, points: c.pelts * p.pelt });
   if (game.maxChaos >= p.veryCloseCallAt) deductions.push({ kind: 'closeCall', count: 1, points: p.veryCloseCall });
   else if (game.maxChaos >= p.closeCallAt) deductions.push({ kind: 'closeCall', count: 1, points: p.closeCall });
   const score = Math.max(0, 100 - deductions.reduce((sum, d) => sum + d.points, 0));

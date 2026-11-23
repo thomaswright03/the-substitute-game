@@ -6,7 +6,7 @@ import { pushLog } from './log.js';
 import { showRollCallAnswer } from './rollcall.js';
 import { onSwap, renderSeatChart } from './seating.js';
 import { openDiscipline } from './discipline.js';
-import { clearProjectile, dropOnFloor, hitFlash, launchProjectile, zapVisual } from './effects.js';
+import { clearProjectile, dropOnFloor, hitFlash, launchProjectile, slapVisual, throwAtStudent, zapVisual } from './effects.js';
 import { startPrincipal } from './principal.js';
 import { endRound } from './round.js';
 import { play } from './audio.js';
@@ -83,6 +83,22 @@ function handleEvent(e) {
       const texts = lookup('note.texts');
       const list = Array.isArray(texts) ? texts.filter((x) => typeof x === 'string') : [];
       if (list.length) readNoteAloud(e.id, list[Math.floor(Math.random() * list.length)]);
+      break;
+    }
+    case 'teacherHit': {
+      if (e.how === 'slap') {
+        play('slap');
+        pushLog(t('log.slap', { name: n }));
+        if (e.angry) pushLog(t('log.slapFumes', { name: n }));
+        slapVisual(e.id);
+        studentReacts(e.id, 'slap');
+      } else if (e.item) {
+        play('bonk');
+        pushLog(t('log.pelt', { name: n, item: t('items.' + e.item) }));
+        if (e.angry) pushLog(t('log.peltFumes', { name: n }));
+        throwAtStudent(e.id, e.item);
+        studentReacts(e.id, 'pelt');
+      }
       break;
     }
     case 'swap': onSwap(e); break;

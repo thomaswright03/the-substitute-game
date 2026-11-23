@@ -46,8 +46,8 @@ export const S = {
   projectile: null,
   /** @type {Speech | null} the latest roll-call answer */
   speech: null,
-  /** @type {{studentId: string | null, cardId: string | null}} what the teacher is aiming at */
-  aim: { studentId: null, cardId: null },
+  /** @type {{studentId: string | null, cardId: string | null, distance: number}} what the teacher is aiming at, and how far off the student is */
+  aim: { studentId: null, cardId: null, distance: Infinity },
   isTouch: false,
   /** @type {string | null} */
   lastBestGrade: null,

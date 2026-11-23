@@ -28,6 +28,15 @@ import './three-setup.js';
  * @property {AnyMesh} eyes
  * @property {THREE.Object3D} root the character it belongs to
  * @property {THREE.Object3D} headGroup the costume's head
+ * @property {Sockets} sockets where the eyes sit, in world space, as the head was built
+ */
+
+/**
+ * @typedef {object} Sockets
+ * @property {THREE.Vector3} left the middle of the character's left eye
+ * @property {THREE.Vector3} right the middle of their right eye
+ * @property {THREE.Vector3} nose a little below and in front of the middle of the eyes
+ * @property {number} width how wide one real eye is, in metres
  */
 
 /**
@@ -446,8 +455,13 @@ export function attachExpressiveFace(root, headBone) {
   const eye = measureEyes(eyes, frame);
   if (!eye) return null;
 
+  /** @param {EyeExtent} e */
+  const middle = (e) => frame.centre.clone().addScaledVector(frame.right, (e.minS + e.maxS) / 2)
+    .addScaledVector(frame.up, (e.minV + e.maxV) / 2).addScaledVector(frame.forward, e.front);
+  const nose = frame.centre.clone().addScaledVector(frame.up, -(eye.L.maxV - eye.L.minV) * 1.4).addScaledVector(frame.forward, Math.max(eye.L.front, eye.R.front) + 0.005);
+  const sockets = { left: middle(eye.L), right: middle(eye.R), nose, width: eye.L.maxS - eye.L.minS };
   /** @type {Face} */
-  const face = { meshes: [], mouth: null, brows: [], eyes, root, headGroup };
+  const face = { meshes: [], mouth: null, brows: [], eyes, root, headGroup, sockets };
   if (addShapes(eyes, frame, eyeShapes(eye))) face.meshes.push(eyes);
   const brows = browShapes(eye);
   for (const m of meshes) {

@@ -7,7 +7,7 @@ import { el, keyedLabel, setText } from './dom.js';
 import { S, frozen, name } from './session.js';
 import { project, world } from './world.js';
 import { characterData } from './characters.js';
-import { currentContext, disciplineAction, primaryAction } from './aim.js';
+import { currentContext, disciplineAction, inSlapRange, peltAction, primaryAction, slapAction } from './aim.js';
 import { askRollCall } from './rollcall.js';
 import { toggleSeatChart } from './seating.js';
 import { keyLabel, keyLabelsVersion } from './keys.js';
@@ -167,9 +167,27 @@ function setButton(node, key, label) {
  * @property {boolean} touch
  * @property {string | null} language
  * @property {number} keys
+ * @property {string} hands what can be done to the student by hand: slap, and what is carried
  */
 /** @type {PromptInputs} */
-const shown = { kind: null, id: null, seatFirst: null, holding: null, phase: 0, canAsk: false, running: false, chart: false, touch: false, language: null, keys: -1 };
+const shown = { kind: null, id: null, seatFirst: null, holding: null, phase: 0, canAsk: false, running: false, chart: false, touch: false, language: null, keys: -1, hands: '' };
+// Any student in the crosshairs can be slapped (up close) or have something thrown at them.
+/** @param {{kind: string, id: string} | null} ctx */
+function touchable(ctx) {
+  return !!ctx && ['help', 'caught', 'calm', 'detained'].includes(ctx.kind);
+}
+
+/**
+ * What the hands can do now, as a string that changes whenever it does.
+ * @param {{kind: string, id: string} | null} ctx
+ * @param {import('./rules.js').Game} game
+ */
+function handsKey(ctx, game) {
+  if (!touchable(ctx)) return '';
+  const slap = inSlapRange() && R.canSlap(game, ctx ? ctx.id : '') ? 's' : '';
+  return slap + game.stash.join(',');
+}
+
 /**
  * @param {{kind: string, id: string} | null} ctx
  * @param {import('./rules.js').Game} game
@@ -186,11 +204,12 @@ function samePromptInputs(ctx, game, canAsk) {
     else if (type === 'argue') phase = R.argueReady(game, id) ? 1 : 0;
   }
   const holding = game.attendance.holding;
+  const hands = handsKey(ctx, game);
   const same = kind === shown.kind && id === shown.id && S.seatFirst === shown.seatFirst && holding === shown.holding
     && phase === shown.phase && canAsk === shown.canAsk && S.running === shown.running && S.seatChartOpen === shown.chart
-    && S.isTouch === shown.touch && currentLanguage() === shown.language && keyLabelsVersion() === shown.keys;
+    && S.isTouch === shown.touch && currentLanguage() === shown.language && keyLabelsVersion() === shown.keys && hands === shown.hands;
   if (same) return true;
-  Object.assign(shown, { kind, id, seatFirst: S.seatFirst, holding, phase, canAsk, running: S.running, chart: S.seatChartOpen, touch: S.isTouch, language: currentLanguage(), keys: keyLabelsVersion() });
+  Object.assign(shown, { kind, id, seatFirst: S.seatFirst, holding, phase, canAsk, running: S.running, chart: S.seatChartOpen, touch: S.isTouch, language: currentLanguage(), keys: keyLabelsVersion(), hands });
   return false;
 }
 
@@ -236,6 +255,11 @@ export function updatePromptAndActions() {
         parts.push({ key: null, text: t('prompt.calmStudent', { name: n }) });
     }
   }
+  const canSlapNow = !!ctx && touchable(ctx) && inSlapRange() && R.canSlap(game, ctx.id);
+  const thrown = game.stash[0];
+  const canThrowNow = !!ctx && touchable(ctx) && !!thrown;
+  if (ctx && canSlapNow) parts.push({ key: keyLabel('slap'), text: t('prompt.slap', { name: name(ctx.id) }) });
+  if (ctx && canThrowNow) parts.push({ key: keyLabel('pelt'), text: t('prompt.pelt', { name: name(ctx.id), item: t('items.' + thrown) }) });
   renderPrompt(parts);
   el.crosshair.classList.toggle('target', !!ctx && ctx.kind !== 'calm' && ctx.kind !== 'detained');
 
@@ -243,6 +267,10 @@ export function updatePromptAndActions() {
   if (primary) setButton(el.actPrimary, keyLabel('help'), primary);
   el.actDiscipline.hidden = !showDiscipline;
   if (showDiscipline) setButton(el.actDiscipline, keyLabel('discipline'), t('actions.discipline'));
+  el.actSlap.hidden = !canSlapNow;
+  if (canSlapNow) setButton(el.actSlap, keyLabel('slap'), t('actions.slap'));
+  el.actPelt.hidden = !canThrowNow;
+  if (canThrowNow) setButton(el.actPelt, keyLabel('pelt'), t('actions.pelt') + ' ' + t('items.' + thrown));
   const holding = game.attendance.holding;
   el.actRollCall.hidden = !canAsk || !holding;
   if (canAsk && holding) setButton(el.actRollCall, keyLabel('rollCall'), t('rollCall.button', { name: name(holding) }));
@@ -256,6 +284,8 @@ export function setupActionButtons() {
   const buttons = [
     [el.actPrimary, primaryAction],
     [el.actDiscipline, disciplineAction],
+    [el.actSlap, slapAction],
+    [el.actPelt, peltAction],
     [el.actRollCall, askRollCall],
     [el.actSeats, () => toggleSeatChart(false)],
   ];

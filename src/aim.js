@@ -28,8 +28,10 @@ function nearestCard() {
   return best;
 }
 
+let aimedDistance = Infinity;
 function nearestStudent() {
   let best = null, bestScore = INTERACT_COS;
+  aimedDistance = Infinity;
   for (const s of STUDENTS) {
     const st = S.game.students[s.id];
     const head = characterData(world.students[s.id]).headWorld;
@@ -38,13 +40,14 @@ function nearestStudent() {
     const dist = d.length();
     if (dist >= INTERACT_RANGE) continue;
     const dot = d.normalize().dot(camForward);
-    if (dot > bestScore) { bestScore = dot; best = s.id; }
+    if (dot > bestScore) { bestScore = dot; best = s.id; aimedDistance = dist; }
   }
   return best;
 }
 
 export function updateAim() {
   S.aim.studentId = S.running ? nearestStudent() : null;
+  S.aim.distance = S.aim.studentId ? aimedDistance : Infinity;
   S.aim.cardId = S.running ? nearestCard() : null;
 }
 
@@ -90,6 +93,29 @@ export function primaryAction() {
     default: break;
   }
   emit('rulesChanged');
+}
+
+/** Whether the student in the crosshairs is close enough to slap. */
+export function inSlapRange() {
+  return S.aim.distance <= S.game.tuning.slapRange;
+}
+
+/** The student the teacher can slap or throw at now, or null: anyone in the crosshairs, outside the seating chart. */
+function touchTarget() {
+  if (!S.running || frozen() || S.seatChartOpen) return null;
+  return S.aim.studentId;
+}
+
+export function slapAction() {
+  const id = touchTarget();
+  if (!id || !inSlapRange()) return;
+  if (R.slap(S.game, id)) emit('rulesChanged');
+}
+
+export function peltAction() {
+  const id = touchTarget();
+  if (!id) return;
+  if (R.pelt(S.game, id)) emit('rulesChanged');
 }
 
 export function disciplineAction() {

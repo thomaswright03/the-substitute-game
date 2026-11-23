@@ -3,7 +3,7 @@
 // nothing else bound to those keys. The letters shown in the controls, the hint bar and the
 // prompts are the ones printed on the player's own keyboard.
 
-/** @typedef {'forward' | 'left' | 'back' | 'right' | 'help' | 'discipline' | 'seats' | 'rollCall' | 'pause' | 'mute'} Action */
+/** @typedef {'forward' | 'left' | 'back' | 'right' | 'help' | 'discipline' | 'seats' | 'rollCall' | 'slap' | 'pelt' | 'pause' | 'mute'} Action */
 
 // action -> the physical key it is bound to (named after the key in the US layout)
 /** @type {Readonly<Record<Action, string>>} */
@@ -16,6 +16,8 @@ export const BINDINGS = {
   discipline: 'KeyF',
   seats: 'KeyR',
   rollCall: 'KeyQ',
+  slap: 'KeyG',
+  pelt: 'KeyT',
   pause: 'KeyP',
   mute: 'KeyM',
 };
@@ -114,6 +116,8 @@ export function keyNames() {
     disciplineKey: keyLabel('discipline'),
     seatsKey: keyLabel('seats'),
     rollCallKey: keyLabel('rollCall'),
+    slapKey: keyLabel('slap'),
+    peltKey: keyLabel('pelt'),
     pauseKey: keyLabel('pause'),
     muteKey: keyLabel('mute'),
   };

@@ -5,7 +5,7 @@ import { S, frozen } from './session.js';
 import { applyLookDelta, joy, keys, look, releaseKeys } from './player.js';
 import { topDialog } from './dialogs.js';
 import { justPausedByEsc, requestLook, setupPointerLock, stopHoverLook, takeSkipNextMove } from './pointer.js';
-import { disciplineAction, primaryAction } from './aim.js';
+import { disciplineAction, peltAction, primaryAction, slapAction } from './aim.js';
 import { askRollCall } from './rollcall.js';
 import { setSeatChart, toggleSeatChart } from './seating.js';
 import { chooseDiscipline, closeDiscipline } from './discipline.js';
@@ -192,6 +192,8 @@ function onKeyDown(e) {
   switch (action) {
     case 'help': primaryAction(); break;
     case 'discipline': disciplineAction(); break;
+    case 'slap': slapAction(); break;
+    case 'pelt': peltAction(); break;
     case 'seats': toggleSeatChart(true); break; // keyboard users land on the chart's first seat
     case 'rollCall': askRollCall(); break;
     case 'pause': setPaused(true); break;

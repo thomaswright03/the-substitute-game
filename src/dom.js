@@ -50,10 +50,10 @@ export const el = {
   pauseOverlay: $('pauseOverlay'), resumeBtn: $('resumeBtn', HTMLButtonElement), restartFromPause: $('restartFromPause', HTMLButtonElement), pauseMenuBtn: $('pauseMenuBtn', HTMLButtonElement),
   confirmOverlay: $('confirmOverlay'), confirmTitle: $('confirmTitle'), confirmBody: $('confirmBody'), confirmYes: $('confirmYes', HTMLButtonElement), confirmNo: $('confirmNo', HTMLButtonElement),
   discOverlay: $('disciplineOverlay'), discName: $('discName'), discCancel: $('discCancel', HTMLButtonElement),
-  flash: $('flash'), hitVignette: $('hitVignette'),
+  flash: $('flash'), slapHand: $('slapHand'), hitVignette: $('hitVignette'),
   attPanel: $('attendancePanel'), attQuestion: $('attQuestion'), attHint: $('attHint'), attAnswer: $('attAnswer'), attPips: $('attPips'),
   banner: $('reassignBanner'), seatChart: $('seatChart'), seatThreat: $('seatThreat'), seatGrid: $('seatGrid'), seatClose: $('seatClose', HTMLButtonElement),
-  actions: $('actions'), actPrimary: $('actPrimary', HTMLButtonElement), actDiscipline: $('actDiscipline', HTMLButtonElement), actRollCall: $('actRollCall', HTMLButtonElement), actSeats: $('actSeats', HTMLButtonElement),
+  actions: $('actions'), actPrimary: $('actPrimary', HTMLButtonElement), actDiscipline: $('actDiscipline', HTMLButtonElement), actSlap: $('actSlap', HTMLButtonElement), actPelt: $('actPelt', HTMLButtonElement), actRollCall: $('actRollCall', HTMLButtonElement), actSeats: $('actSeats', HTMLButtonElement),
   joystick: $('joystick'), knob: $('knob'),
 };
 

@@ -2,11 +2,15 @@
 import * as THREE from 'three';
 import { el, restartAnimation } from './dom.js';
 import { S } from './session.js';
-import { scene, world } from './world.js';
+import { flashPose, scene, world } from './world.js';
 import { EYE_HEIGHT, player } from './player.js';
 import { freeArea } from './rollcall.js';
 import { partsOf } from './characters.js';
 import { buildItem } from './items.js';
+import { characterData } from './characters.js';
+import * as R from './rules.js';
+import { pushLog } from './log.js';
+import { t } from './strings.js';
 
 export function hitFlash() {
   restartAnimation(el.hitVignette, 'show');
@@ -81,12 +85,13 @@ const onFloor = [];
  */
 export function dropOnFloor(item) {
   const mesh = buildItem(item);
-  const behind = 0.45 + Math.random() * 0.25;
+  const behind = 1.0 + Math.random() * 0.35;
   const aside = (Math.random() - 0.5) * 0.7;
   const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
   // the teacher looks along (-sin, -cos); behind is the opposite way, aside is across it
   mesh.position.set(player.x + sin * behind + cos * aside, 0, player.z + cos * behind - sin * aside);
   mesh.rotation.y = Math.random() * Math.PI * 2;
+  mesh.userData.item = item;
   mesh.scale.setScalar(FLOOR_SCALE);
   mesh.position.y = 0.002;
   // a dark patch under it, so it stands out on the pale floor
@@ -129,4 +134,121 @@ export function updateProjectile() {
   S.projectile.mesh.position.lerpVectors(S.projectile.from, flightTarget, k);
   S.projectile.mesh.position.y += Math.sin(k * Math.PI) * 0.3;
   S.projectile.mesh.rotation.x += 0.35;
+}
+
+/* ---------------- hands-on: slaps, throws and the things on the floor ---------------- */
+
+const SMACK_SECONDS = 1.1;
+const FLIGHT_SECONDS = 0.22;
+const PICKUP_RADIUS = 0.55;
+const starGeo = new THREE.OctahedronGeometry(0.035, 0);
+const starMat = new THREE.MeshBasicMaterial({ color: 0xffe14a });
+
+/**
+ * @typedef {object} Flight
+ * @property {THREE.Object3D} mesh
+ * @property {THREE.Vector3} from
+ * @property {string} id who it is thrown at
+ * @property {number} t
+ */
+/** @type {Flight[]} */
+const flights = [];
+/**
+ * @typedef {object} Stars
+ * @property {THREE.Group} group
+ * @property {string} id
+ * @property {number} t
+ */
+/** @type {Stars[]} */
+const starRings = [];
+
+/** @param {string} id */
+function dizzyStars(id) {
+  const group = new THREE.Group();
+  for (let i = 0; i < 5; i++) {
+    const star = new THREE.Mesh(starGeo, starMat);
+    const a = (i / 5) * Math.PI * 2;
+    star.position.set(Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2);
+    group.add(star);
+  }
+  scene.add(group);
+  starRings.push({ group, id, t: 0 });
+}
+
+/**
+ * The student's reaction to being hit by the teacher: the head snaps, the eyes pop, stars circle.
+ * @param {string} id
+ */
+function smacked(id) {
+  flashPose(id, 'smacked', SMACK_SECONDS);
+  dizzyStars(id);
+}
+
+/**
+ * The teacher's slap: a hand swings across the screen, and the student sees stars.
+ * @param {string} id
+ */
+export function slapVisual(id) {
+  restartAnimation(el.slapHand, 'show');
+  // the hand lands a moment into its swing
+  setTimeout(() => smacked(id), 170);
+}
+
+/**
+ * Throws an item from the teacher at a student; it lands in a fraction of a second.
+ * @param {string} id
+ * @param {import('./data.js').ItemId} item
+ */
+export function throwAtStudent(id, item) {
+  const mesh = buildItem(item);
+  mesh.scale.setScalar(FLIGHT_SCALE);
+  const from = new THREE.Vector3(player.x, EYE_HEIGHT - 0.25, player.z);
+  mesh.position.copy(from);
+  scene.add(mesh);
+  flights.push({ mesh, from, id, t: 0 });
+}
+
+const headTarget = new THREE.Vector3();
+/** @param {number} dt */
+export function updateHandsOn(dt) {
+  for (let i = flights.length - 1; i >= 0; i--) {
+    const f = flights[i];
+    f.t += dt;
+    const head = characterData(world.students[f.id]).headWorld;
+    if (head) headTarget.copy(head);
+    const k = Math.min(1, f.t / FLIGHT_SECONDS);
+    f.mesh.position.lerpVectors(f.from, headTarget, k);
+    f.mesh.rotation.x += 0.5;
+    if (k < 1) continue;
+    scene.remove(f.mesh);
+    disposeModel(f.mesh);
+    flights.splice(i, 1);
+    smacked(f.id);
+  }
+  for (let i = starRings.length - 1; i >= 0; i--) {
+    const ring = starRings[i];
+    ring.t += dt;
+    const head = characterData(world.students[ring.id]).headWorld;
+    if (head) ring.group.position.set(head.x, head.y + 0.28, head.z);
+    ring.group.rotation.y += dt * 7;
+    if (ring.t < SMACK_SECONDS + 0.4) continue;
+    scene.remove(ring.group);
+    starRings.splice(i, 1);
+  }
+  // walking over something you were hit with picks it up, to throw back
+  for (let i = onFloor.length - 1; i >= 0; i--) {
+    const mesh = onFloor[i];
+    if (Math.hypot(mesh.position.x - player.x, mesh.position.z - player.z) > PICKUP_RADIUS) continue;
+    const item = /** @type {import('./data.js').ItemId} */ (mesh.userData.item);
+    if (!R.collectItem(S.game, item)) continue;
+    onFloor.splice(i, 1);
+    scene.remove(mesh);
+    disposeModel(mesh);
+    pushLog(t('log.pickedUp', { item: t('items.' + item) }));
+  }
+}
+
+export function clearHandsOn() {
+  for (const f of flights.splice(0)) { scene.remove(f.mesh); disposeModel(f.mesh); }
+  for (const ring of starRings.splice(0)) scene.remove(ring.group);
 }

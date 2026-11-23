@@ -26,7 +26,7 @@ const MANIFEST_URL = 'assets/voices/manifest.json';
  * line a student blurts out when they start acting up (it depends on how they act up).
  */
 export const SITUATIONS = [
-  'active', 'warn', 'calm', 'talk', 'detention', 'principal', 'zap', 'read', 'caught', 'hit',
+  'active', 'warn', 'calm', 'talk', 'detention', 'principal', 'zap', 'read', 'slap', 'pelt', 'caught', 'hit',
   'wrongStudent', 'delivered', 'nearlyLost', 'rollcall',
 ];
 

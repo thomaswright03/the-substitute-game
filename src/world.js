@@ -294,7 +294,7 @@ function placeInSeat(group, seat) {
 // plays at the same speed at any frame rate, and it stands still while the game is paused.
 let animT = 0;
 
-/** @type {Record<string, {kind: PoseState['kind'], until: number}>} a short pose, by student id */
+/** @type {Record<string, {kind: PoseState['kind'], from: number, until: number}>} a short pose, by student id */
 const flashPoses = {};
 /**
  * @param {string} id
@@ -302,7 +302,7 @@ const flashPoses = {};
  * @param {number} seconds
  */
 export function flashPose(id, kind, seconds) {
-  flashPoses[id] = { kind, until: animT + seconds };
+  flashPoses[id] = { kind, from: animT, until: animT + seconds };
 }
 
 export function resetStudentVisuals() {
@@ -334,16 +334,18 @@ export function animateSeatSwap(ids) {
 }
 
 /** @type {PoseState} */
-const poseState = { kind: 'calm', type: null, argueReady: false };
+const poseState = { kind: 'calm', type: null, argueReady: false, age: 0 };
 /**
  * @param {PoseState['kind']} kind
  * @param {PoseState['type']} [type]
  * @param {boolean} [argueReady]
+ * @param {number} [age] seconds since a short pose began
  */
-function pose(kind, type = null, argueReady = false) {
+function pose(kind, type = null, argueReady = false, age = 0) {
   poseState.kind = kind;
   poseState.type = type;
   poseState.argueReady = argueReady;
+  poseState.age = age;
   return poseState;
 }
 
@@ -356,7 +358,7 @@ function pose(kind, type = null, argueReady = false) {
 function poseStateFor(s, st, now) {
   const game = S.game;
   const f = flashPoses[s.id];
-  if (f && now < f.until) return pose(f.kind);
+  if (f && now < f.until) return pose(f.kind, null, false, now - f.from);
   if (game.throw && game.throw.id === s.id && game.throw.phase === 'windup') return pose('throwing');
   if (st.detained) return pose('detained');
   if (st.active) return pose('active', s.type, s.type === 'argue' && R.argueReady(game, s.id));

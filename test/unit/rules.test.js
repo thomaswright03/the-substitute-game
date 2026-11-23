@@ -1,8 +1,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  adjacentFriend, argueReady, chaos, deliverCard, discipline, disciplineEligibility, disciplineMenu,
-  escalationRate, help, interventions, pickupCard, report, rollCall, swapSeats, tick,
+  adjacentFriend, argueReady, chaos, collectItem, deliverCard, discipline, disciplineEligibility, disciplineMenu,
+  escalationRate, help, interventions, pelt, pickupCard, report, rollCall, slap, swapSeats, tick,
   timeUntilArgueReady,
 } from '../../src/rules.js';
 import { STUDENTS, TUNING } from '../../src/data.js';
@@ -527,6 +527,76 @@ describe('thrown objects', () => {
     noSpawns(game);
     run(game, 60, { facingBoard: false });
     assert.equal(eventsOf(game, 'throwWindup').length, 0);
+  });
+});
+
+describe('hands-on teaching: slaps and thrown things', () => {
+  test('a slap settles a student who was acting up, costs report points and riles the class', () => {
+    const game = newGame();
+    noSpawns(game);
+    activateNow(game, 'mikeOxlong', 80);
+    activateNow(game, 'steve', 20);
+    assert.equal(slap(game, 'mikeOxlong'), true);
+    assert.equal(game.students.mikeOxlong.active, false);
+    assert.equal(game.students.steve.escalation, 20 + TUNING.slapClassBump);
+    assert.equal(game.counters.slaps, 1);
+    const hit = eventsOf(game, 'teacherHit')[0];
+    assert.deepEqual([hit.id, hit.how, hit.angry], ['mikeOxlong', 'slap', false]);
+    assert.ok(report(game).deductions.some((d) => d.kind === 'slaps' && d.points === TUNING.report.slap));
+  });
+
+  test('slapping a student who was behaving makes them furious', () => {
+    const game = newGame();
+    noSpawns(game);
+    assert.equal(slap(game, 'dixieNormous'), true);
+    assert.equal(game.students.dixieNormous.active, true);
+    assert.equal(game.students.dixieNormous.escalation, TUNING.slapAnger);
+    assert.equal(eventsOf(game, 'teacherHit')[0].angry, true);
+  });
+
+  test('slaps have a cooldown', () => {
+    const game = newGame();
+    noSpawns(game);
+    assert.equal(slap(game, 'steve'), true);
+    assert.equal(slap(game, 'moeLester'), false);
+    run(game, TUNING.slapCooldown + 0.1);
+    assert.equal(slap(game, 'moeLester'), true);
+  });
+
+  test('you can only throw what you carry: confiscated things, or ones that hit you', () => {
+    const game = newGame();
+    noSpawns(game);
+    assert.equal(pelt(game, 'steve'), false, 'nothing to throw');
+    game.students.dixieNormous.items = game.students.dixieNormous.items.slice(1);
+    game.throw = { id: 'dixieNormous', phase: 'windup', t: 0, item: game.kit[0] };
+    run(game, TUNING.throwWindup + TUNING.throwFlight + 0.05, { facingBoard: false });
+    assert.deepEqual(game.stash, [game.kit[0]], 'caught: confiscated');
+    game.throw = { id: 'steve', phase: 'windup', t: 0, item: game.kit[1] };
+    run(game, TUNING.throwWindup + TUNING.throwFlight + 0.05, { facingBoard: true });
+    assert.equal(game.floor.length, 1);
+    assert.equal(collectItem(game, game.kit[1]), true);
+    assert.equal(game.floor.length, 0);
+    assert.equal(game.stash.length, 2);
+  });
+
+  test('a thrown item calms a student who was acting up, and costs report points', () => {
+    const game = newGame();
+    noSpawns(game);
+    game.stash.push('apple');
+    activateNow(game, 'mikeOxlong', 80);
+    assert.equal(pelt(game, 'mikeOxlong'), true);
+    assert.equal(game.students.mikeOxlong.escalation, 80 - TUNING.peltCalm);
+    assert.deepEqual(game.stash, []);
+    assert.equal(eventsOf(game, 'teacherHit')[0].item, 'apple');
+    assert.ok(report(game).deductions.some((d) => d.kind === 'pelts'));
+  });
+
+  test('the stash holds only so many things', () => {
+    const game = newGame();
+    for (let i = 0; i < 5; i++) game.floor.push({ id: 'steve', item: 'pencil' });
+    for (let i = 0; i < 5; i++) collectItem(game, 'pencil');
+    assert.equal(game.stash.length, TUNING.stashMax);
+    assert.equal(game.floor.length, 5 - TUNING.stashMax);
   });
 });
 
