@@ -14,7 +14,8 @@ import { el } from './dom.js';
 import { S } from './session.js';
 import { TEACHER_DESK, buildDesks, buildRoom, deskPosition, seatPosition, setSunShadows } from './scene.js';
 import { setAtmosphere, updateAtmosphere } from './atmosphere.js';
-import { DECOR_COLLIDERS } from './decor.js';
+import { DECOR_COLLIDERS, setDoorOpen } from './decor.js';
+import { doorPushed, resetRoam, stepRoam } from './roam.js';
 import { showDeskItems } from './items.js';
 import { buildCharacter, characterData, poseCharacter } from './characters.js';
 
@@ -334,11 +335,14 @@ export function flashPose(id, kind, seconds) {
 }
 
 export function resetStudentVisuals() {
+  resetRoam();
   for (const s of STUDENTS) {
     const g = world.students[s.id];
     g.visible = true;
     g.rotation.set(0, Math.PI, 0);
     placeInSeat(g, s);
+    const items = characterData(g).parts.deskItems;
+    if (items && items.parent !== g) backWithOwner(items, g);
     const data = characterData(g);
     delete data.seatAnim;
     delete data.spinYaw;
@@ -392,6 +396,42 @@ function poseStateFor(s, st, now) {
   return pose('calm');
 }
 
+// The things on a desk ride along with their seated owner (so they follow a change of seats).
+// When the owner gets up, they are left where they lie; when the owner sits down again, they
+// are the owner's once more, in their place on whichever desk that now is.
+/** @param {THREE.Object3D} items */
+function leaveOnDesk(items) {
+  items.userData.home = { position: items.position.clone(), quaternion: items.quaternion.clone() };
+  scene.attach(items);
+}
+
+/**
+ * @param {THREE.Object3D} items
+ * @param {THREE.Object3D} owner
+ */
+function backWithOwner(items, owner) {
+  owner.add(items);
+  const home = items.userData.home;
+  if (home) {
+    items.position.copy(home.position);
+    items.quaternion.copy(home.quaternion);
+    items.scale.setScalar(1);
+  }
+}
+
+// What a student is up to, as far as leaving their seat goes: an acting-up student who is far
+// enough gone wanders, and one about to lose it (if they are the kind who walks out) makes for
+// an exit.
+/**
+ * @param {StudentConfig} s
+ * @param {StudentState} st
+ */
+function roamWant(s, st) {
+  if (!st.active || st.detained || st.removed) return 'seat';
+  if (s.fail === 'LEAVE' && st.warnedHigh) return 'escape';
+  return st.up && st.escalation >= S.game.tuning.upAt - 15 ? 'wander' : 'seat';
+}
+
 // Poses every student for this frame. dt is the time the frame took, in seconds, or 0 to hold
 // every student still.
 /** @param {number} dt */
@@ -411,25 +451,44 @@ export function updateStudents(dt) {
     g.visible = true;
     if (data.parts.deskItems) showDeskItems(data.parts.deskItems, S.game.kit, st.items);
     if (!beingMarchedOut) {
-      const an = data.seatAnim;
-      if (an) {
-        const k = Math.min(1, (now - an.t0) / an.dur);
-        const ease = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-        g.position.x = an.fromX + (an.toX - an.fromX) * ease;
-        g.position.z = an.fromZ + (an.toZ - an.fromZ) * ease;
-        if (k >= 1) delete data.seatAnim;
+      // off their seat (wandering, making for an exit, or on the way back), or sitting in it
+      const chair = seatPosition(S.game.seats[s.id]);
+      const leaving = (st.escalation - S.game.tuning.warnAt) / (S.game.tuning.failAt - S.game.tuning.warnAt);
+      const up = stepRoam(s.id, roamWant(s, st), chair, dt, leaving);
+      const items = data.parts.deskItems;
+      if (up) {
+        // what is on their desk stays on it
+        if (items && items.parent === g) leaveOnDesk(items);
+        delete data.seatAnim;
+        g.position.set(up.x, up.y, up.z);
+        g.rotation.y = up.yaw;
       } else {
-        placeInSeat(g, S.game.seats[s.id]);
-        // close to losing it: the student fidgets, as their ring shakes (hud.js)
-        if (st.active && st.escalation >= S.game.tuning.hud.danger) g.position.x += Math.sin(now * 20) * 0.02;
+        if (items && items.parent !== g) backWithOwner(items, g);
+        const an = data.seatAnim;
+        if (an) {
+          const k = Math.min(1, (now - an.t0) / an.dur);
+          const ease = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          g.position.x = an.fromX + (an.toX - an.fromX) * ease;
+          g.position.z = an.fromZ + (an.toZ - an.fromZ) * ease;
+          if (k >= 1) delete data.seatAnim;
+        } else {
+          placeInSeat(g, S.game.seats[s.id]);
+          // close to losing it: the student fidgets, as their ring shakes (hud.js)
+          if (st.active && st.escalation >= S.game.tuning.hud.danger) g.position.x += Math.sin(now * 20) * 0.02;
+        }
       }
-      poseCharacter(g, poseStateFor(s, st, now), now, dt);
+      const state = poseStateFor(s, st, now);
+      state.standing = !!up;
+      state.moving = !!up && up.moving;
+      state.lean = up ? up.lean : 0;
+      poseCharacter(g, state, now, dt);
     }
     g.updateMatrixWorld(true);
     const head = data.parts.headMark;
     if (!data.headVec) data.headVec = new THREE.Vector3();
     data.headWorld = head ? head.getWorldPosition(data.headVec) : null;
   }
+  setDoorOpen(doorPushed());
 }
 
 // Where a sound from `worldPos` sits in the stereo field for the camera: -1 left to 1 right.

@@ -113,7 +113,7 @@ function buildArm(side) {
     return m;
   };
   // the wrist is at the origin; the forearm runs down out of view
-  add(new THREE.CapsuleGeometry(0.052, 1.1, 5, 14), sleeveMat, 0, -0.63, 0);
+  add(new THREE.CapsuleGeometry(0.052, 0.62, 5, 14), sleeveMat, 0, -0.39, 0);
   add(new THREE.CylinderGeometry(0.056, 0.056, 0.05, 14), cuffMat, 0, -0.04, 0);
   add(new THREE.SphereGeometry(0.05, 14, 12).scale(0.95, 1.15, 0.5), skinMat, 0, 0.055, 0);
   for (let i = 0; i < 4; i++) {

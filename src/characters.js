@@ -326,6 +326,8 @@ export function buildCharacter(opts) {
   const B = BODY;
   const skin = mat(look.skin, 0.5), shirt = mat(look.shirt, 0.7), pants = mat(look.pants, 0.75);
   const g = new THREE.Group();
+  // turned to face first, then tipped: a lean is always the character's own forward or back
+  g.rotation.order = 'YXZ';
   g.rotation.y = CHAR.forwardYaw;
   /** @type {Record<string, THREE.Object3D>} */
   const J = {};
@@ -576,7 +578,7 @@ function blinkAt(t, seed) {
 
 /**
  * How a student is posed this frame. kind 'shake' is a wrong card, 'hand' is marked present.
- * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'throwing' | 'smacked' | 'dread' | 'fried', type: Behaviour | null, argueReady: boolean, age: number}} PoseState
+ * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'throwing' | 'smacked' | 'dread' | 'fried', type: Behaviour | null, argueReady: boolean, age: number, standing?: boolean, moving?: boolean, lean?: number}} PoseState
  */
 
 // An arm held up: the upper arm swung forward and up by `lift` radians, the forearm bent by `bend`.
@@ -605,13 +607,22 @@ export function poseCharacter(group, state, t, dt) {
   const showTell = state.kind === 'active';
   if (p.prop) p.prop.visible = showTell;
   animateEyes(face, state.kind === 'smacked' || state.kind === 'fried' ? 'smacked' : showTell || state.kind === 'dread' ? 'active' : 'calm', t, dt);
-  group.rotation.x = 0;
+  const standing = !!state.standing;
+  group.rotation.x = standing ? state.lean || 0 : 0;
   group.rotation.z = 0;
+  // legs: under the desk when seated; straight, and striding when on the move, when up
+  data.stride = standing && state.moving ? (data.stride || 0) + dt * 10 : 0;
+  const swing = Math.sin(data.stride);
+  for (const [side, way] of /** @type {[string, number][]} */ ([['L', 1], ['R', -1]])) {
+    p.joints['UpperLeg' + side].rotation.x = standing ? -swing * way * 0.6 : -Math.PI / 2;
+    p.joints['LowerLeg' + side].rotation.x = standing ? Math.max(0, -swing * way) * 0.8 : Math.PI / 2;
+  }
   p.head.rotation.copy(p.headRest);
   p.armBones.forEach((b, i) => b.quaternion.copy(p.armRestQ[i]));
   const tellPose = p.tellPose;
   if (showTell && tellPose) p.armBones.forEach((b, i) => b.quaternion.copy(tellPose[i]));
-  if (state.kind !== 'active' || state.type !== 'spin') group.rotation.y = CHAR.forwardYaw;
+  // (a student who is up faces wherever world.js has turned them)
+  if (!standing && (state.kind !== 'active' || state.type !== 'spin')) group.rotation.y = CHAR.forwardYaw;
   // everyone breathes
   p.joints.Spine.scale.y = 1 + Math.sin(t * 1.6 + group.id) * 0.012;
 
@@ -670,12 +681,12 @@ export function poseCharacter(group, state, t, dt) {
 
   switch (state.type) {
     case 'tip':
-      group.rotation.x = -0.16;
+      if (!standing) group.rotation.x = -0.16;
       applyExpression(face, { browDown_L: 0.3, browDown_R: 0.3, mouthLeft: 0.6, mouthSmile_L: 0.5, mouthSmile_R: 0.5 });
       break;
     case 'spin':
       data.spinYaw = (data.spinYaw || 0) + SPIN_SPEED * dt;
-      group.rotation.y = CHAR.forwardYaw + data.spinYaw;
+      if (!standing) group.rotation.y = CHAR.forwardYaw + data.spinYaw;
       applyExpression(face, { mouthSmile_L: 0.9, mouthSmile_R: 0.9, jawOpen: 0.4, eyeWide_L: 0.3, eyeWide_R: 0.3 });
       break;
     case 'sleep':

@@ -400,6 +400,8 @@ const EN = {
     zapGather: 'You raise a hand, and a storm cloud gathers over {name}…',
     attendanceComplete: 'Attendance complete. Time to teach, and to keep an eye on them.',
     nearlyLost: '{name} is about to lose it!',
+    gotUp: '{name} is out of their seat and wandering the room.',
+    escaping: '{name} is making a break for it! Stop them before they get out.',
     eggedOn: '{name} and {friend} are egging each other on. Swap seats ({seatsKey}) to split them up.',
     eggedOnTouch: '{name} and {friend} are egging each other on. Swap seats (Seats) to split them up.',
     swap: '{a} and {b} swap seats.',

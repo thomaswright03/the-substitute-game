@@ -139,6 +139,7 @@ export const TUNING = {
   rateScale: 1,
 
   // Escalation thresholds (percent).
+  upAt: 45, // an acting-up student this far gone gets out of their seat
   warnAt: 80,
   failAt: 100,
 

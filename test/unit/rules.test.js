@@ -255,6 +255,25 @@ describe('escalation', () => {
   });
 });
 
+describe('getting out of their seat', () => {
+  test('a student who is far enough gone gets up, once, and is back to normal when calmed', () => {
+    const game = newGame();
+    noSpawns(game);
+    activateNow(game, 'benDover', TUNING.upAt - 5);
+    run(game, 0.1);
+    assert.equal(game.students.benDover.up, false);
+    assert.equal(eventsOf(game, 'gotUp').length, 0);
+    game.students.benDover.escalation = TUNING.upAt + 1;
+    run(game, 0.5);
+    assert.equal(game.students.benDover.up, true);
+    assert.deepEqual(eventsOf(game, 'gotUp').map((e) => e.id), ['benDover']);
+    run(game, 1);
+    assert.equal(eventsOf(game, 'gotUp').length, 1, 'said once');
+    discipline(game, 'benDover', 'detention');
+    assert.equal(game.students.benDover.up, false);
+  });
+});
+
 describe('helping (E)', () => {
   test('lowers escalation and calms a student at zero', () => {
     const game = newGame();

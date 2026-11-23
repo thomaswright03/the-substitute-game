@@ -23,6 +23,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {number} activatedAt game time they started acting up
  * @property {number} warnedUntil the phone warning lasts until this game time
  * @property {boolean} warnedHigh the "about to lose it" warning was given
+ * @property {boolean} up out of their seat (said once, when their escalation first passes upAt)
  * @property {number} caughtUntil caught throwing: can be disciplined until this game time
  * @property {number} lastHelpAt
  * @property {boolean} eggedOnNoted the "egging each other on" message was given
@@ -44,7 +45,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
 
 /**
  * What the rules report to the UI, which turns each one into log lines, sounds and effects.
- * @typedef {{type: 'activate' | 'nearlyLost' | 'markedByOffice'
+ * @typedef {{type: 'activate' | 'nearlyLost' | 'markedByOffice' | 'gotUp'
  *     | 'principal' | 'throwWindup' | 'throwCancelled', id: string}
  *   | {type: 'called', id: string, result: CallResult}
  *   | {type: 'throwLaunched' | 'caught', id: string, item: import('./data.js').ItemId}
@@ -138,6 +139,7 @@ export function createGame(options = {}) {
       activatedAt: 0,
       warnedUntil: -1,
       warnedHigh: false,
+      up: false,
       caughtUntil: -1,
       lastHelpAt: -Infinity,
       eggedOnNoted: false,
@@ -300,6 +302,7 @@ function activate(game, id, escalation = 0, quiet = false) {
   st.activatedAt = game.elapsed;
   st.warnedUntil = -1;
   st.warnedHigh = false;
+  st.up = false;
   st.eggedOnNoted = false;
   if (!quiet) emit(game, { type: 'activate', id });
 }
@@ -314,6 +317,7 @@ function calm(game, id) {
   st.escalation = 0;
   st.warnedUntil = -1;
   st.warnedHigh = false;
+  st.up = false;
 }
 
 /**
@@ -349,6 +353,11 @@ function changeEscalation(game, id, delta) {
 function checkFail(game, id) {
   const st = game.students[id];
   if (game.phase === 'over' || !st.active) return;
+  // restless enough to leave their seat (world.js has them wander, and make for an exit later)
+  if (!st.up && st.escalation >= game.tuning.upAt) {
+    st.up = true;
+    emit(game, { type: 'gotUp', id });
+  }
   if (!st.warnedHigh && st.escalation >= game.tuning.warnAt) {
     st.warnedHigh = true;
     emit(game, { type: 'nearlyLost', id });

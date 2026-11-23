@@ -381,6 +381,8 @@ export default {
     zapGather: 'Vous levez la main, et un nuage d’orage se forme au-dessus de {name}…',
     attendanceComplete: 'Appel terminé. Place au cours, sans les quitter des yeux.',
     nearlyLost: '{name} est sur le point de craquer !',
+    gotUp: '{name} a quitté sa place et se promène dans la salle.',
+    escaping: '{name} tente de filer ! Arrêtez-le avant qu’il ne sorte.',
     eggedOn: '{name} et {friend} s’excitent mutuellement. Changez-les de place ({seatsKey}) pour les séparer.',
     eggedOnTouch: '{name} et {friend} s’excitent mutuellement. Changez-les de place (Places) pour les séparer.',
     swap: '{a} et {b} échangent leurs places.',

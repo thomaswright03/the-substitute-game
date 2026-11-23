@@ -18,6 +18,7 @@ import { STUDENTS } from './data.js';
 
 /** @type {Record<string, string>} how each student acts up, for what they say when they start */
 const BEHAVIOUR = Object.fromEntries(STUDENTS.map((s) => [s.id, s.type]));
+const LEAVERS = new Set(STUDENTS.filter((s) => s.fail === 'LEAVE').map((s) => s.id));
 
 // Player actions ask for their events to be handled at once (see bus.js).
 export function setupEvents() {
@@ -37,7 +38,12 @@ function handleEvent(e) {
       pushLog(t('students.' + e.id + '.active'));
       studentReacts(e.id, 'active', BEHAVIOUR[e.id]);
       break;
-    case 'nearlyLost': pushLog(t('log.nearlyLost', { name: n })); studentReacts(e.id, 'nearlyLost'); break;
+    case 'nearlyLost':
+      // the ones who walk out when they lose it are on their way to the door or a window now
+      pushLog(t(LEAVERS.has(e.id) ? 'log.escaping' : 'log.nearlyLost', { name: n }));
+      studentReacts(e.id, 'nearlyLost');
+      break;
+    case 'gotUp': pushLog(t('log.gotUp', { name: n })); break;
     case 'eggedOn': pushLog(t('log.eggedOn', { name: n, friend: name(e.friendId) })); break;
     case 'called':
       if (e.result === 'present') {

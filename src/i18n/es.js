@@ -381,6 +381,8 @@ export default {
     zapGather: 'Levantas una mano y un nubarrón se forma sobre {name}…',
     attendanceComplete: 'Lista completa. Hora de dar clase, y de no quitarles ojo.',
     nearlyLost: '¡{name} está a punto de estallar!',
+    gotUp: '{name} se ha levantado y anda dando vueltas por el aula.',
+    escaping: '¡{name} intenta escaparse! Deténlo antes de que salga.',
     eggedOn: '{name} y {friend} se están animando. Cámbialos de sitio ({seatsKey}) para separarlos.',
     eggedOnTouch: '{name} y {friend} se están animando. Cámbialos de sitio (Asientos) para separarlos.',
     swap: '{a} y {b} se cambian de sitio.',
