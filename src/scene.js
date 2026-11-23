@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import './three-setup.js';
 import { onLanguageChange, t } from './strings.js';
 import { ROOM } from './data.js';
+import { canvasTexture, ceilingTexture, drawSlate, floorTextures, redrawTexture, wallTexture } from './textures.js';
+import { RAIL_Y, WINDOWS, box, buildDecor, mergeStatic, shadows } from './decor.js';
+import { buildAtmosphere } from './atmosphere.js';
 
 export { ROOM };
 
@@ -33,145 +36,122 @@ export function deskPosition(seat) {
   return { x: ROOM.colsX[seat.col], z: ROOM.rowsZ[seat.row] };
 }
 
-/** @typedef {(ctx: CanvasRenderingContext2D, w: number, h: number) => void} Draw */
+const deskTopMat = new THREE.MeshStandardMaterial({ color: 0xd8b07a, roughness: 0.42 });
+const deskEdgeMat = new THREE.MeshStandardMaterial({ color: 0x8a6238, roughness: 0.6 });
+const trayMat = new THREE.MeshStandardMaterial({ color: 0x5c6670, roughness: 0.45, metalness: 0.6 });
+const legMat = new THREE.MeshStandardMaterial({ color: 0x8d949b, roughness: 0.28, metalness: 0.9 });
+const seatMat = new THREE.MeshStandardMaterial({ color: 0x3f5c76, roughness: 0.5 });
+const footMat = new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.8 });
+const legGeo = new THREE.CylinderGeometry(0.018, 0.018, 1, 10);
+const footGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.02, 10);
 
-/** @type {WeakMap<THREE.Texture, () => void>} */
-const redraws = new WeakMap();
-
-/**
- * A texture drawn on a canvas `w` by `h` pixels.
- * @param {Draw} draw
- * @param {number} w
- * @param {number} h
- */
-export function canvasTexture(draw, w, h) {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d');
-  if (!ctx) throw new Error('This browser cannot draw on a canvas');
-  draw(ctx, w, h);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  redraws.set(tex, () => {
-    ctx.clearRect(0, 0, w, h);
-    draw(ctx, w, h);
-    tex.needsUpdate = true;
-  });
-  return tex;
-}
-
-/**
- * Draws a texture from canvasTexture() again, for text that changes with the language.
- * @param {THREE.Texture} tex
- */
-function redrawTexture(tex) {
-  const redraw = redraws.get(tex);
-  if (redraw) redraw();
-}
-
-/**
- * @template {THREE.Object3D} T
- * @param {T} obj
- */
-function enableShadows(obj) {
-  obj.traverse((o) => {
-    if (/** @type {THREE.Mesh} */ (o).isMesh) {
-      o.castShadow = true;
-      o.receiveShadow = true;
-    }
-  });
-  return obj;
-}
-
-const deskTopMat = new THREE.MeshStandardMaterial({ color: 0xcda06a, roughness: 0.62 });
-const legMat = new THREE.MeshStandardMaterial({ color: 0x54585c, roughness: 0.55, metalness: 0.35 });
-const seatMat = new THREE.MeshStandardMaterial({ color: 0x3f5c76, roughness: 0.75 });
-
+// Four tubular legs with rubber feet, `height` tall, at the corners of a rectangle.
 /**
  * @param {number} height
- * @param {THREE.Material} mat
  * @param {number} hw
  * @param {number} hd
  */
-function legSet(height, mat, hw, hd) {
+function legSet(height, hw, hd) {
   const g = new THREE.Group();
-  const geo = new THREE.BoxGeometry(0.045, height, 0.045);
   for (const [x, z] of [[hw, hd], [-hw, hd], [hw, -hd], [-hw, -hd]]) {
-    const leg = new THREE.Mesh(geo, mat);
+    const leg = new THREE.Mesh(legGeo, legMat);
+    leg.scale.y = height;
     leg.position.set(x, height / 2, z);
-    g.add(leg);
+    const foot = new THREE.Mesh(footGeo, footMat);
+    foot.position.set(x, 0.01, z);
+    g.add(leg, foot);
   }
   return g;
 }
 
-export function buildDesk() {
+// A school desk and its chair: a laminate top on a tubular frame with a tray for books, and a
+// moulded chair behind it (toward the back of the room).
+/** One desk and chair, standing at the origin. Many of them are welded together by buildDesks(). */
+function buildDesk() {
   const g = new THREE.Group();
-  const top = new THREE.Mesh(new THREE.BoxGeometry(1.105, 0.05, 0.715), deskTopMat);
-  top.position.set(0, 0.72, 0);
-  g.add(top);
-  g.add(legSet(0.7, legMat, 0.468, 0.286));
-  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.46), seatMat);
-  seat.position.set(0, CHAIR.seatY, CHAIR.z);
-  g.add(seat);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.05), seatMat);
-  back.position.set(0, 0.68, CHAIR.backZ);
+  g.add(box(1.105, 0.03, 0.715, deskTopMat, 0, 0.73, 0));
+  g.add(box(1.085, 0.022, 0.695, deskEdgeMat, 0, 0.706, 0));
+  g.add(legSet(0.7, 0.468, 0.286));
+  // the tray, under the far half of the top (the student's knees have the near half)
+  g.add(box(0.9, 0.012, 0.36, trayMat, 0, 0.6, -0.14), box(0.9, 0.09, 0.012, trayMat, 0, 0.645, -0.32));
+  g.add(box(0.012, 0.09, 0.36, trayMat, -0.45, 0.645, -0.14), box(0.012, 0.09, 0.36, trayMat, 0.45, 0.645, -0.14));
+  // side rails between the legs
+  g.add(box(0.02, 0.02, 0.572, legMat, -0.468, 0.16, 0), box(0.02, 0.02, 0.572, legMat, 0.468, 0.16, 0));
+
+  g.add(box(0.44, 0.035, 0.44, seatMat, 0, CHAIR.seatY + 0.007, CHAIR.z));
+  const back = box(0.44, 0.3, 0.03, seatMat, 0, 0.8, CHAIR.backZ + 0.012);
+  back.rotation.x = 0.1;
   g.add(back);
-  const seatLegs = legSet(CHAIR.seatY, legMat, 0.19, 0.19);
+  for (const x of [-0.18, 0.18]) {
+    const post = new THREE.Mesh(legGeo, legMat);
+    post.scale.y = 0.42;
+    post.position.set(x, 0.66, CHAIR.backZ + 0.02);
+    post.rotation.x = 0.1;
+    g.add(post);
+  }
+  const seatLegs = legSet(CHAIR.seatY - 0.01, 0.19, 0.19);
   seatLegs.position.z = CHAIR.z;
   g.add(seatLegs);
-  return enableShadows(g);
-}
-
-// Light levels as designed under three.js r128, whose "legacy" lighting scaled every light by pi.
-/** @param {number} intensity */
-const legacy = (intensity) => intensity * Math.PI;
-const POINT_LIGHT_MATCH = 0.8;
-
-/** @param {THREE.Scene} scene */
-function addLights(scene) {
-  scene.add(new THREE.HemisphereLight(0xdcebff, 0x40382a, legacy(0.55)));
-  for (const [x, z] of [[-2, -2], [2, 2]]) {
-    // r128 faded point lights linearly to zero at their range. Physically based decay would put
-    // a hot spot on the ceiling just above each light, so these keep a flat fill instead, at the
-    // level r128's linear fade gave across the room.
-    const light = new THREE.PointLight(0xfff2d6, legacy(0.55) * POINT_LIGHT_MATCH, 12, 0);
-    light.position.set(x, 3, z);
-    scene.add(light);
-  }
-  const sun = new THREE.DirectionalLight(0xfff3dd, legacy(0.95));
-  sun.position.set(5, 7, -3);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = -ROOM.halfWidth - 0.5;
-  sun.shadow.camera.right = ROOM.halfWidth + 0.5;
-  sun.shadow.camera.top = ROOM.backZ - ROOM.frontZ;
-  sun.shadow.camera.bottom = -1;
-  sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 20;
-  sun.shadow.bias = -0.0015;
-  sun.shadow.normalBias = 0.02;
-  scene.add(sun);
-  scene.add(sun.target);
-  sun.target.position.set(0, 0, (ROOM.frontZ + ROOM.backZ) / 2);
+  return shadows(g);
 }
 
 /**
- * @param {CanvasRenderingContext2D} ctx
- * @param {number} w
- * @param {number} h
- * @param {number} count
- * @param {number} alpha
- * @param {number} sizeW
- * @param {number} sizeH
+ * Every student's desk and chair, as one object.
+ * @param {{x: number, z: number}[]} places
  */
-function noise(ctx, w, h, count, alpha, sizeW, sizeH) {
-  for (let k = 0; k < count; k++) {
-    ctx.fillStyle = 'rgba(0,0,0,' + Math.random() * alpha + ')';
-    ctx.fillRect(Math.random() * w, Math.random() * h, sizeW, sizeH);
+export function buildDesks(places) {
+  const all = new THREE.Group();
+  all.name = 'desks';
+  for (const p of places) {
+    const desk = buildDesk();
+    desk.position.set(p.x, 0, p.z);
+    all.add(desk);
   }
+  return mergeStatic(all);
+}
+
+// The way the afternoon sun travels: in through the windows, down and across the room.
+const SUN_DIR = new THREE.Vector3(-1, -0.74, -0.2).normalize();
+
+const SUN_BRIGHT = 5.6;
+/** @type {THREE.DirectionalLight | null} */
+let sunLight = null;
+
+// Without shadows nothing keeps the sun to the windows: it would flood the whole room, so with
+// them switched off it is turned well down.
+/** @param {boolean} shadows */
+export function setSunShadows(shadows) {
+  if (sunLight) sunLight.intensity = shadows ? SUN_BRIGHT : SUN_BRIGHT * 0.3;
+}
+
+/** @param {THREE.Scene} scene */
+function addLights(scene) {
+  // the sky through the windows from above, the warm floor from below
+  scene.add(new THREE.HemisphereLight(0xcfe2ff, 0xb08a5c, 0.5));
+  // the ceiling lights: a soft fill down the middle of the room
+  for (const z of [-4.2, 0, 4.2]) {
+    const light = new THREE.PointLight(0xfff0d8, 4, 12, 1.4);
+    light.position.set(0, ROOM.height - 1.0, z);
+    scene.add(light);
+  }
+  const sun = new THREE.DirectionalLight(0xffdcae, SUN_BRIGHT);
+  sunLight = sun;
+  const target = new THREE.Vector3(0, 0, -0.5);
+  sun.position.copy(target).addScaledVector(SUN_DIR, -16);
+  sun.target.position.copy(target);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  const reach = 9;
+  sun.shadow.camera.left = -reach;
+  sun.shadow.camera.right = reach;
+  sun.shadow.camera.top = reach;
+  sun.shadow.camera.bottom = -reach;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 34;
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.025;
+  sun.shadow.radius = 3;
+  scene.add(sun, sun.target);
 }
 
 // Sets the board font at `size` px, or smaller if the text would be wider than `maxWidth`.
@@ -191,20 +171,7 @@ function fitText(ctx, text, size, maxWidth) {
 function buildChalkboard(scene) {
   const W = 4.6, H = 2.1, CY = 1.85;
   const boardTex = canvasTexture((ctx, w, h) => {
-    ctx.fillStyle = '#20402d';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 220; i++) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
-      ctx.beginPath();
-      ctx.moveTo(Math.random() * w, Math.random() * h);
-      ctx.lineTo(Math.random() * w, Math.random() * h);
-      ctx.stroke();
-    }
-    const vg = ctx.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, h * 0.95);
-    vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(0,0,0,0.35)');
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, w, h);
+    drawSlate(ctx, w, h);
     ctx.textAlign = 'center';
     // the name cards cover the middle of the board, so the heading sits above them
     ctx.fillStyle = '#f6f1e4';
@@ -220,7 +187,7 @@ function buildChalkboard(scene) {
     ctx.lineTo(w * 0.7, h * 0.18);
     ctx.stroke();
   }, 1024, 512);
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.85 }));
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.9 }));
   board.name = 'chalkboard';
   onLanguageChange(() => redrawTexture(boardTex));
   board.position.set(0, CY, ROOM.frontZ + 0.03);
@@ -246,157 +213,106 @@ function buildChalkboard(scene) {
   tray.position.set(0, CY - H / 2 - rail - 0.01, ROOM.frontZ + 0.09);
   tray.castShadow = true;
   scene.add(tray);
+  // chalk in the tray, and the eraser
+  [0xf6f1e4, 0xf2d36b, 0xf2a0a0, 0xf6f1e4].forEach((c, i) => {
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.075, 8), new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 }));
+    stick.rotation.z = Math.PI / 2;
+    stick.rotation.y = (i - 1.5) * 0.3;
+    stick.position.set(-1.2 + i * 0.16, CY - H / 2 - rail + 0.02, ROOM.frontZ + 0.1);
+    stick.castShadow = true;
+    scene.add(stick);
+  });
+  const eraser = box(0.14, 0.04, 0.06, new THREE.MeshStandardMaterial({ color: 0x2b2b2b, roughness: 1 }), 1.3, CY - H / 2 - rail + 0.03, ROOM.frontZ + 0.1);
+  eraser.castShadow = true;
+  scene.add(eraser, box(0.14, 0.012, 0.06, new THREE.MeshStandardMaterial({ color: 0xa87748, roughness: 0.7 }), 1.3, CY - H / 2 - rail + 0.056, ROOM.frontZ + 0.1));
+}
+
+// The wall the windows are in: one flat face with the openings cut out of it, so the sun comes in
+// through them and nowhere else.
+/**
+ * @param {THREE.Material} mat
+ * @param {number} depth the wall's length
+ */
+function windowWall(mat, depth) {
+  const shape = new THREE.Shape();
+  shape.moveTo(ROOM.frontZ, 0);
+  shape.lineTo(ROOM.backZ, 0);
+  shape.lineTo(ROOM.backZ, ROOM.height);
+  shape.lineTo(ROOM.frontZ, ROOM.height);
+  shape.closePath();
+  for (const o of WINDOWS) {
+    const hole = new THREE.Path();
+    hole.moveTo(o.z0, o.y0);
+    hole.lineTo(o.z0, o.y1);
+    hole.lineTo(o.z1, o.y1);
+    hole.lineTo(o.z1, o.y0);
+    hole.closePath();
+    shape.holes.push(hole);
+  }
+  const geo = new THREE.ShapeGeometry(shape);
+  // the shape was drawn in (z, y): give it the wall's texture coordinates, then stand it up
+  const pos = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - ROOM.frontZ) / depth, pos.getY(i) / ROOM.height);
+  const wall = new THREE.Mesh(geo, mat);
+  wall.rotation.y = -Math.PI / 2;
+  wall.position.x = ROOM.halfWidth;
+  // rotated, the shape's x runs along -z: turn it to run along +z
+  wall.scale.x = -1;
+  return wall;
 }
 
 /** @param {THREE.Scene} scene */
 export function buildRoom(scene) {
-  scene.background = new THREE.Color(0xece2c8);
-  scene.fog = new THREE.Fog(0xece2c8, 10, 23);
+  scene.background = new THREE.Color(0xbcd9f5);
+  scene.fog = null;
   addLights(scene);
 
-  const depth = ROOM.backZ - ROOM.frontZ;
+  const depth = ROOM.backZ - ROOM.frontZ, width = ROOM.halfWidth * 2;
   const midZ = (ROOM.frontZ + ROOM.backZ) / 2;
 
-  const floorTex = canvasTexture((ctx, w, h) => {
-    ctx.fillStyle = '#cbb98f';
-    ctx.fillRect(0, 0, w, h);
-    const n = 8, s = w / n;
-    for (let i = 0; i < n; i++) {
-      for (let j = 0; j < n; j++) {
-        if ((i + j) % 2 === 0) {
-          ctx.fillStyle = 'rgba(255,255,255,0.10)';
-          ctx.fillRect(i * s, j * s, s, s);
-        }
-      }
-    }
-    noise(ctx, w, h, 2600, 0.05, 1, 1);
-    const vg = ctx.createRadialGradient(w / 2, h / 2, w * 0.2, w / 2, h / 2, w * 0.72);
-    vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(30,20,10,0.18)');
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, w, h);
-  }, 512, 512);
-  floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
-  floorTex.repeat.set(9, 13);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.halfWidth * 2, depth), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.72 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshStandardMaterial({ ...floorTextures(width, depth), bumpScale: 0.6, roughness: 0.42, envMapIntensity: 1.6 }));
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0, midZ);
   floor.receiveShadow = true;
   scene.add(floor);
 
-  const ceilTex = canvasTexture((ctx, w, h) => {
-    ctx.fillStyle = '#f3ecd8';
-    ctx.fillRect(0, 0, w, h);
-    const vg = ctx.createRadialGradient(w / 2, h / 2, h * 0.15, w / 2, h / 2, h * 0.75);
-    vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(60,45,25,0.22)');
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, w, h);
-  }, 512, 384);
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.halfWidth * 2, depth), new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 1 }));
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshStandardMaterial({ map: ceilingTexture(width, depth), roughness: 1 }));
   ceil.rotation.x = Math.PI / 2;
   ceil.position.set(0, ROOM.height, midZ);
   ceil.receiveShadow = true;
+  ceil.castShadow = true; // it keeps the sun out from above
   scene.add(ceil);
-  for (const x of [-2.4, 2.4]) {
-    const panel = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.1), new THREE.MeshBasicMaterial({ color: 0xfffdf3 }));
-    panel.rotation.x = Math.PI / 2;
-    panel.position.set(x, ROOM.height - 0.02, -1.2);
-    scene.add(panel);
-  }
 
-  const wallTex = canvasTexture((ctx, w, h) => {
-    ctx.fillStyle = '#e9e1c8';
-    ctx.fillRect(0, 0, w, h);
-    noise(ctx, w, h, 1400, 0.035, 1, 2);
-    const vg = ctx.createLinearGradient(0, 0, 0, h);
-    vg.addColorStop(0, 'rgba(50,38,20,0.14)');
-    vg.addColorStop(0.18, 'rgba(50,38,20,0)');
-    vg.addColorStop(0.85, 'rgba(50,38,20,0)');
-    vg.addColorStop(1, 'rgba(30,22,12,0.2)');
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, w, h);
-  }, 512, 320);
-  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.94, side: THREE.DoubleSide });
+  const PAINT = '#efe5cb', PANEL = '#6f9c94';
+  const railShare = RAIL_Y / ROOM.height;
+  /** @param {number} length */
+  const wallMat = (length) => new THREE.MeshStandardMaterial({ map: wallTexture(length, PAINT, PANEL, railShare), roughness: 0.9, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
+  /** @type {[number, number, number, number][]} */
   const walls = [
-    [ROOM.halfWidth * 2, 0, ROOM.frontZ, 0],
-    [ROOM.halfWidth * 2, 0, ROOM.backZ, Math.PI],
+    [width, 0, ROOM.frontZ, 0],
+    [width, 0, ROOM.backZ, Math.PI],
     [depth, -ROOM.halfWidth, midZ, Math.PI / 2],
-    [depth, ROOM.halfWidth, midZ, -Math.PI / 2],
   ];
   for (const [w, x, z, ry] of walls) {
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(w, 3.2), wallMat);
-    wall.position.set(x, 1.6, z);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(w, ROOM.height), wallMat(w));
+    wall.position.set(x, ROOM.height / 2, z);
     wall.rotation.y = ry;
     wall.receiveShadow = true;
+    wall.castShadow = true;
     scene.add(wall);
   }
+  const lit = windowWall(wallMat(depth), depth);
+  lit.receiveShadow = true;
+  lit.castShadow = true;
+  scene.add(lit);
 
   buildChalkboard(scene);
-
-  const corkTex = canvasTexture((ctx, w, h) => {
-    ctx.fillStyle = '#b78a5a';
-    ctx.fillRect(0, 0, w, h);
-    noise(ctx, w, h, 500, 0.06, 2, 2);
-    const notes = ['#e14b34', '#4f86ad', '#f2b93b', '#6cb56f', '#d9457a'];
-    for (let j = 0; j < 7; j++) {
-      ctx.fillStyle = notes[j % notes.length];
-      const x = 30 + Math.random() * (w - 140), y = 30 + Math.random() * (h - 140);
-      ctx.save();
-      ctx.translate(x + 50, y + 50);
-      ctx.rotate((Math.random() - 0.5) * 0.5);
-      ctx.fillRect(-50, -50, 100, 100);
-      ctx.restore();
-    }
-    const vg = ctx.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, h * 0.9);
-    vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(0,0,0,0.25)');
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, w, h);
-  }, 640, 480);
-  const cork = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.9), new THREE.MeshStandardMaterial({ map: corkTex, roughness: 0.95 }));
-  cork.position.set(-ROOM.halfWidth + 0.02, 1.7, 1.5);
-  cork.rotation.y = Math.PI / 2;
-  cork.receiveShadow = true;
-  scene.add(cork);
-
-  const skyTex = canvasTexture((ctx, w, h) => {
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#a9d4ff');
-    g.addColorStop(1, '#eaf6ff');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    for (const [cx, cy, cr] of [[70, 60, 26], [150, 90, 20], [210, 55, 22]]) {
-      const sx = cx * (w / 256), sy = cy * (h / 192), sr = cr * (w / 256);
-      ctx.beginPath();
-      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-      ctx.arc(sx + sr * 0.6, sy + sr * 0.15, sr * 0.8, 0, Math.PI * 2);
-      ctx.arc(sx - sr * 0.55, sy + sr * 0.2, sr * 0.7, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }, 384, 288);
-  const windowFrameMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
-  for (let wz = -4.5; wz <= 2.2; wz += 2.4) {
-    const win = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.3), new THREE.MeshBasicMaterial({ map: skyTex }));
-    win.position.set(ROOM.halfWidth - 0.02, 1.8, wz);
-    win.rotation.y = -Math.PI / 2;
-    scene.add(win);
-    const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.4, 1.6), windowFrameMat);
-    winFrame.position.set(ROOM.halfWidth - 0.05, 1.8, wz);
-    winFrame.castShadow = true;
-    scene.add(winFrame);
-  }
-
-  const door = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.2), new THREE.MeshStandardMaterial({ color: 0x8a5a34, roughness: 0.6 }));
-  door.position.set(ROOM.doorX, 1.1, ROOM.backZ - 0.02);
-  door.rotation.y = Math.PI;
-  door.receiveShadow = true;
-  scene.add(door);
+  buildDecor(scene);
+  buildAtmosphere(scene, WINDOWS, SUN_DIR);
 
   const teacherDesk = buildTeacherDesk();
   teacherDesk.position.set(TEACHER_DESK.x, 0, TEACHER_DESK.z);
-  scene.add(teacherDesk);
+  scene.add(mergeStatic(teacherDesk));
 }
 
 // The teacher's desk: in the front corner by the door-side wall, clear of the chalkboard, and
@@ -406,21 +322,6 @@ export const TEACHER_DESK = { x: -3.15, z: ROOM.frontZ + 1.45, halfWidth: 0.75, 
 const teacherWood = new THREE.MeshStandardMaterial({ color: 0x6e4526, roughness: 0.6 });
 const teacherWoodDark = new THREE.MeshStandardMaterial({ color: 0x54331b, roughness: 0.65 });
 const handleMat = new THREE.MeshStandardMaterial({ color: 0xc9c2b0, roughness: 0.35, metalness: 0.6 });
-
-/**
- * @param {number} w
- * @param {number} h
- * @param {number} d
- * @param {THREE.Material} mat
- * @param {number} x
- * @param {number} y
- * @param {number} z
- */
-function box(w, h, d, mat, x, y, z) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-  m.position.set(x, y, z);
-  return m;
-}
 
 function buildTeacherDesk() {
   const { halfWidth: hw, halfDepth: hd } = TEACHER_DESK;
@@ -463,7 +364,7 @@ function buildTeacherDesk() {
   stem.position.set(-0.05, topY + 0.095, 0.14);
   g.add(stem);
   g.name = 'teacherDesk';
-  return enableShadows(g);
+  return shadows(g);
 }
 
 /** @typedef {{mesh: THREE.Mesh, position: THREE.Vector3}} Card */

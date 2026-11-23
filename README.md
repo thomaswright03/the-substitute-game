@@ -210,7 +210,8 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/clips.js`, `src/studio.js` | The recordings of students' lines (uploaded in the browser, or listed in `assets/voices/manifest.json`); the Voice studio screen |
 | `src/offline.js` | Registers the service worker on a deployed build only |
 | `src/testhooks.js` | The `?test` API for the browser tests |
-| `src/scene.js`, `src/characters.js` | The classroom, and the character models: seating, arm poses and body language |
+| `src/scene.js`, `src/decor.js`, `src/textures.js`, `src/atmosphere.js` | The classroom: its shell, lights and desks; its furniture and decorations; the surfaces drawn on canvas; the sunbeams and dust |
+| `src/characters.js`, `src/goofy.js` | The character models: seating, arm poses and body language; the googly eyes and noses |
 | `src/face.js`, `src/props.js` | The expressive face (blend shapes on each costume's own head, and its mouth); the props for each behaviour |
 | `test/unit`, `test/e2e` | Rules tests and browser tests |
 | `tsconfig.json`, `types/` | The type check's settings, and the globals shared with `src/boot.js` |
@@ -234,8 +235,8 @@ there. Notes from real playtests go in `docs/playtests.md`.
 **Graphics.** The Settings sheet (opened from the start and pause screens) has a Graphics setting,
 kept in the browser like the other settings. Automatic (the default) starts with the full look and, when frames keep
 taking longer than 50 ms (under 20 frames a second) for three seconds, steps down one level
-at a time: a pixel ratio of 1, then no glow, then no shadows, then drawing at 60% of the
-resolution. The setting then reads, for example, "Automatic · Low". Choosing a level fixes it.
+at a time: a pixel ratio of 1, then no glow (and with it no ambient occlusion and no shafts of
+sunlight), then no shadows (and no finishing passes), then drawing at 60% of the resolution. The setting then reads, for example, "Automatic · Low". Choosing a level fixes it.
 Since the period runs on real time, this keeps a slow device playable rather than letting the
 bell ring while the teacher can barely move.
 
@@ -312,15 +313,23 @@ tests. Nothing is exposed without it.
 
 Vanilla HTML/CSS/JS, loaded as native ES modules with no build step. three.js r186 (pinned in
 `package.json`) is vendored, minified, into `lib/three/` and mapped with an import map in
-`index.html`: the core, `GLTFLoader`, `SkeletonUtils`, the bloom post-processing passes and the
-Meshopt decoder. To move to another three.js release, change the pinned version, run
+`index.html`: the core, `GLTFLoader`, `SkeletonUtils`, `BufferGeometryUtils`, the post-processing
+passes (ambient occlusion, bloom, output), the room environment and the Meshopt decoder. To move to another three.js release, change the pinned version, run
 `npm install && npm run vendor-three`, and run the tests (a unit test checks that `lib/three/`
 matches the pinned version). Everything the game loads ships in this repository, including the
 fonts, so it makes no requests to other hosts at runtime.
 
-The look was designed on three.js r128, and `src/three-setup.js` and `src/world.js` keep it:
-colours are used as linear values, lights use r128's intensity scale, and the frame is
-tone-mapped the way r128's bloom pipeline did it.
+**The look.** The classroom is lit as an afternoon room: a low sun comes in through four real
+openings in the window wall (so its light and the shadows of the window bars fall across the
+floor and the desks), the sky and the floor fill in the rest, and the room's own blurred
+reflection gives the floor and the metal their sheen. The frame is drawn in linear light into a
+floating-point buffer and finished in passes (`src/world.js`): ambient occlusion at half size,
+bloom, a grade (vignette, warmth, grain), then ACES tone mapping. Every surface is drawn on a
+canvas when the game loads (`src/textures.js`: floorboards, panelled walls, ceiling tiles, the
+view of the schoolyard, the posters), and the furniture and decorations (`src/decor.js`) are
+welded into one mesh per material so the whole room draws in a few dozen steps.
+`src/atmosphere.js` adds the shafts of sunlight and the dust in them. Nothing is downloaded for
+any of it.
 
 Characters are Quaternius's low-poly character rigs, brought to life in code:
 - They have no sit animation, so each character is frozen on its idle pose and its legs are

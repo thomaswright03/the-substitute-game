@@ -2,6 +2,7 @@
 // prompt, the action buttons and the attendance panel.
 import { ICON, STUDENTS } from './data.js';
 import * as R from './rules.js';
+import { setWallClock } from './decor.js';
 import { currentLanguage, formatClock, formatPercent, plural, t } from './strings.js';
 import { el, keyedLabel, setText } from './dom.js';
 import { S, frozen, name } from './session.js';
@@ -370,6 +371,8 @@ export function updateHud() {
   const clockTenths = Math.round(frac * 1000);
   if (clockTenths !== hudShown.clockTenths) {
     hudShown.clockTenths = clockTenths;
+    // the clock on the classroom wall keeps the same time
+    setWallClock(9, 5 + frac * 45);
     el.clockFill.style.width = clockTenths / 10 + '%';
   }
   const c = R.chaos(game);

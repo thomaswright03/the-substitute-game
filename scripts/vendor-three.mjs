@@ -23,6 +23,9 @@ const ADDONS = [
   'postprocessing/RenderPass.js',
   'postprocessing/ShaderPass.js',
   'postprocessing/UnrealBloomPass.js',
+  'postprocessing/GTAOPass.js',
+  'postprocessing/OutputPass.js',
+  'environments/RoomEnvironment.js',
 ];
 
 const pkg = JSON.parse(await readFile(join(THREE, 'package.json'), 'utf8'));

@@ -5,12 +5,16 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { PRINCIPAL_MODEL, STUDENTS } from './data.js';
 import * as R from './rules.js';
 import { el } from './dom.js';
 import { S } from './session.js';
-import { TEACHER_DESK, buildAttendanceCards, buildDesk, buildRoom, deskPosition, seatPosition } from './scene.js';
+import { TEACHER_DESK, buildAttendanceCards, buildDesks, buildRoom, deskPosition, seatPosition, setSunShadows } from './scene.js';
+import { setAtmosphere, updateAtmosphere } from './atmosphere.js';
+import { DECOR_COLLIDERS } from './decor.js';
 import { showDeskItems } from './items.js';
 import { buildCharacter, characterData, loadAll, loadGLB, modelUrl, poseCharacter } from './characters.js';
 
@@ -45,66 +49,71 @@ export const world = {
   boxColliders: [],
 };
 
-// The classroom's look was designed with three.js r128 (see three-setup.js), where the scene was
-// tone-mapped once when rendered into the bloom's buffer and
-// again when the bloom pass drew it to the screen. These settings keep that look exactly.
-const EXPOSURE = 1.15;
-const ToneMapOnce = {
-  uniforms: { tDiffuse: { value: null }, exposure: { value: EXPOSURE } },
+// The frame is drawn in linear light into a floating-point buffer, then finished in passes:
+// ambient occlusion (the soft dark where things meet), bloom (the glow of the windows and the
+// lights), a grade (a vignette and a touch of warmth), and last the tone mapping that fits it
+// all onto a screen.
+const EXPOSURE = 1.0;
+const Grade = {
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
     uniform sampler2D tDiffuse;
-    uniform float exposure;
+    uniform float time;
     varying vec2 vUv;
-    vec3 RRTAndODTFit(vec3 v) {
-      vec3 a = v * (v + 0.0245786) - 0.000090537;
-      vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
-      return a / b;
-    }
-    vec3 aces(vec3 color) {
-      const mat3 inputMat = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
-      const mat3 outputMat = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
-      color *= exposure / 0.6;
-      color = outputMat * RRTAndODTFit(inputMat * color);
-      return clamp(color, 0.0, 1.0);
-    }
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + time) * 43758.5453); }
     void main() {
       vec4 texel = texture2D(tDiffuse, vUv);
-      gl_FragColor = vec4(aces(texel.rgb), texel.a);
+      vec3 c = texel.rgb;
+      // richer colour, and shadows that lean cool while the light leans warm
+      float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = mix(vec3(luma), c, 1.12);
+      c *= mix(vec3(0.96, 0.99, 1.06), vec3(1.04, 1.0, 0.95), smoothstep(0.0, 0.7, luma));
+      // the corners fall away
+      vec2 d = vUv - 0.5;
+      c *= 1.0 - smoothstep(0.25, 0.95, dot(d, d) * 2.0) * 0.42;
+      // a breath of grain, so flat walls aren't dead flat
+      c += (hash(vUv * 900.0) - 0.5) * 0.012;
+      gl_FragColor = vec4(max(c, 0.0), texel.a);
     }`,
 };
 
-// Draws the finished frame to the screen the way the bloom pass does (through the renderer's
-// tone mapping), without the glow: the last pass when bloom is switched off.
-class ScreenPass extends Pass {
-  constructor() {
-    super();
-    this.material = new THREE.MeshBasicMaterial();
-    this.quad = new FullScreenQuad(this.material);
+// The ambient occlusion pass draws the room's depth for itself. Light and glass have none: the
+// shafts of sun, the window panes and the view outside (marked userData.noAO) are left out of it.
+class RoomAOPass extends GTAOPass {
+  // soft shading doesn't need every pixel: it is worked out at half size and spread back
+  /**
+   * @param {number} width
+   * @param {number} height
+   */
+  setSize(width, height) {
+    super.setSize(Math.ceil(width / 2), Math.ceil(height / 2));
   }
 
-  /**
-   * @param {THREE.WebGLRenderer} r
-   * @param {THREE.WebGLRenderTarget} writeBuffer
-   * @param {THREE.WebGLRenderTarget} readBuffer
-   */
-  render(r, writeBuffer, readBuffer) {
-    this.material.map = readBuffer.texture;
-    r.setRenderTarget(this.renderToScreen ? null : writeBuffer);
-    r.clear();
-    this.quad.render(r);
+  _overrideVisibility() {
+    const cache = /** @type {THREE.Object3D[]} */ (/** @type {any} */ (this)._visibilityCache);
+    this.scene.traverse((o) => {
+      const skip = /** @type {THREE.Points} */ (o).isPoints || /** @type {THREE.Line} */ (o).isLine || o.userData.noAO;
+      if (skip && o.visible) {
+        o.visible = false;
+        cache.push(o);
+      }
+    });
   }
 }
 
 /** @type {UnrealBloomPass | null} */
 let bloomPass = null;
-/** @type {ScreenPass | null} */
-let screenPass = null;
+/** @type {GTAOPass | null} */
+let aoPass = null;
+/** @type {ShaderPass | null} */
+let gradePass = null;
 
 // The graphics levels, from the full look down to the cheapest. A slow device steps down them
-// one at a time (see quality.js): first the pixel ratio, then the glow, then the shadows, and
-// last the resolution itself (drawn at 60% and scaled up), since a device that still can't
-// keep up is usually limited by how many pixels it can fill.
+// one at a time (see quality.js): first the pixel ratio, then the glow (with it go the ambient
+// occlusion and the shafts of sunlight), then the shadows (and the finishing passes), and last
+// the resolution itself (drawn at 60% and scaled up), since a device that still can't keep up is
+// usually limited by how many pixels it can fill.
 export const QUALITY_LEVELS = [
   { name: 'high', pixelRatio: 2, bloom: true, shadows: true },
   { name: 'medium', pixelRatio: 1, bloom: true, shadows: true },
@@ -121,11 +130,20 @@ export function setQualityLevel(level) {
   const q = QUALITY_LEVELS[qualityLevel];
   const ratio = Math.min(window.devicePixelRatio || 1, q.pixelRatio);
   renderer.setPixelRatio(ratio);
-  if (composer) composer.setPixelRatio(ratio);
-  if (bloomPass && screenPass) {
-    bloomPass.enabled = q.bloom;
-    screenPass.enabled = !q.bloom;
+  if (composer) {
+    // at two device pixels to the dot the edges are fine enough without multisampling
+    const samples = ratio > 1.5 ? 0 : 4;
+    for (const target of [composer.renderTarget1, composer.renderTarget2]) {
+      if (target.samples === samples) continue;
+      target.samples = samples;
+      target.dispose();
+    }
+    composer.setPixelRatio(ratio);
   }
+  if (bloomPass) bloomPass.enabled = q.bloom;
+  if (aoPass) aoPass.enabled = q.bloom;
+  setAtmosphere(q.bloom);
+  setSunShadows(q.shadows);
   if (renderer.shadowMap.enabled !== q.shadows) {
     renderer.shadowMap.enabled = q.shadows;
     // materials are compiled for shadows on or off: have them rebuilt
@@ -149,33 +167,42 @@ export function renderState() {
 }
 
 export function createRenderer() {
-  const r = new THREE.WebGLRenderer({ canvas: el.canvas, antialias: true });
+  const r = new THREE.WebGLRenderer({ canvas: el.canvas, antialias: true, powerPreference: 'high-performance' });
   r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   r.shadowMap.enabled = true;
-  r.shadowMap.type = THREE.PCFShadowMap;
+  r.shadowMap.type = THREE.PCFSoftShadowMap;
   r.toneMapping = THREE.ACESFilmicToneMapping;
   r.toneMappingExposure = EXPOSURE;
   renderer = r;
-  // bloom is a progressive enhancement; without it the loop falls back to a plain render
+  // the room lights itself a little: its own reflections, blurred, on every surface
+  const pmrem = new THREE.PMREMGenerator(r);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.3;
+  pmrem.dispose();
+  // the finishing passes are an enhancement; without them the loop falls back to a plain render
   try {
-    const c = new EffectComposer(r);
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    const c = new EffectComposer(r, target);
     c.addPass(new RenderPass(scene, camera));
-    c.addPass(new ShaderPass(ToneMapOnce));
-    // the last pass: draws the buffer to the screen (tone-mapped, sRGB) and adds the glow on top
-    const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.55, 0.86);
+    const ao = new RoomAOPass(scene, camera, 1, 1);
+    ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1.15, samples: 8 });
+    ao.blendIntensity = 0.9;
+    c.addPass(ao);
+    const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.6, 1.0);
     c.addPass(bloom);
-    // or, with the glow switched off, only draws the buffer to the screen
-    const plain = new ScreenPass();
-    plain.enabled = false;
-    c.addPass(plain);
+    const grade = new ShaderPass(Grade);
+    c.addPass(grade);
+    c.addPass(new OutputPass());
     composer = c;
     bloomPass = bloom;
-    screenPass = plain;
+    aoPass = ao;
+    gradePass = grade;
   } catch (err) {
-    console.warn('Bloom disabled:', err);
+    console.warn('Finishing passes disabled:', err);
     composer = null;
     bloomPass = null;
-    screenPass = null;
+    aoPass = null;
+    gradePass = null;
   }
   setQualityLevel(qualityLevel);
 }
@@ -196,9 +223,17 @@ export function resizeRenderer(w, h) {
   if (composer) composer.setSize(w, h);
 }
 
+/** @param {number} dt seconds since the last frame, for what drifts in the air */
+export function updateAir(dt) {
+  updateAtmosphere(dt, renderer ? renderer.domElement.height : 720);
+}
+
 export function render() {
-  if (composer) composer.render();
-  else if (renderer) renderer.render(scene, camera);
+  // the finishing passes go with the shadows: below that, the frame is drawn straight to the screen
+  if (composer && QUALITY_LEVELS[qualityLevel].shadows) {
+    if (gradePass) gradePass.uniforms.time.value = (performance.now() / 1000) % 10;
+    composer.render();
+  } else if (renderer) renderer.render(scene, camera);
 }
 
 function waitForFonts() {
@@ -222,21 +257,19 @@ export async function buildWorld(onProgress) {
   await waitForFonts();
   buildRoom(scene);
   world.cards = buildAttendanceCards(scene, STUDENTS);
+  setSunShadows(QUALITY_LEVELS[qualityLevel].shadows);
   const models = await loading;
   /** @type {Record<string, import('./characters.js').GLTF>} */
   const byVariant = {};
   variants.forEach((v, i) => { byVariant[v] = models[i]; });
 
   // desks stay put; students move between them when seats are swapped
-  for (const s of STUDENTS) {
-    const d = deskPosition(s);
-    const desk = buildDesk();
-    desk.position.set(d.x, 0, d.z);
-    scene.add(desk);
-    world.deskColliders.push({ x: d.x, z: d.z + 0.25 });
-  }
+  const places = STUDENTS.map((s) => deskPosition(s));
+  scene.add(buildDesks(places));
+  for (const d of places) world.deskColliders.push({ x: d.x, z: d.z + 0.25 });
   const td = TEACHER_DESK;
   world.boxColliders.push({ minX: td.x - td.halfWidth, maxX: td.x + td.halfWidth, minZ: td.z - td.halfDepth, maxZ: td.z + td.halfDepth });
+  world.boxColliders.push(...DECOR_COLLIDERS);
   for (const s of STUDENTS) {
     const group = buildCharacter(byVariant[s.model], { type: s.type, model: s.model });
     group.name = 'student-' + s.id;

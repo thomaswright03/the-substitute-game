@@ -5,7 +5,7 @@ import * as R from './rules.js';
 import { applyStaticStrings, onLanguageChange, t } from './strings.js';
 import { el } from './dom.js';
 import { S, TEST_MODE, frozen } from './session.js';
-import { buildWorld, camera, createRenderer, ensurePrincipal, render, resizeRenderer, updateStudents } from './world.js';
+import { buildWorld, camera, createRenderer, ensurePrincipal, render, resizeRenderer, updateAir, updateStudents } from './world.js';
 import { facingBoard, releaseKeys, stepPlayer, syncCamera } from './player.js';
 import { setupDialogs, openDialog } from './dialogs.js';
 import { renderControlsLists, setTouch, setupInput } from './input.js';
@@ -110,6 +110,7 @@ function step(now) {
   updateShout();
   updateCountdown();
   updateHud();
+  updateAir(S.paused ? 0 : realDt);
   render();
 }
 

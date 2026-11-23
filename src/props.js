@@ -2,7 +2,8 @@
 
 import * as THREE from 'three';
 import './three-setup.js';
-import { CHAIR, DESK, canvasTexture } from './scene.js';
+import { CHAIR, DESK } from './scene.js';
+import { canvasTexture } from './textures.js';
 
 // Where each behaviour's prop sits, and where the wrists go to hold it, in metres from the
 // top-centre of the chair seat: +x is the student's right, +y up, -z toward the desk (and the
