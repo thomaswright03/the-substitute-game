@@ -96,7 +96,7 @@
 
 /* Sizes are multiples of --px. They are declared again on each HUD layer so that there they
    follow the HUD's larger --px; a custom property takes its value where it is declared. */
-:root, .hud, .studentLayer, .topStack, .crosshair, .prompt, .threatCue, .speechBubble, .noteCard, .dirArrow, .bottomBar, .overlay {
+:root, .hud, .studentLayer, .topStack, .crosshair, .prompt, .heardPill, .threatCue, .speechBubble, .noteCard, .dirArrow, .bottomBar, .overlay {
   /* type scale: five steps, nothing below 12px (plus --fs-6 and --fs-7 for headings, above) */
   --fs-1: calc(12 * var(--px));
   --fs-2: calc(14 * var(--px));
@@ -126,7 +126,7 @@
 
 /* The HUD was laid out for a stage about 1100px wide (a 1280x720 window). On wider stages it
    grows in proportion, up to twice its size; on narrower ones, phones included, it keeps it. */
-.hud, .studentLayer, .topStack, .crosshair, .prompt, .threatCue, .speechBubble, .noteCard, .dirArrow, .bottomBar, .overlay {
+.hud, .studentLayer, .topStack, .crosshair, .prompt, .heardPill, .threatCue, .speechBubble, .noteCard, .dirArrow, .bottomBar, .overlay {
   --px: clamp(1px, 100cqw / 1100, 2px);
 }
 
@@ -462,6 +462,14 @@ select:hover { border-color: color-mix(in srgb, var(--chalk) 45%, transparent); 
   z-index: 4; pointer-events: none; opacity: 0; transition: opacity 0.12s;
 }
 .prompt.show { opacity: 1; }
+/* what the microphone has heard, while the call key is held after attendance */
+.heardPill {
+  position: absolute; left: 50%; top: calc(50% - 72 * var(--px)); transform: translateX(-50%); z-index: 6; pointer-events: none;
+  max-width: min(calc(520 * var(--px)), calc(100% - 2 * var(--gutter))); width: max-content; text-align: center;
+  font-family: var(--font-display); font-weight: 500; font-size: var(--fs-2); line-height: 1.35;
+  background: color-mix(in srgb, var(--board-deep) 82%, transparent); color: var(--pencil-yellow); padding: var(--space-3) var(--space-7); border-radius: var(--radius-s);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pencil-yellow) 40%, transparent), 0 8px 22px color-mix(in srgb, var(--shadow) 40%, transparent);
+}
 .prompt .promptLine { display: block; }
 .prompt .promptLine + .promptLine { margin-top: var(--space-2); }
 .threatCue {
@@ -494,6 +502,13 @@ select:hover { border-color: color-mix(in srgb, var(--chalk) 45%, transparent); 
 @keyframes noteIn { from { opacity: 0; transform: translateX(-50%) translateY(calc(-14 * var(--px))) rotate(-6deg); } }
 .noteCard .noteKicker { font-family: var(--font-body); font-weight: 800; font-size: var(--fs-1); letter-spacing: 0.08em; text-transform: uppercase; color: var(--marker-red); margin-bottom: var(--space-3); }
 .noteCard p { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: var(--fs-3); line-height: calc(24 * var(--px)); text-wrap: pretty; }
+.noteCard .noteHint { margin-top: var(--space-4); font-family: var(--font-body); font-weight: 800; font-size: var(--fs-1); line-height: calc(24 * var(--px)); color: var(--marker-red); }
+/* a question from a desk, or the office on the intercom: a card off the board, not out of a pocket */
+.noteCard.ask {
+  transform: translateX(-50%); background: color-mix(in srgb, var(--board-deep) 90%, transparent); color: var(--chalk); border-radius: var(--radius-s);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chalk) 16%, transparent), 0 10px 28px color-mix(in srgb, var(--shadow) 50%, transparent);
+}
+.noteCard.ask .noteKicker, .noteCard.ask .noteHint { color: var(--pencil-yellow); }
 .speechBubble .bubbleText::after {
   content: ''; position: absolute; left: calc(50% + var(--tail, 0px)); top: 100%; transform: translateX(-50%);
   border: calc(7 * var(--px)) solid transparent; border-top-color: var(--white);
@@ -644,24 +659,31 @@ body.touch .log div:nth-last-child(n+3) { display: none; }
 
 /* ================= effects ================= */
 .flash { position: absolute; inset: 0; z-index: 9; background: var(--white); opacity: 0; pointer-events: none; }
-/* the teacher's hand, swinging across the screen for a slap */
-.slapHand { position: absolute; z-index: 9; left: 0; top: 40%; font-size: clamp(72px, 14cqw, 140px); line-height: 1; opacity: 0; pointer-events: none; transform: translateX(110cqw) rotate(-20deg) scaleX(-1); }
-.slapHand.show { animation: slapSwing 0.4s cubic-bezier(.2,.7,.3,1); }
-@keyframes slapSwing {
-  0% { opacity: 1; transform: translateX(105cqw) rotate(-35deg) scaleX(-1); }
-  45% { opacity: 1; transform: translateX(42cqw) rotate(10deg) scaleX(-1); }
-  70% { opacity: 1; transform: translateX(36cqw) rotate(0deg) scaleX(-1); }
-  100% { opacity: 0; transform: translateX(20cqw) rotate(-10deg) scaleX(-1); }
-}
-.flash.zap { animation: zapFlash 0.4s ease-out; }
-@keyframes zapFlash { 0% { opacity: 0.95; } 100% { opacity: 0; } }
+.flash.zap { animation: zapFlash 0.16s ease-out; }
+@keyframes zapFlash { 0% { opacity: 0.6; } 100% { opacity: 0; } }
+/* taken up into the light, and coming round afterwards */
+.flash.whiteout { animation: whiteOut 1.3s ease-in forwards; }
+.flash.wakeup { animation: wakeUp 2.6s ease-out; }
+@keyframes whiteOut { 0% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes wakeUp { 0% { opacity: 1; } 35% { opacity: 0.7; } 50% { opacity: 0.95; } 100% { opacity: 0; } }
 .hitVignette {
   position: absolute; inset: 0; z-index: 9; pointer-events: none; opacity: 0;
   background: radial-gradient(ellipse at center, transparent 42%, color-mix(in srgb, var(--hit-red) 50%, transparent) 80%, color-mix(in srgb, var(--hit-red-deep) 78%, transparent) 100%);
 }
 .hitVignette.show { animation: hitPulse 0.65s ease-out; }
+/* something is coming: the edges of the room close in, in time with a heartbeat */
+.hitVignette.dread {
+  opacity: 1; animation: dreadPulse 0.8s ease-in-out infinite alternate;
+  background: radial-gradient(ellipse at center, transparent 28%, color-mix(in srgb, var(--shadow) 72%, transparent) 74%, color-mix(in srgb, var(--hit-red-deep) 45%, var(--shadow)) 100%);
+}
+.hitVignette.dread.show { animation: hitPulse 0.65s ease-out; }
+@keyframes dreadPulse { from { opacity: 0.7; } to { opacity: 1; } }
 @keyframes hitPulse { 0% { opacity: 1; } 100% { opacity: 0; } }
 .stage.hit { animation: hitShake 0.3s ease-out; }
+/* while the saucer is overhead there is nothing to press and nobody to aim at */
+.stage.cutscene :is(.attendancePanel, .actions, .hint, .crosshair, .prompt, .threatCue) { visibility: hidden; }
+/* and when even the lights have gone, there is nothing to read either */
+.stage.blackout :is(.hud, .bottomBar, .topStack, .studentLayer, .speechBubble, .noteCard, .heardPill) { visibility: hidden; }
 @keyframes hitShake {
   0% { transform: translate(0, 0); } 20% { transform: translate(-5px, 3px); }
   40% { transform: translate(4px, -3px); } 60% { transform: translate(-3px, -2px); }
@@ -870,6 +892,27 @@ body.touch .log div:nth-last-child(n+3) { display: none; }
 .discPanel .kicker { color: var(--marker-red-bright); }
 .discPanel h2 { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-5); margin: var(--space-1) 0 var(--space-7); }
 .discOptions { display: flex; flex-direction: column; gap: var(--space-4); }
+/* the keypad on the emergency panel */
+.keypadPanel { max-width: calc(340 * var(--px)); }
+.keypadPanel h2 { margin-bottom: var(--space-5); }
+.keypadDisplay {
+  display: block; margin: 0 auto var(--space-5); padding: var(--space-4) var(--space-5); border-radius: calc(12 * var(--px));
+  font-family: var(--font-display); font-weight: 700; font-size: var(--fs-5); letter-spacing: 0.12em; font-variant-numeric: tabular-nums;
+  color: var(--pencil-yellow); background: color-mix(in srgb, var(--shadow) 55%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chalk) 16%, transparent);
+}
+.keypadDisplay.denied { color: var(--marker-red-bright); font-size: var(--fs-3); letter-spacing: 0.06em; }
+.keypadKeys { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); margin-bottom: var(--space-5); }
+.keypadKey {
+  min-height: calc(52 * var(--px)); border: 0; border-radius: calc(12 * var(--px)); cursor: pointer;
+  font-family: var(--font-display); font-weight: 700; font-size: var(--fs-4); color: var(--chalk);
+  background: color-mix(in srgb, var(--chalk) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chalk) 18%, transparent);
+}
+.keypadKey.word { font-size: var(--fs-1); letter-spacing: 0.08em; text-transform: uppercase; }
+.keypadKey.go { color: var(--pencil-yellow); }
+.keypadKey:hover { background: color-mix(in srgb, var(--chalk) 18%, transparent); }
+.keypadKey:active { translate: 0 1px; }
 .discOpt {
   position: relative; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-3); text-align: left;
   background: color-mix(in srgb, var(--chalk) 8%, transparent); color: var(--chalk); border: none; border-radius: var(--radius);
@@ -960,8 +1003,7 @@ body.touch .log div:nth-last-child(n+3) { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage.hit, .tag.critical .ring-wrap, .threatCue, .badge.chaos.hot::before, .loadingCard .apple, .overlay, .panel, .discPanel, .sheet,
-  .slapHand.show { animation: none; }
+  .stage.hit, .hitVignette.dread, .tag.critical .ring-wrap, .threatCue, .badge.chaos.hot::before, .loadingCard .apple, .overlay, .panel, .discPanel, .sheet,
   .attendancePanel, .seatChart, .log div:last-child, .speechBubble .bubbleText, .endPanel .apple, .reportCard .grade { animation: none; }
   .final-bell .stage::after { animation: none; opacity: 0.9; }
   * { transition-duration: 0.01ms !important; }

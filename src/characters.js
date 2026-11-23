@@ -20,6 +20,7 @@ import { animateEyes, applyExpression, buildFace } from './face.js';
  * The parts of a character that its poses move.
  * @typedef {object} CharacterParts
  * @property {THREE.Object3D} head the head joint, at the top of the neck
+ * @property {{radius: number, centreY: number}} headBall the head's size, and how far above its joint its middle is
  * @property {THREE.Object3D} headMark a point in the middle of the head, which name tags and speech bubbles hang over
  * @property {THREE.Object3D} arm the right upper arm
  * @property {THREE.Object3D} hand the right wrist
@@ -325,6 +326,8 @@ export function buildCharacter(opts) {
   const B = BODY;
   const skin = mat(look.skin, 0.5), shirt = mat(look.shirt, 0.7), pants = mat(look.pants, 0.75);
   const g = new THREE.Group();
+  // turned to face first, then tipped: a lean is always the character's own forward or back
+  g.rotation.order = 'YXZ';
   g.rotation.y = CHAR.forwardYaw;
   /** @type {Record<string, THREE.Object3D>} */
   const J = {};
@@ -455,7 +458,7 @@ export function buildCharacter(opts) {
   const data = {
     seatOffset,
     parts: {
-      head, headMark, arm, hand, prop, deskItems, face, armBones, armRestQ, tellPose, joints: J,
+      head, headMark, headBall: { radius: r, centreY: cy }, arm, hand, prop, deskItems, face, armBones, armRestQ, tellPose, joints: J,
       mixer: { update: (dt) => stride(g, dt) },
       headForwardLocal: new THREE.Vector3(0, 0, 1),
       headRest: head.rotation.clone(),
@@ -575,7 +578,7 @@ function blinkAt(t, seed) {
 
 /**
  * How a student is posed this frame. kind 'shake' is a wrong card, 'hand' is marked present.
- * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'throwing' | 'smacked', type: Behaviour | null, argueReady: boolean, age: number}} PoseState
+ * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'throwing' | 'smacked' | 'dread' | 'fried', type: Behaviour | null, argueReady: boolean, age: number, standing?: boolean, moving?: boolean, lean?: number}} PoseState
  */
 
 // An arm held up: the upper arm swung forward and up by `lift` radians, the forearm bent by `bend`.
@@ -603,13 +606,23 @@ export function poseCharacter(group, state, t, dt) {
   const face = p.face;
   const showTell = state.kind === 'active';
   if (p.prop) p.prop.visible = showTell;
-  animateEyes(face, state.kind === 'smacked' ? 'smacked' : showTell ? 'active' : 'calm', t, dt);
-  group.rotation.x = 0;
+  animateEyes(face, state.kind === 'smacked' || state.kind === 'fried' ? 'smacked' : showTell || state.kind === 'dread' ? 'active' : 'calm', t, dt);
+  const standing = !!state.standing;
+  group.rotation.x = standing ? state.lean || 0 : 0;
+  group.rotation.z = 0;
+  // legs: under the desk when seated; straight, and striding when on the move, when up
+  data.stride = standing && state.moving ? (data.stride || 0) + dt * 10 : 0;
+  const swing = Math.sin(data.stride);
+  for (const [side, way] of /** @type {[string, number][]} */ ([['L', 1], ['R', -1]])) {
+    p.joints['UpperLeg' + side].rotation.x = standing ? -swing * way * 0.6 : -Math.PI / 2;
+    p.joints['LowerLeg' + side].rotation.x = standing ? Math.max(0, -swing * way) * 0.8 : Math.PI / 2;
+  }
   p.head.rotation.copy(p.headRest);
   p.armBones.forEach((b, i) => b.quaternion.copy(p.armRestQ[i]));
   const tellPose = p.tellPose;
   if (showTell && tellPose) p.armBones.forEach((b, i) => b.quaternion.copy(tellPose[i]));
-  if (state.kind !== 'active' || state.type !== 'spin') group.rotation.y = CHAR.forwardYaw;
+  // (a student who is up faces wherever world.js has turned them)
+  if (!standing && (state.kind !== 'active' || state.type !== 'spin')) group.rotation.y = CHAR.forwardYaw;
   // everyone breathes
   p.joints.Spine.scale.y = 1 + Math.sin(t * 1.6 + group.id) * 0.012;
 
@@ -633,6 +646,23 @@ export function poseCharacter(group, state, t, dt) {
       p.head.rotation.z = p.headRest.z + 0.18 * Math.sin(t * 30);
       applyExpression(face, { eyeWide_L: 1, eyeWide_R: 1, jawOpen: 0.7, browInnerUp: 0.9 });
       return;
+    case 'dread':
+      // a storm is gathering right overhead: looking up at it, shaking, as the hair starts to rise
+      p.head.rotation.x = p.headRest.x - 0.42;
+      p.head.rotation.z = p.headRest.z + Math.sin(t * 34) * 0.035;
+      group.rotation.z = Math.sin(t * 41) * 0.012 * Math.min(1, (state.age || 0) * 1.5);
+      applyExpression(face, { eyeWide_L: 1, eyeWide_R: 1, browInnerUp: 1, jawOpen: 0.25 + Math.min(0.5, (state.age || 0) * 0.4), mouthFrown_L: 0.6, mouthFrown_R: 0.6 });
+      return;
+    case 'fried': {
+      // just struck: rigid, swaying, eyes spinning, coughing smoke
+      const age = state.age || 0;
+      p.head.rotation.z = p.headRest.z + Math.sin(t * 5) * 0.14;
+      p.head.rotation.x = p.headRest.x - 0.1;
+      p.armBones.forEach((b, i) => { if (i % 2 === 0) b.rotation.set(-0.9, 0, i ? 0.9 : -0.9); else b.rotation.set(-0.3, 0, 0); });
+      const cough = Math.max(0, Math.sin(age * 7));
+      applyExpression(face, { jawOpen: 0.25 + cough * 0.5, browInnerUp: 0.7, eyeWide_L: 0.6, eyeWide_R: 0.6 });
+      return;
+    }
     case 'detained':
       // head hung, sulking
       p.head.rotation.x = p.headRest.x + 0.22;
@@ -651,12 +681,12 @@ export function poseCharacter(group, state, t, dt) {
 
   switch (state.type) {
     case 'tip':
-      group.rotation.x = -0.16;
+      if (!standing) group.rotation.x = -0.16;
       applyExpression(face, { browDown_L: 0.3, browDown_R: 0.3, mouthLeft: 0.6, mouthSmile_L: 0.5, mouthSmile_R: 0.5 });
       break;
     case 'spin':
       data.spinYaw = (data.spinYaw || 0) + SPIN_SPEED * dt;
-      group.rotation.y = CHAR.forwardYaw + data.spinYaw;
+      if (!standing) group.rotation.y = CHAR.forwardYaw + data.spinYaw;
       applyExpression(face, { mouthSmile_L: 0.9, mouthSmile_R: 0.9, jawOpen: 0.4, eyeWide_L: 0.3, eyeWide_R: 0.3 });
       break;
     case 'sleep':
@@ -685,4 +715,84 @@ export function poseCharacter(group, state, t, dt) {
       applyExpression(face, { mouthSmile_L: 0.8, mouthSmile_R: 0.4, eyeSquint_L: 0.4 });
       break;
   }
+}
+
+/* ---------------- struck by lightning ---------------- */
+
+const boneMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 3.4, 4) });
+const socketMat = new THREE.MeshBasicMaterial({ color: 0x05060a });
+const sootMat = new THREE.MeshStandardMaterial({ color: 0x1b1a19, roughness: 1 });
+
+/**
+ * What a character needs for the lightning gag, made the first time they are struck.
+ * @typedef {object} Struck
+ * @property {THREE.Mesh[]} body every solid part of the character, as built
+ * @property {THREE.Material[]} dressed their own materials, in the same order
+ * @property {THREE.Mesh[]} bones the skeleton, hidden until the flash
+ */
+
+/** @param {THREE.Object3D} group */
+function struckParts(group) {
+  if (group.userData.struck) return /** @type {Struck} */ (group.userData.struck);
+  const p = partsOf(group), J = p.joints, B = BODY;
+  /** @type {THREE.Mesh[]} */
+  const body = [];
+  J.Hips.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) body.push(/** @type {THREE.Mesh} */ (o)); });
+  /** @type {THREE.Mesh[]} */
+  const bones = [];
+  /** @param {THREE.Object3D} parent @param {THREE.BufferGeometry} geo */
+  const bone = (parent, geo, material = boneMat) => {
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.visible = false;
+    parent.add(mesh);
+    bones.push(mesh);
+    return mesh;
+  };
+  for (const side of ['L', 'R']) {
+    bone(J['UpperLeg' + side], limb(0.016, B.thigh));
+    bone(J['LowerLeg' + side], limb(0.014, B.shin));
+    bone(J['Foot' + side], new THREE.BoxGeometry(0.05, 0.02, 0.14).translate(0, -B.ankle + 0.03, 0.05));
+    bone(J['UpperArm' + side], limb(0.013, B.upperArm));
+    bone(J['LowerArm' + side], limb(0.011, B.foreArm));
+    bone(J['Wrist' + side], new THREE.SphereGeometry(0.03, 8, 6).translate(0, -0.025, 0));
+  }
+  // pelvis, spine, shoulders and a cage of ribs
+  bone(J.Hips, new THREE.TorusGeometry(0.075, 0.016, 6, 14).rotateX(Math.PI / 2).translate(0, 0.02, 0));
+  bone(J.Spine, new THREE.CylinderGeometry(0.014, 0.014, B.torso + B.neck, 6).translate(0, (B.torso + B.neck) / 2, 0));
+  bone(J.Spine, new THREE.CylinderGeometry(0.012, 0.012, B.shoulder * 2, 6).rotateZ(Math.PI / 2).translate(0, B.torso - 0.045, 0));
+  for (let i = 0; i < 4; i++) bone(J.Spine, new THREE.TorusGeometry(0.1 - i * 0.008, 0.009, 5, 14).rotateX(Math.PI / 2).translate(0, B.torso * (0.42 + i * 0.13), 0).scale(1, 1, 0.75));
+  // the skull: sockets, a nose hole and a grin of teeth
+  const r = p.headBall.radius, cy = p.headBall.centreY;
+  bone(J.Head, new THREE.SphereGeometry(r * 0.82, 16, 12).scale(1, 1.02, 1).translate(0, cy + r * 0.08, 0));
+  bone(J.Head, new THREE.BoxGeometry(r * 0.8, r * 0.36, r * 0.7).translate(0, cy - r * 0.62, r * 0.25));
+  for (const side of [-1, 1]) bone(J.Head, new THREE.SphereGeometry(r * 0.2, 10, 8).translate(side * r * 0.32, cy + r * 0.12, r * 0.68), socketMat);
+  bone(J.Head, new THREE.ConeGeometry(r * 0.07, r * 0.14, 3).translate(0, cy - r * 0.18, r * 0.8), socketMat);
+  for (let i = -3; i <= 3; i++) bone(J.Head, new THREE.BoxGeometry(r * 0.012, r * 0.2, r * 0.02).translate(i * r * 0.1, cy - r * 0.55, r * 0.61), socketMat);
+  /** @type {Struck} */
+  const struck = { body, dressed: body.map((m) => /** @type {THREE.Material} */ (m.material)), bones };
+  group.userData.struck = struck;
+  return struck;
+}
+
+/**
+ * The flash of a strike: the character shows as their skeleton (true), or as themselves again.
+ * @param {THREE.Object3D} group
+ * @param {boolean} on
+ */
+export function setXray(group, on) {
+  const s = struckParts(group);
+  for (const m of s.body) m.visible = !on;
+  for (const m of s.bones) m.visible = on;
+}
+
+/**
+ * Afterwards: scorched black from head to foot (only the eyes still white), or cleaned up again.
+ * @param {THREE.Object3D} group
+ * @param {boolean} on
+ */
+export function setSooty(group, on) {
+  const s = struckParts(group);
+  const eyes = new Set();
+  for (const eye of partsOf(group).face.eyes) eye.group.traverse((o) => { if (o !== eye.lid) eyes.add(o); });
+  s.body.forEach((m, i) => { m.material = on && !eyes.has(m) ? sootMat : s.dressed[i]; });
 }

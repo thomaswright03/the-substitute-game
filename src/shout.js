@@ -10,10 +10,9 @@ import { characterData } from './characters.js';
 import { freeArea, placeBubble } from './rollcall.js';
 import { play } from './audio.js';
 import { speak, voicePitch } from './voice.js';
-import { TEACHER_VOICE, slotOf } from './clips.js';
+import { slotOf } from './clips.js';
 
 const SHOUT_SECONDS = 3.5; // of play
-const NOTE_SECONDS = 8; // a note read to the class stays up this long, in play time
 // a newer, less important line doesn't replace one this young
 const PROTECT_SECONDS = 1.6;
 
@@ -28,6 +27,7 @@ const REACTIONS = {
   talk: { sounds: ['grunt', 'sigh'], gap: 1.1, priority: 2 },
   detention: { sounds: ['groan'], gap: 0.8, priority: 2, yell: true },
   principal: { sounds: ['sigh'], gap: 0.9, priority: 2 },
+  zapFear: { sounds: ['gasp'], gap: 0.35, priority: 2 },
   zap: { sounds: ['yelp'], gap: 0.4, priority: 2, yell: true },
   read: { sounds: ['gasp'], gap: 0.3, priority: 2, yell: true },
   slap: { sounds: ['yelp'], gap: 0.3, priority: 3, yell: true },
@@ -38,7 +38,8 @@ const REACTIONS = {
   warn: { sounds: ['grunt'], gap: 0.35, priority: 2 },
   calm: { sounds: ['sigh'], gap: 0.9, priority: 1 },
   wrongStudent: { sounds: ['grunt'], gap: 0.35, priority: 1 },
-  delivered: { priority: 1 },
+  called: { priority: 1 },
+  shouted: { sounds: ['gasp'], gap: 0.3, priority: 2 },
   nearlyLost: { sounds: ['groan'], gap: 0.7, priority: 2, yell: true },
 };
 
@@ -116,35 +117,25 @@ export function studentReacts(id, kind, behaviour) {
   else say();
 }
 
-/** @type {number | null} game time the note card on show was put up */
-let noteAt = null;
-
 /**
- * Puts a note a caught student wrote up for everyone to read, and reads it out in the teacher's
- * voice. The writer's mortified reaction follows once the reading is over.
- * @param {string} id who wrote it
- * @param {string} text
- * @param {number} index which of the notes it is
+ * A student says one particular line (a question for the teacher, a punchline), with their
+ * bubble over their head.
+ * @param {string} id
+ * @param {string} key the string-table key of the list the line is in
+ * @param {number} line
+ * @param {{priority?: number, yell?: boolean}} [options]
  */
-export function readNoteAloud(id, text, index) {
-  el.noteText.textContent = text;
-  el.noteCard.hidden = false;
-  noteAt = S.game.elapsed;
-  // a recording of the teacher reading it, if the game has one (see scripts/elevenlabs.mjs)
-  speak(TEACHER_VOICE, text, { priority: 2, slot: 'note.' + index });
-  // roughly how long the reading takes, with a beat to let the class react
-  const wait = Math.min(5.5, 1.5 + text.length * 0.055);
-  setTimeout(() => { if (noteAt !== null && S.running && !S.paused) studentReacts(id, 'read'); }, wait * 1000);
+export function studentSays(id, key, line, { priority = 3, yell = false } = {}) {
+  const text = lines(key)[line];
+  if (!text || !world.students[id]) return;
+  shout = { id, key, line, at: S.game.elapsed, priority };
+  writeShout(shout);
+  speak(id, text, { priority, yell, pan: stereoPan(world.students[id].position) });
 }
 
 export function clearShout() {
   shout = null;
   el.shoutBubble.hidden = true;
-}
-
-export function clearNote() {
-  noteAt = null;
-  el.noteCard.hidden = true;
 }
 
 // After a change of language: the line on show is written again in the new language.
@@ -160,7 +151,6 @@ export function currentShout() {
 // the voice, and the log, say who it was.
 const anchor = new THREE.Vector3();
 export function updateShout() {
-  if (noteAt !== null && (!S.running || S.game.elapsed - noteAt > NOTE_SECONDS)) clearNote();
   if (!shout) return;
   if (!S.running || S.game.elapsed - shout.at > SHOUT_SECONDS) {
     clearShout();

@@ -1,0 +1,28 @@
+# Recorded sound effects
+
+Every sound effect in the game is synthesized in code (`src/audio.js`). A recording dropped in
+this folder replaces the synthesized sound of the same name.
+
+1. Put the file here (`.mp3`, `.ogg`, `.wav` or `.m4a`; short, trimmed to start on the sound).
+2. List it in `manifest.json` under the name of the sound it replaces. Several files for one
+   sound are takes: one is picked at random each time.
+
+```json
+{
+  "sounds": {
+    "footstep": ["footstep-1.mp3", "footstep-2.mp3", "footstep-3.mp3"],
+    "breath": ["breath-1.mp3", "breath-2.mp3"],
+    "generator": ["power-down.mp3"]
+  }
+}
+```
+
+Names worth replacing first (the Triple T visit): `footstep` (one step), `breath` (one breath
+in and out), `generator` (about three seconds of something winding down), `heartbeat` (one
+beat), `tungFar` and `tung` (three drum beats), `crash` (the door), `stinger` (the scare),
+`drone`, `flicker`, `powerDown`. Elsewhere: `bonk`, `hit`, `slap`, `laugh`, `gasp`, `bell`,
+`alarm`, `rumble`, `ufo`, `beam`, `intercom`, `buzz`, `knock`, `zap`, `zapCharge`.
+
+Only use recordings you have the right to ship: your own, ones generated for you, or ones under
+a licence that allows it (and add the credit to `THIRD_PARTY_NOTICES.md` where the licence asks
+for one).

@@ -21,8 +21,8 @@ import { mkdir, readFile, writeFile, access } from 'node:fs/promises';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { lineCatalogue } from '../src/clips.js';
-import { LANGUAGES, lookup, setLanguage } from '../src/strings.js';
+import { lineCatalogue, teacherLines } from '../src/clips.js';
+import { LANGUAGES, setLanguage } from '../src/strings.js';
 import { STUDENTS } from '../src/data.js';
 import { TEACHER_VOICE, VOICES_DIR } from './voices.mjs';
 
@@ -39,7 +39,7 @@ const DELIVERY = {
   spoken: { stability: 0.45, similarity_boost: 0.75, style: 0.3, speed: 1.0 },
   read: { stability: 0.6, similarity_boost: 0.75, style: 0.15, speed: 0.95 },
 };
-const SHOUTED = new Set(['active', 'detention', 'zap', 'hit', 'nearlyLost', 'read', 'slap', 'pelt']);
+const SHOUTED = new Set(['active', 'detention', 'zap', 'zapFear', 'hit', 'nearlyLost', 'read', 'slap', 'pelt', 'wrongStudent']);
 
 /* ---------------- arguments and the key ---------------- */
 
@@ -170,10 +170,7 @@ function linesFor(language, only) {
     }
   }
   if (!only || only.includes(TEACHER_VOICE)) {
-    const notes = lookup('note.texts');
-    (Array.isArray(notes) ? notes : []).forEach((text, i) => {
-      if (typeof text === 'string') lines.push({ who: TEACHER_VOICE, slot: 'note.' + i, text, delivery: DELIVERY.read });
-    });
+    for (const line of teacherLines()) lines.push({ who: TEACHER_VOICE, slot: line.slot, text: line.text, delivery: DELIVERY.read });
   }
   return lines.map((l) => ({ ...l, language, file: join(VOICES_DIR, language, l.who, l.slot + '.mp3') }));
 }

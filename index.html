@@ -119,10 +119,11 @@
 
     <div class="crosshair" id="crosshair" aria-hidden="true"></div>
     <div class="prompt" id="prompt"></div>
+    <div class="heardPill" id="heardPill" role="status" hidden></div>
     <div class="threatCue" id="threatCue" hidden data-i18n="prompt.throwCue">Something’s coming. Turn around!</div>
     <div class="speechBubble" id="speechBubble" hidden><div class="bubbleText" id="bubbleText"></div></div>
     <div class="speechBubble shout" id="shoutBubble" hidden><div class="bubbleText"><span class="bubbleName" id="shoutName"></span> <span id="shoutText"></span></div></div>
-    <aside class="noteCard" id="noteCard" role="status" hidden><div class="noteKicker" data-i18n="note.title">The note says</div><p id="noteText"></p></aside>
+    <aside class="noteCard" id="noteCard" role="status" hidden><div class="noteKicker" id="noteKicker"></div><p id="noteText"></p><div class="noteHint" id="noteHint" hidden></div></aside>
     <div class="dirArrow" id="dirArrow" aria-hidden="true" hidden><span id="dirArrowGlyph">➜</span></div>
 
     <div class="bottomBar" id="bottomBar">
@@ -140,7 +141,6 @@
     </div>
 
     <div class="flash" id="flash"></div>
-    <div class="slapHand" id="slapHand" aria-hidden="true">🖐️</div>
     <div class="hitVignette" id="hitVignette"></div>
 
     <!-- the start menu -->
@@ -215,6 +215,7 @@
             <label class="toggle settingsRow"><span data-i18n="settings.sound">Sound</span> <input type="checkbox" data-sound checked></label>
             <label class="toggle settingsRow"><span><span data-i18n="settings.voices">Student voices</span><small data-i18n="settings.voicesNote">Students say their lines out loud</small></span> <input type="checkbox" data-voices checked></label>
             <label class="field settingsRow"><span data-i18n="settings.volume">Volume</span> <input type="range" min="0" max="100" step="5" value="70" data-volume></label>
+            <label class="toggle settingsRow"><span><span data-i18n="settings.voiceCalls">Call names by voice</span><small data-i18n="settings.voiceCallsNote">Read the names out loud to take attendance. Your browser turns speech into text, and some browsers (Chrome) send it to their own servers to do that.</small></span> <input type="checkbox" data-voicecalls checked></label>
           </div>
           <h3 data-i18n="settings.gameGroup">Game</h3>
           <div class="group">
@@ -331,6 +332,30 @@
           <button class="discOpt" id="discRead" data-option="read" type="button" hidden><span class="key">5</span><span class="optText"><span data-i18n="discipline.read">Read the note to the class</span><small id="discReadNote"></small></span></button>
         </div>
         <button class="linkBtn discCancel" id="discCancel" type="button" data-i18n="discipline.cancel">Never mind (Esc)</button>
+      </div>
+    </div>
+
+    <!-- the keypad on the emergency panel -->
+    <div class="overlay" id="keypadOverlay" role="dialog" aria-modal="true" aria-labelledby="keypadTitle" hidden>
+      <div class="discPanel keypadPanel">
+        <div class="kicker" data-i18n="alarm.kicker">Emergency Use Only</div>
+        <h2 id="keypadTitle" data-i18n="alarm.title">Enter the security code</h2>
+        <output class="keypadDisplay" id="keypadDisplay" aria-live="polite"></output>
+        <div class="keypadKeys">
+          <button class="keypadKey" type="button" data-key="1">1</button>
+          <button class="keypadKey" type="button" data-key="2">2</button>
+          <button class="keypadKey" type="button" data-key="3">3</button>
+          <button class="keypadKey" type="button" data-key="4">4</button>
+          <button class="keypadKey" type="button" data-key="5">5</button>
+          <button class="keypadKey" type="button" data-key="6">6</button>
+          <button class="keypadKey" type="button" data-key="7">7</button>
+          <button class="keypadKey" type="button" data-key="8">8</button>
+          <button class="keypadKey" type="button" data-key="9">9</button>
+          <button class="keypadKey word" type="button" data-key="clear" data-i18n="alarm.clear">Clear</button>
+          <button class="keypadKey" type="button" data-key="0">0</button>
+          <button class="keypadKey word go" type="button" data-key="enter" data-i18n="alarm.enter">Enter</button>
+        </div>
+        <button class="linkBtn discCancel" id="keypadCancel" type="button" data-i18n="discipline.cancel">Never mind (Esc)</button>
       </div>
     </div>
   </div>

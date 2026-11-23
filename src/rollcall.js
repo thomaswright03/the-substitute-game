@@ -1,19 +1,17 @@
-// Roll call: the answering student's speech bubble, or an arrow toward them when they are
-// off screen. Floating hints are kept inside the part of the stage the HUD doesn't cover.
+// Attendance answers: the speech bubble of the student who answers to their name, or an arrow
+// toward them when they are off screen. Floating hints are kept inside the part of the stage the HUD doesn't cover.
 import * as THREE from 'three';
-import * as R from './rules.js';
 import { lookup, t } from './strings.js';
 import { el } from './dom.js';
-import { S, frozen, name, studentNumber } from './session.js';
+import { S, name, studentNumber } from './session.js';
 import { project, stereoPan, world } from './world.js';
 import { player } from './player.js';
 import { characterData } from './characters.js';
 import { pushLog } from './log.js';
-import { emit } from './bus.js';
 import { speak } from './voice.js';
 import { slotOf } from './clips.js';
 
-const ANSWER_SECONDS = 9; // of play: a pause doesn't use them up
+const ANSWER_SECONDS = 4.5; // of play: a pause doesn't use them up
 /** @type {number} the roll-call line used last, so the next answer is a different one */
 let lastRollLine = -1;
 
@@ -68,12 +66,6 @@ export function refreshSpeech() {
   if (S.speech) writeSpeech(S.speech);
 }
 
-export function askRollCall() {
-  if (!S.running || frozen()) return;
-  R.rollCall(S.game);
-  emit('rulesChanged');
-}
-
 /** @param {string} id who answers */
 export function showRollCallAnswer(id) {
   const count = rollCallLines().length;
@@ -97,13 +89,12 @@ export function clearSpeech() {
   el.dirArrow.hidden = true;
 }
 
-// The bubble (or the arrow toward the speaker) lasts ANSWER_SECONDS of play, and goes as soon
-// as the teacher no longer holds that student's card: delivered, or marked by the office.
+// The bubble (or the arrow toward the speaker) lasts ANSWER_SECONDS of play.
 const bubbleAnchor = new THREE.Vector3();
 export function updateSpeech() {
   const speech = S.speech;
   if (!speech) return;
-  if (!S.running || S.game.elapsed > speech.until || S.game.attendance.holding !== speech.id) {
+  if (!S.running || S.game.elapsed > speech.until) {
     clearSpeech();
     return;
   }

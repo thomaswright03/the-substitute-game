@@ -139,6 +139,7 @@ export const TUNING = {
   rateScale: 1,
 
   // Escalation thresholds (percent).
+  upAt: 45, // an acting-up student this far gone gets out of their seat
   warnAt: 80,
   failAt: 100,
 
@@ -169,9 +170,26 @@ export const TUNING = {
   principalCallsPerPeriod: 1,
   principalClassCalm: 20,
   zapCooldown: 20,
+  zapBuildUp: 1.6, // seconds the storm gathers before the bolt lands
   zapCommotionEscalation: 15,
   // Reading a caught note-passer's note aloud: it settles the writer, but the class howls.
   readClassBump: 8,
+  // the teacher falls for a prank question (or a prank call): everyone acting up gets worse by
+  // this much; seeing through it settles them by asideSettle
+  asideHowl: 6,
+  asideSettle: 4,
+
+  // Attendance: the teacher calls names, and a student who hears theirs answers. The voice
+  // carries hearQuiet metres over a quiet class, down to hearLoud when chaos reaches 100%.
+  hearQuiet: 6.5,
+  hearLoud: 2.6,
+  callCooldown: 1.2, // seconds between one name and the next
+  // Shouting a name (any time): it carries further than a called name, stops the student for
+  // shoutFreeze seconds and takes a little off, but the same student shrugs it off for a while after.
+  shoutCarries: 1.5,
+  shoutFreeze: 4,
+  shoutCalm: 8,
+  shoutAgain: 12,
 
   // Hands-on teaching: slapping a student (up close) and pelting them with something you carry.
   slapRange: 1.8, // metres
@@ -186,6 +204,8 @@ export const TUNING = {
   // Thrown objects: only while the teacher faces the board.
   throwChanceAttendance: 0.18,
   throwChanceLesson: 0.28,
+  // the chance is at its full when this many students who might throw are out of sight
+  throwFullCrowd: 3,
   throwWindup: 0.8,
   throwFlight: 0.6,
   hitThrowerBump: 20,

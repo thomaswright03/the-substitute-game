@@ -1,0 +1,462 @@
+// An easter egg. Say "Triple T is in the house" out loud and he is. First the lights: they
+// stutter and die, and the room is left with its own heartbeat. Then a drum in the corridor,
+// three beats, nearer each time, and the door shaking with it. Then no door. A wooden fellow
+// with a bat and eyes like coals comes through where it was, the class scatters in the dark,
+// and he lays everyone out one by one, the teacher last. There is no winning this period.
+// He is made here, in code, like everyone else.
+import * as THREE from 'three';
+import './three-setup.js';
+import * as R from './rules.js';
+import { ROOM, STUDENTS } from './data.js';
+import { S, name } from './session.js';
+import { camera, flashPose, scene, world } from './world.js';
+import { EYE_HEIGHT, player } from './player.js';
+import { doorObject } from './decor.js';
+import { setBoardScrawl } from './scene.js';
+import { darken } from './dark.js';
+import { onPhrase } from './call.js';
+import { saidTripleT } from './hearing.js';
+import { pushLog } from './log.js';
+import { t } from './strings.js';
+import { play } from './audio.js';
+import { silenceVoices } from './voice.js';
+import { emit } from './bus.js';
+import { el, restartAnimation } from './dom.js';
+
+// metres a second. He takes his time: he walks at whoever is next, and only breaks into a run
+// when they have had long enough to think about it. (A student runs at about 2.5; the teacher
+// at a little over 3.)
+const STALK = 1.2, CHARGE = 2.9;
+const STALKS_FOR = 1.6; // seconds of walking before each charge
+const STANDS = 1.8; // seconds he stands over each one he has laid out, choosing the next
+// the end, in seconds from the last student going down
+const STARES = 12; // he stands where he is and looks at you, eyes lit
+// ...then fifteen seconds of dark, counted from the moment his eyes begin to fail:
+const WINDS_DOWN = 3; // the eyes run down like a generator with its fuel cut
+const FOOTSTEPS = [3, 4, 5, 6, 7]; // somebody walking, unhurried, and not away
+const BREATHS = [7, 8.25, 9.5, 10.75]; // somebody breathing, nearer than the footsteps were
+const DARK = 15; // (the last three seconds of it are silence)
+const EYES_BACK = STARES + DARK; // and then two eyes, a hand's breadth from yours
+const EYES = 1; // how brightly they burn. No brighter: past this the screen turns a hot red to orange, and they are red
+const BAT_LANDS = EYES_BACK + 0.95;
+const FACE_TO_FACE = 0.85; // metres
+const REACH = 0.85;
+// the build-up, in seconds from the words being said
+const LIGHTS_OUT = 1.7; // the lights stop stuttering and stay off
+const BLINKS = [0.0, 0.14, 0.5, 0.62, 1.0, 1.1, 1.45, 1.55]; // off, on, off, on... (slow enough to be safe to watch)
+const DRUMS = [[3.6, 0.2], [4.8, 0.55], [6.0, 1]]; // when his drum is heard, and how near it sounds
+const DOOR_GOES = 7.2;
+const reducedMotion = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+/**
+ * @typedef {object} Visit
+ * @property {'knock' | 'hunting' | 'teacher' | 'done'} act
+ * @property {number} t seconds into this act
+ * @property {number} was `t` a frame ago
+ * @property {number} beat seconds until the next heartbeat
+ * @property {number} lit seconds of light left: a lamp gasping, or the flash of a blow landing
+ * @property {number} gasp seconds until a lamp next tries to come back on
+ * @property {number} pulse how brightly the corridor glows behind the door, fading
+ * @property {number} rest seconds he stands where he is: in the doorway, or over somebody
+ * @property {number} after seconds he has been after the one he is after now
+ * @property {string | null} target who that is
+ * @property {THREE.MeshStandardMaterial} eyes
+ * @property {THREE.PointLight} glow the light he brings with him
+ * @property {THREE.PointLight} torch the light under his chin, for the last look you get at him
+ * @property {THREE.Group} body
+ * @property {THREE.Object3D} batArm
+ * @property {THREE.Object3D[]} legs
+ * @property {number} swing seconds left of a swing of the bat
+ * @property {number} drum seconds until the next "tung tung tung"
+ * @property {{v: THREE.Vector3, spin: number} | null} door the door's flight across the room
+ */
+/** @type {Visit | null} */
+let visit = null;
+
+/** @param {number} colour @param {number} [roughness] */
+const mat = (colour, roughness = 0.7) => new THREE.MeshStandardMaterial({ color: colour, roughness });
+
+// A log on legs: bark-brown body with a paler face cut into it, a deadpan stare, thin limbs,
+// and a bat that has seen use.
+function build() {
+  const g = new THREE.Group();
+  g.rotation.order = 'YXZ';
+  const wood = mat(0x9a6a3c), pale = mat(0xd9b07a, 0.6), dark = mat(0x4a2f1d);
+  /** @param {THREE.Object3D} parent @param {THREE.BufferGeometry} geo @param {THREE.Material} m @param {number} x @param {number} y @param {number} z */
+  const add = (parent, geo, m, x, y, z) => {
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+  add(g, new THREE.CylinderGeometry(0.2, 0.23, 0.95, 20), wood, 0, 1.0, 0);
+  add(g, new THREE.SphereGeometry(0.2, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), wood, 0, 1.475, 0);
+  // the face: a pale oval, two wide eyes that never blink, and a flat little mouth
+  add(g, new THREE.SphereGeometry(0.17, 20, 14), pale, 0, 1.2, 0.09).scale.set(1, 1.25, 0.6);
+  // (red, always: lit from inside, so they show when nothing else in the room does)
+  const eyes = new THREE.MeshStandardMaterial({ color: 0x3a0000, roughness: 0.3, emissive: new THREE.Color(1, 0, 0), emissiveIntensity: EYES });
+  for (const side of [-1, 1]) {
+    add(g, new THREE.SphereGeometry(0.052, 14, 12), eyes, side * 0.07, 1.27, 0.19);
+    add(g, new THREE.SphereGeometry(0.024, 10, 8), mat(0x0b0b0b, 0.2), side * 0.07, 1.27, 0.235);
+  }
+  add(g, new THREE.BoxGeometry(0.07, 0.014, 0.02), dark, 0, 1.12, 0.2);
+  // legs
+  const legs = [-1, 1].map((side) => {
+    const hip = new THREE.Object3D();
+    hip.position.set(side * 0.09, 0.55, 0);
+    add(hip, new THREE.CapsuleGeometry(0.03, 0.46, 4, 8), dark, 0, -0.25, 0);
+    add(hip, new THREE.CapsuleGeometry(0.045, 0.1, 4, 8).rotateX(Math.PI / 2), mat(0x25262b), 0, -0.52, 0.04);
+    g.add(hip);
+    return hip;
+  });
+  // arms: one swinging free, one with the bat
+  const idle = new THREE.Object3D();
+  idle.position.set(-0.22, 1.2, 0);
+  add(idle, new THREE.CapsuleGeometry(0.026, 0.42, 4, 8), dark, 0, -0.22, 0);
+  idle.rotation.z = -0.25;
+  const batArm = new THREE.Object3D();
+  batArm.position.set(0.22, 1.2, 0);
+  add(batArm, new THREE.CapsuleGeometry(0.026, 0.42, 4, 8), dark, 0, -0.22, 0);
+  add(batArm, new THREE.CylinderGeometry(0.055, 0.022, 0.8, 12), mat(0xe2c08a, 0.5), 0, -0.46, 0.36).rotation.x = Math.PI / 2 - 0.25;
+  batArm.rotation.z = 0.2;
+  g.add(idle, batArm);
+  // the only light he needs: the colour of a brake light, at his back, so that what comes at
+  // you is a shape with two eyes in it
+  const glow = new THREE.PointLight(0xff2a14, 0, 9, 1.4);
+  glow.position.set(0, 1.9, -0.7);
+  glow.userData.own = true; // (it stays lit when the room's lights go: dark.js)
+  g.add(glow);
+  // ...and one for the very end, held under his chin like a torch at a campfire: when the eyes
+  // come back on, the face comes with them
+  const torch = new THREE.PointLight(0xff4a2a, 0, 3.2, 1.5);
+  torch.position.set(0, 0.8, 0.5);
+  torch.userData.own = true;
+  g.add(torch);
+  return { body: g, batArm, legs, eyes, glow, torch };
+}
+
+/** He is on his way: the words were said (or, with no microphone, his name was drummed out on the keys). */
+export function summonTripleT() {
+  if (visit || !S.running || S.cutscene) return;
+  const made = build();
+  made.body.position.set(ROOM.doorX, 0, ROOM.backZ + 1.2);
+  made.body.rotation.y = Math.PI;
+  scene.add(made.body);
+  visit = { act: 'knock', t: 0, was: -1, beat: 0, lit: 0, gasp: 2, pulse: 0, rest: 0, after: 0, target: null, ...made, swing: 0, drum: 0, door: null };
+  S.cutscene = 'tripleT';
+  S.dreading = true; // nobody moves
+  S.floored = new Set();
+  pushLog(t('log.tripleTHeard'));
+  emit('rulesChanged');
+}
+
+/** @returns {string | null} the nearest student still on their feet */
+function nextTarget() {
+  if (!visit) return null;
+  let best = null, bestD = Infinity;
+  for (const s of STUDENTS) {
+    const g = world.students[s.id];
+    if (S.floored.has(s.id) || S.game.students[s.id].removed || !g.visible) continue;
+    const d = Math.hypot(g.position.x - visit.body.position.x, g.position.z - visit.body.position.z);
+    if (d < bestD) { bestD = d; best = s.id; }
+  }
+  return best;
+}
+
+/**
+ * Walks him toward a point. Returns how far off it still is.
+ * @param {number} x
+ * @param {number} z
+ * @param {number} dt
+ * @param {number} speed
+ */
+function chase(x, z, dt, speed) {
+  if (!visit) return 0;
+  const p = visit.body.position;
+  const dx = x - p.x, dz = z - p.z, dist = Math.hypot(dx, dz);
+  if (dist > 0.01) {
+    const step = Math.min(dist, speed * dt);
+    p.x += (dx / dist) * step;
+    p.z += (dz / dist) * step;
+    visit.body.rotation.y = Math.atan2(dx, dz);
+  }
+  return dist;
+}
+
+// The build-up: the lights fail, the dark settles, and something comes down the corridor.
+/** @param {Visit} v @param {number} dt */
+function omen(v, dt) {
+  /** @param {number} time */
+  const reached = (time) => v.was < time && v.t >= time;
+  const leaf = doorObject();
+  // the lights stutter (a slow fade for anyone who has asked their device for less motion)...
+  if (v.t < LIGHTS_OUT) {
+    if (reducedMotion && reducedMotion.matches) darken(0.9 * (v.t / LIGHTS_OUT));
+    else {
+      darken(BLINKS.filter((at) => at <= v.t).length % 2 ? 0.88 : 0.25 * (v.t / LIGHTS_OUT));
+      if (BLINKS.some(reached)) play('flicker');
+    }
+  } else darken(0.95);
+  // ...and go out
+  if (reached(LIGHTS_OUT)) {
+    play('powerDown');
+    pushLog(t('log.tripleTDark'));
+    el.hitVignette.classList.add('dread');
+    el.stage.classList.add('cutscene'); // (nothing on the sheet matters now)
+    setBoardScrawl(true);
+  }
+  if (reached(LIGHTS_OUT + 0.7)) play('drone');
+  // a heart, somebody's, getting faster
+  v.beat -= dt;
+  if (v.t > LIGHTS_OUT + 0.5 && v.beat <= 0) {
+    play('heartbeat');
+    v.beat = Math.max(0.5, 1.1 - (v.t - LIGHTS_OUT) * 0.11);
+  }
+  // his drum in the corridor, nearer every time; the door shakes and red shows round its edges
+  for (const [at, near] of DRUMS) {
+    if (!reached(at)) continue;
+    play('tungFar', { loud: near });
+    v.pulse = 0.4 + near * 0.6;
+    if (near >= 1) restartAnimation(el.stage, 'hit');
+  }
+  v.pulse = Math.max(0, v.pulse - dt * 1.1);
+  v.glow.intensity = v.pulse * 26;
+  if (leaf && !leaf.userData.broken) leaf.rotation.y = Math.sin(v.t * 75) * 0.035 * v.pulse;
+  // and then a breath of nothing at all, before the door goes
+  if (v.t < DOOR_GOES) return;
+  v.act = 'hunting';
+  v.t = 0;
+  v.lit = 0.45;
+  v.rest = STANDS; // a moment in the doorway, to be looked at
+  S.dreading = false;
+  if (leaf) {
+    leaf.rotation.y = 0;
+    leaf.userData.broken = true;
+    v.door = { v: new THREE.Vector3(0.6, 2.2, -5.5), spin: 5 };
+  }
+  play('crash');
+  play('stinger');
+  restartAnimation(el.stage, 'hit');
+  pushLog(t('log.tripleTEnters'));
+}
+
+// The teacher's turn. He doesn't come for you: he stands where he is and looks at you, for a
+// long time. Then his eyes run down and go out, and the room with them, and there is nothing to
+// see or hear at all. And then the eyes are back, and they are right in front of yours.
+/** @param {Visit} v */
+function lastOne(v) {
+  /** @param {number} time */
+  const reached = (time) => v.was < time && v.t >= time;
+  if (v.t < STARES) {
+    // wherever you go, he is facing you
+    v.body.rotation.y = Math.atan2(player.x - v.body.position.x, player.z - v.body.position.z);
+    v.eyes.emissiveIntensity = EYES;
+    v.glow.intensity = 9;
+    darken(0.94);
+    return;
+  }
+  if (v.t < EYES_BACK) {
+    if (reached(STARES)) {
+      el.stage.classList.add('blackout');
+      play('generator');
+      silenceVoices();
+      pushLog(t('log.tripleTEyes'));
+    }
+    // they stutter on the way down, as the note of the generator drops
+    const dark = v.t - STARES;
+    const left = Math.max(0, 1 - dark / WINDS_DOWN);
+    v.eyes.emissiveIntensity = EYES * left * (left > 0 && Math.sin(v.t * 31) > 0.72 ? 0.25 : 1);
+    v.glow.intensity = 9 * left * left;
+    darken(left > 0 ? 0.94 + (1 - left) * 0.06 : 1);
+    if (left <= 0) v.body.visible = false;
+    // and in the dark: footsteps, about a second apart; then breathing; then nothing at all
+    FOOTSTEPS.forEach((at, i) => { if (reached(STARES + at)) play('footstep', { loud: (i + 1) / FOOTSTEPS.length }); });
+    BREATHS.forEach((at, i) => { if (reached(STARES + at)) play('breath', { loud: (i + 1) / BREATHS.length }); });
+    return;
+  }
+  if (reached(EYES_BACK)) {
+    // face to face, his eyes level with yours, and nowhere to go
+    const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+    player.pitch = 0;
+    S.pinned = true;
+    v.body.scale.setScalar(EYE_HEIGHT / 1.27);
+    v.body.position.set(player.x + fx * FACE_TO_FACE, 0, player.z + fz * FACE_TO_FACE);
+    v.body.rotation.set(0, Math.atan2(-fx, -fz), 0);
+    v.body.visible = true;
+    v.eyes.emissiveIntensity = EYES;
+    v.glow.intensity = 0;
+    v.torch.intensity = 2.4;
+    play('stinger');
+    restartAnimation(el.stage, 'hit');
+  }
+  if (reached(BAT_LANDS - 0.2)) v.swing = 0.3;
+  if (v.t < BAT_LANDS) return;
+  v.act = 'done';
+  v.t = 0;
+  play('bonk');
+  play('hit');
+  restartAnimation(el.hitVignette, 'show');
+  restartAnimation(el.stage, 'hit');
+}
+
+/**
+ * Where the teacher's eye is once the bat has landed: on its way to the floor. Called after the
+ * camera has been placed for the frame.
+ */
+export function tripleTCamera() {
+  const v = visit;
+  if (!v || v.act !== 'done') return;
+  const k = Math.min(1, v.t / 0.75);
+  const fall = k * k;
+  camera.position.y = EYE_HEIGHT - fall * 1.38;
+  camera.rotation.x = player.pitch + fall * 0.5;
+  camera.rotation.z = fall * 1.3;
+  camera.updateMatrixWorld(true);
+}
+
+/** @param {number} dt seconds of play since the last frame */
+export function updateTripleT(dt) {
+  const v = visit;
+  if (!v || S.paused) return;
+  v.was = v.t;
+  v.t += dt;
+  if (v.act === 'knock') {
+    omen(v, dt);
+    return;
+  }
+  S.threat = v.act === 'hunting' ? v.body.position : null; // (what the class is running from)
+  // the waddle, the swinging legs, and the bat coming down
+  v.rest = Math.max(0, v.rest - dt);
+  const walking = v.rest <= 0 && v.act === 'hunting';
+  const pace = v.after > STALKS_FOR ? 14 : 7;
+  const stride = walking ? Math.sin(v.t * pace) : 0;
+  v.body.rotation.z = stride * 0.07;
+  v.body.position.y = walking ? Math.abs(Math.cos(v.t * pace)) * 0.04 : 0;
+  v.legs[0].rotation.x = stride * 0.7;
+  v.legs[1].rotation.x = -stride * 0.7;
+  v.swing = Math.max(0, v.swing - dt);
+  // (at the very end the bat is already up when the eyes come back)
+  const raised = v.act === 'teacher' && v.t >= EYES_BACK;
+  v.batArm.rotation.x = v.swing > 0 ? -2.6 + (1 - v.swing / 0.3) * 3.4 : raised ? -2.6 : -0.5 + stride * 0.2;
+  // his theme, on a hollow log, and the heart that goes with it
+  // (the drum stops when there is nobody left to run; the heart stops when his eyes do)
+  v.drum -= dt;
+  if (v.drum <= 0 && v.act === 'hunting') {
+    play('tung');
+    v.drum = 0.95;
+  }
+  v.beat -= dt;
+  const staring = v.act === 'teacher' && v.t < STARES;
+  if (v.beat <= 0 && (v.act === 'hunting' || staring)) {
+    play('heartbeat');
+    v.beat = staring ? Math.max(0.5, 1.1 - v.t * 0.05) : 0.6;
+  }
+  // the dark: his own red light and his eyes, a lamp gasping now and then, a flash when a blow lands
+  v.lit = Math.max(0, v.lit - dt);
+  v.gasp -= dt;
+  if (v.gasp <= 0 && v.act === 'hunting') {
+    v.gasp = 1.2 + Math.random() * 1.8;
+    v.lit = Math.max(v.lit, 0.09);
+    play('flicker');
+  }
+  if (v.act === 'hunting') {
+    darken(v.lit > 0 ? 0.45 : 0.9);
+    v.glow.intensity = 20 + Math.sin(v.t * 9) * 5;
+  }
+  // the door, if it is still on its way across the room
+  const leaf = doorObject();
+  if (v.door && leaf) {
+    leaf.position.addScaledVector(v.door.v, dt);
+    v.door.v.y -= 9.8 * dt;
+    leaf.rotation.x -= v.door.spin * dt;
+    if (leaf.position.y <= 0.03) {
+      leaf.position.y = 0.03;
+      leaf.rotation.set(-Math.PI / 2, 0, 0.3);
+      v.door = null;
+    }
+  }
+
+  if (v.act === 'hunting') {
+    if (v.rest > 0) return;
+    // he keeps after one until they are down, then looks for whoever is nearest
+    if (!v.target || S.floored.has(v.target)) {
+      v.target = nextTarget();
+      v.after = 0;
+    }
+    const id = v.target;
+    if (!id) {
+      v.act = 'teacher';
+      v.t = 0;
+      v.was = -1;
+      // (with nobody to come in after, he still comes in: he is not going to stare through a wall)
+      v.body.position.z = Math.min(v.body.position.z, ROOM.backZ - 1);
+      pushLog(t('log.tripleTYou'));
+      return;
+    }
+    v.after += dt;
+    const g = world.students[id];
+    if (chase(g.position.x, g.position.z, dt, v.after > STALKS_FOR ? CHARGE : STALK) < REACH && v.swing <= 0) {
+      v.swing = 0.3;
+      v.rest = STANDS;
+      v.target = null;
+      v.lit = 0.16; // (the blow is seen)
+      S.floored.add(id);
+      flashPose(id, 'smacked', 1.2);
+      play('bonk');
+      restartAnimation(el.stage, 'hit');
+      pushLog(t('log.tripleTBonk', { name: name(id) }));
+    }
+    return;
+  }
+  if (v.act === 'teacher') {
+    lastOne(v);
+    return;
+  }
+  // the floor comes up, and that is the period
+  if (v.t > 1.5 && S.game.phase !== 'over') {
+    R.endSpecial(S.game, 'tripleT');
+    emit('rulesChanged');
+  }
+}
+
+/** Sends him home and hangs the door back up (a new period). */
+export function clearTripleT() {
+  if (visit) scene.remove(visit.body);
+  visit = null;
+  S.cutscene = S.cutscene === 'tripleT' ? null : S.cutscene;
+  S.dreading = false;
+  S.pinned = false;
+  S.threat = null;
+  S.floored = new Set();
+  camera.rotation.z = 0;
+  darken(0);
+  setBoardScrawl(false);
+  el.hitVignette.classList.remove('dread');
+  el.stage.classList.remove('cutscene', 'blackout');
+  const leaf = doorObject();
+  if (leaf && leaf.userData.broken) {
+    leaf.userData.broken = false;
+    const home = leaf.userData.hung;
+    if (home) {
+      leaf.position.copy(home.position);
+      leaf.rotation.set(0, 0, 0);
+    }
+  }
+}
+
+export function setupTripleT() {
+  // remember where the door hangs, for putting it back
+  const leaf = doorObject();
+  if (leaf) leaf.userData.hung = { position: leaf.position.clone() };
+  onPhrase((heard) => {
+    if (!saidTripleT(heard) || visit) return false;
+    summonTripleT();
+    return true;
+  });
+}
+
+/** Whether he is in the building (for the tests). */
+export function tripleTNow() {
+  return visit ? { act: visit.act, floored: [...S.floored] } : null;
+}

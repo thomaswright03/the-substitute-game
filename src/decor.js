@@ -150,6 +150,7 @@ function addWindows(g) {
   view.position.set(W + 9, 5.58 - 4.5 + 1.2, 0);
   view.raycast = () => {};
   view.userData.noAO = true;
+  view.name = 'outside';
   g.add(view);
 
   for (const o of WINDOWS) {
@@ -205,24 +206,48 @@ function addCeilingLights(g) {
 
 /* ---------------- the door ---------------- */
 
+/** @type {THREE.Group | null} the door itself, hung on its hinges */
+let doorLeaf = null;
+
 /** @param {THREE.Group} g */
 function addDoor(g) {
   const x = ROOM.doorX, z = BACK;
   const door = new THREE.Group();
-  door.add(box(1.12, 2.16, 0.045, woodMat, 0, 1.08, -0.035));
+  // the leaf hangs from its left edge, so it can swing (and be knocked clean off)
+  const leaf = new THREE.Group();
+  const h = 0.56; // from the hinge to the middle of the door
+  leaf.add(box(1.12, 2.16, 0.045, woodMat, h, 1.08, -0.035));
   // two sunk panels below, a window above, a kick plate and a handle
-  for (const [py, ph] of [[0.5, 0.56], [1.12, 0.5]]) door.add(box(0.82, ph, 0.012, woodDarkMat, 0, py, -0.062));
-  door.add(box(0.5, 0.56, 0.012, new THREE.MeshStandardMaterial({ color: 0xcfe6f5, roughness: 0.1, metalness: 0.2, emissive: 0x6f8fa5, emissiveIntensity: 0.5 }), 0, 1.72, -0.062));
-  door.add(box(0.56, 0.04, 0.02, woodDarkMat, 0, 1.72, -0.066), box(0.04, 0.6, 0.02, woodDarkMat, 0, 1.72, -0.066));
-  door.add(box(1.0, 0.2, 0.008, metalMat, 0, 0.13, -0.062));
+  for (const [py, ph] of [[0.5, 0.56], [1.12, 0.5]]) leaf.add(box(0.82, ph, 0.012, woodDarkMat, h, py, -0.062));
+  leaf.add(box(0.5, 0.56, 0.012, new THREE.MeshStandardMaterial({ color: 0xcfe6f5, roughness: 0.1, metalness: 0.2, emissive: 0x6f8fa5, emissiveIntensity: 0.5 }), h, 1.72, -0.062));
+  leaf.add(box(0.56, 0.04, 0.02, woodDarkMat, h, 1.72, -0.066), box(0.04, 0.6, 0.02, woodDarkMat, h, 1.72, -0.066));
+  leaf.add(box(1.0, 0.2, 0.008, metalMat, h, 0.13, -0.062));
   const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.13, 10), metalMat);
   handle.rotation.z = Math.PI / 2;
-  handle.position.set(0.4, 1.05, -0.1);
-  door.add(handle, box(0.05, 0.16, 0.012, metalMat, 0.44, 1.05, -0.064));
-  // the frame
+  handle.position.set(h + 0.4, 1.05, -0.1);
+  leaf.add(handle, box(0.05, 0.16, 0.012, metalMat, h + 0.44, 1.05, -0.064));
+  leaf.position.x = -h;
+  leaf.userData.keep = true;
+  doorLeaf = leaf;
+  door.add(leaf);
+  // the dark of the corridor behind it, and the frame
+  door.add(box(1.12, 2.16, 0.01, blackMat, 0, 1.08, 0.004));
   door.add(box(0.1, 2.26, 0.1, trimMat, -0.61, 1.13, -0.05), box(0.1, 2.26, 0.1, trimMat, 0.61, 1.13, -0.05), box(1.32, 0.1, 0.1, trimMat, 0, 2.21, -0.05));
   door.position.set(x, 0, z);
   g.add(door);
+}
+
+/**
+ * Swings the door: 0 is shut, 1 wide open into the room.
+ * @param {number} open
+ */
+export function setDoorOpen(open) {
+  if (doorLeaf && !doorLeaf.userData.broken) doorLeaf.rotation.y = open * 1.75;
+}
+
+/** The door, for whatever wants to do worse to it than open it. */
+export function doorObject() {
+  return doorLeaf;
 }
 
 /* ---------------- shelves, cubbies and what's in them ---------------- */
@@ -503,6 +528,9 @@ export function buildDecor(scene) {
     const mesh = /** @type {THREE.Mesh} */ (o);
     if (mesh.isMesh && mesh.material === trimMat) { mesh.castShadow = true; mesh.receiveShadow = true; }
   });
-  addCeilingLights(bright);
-  scene.add(mergeStatic(g), mergeStatic(bright));
+  // the lights in the ceiling are their own piece: they go where the roof goes (aliens.js)
+  const lights = new THREE.Group();
+  lights.name = 'ceilingLights';
+  addCeilingLights(lights);
+  scene.add(mergeStatic(g), mergeStatic(bright), mergeStatic(lights));
 }

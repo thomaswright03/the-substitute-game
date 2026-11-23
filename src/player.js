@@ -132,8 +132,3 @@ export function syncCamera(camera) {
   camera.updateMatrixWorld(true);
   camera.getWorldDirection(camForward);
 }
-
-// The teacher is at the chalkboard with their back to the class.
-export function facingBoard() {
-  return player.z < ROOM.frontZ + 3.2 && camForward.z < -0.8;
-}

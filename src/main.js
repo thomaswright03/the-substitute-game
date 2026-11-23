@@ -4,12 +4,13 @@ import './three-setup.js';
 import * as R from './rules.js';
 import { applyStaticStrings, onLanguageChange, t } from './strings.js';
 import { el } from './dom.js';
-import { S, TEST_MODE, frozen } from './session.js';
+import { S, TEST_MODE, frozen, teacherFree } from './session.js';
 import { buildWorld, camera, createRenderer, ensurePrincipal, render, resizeRenderer, updateAir, updateStudents } from './world.js';
-import { facingBoard, releaseKeys, stepPlayer, syncCamera } from './player.js';
+import { releaseKeys, stepPlayer, syncCamera } from './player.js';
 import { setupDialogs, openDialog } from './dialogs.js';
 import { renderControlsLists, setTouch, setupInput } from './input.js';
-import { updateAim } from './aim.js';
+import { unseenStudents, updateAim } from './aim.js';
+import { setupCalling, updateCalling } from './call.js';
 import { drainEvents, setupEvents } from './events.js';
 import {
   buildTags, invalidateAttendancePanel, invalidateHud, invalidateTags, setupActionButtons, updateAttendancePanel, updateHud,
@@ -17,6 +18,7 @@ import {
 } from './hud.js';
 import { refreshSpeech, updateSpeech } from './rollcall.js';
 import { refreshShout, updateShout } from './shout.js';
+import { refreshAside, setupAsides, updateAsides } from './asides.js';
 import { setupVoices } from './voice.js';
 import { setupClips } from './clips.js';
 import { setupSheets } from './sheets.js';
@@ -24,6 +26,11 @@ import { setupStudio } from './studio.js';
 import { renderSeatChart, setupSeating } from './seating.js';
 import { setupDiscipline } from './discipline.js';
 import { updateHandsOn, updateProjectile } from './effects.js';
+import { updateLightning } from './lightning.js';
+import { buildHands, updateHands } from './hands.js';
+import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
+import { buildAlarm, setupAlarm } from './alarm.js';
+import { aliensCamera, updateAliens } from './aliens.js';
 import { updatePrincipal } from './principal.js';
 import { refreshButtonLabels, setupRound, showBest, updateCountdown } from './round.js';
 import { setupAudio } from './audio.js';
@@ -35,7 +42,7 @@ import { onKeyLabelsChange, setupKeyLabels } from './keys.js';
 
 const boot = window.SubstituteBoot || { blocked: false, progress() {}, fail() {}, crash() {}, ready() {}, show() {} };
 const MAX_FRAME_DT = 5; // longer gaps are stalls (a hidden tab pauses the game), not play time
-const CUTSCENE_MAX_DT = 0.25; // the principal's walk never skips ahead, even on a stalled frame
+const CUTSCENE_MAX_DT = 0.25; // the principal's walk (and the saucer's visit) never skips ahead, even on a stalled frame
 const SCRIPTS_SHARE = 0.12; // share of the first download taken by the page and its scripts
 
 function measureHud() {
@@ -86,30 +93,40 @@ function step(now) {
   lastT = nowS;
   noteFrame(realDt);
 
-  if (S.running && !frozen()) stepPlayer(realDt);
+  if (S.running && teacherFree()) stepPlayer(realDt);
   syncCamera(camera);
   drift(nowS);
+  aliensCamera();
+  tripleTCamera();
   applyCameraOverride();
 
   if (TEST_MODE) testFault();
   if (S.running && !frozen()) {
     // the rules advance by real elapsed time, so the period lasts the same on any machine
-    R.tick(S.game, realDt, { facingBoard: facingBoard() });
+    R.tick(S.game, realDt, { unseen: unseenStudents() });
   }
   drainEvents();
   updatePrincipal(Math.min(realDt, CUTSCENE_MAX_DT));
   // the students hold still while the game is paused or a menu is open over the class
   updateStudents(S.paused || S.disciplineTarget !== null ? 0 : realDt);
   updateAim();
+  updateCalling();
   updateProjectile();
-  if (S.running && !frozen()) updateHandsOn(realDt);
+  if (S.running && !frozen()) {
+    updateHandsOn(realDt);
+    updateLightning(realDt);
+  }
+  if (S.running && S.cutscene === 'tripleT') updateTripleT(realDt);
+  if (S.cutscene === 'aliens') updateAliens(Math.min(realDt, CUTSCENE_MAX_DT));
   updateTags();
   updatePromptAndActions();
   updateAttendancePanel();
   updateSpeech();
   updateShout();
+  updateAsides();
   updateCountdown();
   updateHud();
+  updateHands(S.paused || frozen() ? 0 : realDt);
   updateAir(S.paused ? 0 : realDt);
   render();
 }
@@ -123,6 +140,7 @@ function refreshDrawnText() {
   refreshButtonLabels();
   refreshSpeech();
   refreshShout();
+  refreshAside();
   invalidateAttendancePanel();
   invalidateTags();
   invalidateHud();
@@ -141,6 +159,7 @@ async function init() {
   renderControlsLists();
   setupAudio();
   setupVoices();
+  setupCalling();
   setupClips().catch(() => { /* no recordings: the placeholder voices speak */ });
   setupSettings();
   setupSheets();
@@ -170,6 +189,11 @@ async function init() {
     boot.fail(err);
     return;
   }
+  buildHands();
+  buildAlarm();
+  setupAlarm();
+  setupTripleT();
+  setupAsides();
   setupDialogs();
   setupEvents();
   setupInput();

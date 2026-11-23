@@ -1,7 +1,7 @@
 // Pointer lock: mouse-look captures the pointer while a round is played, and lets it go
 // whenever a menu, a dialog or the seating chart needs the cursor.
 import { el } from './dom.js';
-import { S, frozen } from './session.js';
+import { S, teacherFree } from './session.js';
 import { look } from './player.js';
 import { topDialog } from './dialogs.js';
 import { emit } from './bus.js';
@@ -12,7 +12,7 @@ let skipNextMove = false;
 
 // Something on screen needs the cursor: a dialog, the seating chart, or no round in play.
 function cursorNeeded() {
-  return !S.running || frozen() || S.seatChartOpen || topDialog() !== null;
+  return !S.running || !teacherFree() || S.seatChartOpen || topDialog() !== null;
 }
 
 export function requestLook() {

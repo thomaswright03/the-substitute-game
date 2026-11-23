@@ -1,12 +1,12 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  adjacentFriend, argueReady, chaos, collectItem, deliverCard, discipline, disciplineEligibility, disciplineMenu,
-  escalationRate, help, interventions, pelt, pickupCard, report, rollCall, slap, swapSeats, tick,
+  adjacentFriend, argueReady, callName, canCall, chaos, classReacts, collectItem, discipline, disciplineEligibility, disciplineMenu,
+  escalationRate, help, interventions, nextName, pelt, report, shoutAt, slap, swapSeats, tick,
   timeUntilArgueReady,
 } from '../../src/rules.js';
 import { STUDENTS, TUNING } from '../../src/data.js';
-import { eventsOf, finishAttendance, newGame, run } from './helpers.js';
+import { callFrom, eventsOf, finishAttendance, newGame, run } from './helpers.js';
 
 function activateNow(game, id, escalation = 0) {
   const st = game.students[id];
@@ -48,8 +48,7 @@ describe('an idle round', () => {
     const game = newGame({ seed: 1 });
     noSpawns(game);
     game.tuning.throwChanceAttendance = 0;
-    pickupCard(game, 'dixieNormous');
-    deliverCard(game, 'dixieNormous');
+    callFrom(game, 'dixieNormous');
     run(game, TUNING.period + 1);
     assert.deepEqual(game.outcome, { won: false, reason: 'attendance', unmarked: STUDENTS.length - 1 });
   });
@@ -68,12 +67,11 @@ describe('the gentle start on Relaxed', () => {
     }
   });
 
-  test('once the first card is handed out, anyone can act up again', () => {
+  test('once the first student is marked present, anyone can act up again', () => {
     const seen = new Set();
     for (let seed = 1; seed <= 40; seed++) {
       const game = newGame({ seed, difficulty: 'relaxed' });
-      pickupCard(game, 'hughJass');
-      deliverCard(game, 'hughJass');
+      callFrom(game, 'hughJass');
       run(game, 60);
       for (const e of eventsOf(game, 'activate')) if (adjacentFriend(game, e.id)) seen.add(e.id);
     }
@@ -96,14 +94,13 @@ describe('the gentle start on Relaxed', () => {
     }
   });
 
-  test('throws start once the first card is handed out', () => {
+  test('throws start once the first student is marked present', () => {
     let throws = 0;
     for (let seed = 1; seed <= 20; seed++) {
       const game = newGame({ seed, difficulty: 'relaxed' });
       run(game, 20, { facingBoard: true });
       assert.equal(eventsOf(game, 'throwWindup').length, 0, `seed ${seed}`);
-      pickupCard(game, 'hughJass');
-      deliverCard(game, 'hughJass');
+      callFrom(game, 'hughJass');
       run(game, 20, { facingBoard: true });
       throws += eventsOf(game, 'throwWindup').length;
     }
@@ -116,7 +113,8 @@ describe('the gentle start on Relaxed', () => {
       noSpawns(game);
       activateNow(game, 'mikeHunt', 30);
       assert.ok(discipline(game, 'mikeHunt', 'zap'));
-      const [zap] = eventsOf(game, 'zap');
+      run(game, TUNING.zapBuildUp + 0.1);
+      const [zap] = eventsOf(game, 'zapStrike');
       assert.ok(zap.setOffId, `seed ${seed}: the zap set nobody off`);
       assert.equal(adjacentFriend(game, zap.setOffId), null, `seed ${seed}: set off ${zap.setOffId}`);
     }
@@ -132,7 +130,7 @@ describe('the gentle start on Relaxed', () => {
 describe('a round played well', () => {
   test('a finished attendance with no incidents wins at the bell', () => {
     const game = newGame();
-    finishAttendance(game, deliverCard, pickupCard);
+    finishAttendance(game);
     assert.equal(game.phase, 'lesson');
     noSpawns(game);
     run(game, TUNING.period + 1);
@@ -152,39 +150,74 @@ describe('the closest call', () => {
 });
 
 describe('attendance', () => {
-  test('a card goes to its owner and marks them present', () => {
+  test('a student who hears their name answers and is marked present', () => {
     const game = newGame();
-    assert.equal(pickupCard(game, 'gabeIches'), true);
-    assert.equal(game.attendance.holding, 'gabeIches');
-    assert.equal(pickupCard(game, 'mikeOxlong'), false, 'cannot carry two cards');
-    assert.equal(deliverCard(game, 'gabeIches'), 'delivered');
+    assert.equal(callName(game, 'gabeIches', 2), 'present');
     assert.equal(game.attendance.delivered, 1);
-    assert.equal(game.attendance.holding, null);
     assert.ok(!game.attendance.remaining.includes('gabeIches'));
+    assert.deepEqual(eventsOf(game, 'called').map((e) => [e.id, e.result]), [['gabeIches', 'present']]);
   });
 
-  test('the wrong student rejects the card and you keep holding it', () => {
+  test('the teacher has to draw breath between names', () => {
     const game = newGame();
-    pickupCard(game, 'gabeIches');
-    assert.equal(deliverCard(game, 'mikeOxlong'), 'wrong');
-    assert.equal(game.attendance.holding, 'gabeIches');
+    assert.equal(callName(game, 'gabeIches', 2), 'present');
+    assert.equal(canCall(game), false);
+    assert.equal(callName(game, 'steve', 2), null);
+    run(game, TUNING.callCooldown + 0.05);
+    assert.equal(callName(game, 'steve', 2), 'present');
+  });
+
+  test('a student who is acting up is too busy to hear their name', () => {
+    const game = newGame();
+    noSpawns(game);
+    activateNow(game, 'mikeOxlong', 20);
+    assert.equal(callFrom(game, 'mikeOxlong'), 'busy');
     assert.equal(game.attendance.delivered, 0);
-    assert.deepEqual(eventsOf(game, 'wrongStudent').map((e) => [e.id, e.heldId]), [['mikeOxlong', 'gabeIches']]);
+    help(game, 'mikeOxlong');
+    assert.equal(game.students.mikeOxlong.active, false);
+    assert.equal(callFrom(game, 'mikeOxlong'), 'present');
   });
 
-  test('delivering all eight cards starts the lesson', () => {
+  test('the voice carries across a quiet room, and only to the nearest desks in an uproar', () => {
+    const quiet = newGame();
+    assert.equal(callFrom(quiet, 'steve', TUNING.hearQuiet - 0.5), 'present');
+    assert.equal(callFrom(quiet, 'benDover', TUNING.hearQuiet + 0.5), 'unheard');
+    const loud = newGame();
+    noSpawns(loud);
+    activateNow(loud, 'mikeOxlong', 95);
+    assert.ok(chaos(loud) >= 95);
+    assert.equal(callFrom(loud, 'steve', 5), 'unheard', 'too far for the din');
+    assert.equal(callFrom(loud, 'steve', 2.4), 'present');
+  });
+
+  test('calling someone twice is noticed, and changes nothing', () => {
     const game = newGame();
-    finishAttendance(game, deliverCard, pickupCard);
+    callFrom(game, 'steve');
+    assert.equal(callFrom(game, 'steve'), 'already');
+    assert.equal(game.attendance.delivered, 1);
+  });
+
+  test('the next name is the next one down the sheet that is still to call', () => {
+    const game = newGame();
+    assert.equal(nextName(game), 'dixieNormous');
+    callFrom(game, 'dixieNormous');
+    assert.equal(nextName(game), 'benDover');
+    // called, but too busy to answer: the sheet moves on, and comes back round to them
+    noSpawns(game);
+    activateNow(game, 'benDover', 20);
+    callFrom(game, 'benDover');
+    assert.equal(nextName(game), 'moeLester');
+    for (const id of ['moeLester', 'steve', 'hughJass', 'mikeHunt', 'gabeIches', 'mikeOxlong']) callFrom(game, id);
+    assert.equal(nextName(game), 'benDover');
+  });
+
+  test('marking all eight present starts the lesson, and then there is nobody left to call', () => {
+    const game = newGame();
+    finishAttendance(game);
     assert.equal(game.phase, 'lesson');
     assert.equal(eventsOf(game, 'attendanceComplete').length, 1);
-  });
-
-  test('roll call answers once per card, from the card owner', () => {
-    const game = newGame();
-    assert.equal(rollCall(game), null, 'nothing to ask without a card');
-    pickupCard(game, 'moeLester');
-    assert.equal(rollCall(game), 'moeLester');
-    assert.equal(rollCall(game), null);
+    assert.equal(nextName(game), null);
+    assert.equal(callFrom(game, 'steve'), null);
   });
 
   test('a student sent to the principal is marked by the office', () => {
@@ -199,7 +232,7 @@ describe('attendance', () => {
 describe('escalation', () => {
   test('reaching 100% loses with the culprit named', () => {
     const game = newGame();
-    finishAttendance(game, deliverCard, pickupCard);
+    finishAttendance(game);
     noSpawns(game);
     activateNow(game, 'steve', 95);
     run(game, 5);
@@ -217,8 +250,69 @@ describe('escalation', () => {
   test('students escalate more slowly during attendance than in the lesson', () => {
     const game = newGame();
     const duringAttendance = escalationRate(game, 'mikeHunt');
-    finishAttendance(game, deliverCard, pickupCard);
+    finishAttendance(game);
     assert.ok(escalationRate(game, 'mikeHunt') > duringAttendance);
+  });
+});
+
+describe('shouting a name', () => {
+  test('stops a student who is acting up for a moment, and takes a little off', () => {
+    const game = newGame();
+    noSpawns(game);
+    activateNow(game, 'steve', 50);
+    assert.equal(shoutAt(game, 'steve', 3), 'froze');
+    assert.equal(game.students.steve.escalation, 50 - TUNING.shoutCalm);
+    const before = game.students.steve.escalation;
+    run(game, TUNING.shoutFreeze - 0.2);
+    assert.equal(game.students.steve.escalation, before, 'no worse while frozen');
+    run(game, 1);
+    assert.ok(game.students.steve.escalation > before, 'and then they carry on');
+  });
+
+  test('wears thin on the same student, startles one who was behaving, and has to be heard', () => {
+    const game = newGame();
+    noSpawns(game);
+    activateNow(game, 'steve', 50);
+    shoutAt(game, 'steve', 3);
+    run(game, TUNING.callCooldown + 0.1);
+    assert.equal(shoutAt(game, 'steve', 3), 'ignored');
+    run(game, TUNING.callCooldown + 0.1);
+    assert.equal(shoutAt(game, 'benDover', 3), 'startled');
+    assert.equal(game.students.benDover.active, false);
+    run(game, TUNING.callCooldown + 0.1);
+    activateNow(game, 'gabeIches', 50);
+    assert.equal(shoutAt(game, 'gabeIches', 30), 'unheard');
+    assert.equal(game.students.gabeIches.escalation > 50 - TUNING.shoutCalm, true);
+    assert.equal(shoutAt(game, 'gabeIches', 3), null, 'the teacher needs a breath first');
+  });
+
+  test('stops a throw being wound up, and the thrower is caught', () => {
+    const game = newGame();
+    noSpawns(game);
+    game.throw = { id: 'steve', phase: 'windup', t: 0, item: game.kit[0] };
+    assert.equal(shoutAt(game, 'steve', 4), 'stoppedThrow');
+    assert.equal(game.throw, null);
+    assert.equal(disciplineEligibility(game, 'steve').ok, true);
+    assert.equal(game.students.steve.items.length, 3, 'nothing left the desk');
+  });
+});
+
+describe('getting out of their seat', () => {
+  test('a student who is far enough gone gets up, once, and is back to normal when calmed', () => {
+    const game = newGame();
+    noSpawns(game);
+    activateNow(game, 'benDover', TUNING.upAt - 5);
+    run(game, 0.1);
+    assert.equal(game.students.benDover.up, false);
+    assert.equal(eventsOf(game, 'gotUp').length, 0);
+    game.students.benDover.escalation = TUNING.upAt + 1;
+    run(game, 0.5);
+    assert.equal(game.students.benDover.up, true);
+    assert.deepEqual(eventsOf(game, 'gotUp').map((e) => e.id), ['benDover']);
+    run(game, 1);
+    assert.equal(eventsOf(game, 'gotUp').length, 1, 'said once');
+    discipline(game, 'benDover', 'detention');
+    assert.equal(game.students.benDover.up, false);
   });
 });
 
@@ -329,7 +423,7 @@ describe('discipline (F)', () => {
 
   test('with every detention used, misbehaviour still happens and the round can be lost', () => {
     const game = newGame({ seed: 11 });
-    finishAttendance(game, deliverCard, pickupCard);
+    finishAttendance(game);
     activateNow(game, 'moeLester', 10);
     activateNow(game, 'steve', 10);
     discipline(game, 'moeLester', 'detention');
@@ -359,16 +453,23 @@ describe('discipline (F)', () => {
     assert.equal(discipline(game, 'steve', 'principal'), false);
   });
 
-  test('the zap calms instantly, sets someone else off and then needs to recharge', () => {
+  test('the zap calms at once, lands after its build-up, sets someone else off and then needs to recharge', () => {
     const game = newGame({ seed: 2 });
     noSpawns(game);
     activateNow(game, 'mikeOxlong', 90);
     assert.equal(discipline(game, 'mikeOxlong', 'zap'), true);
     assert.equal(game.students.mikeOxlong.active, false);
-    const zap = eventsOf(game, 'zap')[0];
-    assert.ok(zap.setOffId && zap.setOffId !== 'mikeOxlong');
-    assert.equal(game.students[zap.setOffId].active, true);
-    assert.equal(game.students[zap.setOffId].escalation, TUNING.zapCommotionEscalation);
+    assert.equal(eventsOf(game, 'zap').length, 1);
+    // the storm gathers first: nothing has struck, and nobody has been set off
+    run(game, TUNING.zapBuildUp - 0.2);
+    assert.equal(eventsOf(game, 'zapStrike').length, 0);
+    assert.equal(STUDENTS.filter((s) => game.students[s.id].active).length, 0);
+    run(game, 0.3);
+    const strike = eventsOf(game, 'zapStrike')[0];
+    assert.equal(strike.id, 'mikeOxlong');
+    assert.ok(strike.setOffId && strike.setOffId !== 'mikeOxlong');
+    assert.equal(game.students[strike.setOffId].active, true);
+    assert.ok(game.students[strike.setOffId].escalation >= TUNING.zapCommotionEscalation);
 
     activateNow(game, 'steve', 40);
     assert.equal(disciplineMenu(game, 'steve').zap.available, false);
@@ -394,7 +495,7 @@ describe('seating', () => {
   test('friends seated side by side escalate faster, and a swap slows them down', () => {
     const game = newGame();
     noSpawns(game);
-    finishAttendance(game, deliverCard, pickupCard);
+    finishAttendance(game);
     assert.equal(adjacentFriend(game, 'mikeOxlong'), 'gabeIches');
     const together = escalationRate(game, 'mikeOxlong');
 
@@ -520,6 +621,27 @@ describe('thrown objects', () => {
     for (const s of STUDENTS) game.students[s.id].items = [];
     run(game, 60, { facingBoard: true });
     assert.equal(eventsOf(game, 'throwWindup').length, 0);
+  });
+
+  test('only a student the teacher cannot see throws, and seeing them again in time catches them', () => {
+    let throwers = new Set();
+    for (let seed = 1; seed <= 20; seed++) {
+      const game = newGame({ seed });
+      noSpawns(game);
+      run(game, 40, { unseen: ['steve', 'moeLester'] });
+      for (const e of eventsOf(game, 'throwWindup')) throwers.add(e.id);
+    }
+    assert.ok(throwers.size > 0, 'somebody threw something');
+    for (const id of throwers) assert.ok(['steve', 'moeLester'].includes(id), `${id} threw in plain sight`);
+
+    const game = newGame();
+    noSpawns(game);
+    forceThrow(game, 'steve');
+    // out of sight while winding up, in sight by the time it would land
+    run(game, TUNING.throwWindup + 0.05, { unseen: ['steve'] });
+    run(game, TUNING.throwFlight + 0.05, { unseen: [] });
+    assert.equal(game.counters.hits, 0);
+    assert.equal(eventsOf(game, 'caught')[0].id, 'steve');
   });
 
   test('throws only start while the teacher faces the board', () => {
@@ -665,7 +787,7 @@ describe('ticking', () => {
   test('the period lasts exactly its length in unpaused time, whatever the frame rate', () => {
     for (const step of [1 / 144, 1 / 60, 1 / 10, 1 / 3, 1]) {
       const game = newGame();
-      finishAttendance(game, deliverCard, pickupCard);
+      finishAttendance(game);
       noSpawns(game);
       let t = 0;
       while (game.phase !== 'over') {
@@ -688,5 +810,22 @@ describe('messages', () => {
     }
     run(game, 1);
     assert.equal(eventsOf(game, 'eggedOn').length, 1);
+  });
+});
+
+describe('the class reacting to something the teacher said', () => {
+  test('a howl winds up everyone acting up, respect settles them, and the calm are left alone', () => {
+    const game = newGame();
+    const [a, b, c] = game.roster.map((s) => s.id);
+    for (const id of [a, b]) Object.assign(game.students[id], { active: true, escalation: 30 });
+    classReacts(game, 6);
+    assert.equal(game.students[a].escalation, 36);
+    assert.equal(game.students[b].escalation, 36);
+    assert.equal(game.students[c].escalation, 0);
+    classReacts(game, -4);
+    assert.equal(game.students[a].escalation, 32);
+    game.phase = 'over';
+    classReacts(game, 50);
+    assert.equal(game.students[a].escalation, 32);
   });
 });

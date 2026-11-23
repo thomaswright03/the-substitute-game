@@ -30,6 +30,15 @@ import { createGame } from './rules.js';
 
 /** @typedef {{mesh: import('three').Object3D, from: import('three').Vector3}} Projectile */
 
+/**
+ * A student the saucer has hold of.
+ * @typedef {object} Lift
+ * @property {number} y metres off the floor
+ * @property {number} spin radians they have turned in the beam
+ * @property {boolean} gone up and out of sight
+ * @property {{x: number, y: number, z: number, yaw: number} | null} at where they stand aboard the ship, once there
+ */
+
 export const S = {
   // the current round (on the start screen, the fresh one the next period starts from)
   game: createGame({ difficulty: DEFAULT_DIFFICULTY }),
@@ -42,12 +51,23 @@ export const S = {
   disciplineTarget: null,
   /** @type {PrincipalVisit | null} the principal's walk, while it plays */
   principalSeq: null,
+  /** @type {'tripleT' | 'aliens' | null} something has taken the period over: the class is out of the teacher's hands */
+  cutscene: null,
+  /** @type {Set<string>} students laid out cold (by a visitor with a bat) */
+  floored: new Set(),
+  /** @type {Map<string, Lift>} students in the saucer's beam, or already aboard */
+  lifted: new Map(),
+  keypadOpen: false, // the emergency panel's keypad is up
+  dreading: false, // something is coming: nobody moves
+  pinned: false, // ...and now the teacher can't either
+  /** @type {{x: number, z: number} | null} where the thing everybody is running from is */
+  threat: null,
   /** @type {Projectile | null} */
   projectile: null,
   /** @type {Speech | null} the latest roll-call answer */
   speech: null,
-  /** @type {{studentId: string | null, cardId: string | null, distance: number}} what the teacher is aiming at, and how far off the student is */
-  aim: { studentId: null, cardId: null, distance: Infinity },
+  /** @type {{studentId: string | null, distance: number, thing: 'note' | 'panel' | null}} who (or what) the teacher is aiming at, and how far off they are */
+  aim: { studentId: null, distance: Infinity, thing: null },
   isTouch: false,
   /** @type {string | null} */
   lastBestGrade: null,
@@ -55,9 +75,17 @@ export const S = {
 
 export const TEST_MODE = new URLSearchParams(window.location.search).has('test');
 
-// The class is frozen while a menu or the principal's visit is on screen.
+// The class is frozen while a menu, the keypad or the principal's visit is on screen.
 export function frozen() {
-  return S.paused || S.disciplineTarget !== null || S.principalSeq !== null;
+  return S.paused || S.disciplineTarget !== null || S.principalSeq !== null || S.cutscene !== null || S.keypadOpen;
+}
+
+// Whether the teacher can walk and look about. They can whenever the class isn't frozen, and
+// also while a certain visitor has the run of the room: that period is out of their hands, but
+// their legs and their eyes are still their own.
+export function teacherFree() {
+  if (!frozen()) return true;
+  return S.cutscene === 'tripleT' && !S.pinned && !S.paused && S.disciplineTarget === null && S.principalSeq === null && !S.keypadOpen;
 }
 
 /**

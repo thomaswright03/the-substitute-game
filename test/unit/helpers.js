@@ -1,4 +1,4 @@
-import { createGame, tick } from '../../src/rules.js';
+import { callName, createGame, tick } from '../../src/rules.js';
 
 // Small deterministic PRNG so every rules test is reproducible.
 export function seeded(seed) {
@@ -30,11 +30,14 @@ export function eventsOf(game, type) {
   return game.events.filter((e) => e.type === type);
 }
 
-// Hand out every card instantly (for tests that are about the lesson, not attendance).
-export function finishAttendance(game, deliver, pickup) {
-  while (game.attendance.remaining.length) {
-    const id = game.attendance.remaining[0];
-    pickup(game, id);
-    deliver(game, id);
-  }
+// Calls a name from right beside the student, whatever the wait between calls (for tests that
+// are about something else).
+export function callFrom(game, id, distance = 1) {
+  game.attendance.callReadyAt = 0;
+  return callName(game, id, distance);
+}
+
+// Marks everyone present at once (for tests that are about the lesson, not attendance).
+export function finishAttendance(game) {
+  for (const id of [...game.attendance.remaining]) callFrom(game, id);
 }

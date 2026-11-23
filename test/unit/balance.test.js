@@ -1,15 +1,16 @@
 // Balance: can a new player win? These use the simulated first-time player in bot.js, which
-// has to find each card's owner the way a person does (roll call, walking toward the voice,
-// sometimes the wrong desk first) and pays for every walk at the teacher's speed.
+// takes attendance the way a person does (reading names out from where it stands, walking up to
+// whoever couldn't hear, settling whoever was too busy to) and pays for every walk at the
+// teacher's speed.
 //
 // Win-rate targets:
 //  - Standard: the simulated first-timer wins at least 90% of seeds.
-//  - Relaxed: a markedly slower player (slower to react, to aim, to read and to find each
-//    owner) wins at least 80% of seeds, where on Standard the same player almost never wins.
+//  - Relaxed: a markedly slower player (slower to react, to aim, to say each name and to take in
+//    what happened, with a microphone that mishears more) wins at least 80% of seeds, where on
+//    Standard the same player almost never wins.
 //  - Relaxed starts gently: a player who spends the whole first minute learning the controls,
-//    doing nothing useful, has not lost yet, on every seed. That player spends most of the
-//    minute at the chalkboard with their back to the class, since picking up a name card is the
-//    first thing the game asks for, and that is when throws happen.
+//    doing nothing useful, has not lost yet, on every seed, even with their back to the class
+//    for most of it (which is when things get thrown).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { adjacentFriend, createGame } from '../../src/rules.js';
@@ -18,7 +19,7 @@ import { run, seeded } from './helpers.js';
 import { FIRST_TIMER, playWell } from './bot.js';
 
 const SEEDS = 60;
-const SLOW_PLAYER = { reaction: 5, aim: 2, pathFactor: 1.6, wrongNeighbour: 0.6, readCards: 4, readAnswer: 3 };
+const SLOW_PLAYER = { reaction: 5, aim: 2, pathFactor: 1.6, sayName: 4, misheard: 0.35, takeIn: 2.5 };
 
 function winRate(difficulty, bot = {}) {
   let wins = 0;
@@ -33,14 +34,18 @@ function winRate(difficulty, bot = {}) {
 }
 
 describe('balance', () => {
-  test('the simulated player pays to find each card’s owner', () => {
-    const game = createGame({ rng: seeded(1), difficulty: 'standard' });
-    playWell(game, { botSeed: 1 });
-    const asked = game.events.filter((e) => e.type === 'rollCall').length;
-    const wrong = game.events.filter((e) => e.type === 'wrongStudent').length;
-    // every owner it had not already met was found by roll call, and some trips went astray
-    assert.ok(asked >= 4, `${asked} roll calls`);
-    assert.ok(asked + wrong >= 5, `${asked} roll calls and ${wrong} wrong desks`);
+  test('the simulated player has to work for some of the names', () => {
+    let repeats = 0, walks = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      const game = createGame({ rng: seeded(seed), difficulty: 'standard' });
+      playWell(game, { botSeed: seed });
+      const called = game.events.filter((e) => e.type === 'called');
+      // a name that got no answer had to be called again, after a walk or after settling the student
+      repeats += called.filter((e) => e.result === 'unheard' || e.result === 'busy').length;
+      walks += called.filter((e) => e.result === 'unheard').length;
+    }
+    assert.ok(repeats >= 10, `only ${repeats} names went unanswered in 10 periods`);
+    assert.ok(walks >= 3, `only ${walks} students were out of earshot in 10 periods`);
     assert.equal(FIRST_TIMER.splitFriends, false, 'a first-timer does not know about friends');
   });
 
@@ -68,8 +73,8 @@ describe('balance', () => {
     for (let seed = 1; seed <= SEEDS; seed++) {
       const game = createGame({ rng: seeded(seed), difficulty: 'relaxed' });
       const moves = seeded(1000 + seed);
-      // a few seconds finding the way to the board, then spells of facing it (reading the
-      // cards, working out how to take one) broken by glances back at the class
+      // a few seconds finding their feet, then spells with their back to the class (reading
+      // the board, working out the controls) broken by glances back at it
       let clock = 6 + moves() * 6;
       run(game, clock);
       while (clock < 60 && game.phase !== 'over') {

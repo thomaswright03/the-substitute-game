@@ -31,10 +31,17 @@ explains this and shows the command above.
 
 A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real time on Standard, four on Relaxed.
 
-1. **Take attendance first.** Pick up a name card from the chalkboard and hand it to that
-   student. If you're not sure who that is, use **roll call**. The student answers, and the
-   attendance panel tells you which direction the voice came from. Every card must be
-   handed out before the bell. Otherwise the period doesn't count and you lose.
+1. **Take attendance first, out loud.** You hold the attendance sheet in your left hand. Hold
+   **Q** and read a name off it into your microphone: the student who hears their name puts a
+   hand up, answers, and is ticked off the sheet. Everyone must be marked before the bell.
+   Otherwise the period doesn't count and you lose.
+   - Your voice only carries so far: across a quiet room, but only to the nearest desks when
+     the class is in uproar. If nobody answers, go closer or calm the class.
+   - A student who is acting up is too busy to hear their name. Settle them first.
+   - The game listens with your browser's own speech recognition, and knows what the names
+     tend to be heard as. No microphone, or no wish to use one? Turn off **Call names by voice**
+     in Settings (or just refuse the microphone), and each press of Q reads out the next name
+     on the sheet for you.
 2. **The class won't wait.** Students start acting up during attendance too (a little more
    gently than later on). Each one has a physical tell and a ring that fills as they
    escalate. Walk over and **help** (E). If anyone reaches 100%, they get hurt or leave, and
@@ -42,10 +49,10 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
    - The phone takes two presses: a warning, then taking the phone.
    - The arguer can only be calmed while he pauses for breath (his ring glows green).
      Interrupting him makes it worse.
-3. **Watch your back.** While you face the board, someone may throw something. If it hits
-   you, the thrower and everyone acting up get rowdier. Turn around in time and you catch
-   the thrower, who you can then discipline. (On Relaxed, nobody throws until you've handed
-   out the first card.) Every desk holds the same three things (an eraser, an apple, a ruler...),
+3. **Watch your back.** A student you can't see (anyone behind you) may throw something. If
+   it hits you, the thrower and everyone acting up get rowdier. Turn around in time and you
+   catch the thrower, who you can then discipline. (On Relaxed, nobody throws until the first
+   student has been marked present.) Every desk holds the same three things (an eraser, an apple, a ruler...),
    and a hit doesn't say who threw it: turn around, see what landed on the floor, then look over
    the desks for the one that's missing it. Catching the thrower confiscates the item.
 4. **Split up friends.** Three pairs of friends start out sitting side by side, and a friend
@@ -58,11 +65,13 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      acting up). Two per period.
    - *Call the principal*: the student is marched out and the room sobers up (−20% to
      others). Once per period, and it costs report points.
-   - *Zap*: instant calm, but the commotion sets another student off. 20-second cooldown.
+   - *Zap*: you raise a hand and a storm cloud gathers over the student, who has a second and
+     a half to regret everything before the bolt lands (skeleton and all) and leaves them
+     smoking. Instant calm, but the commotion sets another student off. 20-second cooldown.
    - *Read the note to the class* (5, only for the note-passer): settles her for good and puts the note
      up on screen, read aloud in the teacher's voice, but the class howls (+8% to the others acting up).
 
-6. **Get hands-on.** Every student has googly eyes and a big nose, and you can use your hands:
+6. **Get hands-on.** Your own hands are in view the whole time, and you can use them:
    - *Slap* (G, up close): settles a student who was acting up, but the class is shocked and
      gets rowdier (+6%), and it costs report points. Slap a student who was behaving and they
      get furious. 3-second cooldown.
@@ -84,18 +93,18 @@ discipline and close calls.
 | Discipline | F, then 1–5 | Discipline button |
 | Slap / throw | G (close) / T | Slap / Throw buttons |
 | Seating chart | R (Tab / Enter to pick seats) | Seats button |
-| Roll call | Q | Roll call button |
+| Call a name | hold Q and say it (or press Q for the next name) | hold the Call button |
 | Pause | Esc or P | pause button |
 | Sound on / off | M, or the speaker button | speaker button (on a narrow phone, the start and pause screens) |
 
 Keys are bound by where they sit on the keyboard, not by the letter printed on them, so on a
-French AZERTY keyboard you walk with ZQSD, and roll call is the key marked A. The controls
+French AZERTY keyboard you walk with ZQSD, and calling a name is the key marked A. The controls
 card, the hint bar and the prompts name the keys as printed on the player's own keyboard: the
 browser reports the layout where it can (Chrome and Edge), a French or Belgian browser starts
 from AZERTY names otherwise, and pressing a key corrects its name.
 
 The whole game can be played with the keyboard alone. Menus take focus when they open and
-give it back when they close. While the mouse is captured for looking, the Seats and Roll call
+give it back when they close. While the mouse is captured for looking, the Seats and Call
 buttons turn into key hints, since there is no cursor to click them with; Esc frees the mouse.
 
 ## Hosting
@@ -201,6 +210,8 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/main.js` | Start-up and the frame loop |
 | `src/world.js`, `src/quality.js`, `src/player.js` | The three.js renderer and classroom, the students' poses each frame; the graphics levels and the automatic step-down; the teacher's movement |
 | `src/input.js`, `src/keys.js`, `src/aim.js` | Keyboard, mouse, touch and stick input; the key bindings and the names of the player's keys; what the teacher is aiming at and what E / F do |
+| `src/call.js`, `src/listen.js`, `src/hearing.js` | Taking attendance out loud: the call key and the sheet's next name; the browser's speech recognition; working out which student a phrase names |
+| `src/hands.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the storm cloud, the bolt, the skeleton flash and the soot |
 | `src/hud.js`, `src/dialogs.js`, `src/sheets.js`, `src/rollcall.js` | HUD, log, prompts and buttons; modal dialogs and focus; the sheets that open over the start and pause screens (how to play, settings, Voice studio); roll-call bubble and arrow |
 | `src/seating.js`, `src/discipline.js`, `src/principal.js`, `src/effects.js` | Seating chart, discipline menu, the principal's visit, hit / zap / throw effects |
 | `src/events.js`, `src/round.js`, `src/session.js`, `src/dom.js` | Rule events to log lines and effects; starting, pausing and ending a round; shared UI state; the page elements the game drives |
@@ -380,8 +391,14 @@ gzip-compressed. If you host the game somewhere else, turn on gzip or Brotli com
 - **No personal data is collected or sent anywhere.** There are no accounts, forms, analytics,
   ads, cookies or third-party requests. The page loads only its own files by relative path
   (scripts, models, fonts), from whichever server you load it from.
+- **The microphone is only used if you allow it**, only while you hold the call key, and only
+  to hear which name you said. The game keeps no recording and sends nothing itself. Turning
+  speech into text is done by your browser's built-in speech recognition, and some browsers
+  (Chrome among them) send the audio to their maker's servers to do it; that is between you and
+  your browser. If you would rather not, turn off "Call names by voice" in Settings or refuse
+  the microphone, and names are called with a key instead.
 - **Settings are stored on your device only**, in the browser's `localStorage`: language,
-  difficulty, graphics quality, sound on/off and volume, and your best report-card grade per
+  difficulty, graphics quality, sound on/off and volume, whether names are called by voice, and your best report-card grade per
   difficulty. None of it leaves your browser; clear this site's data in your browser to remove it.
 - **Offline cache:** on the published site a service worker (`sw.js`) keeps the game's own files
   in your browser's cache so repeat visits load faster. It never caches other sites.

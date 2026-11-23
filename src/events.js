@@ -6,16 +6,20 @@ import { pushLog } from './log.js';
 import { showRollCallAnswer } from './rollcall.js';
 import { onSwap, renderSeatChart } from './seating.js';
 import { openDiscipline } from './discipline.js';
-import { clearProjectile, dropOnFloor, hitFlash, launchProjectile, slapVisual, throwAtStudent, zapVisual } from './effects.js';
+import { clearProjectile, dropOnFloor, hitFlash, launchProjectile, slapVisual, throwAtStudent } from './effects.js';
+import { gatherStorm, strike } from './lightning.js';
+import { handAction } from './hands.js';
 import { startPrincipal } from './principal.js';
 import { endRound } from './round.js';
 import { play } from './audio.js';
 import { on } from './bus.js';
-import { readNoteAloud, studentReacts } from './shout.js';
+import { studentReacts } from './shout.js';
+import { readNote } from './asides.js';
 import { STUDENTS } from './data.js';
 
 /** @type {Record<string, string>} how each student acts up, for what they say when they start */
 const BEHAVIOUR = Object.fromEntries(STUDENTS.map((s) => [s.id, s.type]));
+const LEAVERS = new Set(STUDENTS.filter((s) => s.fail === 'LEAVE').map((s) => s.id));
 
 // Player actions ask for their events to be handled at once (see bus.js).
 export function setupEvents() {
@@ -35,29 +39,44 @@ function handleEvent(e) {
       pushLog(t('students.' + e.id + '.active'));
       studentReacts(e.id, 'active', BEHAVIOUR[e.id]);
       break;
-    case 'nearlyLost': pushLog(t('log.nearlyLost', { name: n })); studentReacts(e.id, 'nearlyLost'); break;
+    case 'nearlyLost':
+      // the ones who walk out when they lose it are on their way to the door or a window now
+      pushLog(t(LEAVERS.has(e.id) ? 'log.escaping' : 'log.nearlyLost', { name: n }));
+      studentReacts(e.id, 'nearlyLost');
+      break;
+    case 'gotUp': pushLog(t('log.gotUp', { name: n })); break;
     case 'eggedOn': pushLog(t('log.eggedOn', { name: n, friend: name(e.friendId) })); break;
-    case 'cardPicked':
-      pushLog(t('log.cardPicked', { name: n }));
-      world.cards[e.id].mesh.visible = false;
+    case 'called':
+      if (e.result === 'present') {
+        // they answer, hand up, and the sheet ticks them off (hands.js)
+        showRollCallAnswer(e.id);
+        flashPose(e.id, 'hand', 1.6);
+      } else if (e.result === 'busy') {
+        pushLog(t('log.calledBusy', { name: n }));
+        studentReacts(e.id, 'called');
+      } else if (e.result === 'unheard') {
+        pushLog(t('log.calledUnheard', { name: n }));
+      } else {
+        pushLog(t('log.calledAlready', { name: n }));
+      }
       break;
-    case 'cardDelivered':
-      pushLog(t('log.cardDelivered', { name: n }));
-      flashPose(e.id, 'hand', 1.2);
-      studentReacts(e.id, 'delivered');
+    case 'shouted':
+      if (e.result === 'unheard') pushLog(t('log.calledUnheard', { name: n }));
+      else {
+        pushLog(t({ stoppedThrow: 'log.shoutStopped', froze: 'log.shoutFroze', ignored: 'log.shoutIgnored', startled: 'log.shoutStartled' }[e.result], { name: n }));
+        if (e.result !== 'ignored') {
+          flashPose(e.id, 'shake', 0.5);
+          studentReacts(e.id, 'shouted');
+        }
+        if (e.result === 'stoppedThrow') clearProjectile();
+      }
       break;
-    case 'wrongStudent':
-      pushLog(t('log.wrongStudent', { name: n, held: name(e.heldId) }));
-      flashPose(e.id, 'shake', 0.8);
-      studentReacts(e.id, 'wrongStudent');
-      break;
-    case 'cardResolvedByOffice':
-      pushLog(t('log.cardResolvedByOffice', { name: n }));
-      world.cards[e.id].mesh.visible = false;
+    case 'markedByOffice':
+      pushLog(t('log.markedByOffice', { name: n }));
       break;
     case 'attendanceComplete': pushLog(t('log.attendanceComplete')); break;
-    case 'rollCall': showRollCallAnswer(e.id); break;
     case 'help':
+      handAction('help');
       if (e.result === 'warned') {
         pushLog(t('students.' + e.id + '.warn'));
         studentReacts(e.id, 'warn');
@@ -72,10 +91,16 @@ function handleEvent(e) {
     case 'detention': pushLog(t('log.detention', { name: n })); renderSeatChart(); studentReacts(e.id, 'detention'); break;
     case 'principal': play('knock'); startPrincipal(e.id); renderSeatChart(); studentReacts(e.id, 'principal'); break;
     case 'zap':
+      // the storm gathers; the bolt (zapStrike) follows
+      pushLog(t('log.zapGather', { name: n }));
+      handAction('zap');
+      gatherStorm(e.id, S.game.tuning.zapBuildUp);
+      studentReacts(e.id, 'zapFear');
+      break;
+    case 'zapStrike':
       pushLog(t('log.zap', { name: n }));
-      play('zap');
+      strike(e.id);
       studentReacts(e.id, 'zap');
-      zapVisual(e.id);
       if (e.setOffId) pushLog(t('log.zapSetOff', { name: name(e.setOffId) }));
       break;
     case 'readNote': {
@@ -83,7 +108,7 @@ function handleEvent(e) {
       const texts = lookup('note.texts');
       const list = Array.isArray(texts) ? texts.filter((x) => typeof x === 'string') : [];
       const which = Math.floor(Math.random() * list.length);
-      if (list.length) readNoteAloud(e.id, list[which], which);
+      if (list.length) readNote(e.id, list[which], which);
       break;
     }
     case 'teacherHit': {
@@ -91,12 +116,14 @@ function handleEvent(e) {
         play('slap');
         pushLog(t('log.slap', { name: n }));
         if (e.angry) pushLog(t('log.slapFumes', { name: n }));
+        handAction('slap');
         slapVisual(e.id);
         studentReacts(e.id, 'slap');
       } else if (e.item) {
         play('bonk');
         pushLog(t('log.pelt', { name: n, item: t('items.' + e.item) }));
         if (e.angry) pushLog(t('log.peltFumes', { name: n }));
+        handAction('throw');
         throwAtStudent(e.id, e.item);
         studentReacts(e.id, 'pelt');
       }
@@ -127,7 +154,7 @@ function handleEvent(e) {
       break;
     case 'over':
       // the bell only rings when time runs out; a student storming off ends the period early
-      if (e.outcome.reason !== 'student') play('bell', { long: true });
+      if (e.outcome.reason === 'bell' || e.outcome.reason === 'attendance') play('bell', { long: true });
       endRound(e.outcome);
       break;
     default: break;

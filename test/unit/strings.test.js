@@ -158,7 +158,7 @@ describe('the string table', () => {
   });
 
   test('parameters are filled in, and a missing key shows the key', () => {
-    assert.equal(t('attendance.carrying', { name: 'Steve' }), 'Carrying Steve’s card');
+    assert.equal(t('log.calledAlready', { name: 'Steve' }), 'Steve is already marked present.');
     assert.equal(t('no.such.key'), 'no.such.key');
   });
 

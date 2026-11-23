@@ -139,9 +139,19 @@ export function buildAtmosphere(scene, openings, dir) {
   scene.add(group);
 }
 
+let wanted = false; // by the graphics level
+let hidden = false; // by whatever has put the lights out
+
 /** @param {boolean} on */
 export function setAtmosphere(on) {
-  group.visible = on;
+  wanted = on;
+  group.visible = wanted && !hidden;
+}
+
+/** No sun, no shafts of it: hides them whatever the graphics level says, until told otherwise. @param {boolean} hide */
+export function hideAtmosphere(hide) {
+  hidden = hide;
+  group.visible = wanted && !hidden;
 }
 
 /**

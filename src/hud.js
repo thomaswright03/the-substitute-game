@@ -9,8 +9,10 @@ import { S, frozen, name } from './session.js';
 import { project, world } from './world.js';
 import { characterData } from './characters.js';
 import { currentContext, disciplineAction, inSlapRange, peltAction, primaryAction, slapAction } from './aim.js';
-import { askRollCall } from './rollcall.js';
+import { calling, callsByVoice, startCalling, stopCalling } from './call.js';
 import { toggleSeatChart } from './seating.js';
+import { alarmState } from './alarm.js';
+import { asideWaiting } from './asides.js';
 import { keyLabel, keyLabelsVersion } from './keys.js';
 
 /**
@@ -160,7 +162,6 @@ function setButton(node, key, label) {
  * @property {string | null} kind
  * @property {string | null} id
  * @property {string | null} seatFirst
- * @property {string | null} holding
  * @property {number} phase
  * @property {boolean} canAsk
  * @property {boolean} running
@@ -171,7 +172,7 @@ function setButton(node, key, label) {
  * @property {string} hands what can be done to the student by hand: slap, and what is carried
  */
 /** @type {PromptInputs} */
-const shown = { kind: null, id: null, seatFirst: null, holding: null, phase: 0, canAsk: false, running: false, chart: false, touch: false, language: null, keys: -1, hands: '' };
+const shown = { kind: null, id: null, seatFirst: null, phase: 0, canAsk: false, running: false, chart: false, touch: false, language: null, keys: -1, hands: '' };
 // Any student in the crosshairs can be slapped (up close) or have something thrown at them.
 /** @param {{kind: string, id: string} | null} ctx */
 function touchable(ctx) {
@@ -184,9 +185,12 @@ function touchable(ctx) {
  * @param {import('./rules.js').Game} game
  */
 function handsKey(ctx, game) {
-  if (!touchable(ctx)) return '';
+  // (the call button's label goes by the phase of the period and by whether the microphone is in use)
+  const speaking = game.phase + (callsByVoice() ? 'v' : 'k') + '|';
+  if (ctx && (ctx.kind === 'note' || ctx.kind === 'panel')) return speaking + alarmState().code + alarmState().unlocked;
+  if (!touchable(ctx)) return speaking;
   const slap = inSlapRange() && R.canSlap(game, ctx ? ctx.id : '') ? 's' : '';
-  return slap + game.stash.join(',');
+  return speaking + slap + game.stash.join(',');
 }
 
 /**
@@ -204,20 +208,25 @@ function samePromptInputs(ctx, game, canAsk) {
     if (type === 'phone') phase = R.phoneWarned(game, id) ? 1 : 0;
     else if (type === 'argue') phase = R.argueReady(game, id) ? 1 : 0;
   }
-  const holding = game.attendance.holding;
   const hands = handsKey(ctx, game);
-  const same = kind === shown.kind && id === shown.id && S.seatFirst === shown.seatFirst && holding === shown.holding
+  const same = kind === shown.kind && id === shown.id && S.seatFirst === shown.seatFirst
     && phase === shown.phase && canAsk === shown.canAsk && S.running === shown.running && S.seatChartOpen === shown.chart
     && S.isTouch === shown.touch && currentLanguage() === shown.language && keyLabelsVersion() === shown.keys && hands === shown.hands;
   if (same) return true;
-  Object.assign(shown, { kind, id, seatFirst: S.seatFirst, holding, phase, canAsk, running: S.running, chart: S.seatChartOpen, touch: S.isTouch, language: currentLanguage(), keys: keyLabelsVersion(), hands });
+  Object.assign(shown, { kind, id, seatFirst: S.seatFirst, phase, canAsk, running: S.running, chart: S.seatChartOpen, touch: S.isTouch, language: currentLanguage(), keys: keyLabelsVersion(), hands });
   return false;
 }
 
 export function updatePromptAndActions() {
   const game = S.game;
   const ctx = S.running && !frozen() ? currentContext() : null;
-  const canAsk = S.running && !frozen() && R.canRollCall(game);
+  // the teacher can speak for the whole period: names off the sheet first, shouts after
+  const voice = callsByVoice();
+  const canAsk = S.running && !frozen() && (game.phase === 'attendance' || voice || touchable(ctx) || asideWaiting());
+  // once the sheet is put away, a pill shows what the microphone is making of the teacher's words
+  const listening = calling.held && voice && S.running && game.phase !== 'attendance';
+  if (el.heardPill.hidden === listening) el.heardPill.hidden = !listening;
+  if (listening) setText(el.heardPill, calling.heard ? t('attendance.heard', { heard: calling.heard }) : t('attendance.listeningAny'));
   if (samePromptInputs(ctx, game, canAsk)) return;
   /** @type {{key: string | null, text: string}[]} */
   const parts = [];
@@ -227,14 +236,6 @@ export function updatePromptAndActions() {
   if (ctx) {
     const n = name(ctx.id);
     switch (ctx.kind) {
-      case 'pickup':
-        parts.push({ key: keyLabel('help'), text: t('prompt.pickUp', { name: n }) });
-        primary = t('actions.pickUp');
-        break;
-      case 'give':
-        parts.push({ key: keyLabel('help'), text: t('prompt.give', { held: name(game.attendance.holding || ''), name: n }) });
-        primary = t('actions.give');
-        break;
       case 'help':
         parts.push({ key: keyLabel('help'), text: helpPromptText(ctx.id) });
         parts.push({ key: keyLabel('discipline'), text: t('prompt.discipline', { name: n }) });
@@ -251,6 +252,13 @@ export function updatePromptAndActions() {
         break;
       case 'detained':
         parts.push({ key: null, text: t('prompt.detainedStudent', { name: n }) });
+        break;
+      case 'note':
+        parts.push({ key: null, text: t('prompt.noteCode', { code: alarmState().code }) });
+        break;
+      case 'panel':
+        parts.push({ key: keyLabel('help'), text: t(alarmState().unlocked ? 'prompt.panelOpen' : 'prompt.panelLocked') });
+        primary = t(alarmState().unlocked ? 'actions.alarm' : 'actions.keypad');
         break;
       default:
         parts.push({ key: null, text: t('prompt.calmStudent', { name: n }) });
@@ -272,9 +280,12 @@ export function updatePromptAndActions() {
   if (canSlapNow) setButton(el.actSlap, keyLabel('slap'), t('actions.slap'));
   el.actPelt.hidden = !canThrowNow;
   if (canThrowNow) setButton(el.actPelt, keyLabel('pelt'), t('actions.pelt') + ' ' + t('items.' + thrown));
-  const holding = game.attendance.holding;
-  el.actRollCall.hidden = !canAsk || !holding;
-  if (canAsk && holding) setButton(el.actRollCall, keyLabel('rollCall'), t('rollCall.button', { name: name(holding) }));
+  el.actRollCall.hidden = !canAsk;
+  if (canAsk) {
+    const label = game.phase === 'attendance' ? t(voice ? 'rollCall.buttonVoice' : 'rollCall.button')
+      : voice ? t('rollCall.buttonShout') : t('rollCall.buttonShoutAt', { name: ctx ? name(ctx.id) : '' });
+    setButton(el.actRollCall, keyLabel('rollCall'), label);
+  }
   el.actSeats.hidden = !S.running;
   setButton(el.actSeats, keyLabel('seats'), t('actions.seats'));
   el.actSeats.setAttribute('aria-pressed', String(S.seatChartOpen));
@@ -287,19 +298,24 @@ export function setupActionButtons() {
     [el.actDiscipline, disciplineAction],
     [el.actSlap, slapAction],
     [el.actPelt, peltAction],
-    [el.actRollCall, askRollCall],
     [el.actSeats, () => toggleSeatChart(false)],
   ];
   for (const [btn, fn] of buttons) {
     btn.addEventListener('click', fn);
     btn.addEventListener('pointerdown', (e) => e.stopPropagation());
   }
+  // the call button is held down while a name is said, like its key
+  el.actRollCall.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    startCalling();
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) el.actRollCall.addEventListener(type, stopCalling);
 }
 
 /* ---------------- attendance panel ---------------- */
 
-/** @type {{valid: boolean, holding: string | null, remaining: number, answer: string | null, pips: string}} */
-const attShown = { valid: false, holding: null, remaining: -1, answer: null, pips: '' };
+/** @type {{valid: boolean, remaining: number, answer: string | null, pips: string, calling: number, language: string | null}} */
+const attShown = { valid: false, remaining: -1, answer: null, pips: '', calling: -1, language: null };
 export function invalidateAttendancePanel() {
   attShown.valid = false;
 }
@@ -311,29 +327,26 @@ export function updateAttendancePanel() {
   if (!a) return;
   const speech = S.speech;
   const answerNow = speech ? speech.answer : null;
-  // one pip for each name card: done, in the teacher's hand, or still on the board
-  const pips = STUDENTS.map((s) => (s.id === a.holding ? 'h' : a.remaining.includes(s.id) ? 't' : 'd')).join('');
-  if (attShown.valid && attShown.holding === a.holding && attShown.remaining === a.remaining.length && attShown.answer === answerNow && attShown.pips === pips) return;
-  attShown.valid = true;
-  attShown.holding = a.holding;
-  attShown.remaining = a.remaining.length;
-  attShown.answer = answerNow;
-  attShown.pips = pips;
+  // one pip for each name on the sheet: marked present, or still to call
+  const pips = STUDENTS.map((s) => (a.remaining.includes(s.id) ? 't' : 'd')).join('');
+  if (attShown.valid && attShown.remaining === a.remaining.length && attShown.answer === answerNow && attShown.pips === pips
+    && attShown.calling === calling.version && attShown.language === currentLanguage()) return;
+  Object.assign(attShown, { valid: true, remaining: a.remaining.length, answer: answerNow, pips, calling: calling.version, language: currentLanguage() });
   el.attPips.textContent = '';
   for (const state of pips) {
     const pip = document.createElement('i');
-    pip.className = 'attPip ' + (state === 'h' ? 'held' : state === 'd' ? 'done' : '');
+    pip.className = 'attPip ' + (state === 'd' ? 'done' : '');
     el.attPips.append(pip);
   }
-  if (!a.holding) {
-    const n = a.remaining.length;
-    setText(el.attQuestion, t('attendance.cardsLeft', { count: n, cards: plural(n, 'attendance.card', 'attendance.cards') }));
-    setText(el.attHint, t('attendance.goToBoard'));
-  } else {
-    setText(el.attQuestion, t('attendance.carrying', { name: name(a.holding) }));
-    setText(el.attHint, t('attendance.findStudent', { name: name(a.holding) }));
-  }
-  const answer = speech && speech.answer && a.holding === speech.id ? speech.answer : '';
+  const n = a.remaining.length;
+  setText(el.attQuestion, t('attendance.namesLeft', { count: n, names: plural(n, 'attendance.name', 'attendance.names') }));
+  const voice = callsByVoice();
+  const next = R.nextName(game);
+  if (calling.held && voice) setText(el.attHint, calling.heard ? t('attendance.heard', { heard: calling.heard }) : t('attendance.listening'));
+  else if (voice) setText(el.attHint, t(S.isTouch ? 'attendance.sayNameTouch' : 'attendance.sayName'));
+  else setText(el.attHint, t(S.isTouch ? 'attendance.callNextTouch' : 'attendance.callNext', { name: next ? name(next) : '' }));
+  el.attPanel.classList.toggle('listening', calling.held && voice);
+  const answer = speech && speech.answer ? speech.answer : '';
   el.attAnswer.hidden = !answer;
   setText(el.attAnswer, answer);
 }

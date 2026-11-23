@@ -10,10 +10,15 @@ import { closeDialog, openDialog } from './dialogs.js';
 import { clearLog, pushLog } from './log.js';
 import { invalidateAttendancePanel } from './hud.js';
 import { clearSpeech } from './rollcall.js';
-import { clearNote, clearShout } from './shout.js';
+import { clearShout } from './shout.js';
+import { clearAsides } from './asides.js';
 import { silenceVoices } from './voice.js';
 import { closeSeatChartForRoundEnd } from './seating.js';
 import { clearFloor, clearHandsOn, clearProjectile } from './effects.js';
+import { clearLightning } from './lightning.js';
+import { clearTripleT } from './triplet.js';
+import { clearAliens } from './aliens.js';
+import { resetAlarm } from './alarm.js';
 import { releaseLook, requestLook, stopHoverLook } from './pointer.js';
 import { on } from './bus.js';
 import { play } from './audio.js';
@@ -106,9 +111,13 @@ function resetVisuals() {
   clearProjectile();
   clearFloor();
   clearHandsOn();
+  clearLightning();
+  clearTripleT();
+  clearAliens();
+  resetAlarm();
   clearSpeech();
   clearShout();
-  clearNote();
+  clearAsides();
   silenceVoices();
   clearLog();
   closeSeatChartForRoundEnd();
@@ -219,8 +228,8 @@ export function endRound(outcome) {
   const reportCard = $('reportCard');
   fillStats(game);
   // a lost round says what would have helped: for the clock, or for this kind of student
-  const tip = outcome.reason === 'bell' ? '' : outcome.reason === 'attendance' ? 'end.tip.attendance'
-    : 'end.tip.' + student(outcome.culpritId).type;
+  const tip = outcome.reason === 'attendance' ? 'end.tip.attendance'
+    : outcome.reason === 'student' ? 'end.tip.' + student(outcome.culpritId).type : '';
   $('endTip').hidden = !tip;
   $('endTipText').textContent = tip ? t(tip) : '';
 
@@ -238,7 +247,13 @@ export function endRound(outcome) {
     title.textContent = t('end.lostAttendanceTitle');
     text.textContent = t('end.lostAttendanceText', { count: outcome.unmarked, students: plural(outcome.unmarked, 'end.student', 'end.students') });
     reportCard.hidden = true;
-  } else {
+  } else if (outcome.reason === 'tripleT' || outcome.reason === 'abducted') {
+    emoji.textContent = outcome.reason === 'tripleT' ? '🥁' : '🛸';
+    kicker.textContent = t('end.' + outcome.reason + 'Kicker');
+    title.textContent = t('end.' + outcome.reason + 'Title');
+    text.textContent = t('end.' + outcome.reason + 'Text');
+    reportCard.hidden = true;
+  } else if (outcome.reason === 'student') {
     const culprit = student(outcome.culpritId);
     const hurt = culprit.fail === 'HURT';
     emoji.textContent = hurt ? '🚑' : '🚪';

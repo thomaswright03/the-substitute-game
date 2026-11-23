@@ -101,13 +101,13 @@ describe('which recording a line uses', () => {
   });
 
   test('removing all of one student’s uploads leaves the others’', async () => {
-    await saveClip('en', 'mikeHunt', 'delivered.0', file('1.mp3'), decodeOk);
-    await saveClip('en', 'mikeHunt', 'delivered.1', file('2.mp3'), decodeOk);
-    await saveClip('en', 'steve', 'delivered.0', file('s.mp3'), decodeOk);
+    await saveClip('en', 'mikeHunt', 'called.0', file('1.mp3'), decodeOk);
+    await saveClip('en', 'mikeHunt', 'called.1', file('2.mp3'), decodeOk);
+    await saveClip('en', 'steve', 'called.0', file('s.mp3'), decodeOk);
     assert.equal(recordedCount('en', 'mikeHunt').own, 2);
     await removeAllClips('en', 'mikeHunt');
     assert.equal(recordedCount('en', 'mikeHunt').own, 0);
-    assert.equal(findClip('en', 'steve', 'delivered.0')?.name, 's.mp3');
+    assert.equal(findClip('en', 'steve', 'called.0')?.name, 's.mp3');
   });
 
   test('a recording the browser can’t read, an empty file and a huge one are turned away', async () => {
@@ -120,7 +120,7 @@ describe('which recording a line uses', () => {
 
   test('the count says how many of a student’s own lines are recorded', () => {
     const { own, total } = recordedCount('en', 'steve');
-    assert.equal(total, 50);
+    assert.equal(total, 56);
     assert.equal(recordedCount('en', 'dixieNormous').total, total + 3, 'the note-passer also has the lines for her note being read');
     assert.ok(own >= 1);
     assert.equal(clipKey('en', 'steve', 'talk.0'), 'en/steve/talk.0');
@@ -140,11 +140,11 @@ describe('the recordings folder', () => {
 
   test('files are listed under the key the game looks them up by', async () => {
     const dir = await folder({
-      'en/benDover/talk.1.mp3': 'x', 'en/all/delivered.0.WAV': 'x', 'es/mikeHunt/active.sleep.2.ogg': 'x',
+      'en/benDover/talk.1.mp3': 'x', 'en/all/called.0.WAV': 'x', 'es/mikeHunt/active.sleep.2.ogg': 'x',
     });
     const { clips, problems } = await scanVoices(dir);
     assert.deepEqual(clips, {
-      'en/all/delivered.0': 'en/all/delivered.0.WAV',
+      'en/all/called.0': 'en/all/called.0.WAV',
       'en/benDover/talk.1': 'en/benDover/talk.1.mp3',
       'es/mikeHunt/active.sleep.2': 'es/mikeHunt/active.sleep.2.ogg',
     });

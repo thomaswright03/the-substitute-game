@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { activate, faceCard, faceStudent, freezeRandomness, hooks, openGame, startRound } from './helpers.js';
+import { activate, faceStudent, freezeRandomness, hooks, openGame, readyToCall, startRound } from './helpers.js';
 
 // These tests measure the page, not the 3D view: draw the view at the cheapest graphics level,
 // so that the frames that update the HUD come quickly under software rendering, even on a
@@ -59,9 +59,10 @@ for (const [w, h] of [[800, 500], [1024, 640], [1280, 800], [1440, 900], [375, 6
     await openGame(page);
     await startRound(page);
     await freezeRandomness(page);
-    await faceCard(page, 'moeLester');
-    await page.keyboard.press('e');
+    await readyToCall(page, 'moeLester');
     await page.keyboard.press('q');
+    await expect.poll(() => hooks(page, (s) => !!s.speech)).toBe(true);
+    await hooks(page, (s) => { s.speech.until = s.game.elapsed + 600; });
     await expect(page.locator('#attAnswer')).toBeVisible();
     // a throw that stays in the air while the page is measured
     await hooks(page, (s) => {
@@ -322,11 +323,11 @@ test.describe('on a phone', () => {
     await page.locator('#seatClose').tap();
     await expect(page.locator('#seatChart')).toBeHidden();
 
-    // roll call and pause are reachable too
-    await hooks(page, (s) => { s.rules.pickupCard(s.game, 'moeLester'); });
+    // calling a name and pause are reachable too
+    await readyToCall(page, 'moeLester');
     await expect(page.locator('#actRollCall')).toBeVisible();
     await page.locator('#actRollCall').tap();
-    await expect(page.locator('#attAnswer')).toBeVisible();
+    await expect(page.locator('#log')).toContainText('Moe Lester answered from');
     await page.locator('#pauseBtn').tap();
     await expect(page.locator('#pauseOverlay')).toBeVisible();
   });
@@ -337,12 +338,10 @@ test('the roll-call direction arrow stays clear of the HUD panels on a phone', a
   await openGame(page);
   await startRound(page);
   await freezeRandomness(page);
-  await hooks(page, (s) => {
-    const c = s.world.cards.moeLester.position;
-    s.lookAt(c.x, c.y, c.z, c.x * 0.6, -4.4);
-    s.rules.pickupCard(s.game, 'moeLester');
-  });
+  await readyToCall(page, 'moeLester');
   await page.keyboard.press('q');
+  await expect.poll(() => hooks(page, (s) => !!s.speech)).toBe(true);
+  await hooks(page, (s) => { s.speech.until = s.game.elapsed + 600; });
   await expect(page.locator('#dirArrow')).toBeVisible();
   const arrow = await page.locator('#dirArrow').boundingBox();
   for (const sel of ['#attendancePanel', '#log', '#actions', '#hud']) {

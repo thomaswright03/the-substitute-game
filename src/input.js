@@ -1,14 +1,16 @@
 // Keyboard, mouse, touch and the on-screen stick, turned into look, walk and action calls.
 import { applyStaticStrings, fill, lookup, setTouchStrings } from './strings.js';
 import { el } from './dom.js';
-import { S, frozen } from './session.js';
+import { S, teacherFree } from './session.js';
 import { applyLookDelta, joy, keys, look, releaseKeys } from './player.js';
 import { topDialog } from './dialogs.js';
 import { justPausedByEsc, requestLook, setupPointerLock, stopHoverLook, takeSkipNextMove } from './pointer.js';
 import { disciplineAction, peltAction, primaryAction, slapAction } from './aim.js';
-import { askRollCall } from './rollcall.js';
+import { startCalling, stopCalling } from './call.js';
 import { setSeatChart, toggleSeatChart } from './seating.js';
 import { chooseDiscipline, closeDiscipline } from './discipline.js';
+import { closeKeypad, keypadKey } from './alarm.js';
+import { summonTripleT } from './triplet.js';
 import { cancelConfirm, refreshButtonLabels, setPaused } from './round.js';
 import { closeSheet, isSheet } from './sheets.js';
 import { audioPrefs, setMuted } from './audio.js';
@@ -17,6 +19,11 @@ import { DIGITS, HELD_KEYS, actionFor, eventCode, learnFromKeyEvent } from './ke
 const LOOK_SENS = 0.0034;
 const POINTER_LOCK_SENS = 0.0024;
 const MAX_LOCKED_DELTA = 250; // browsers sometimes report one huge jump right after locking
+
+// Typed in a row during a period, these do what saying a certain sentence out loud does (triplet.js).
+const DRUMMED = ['KeyT', 'KeyU', 'KeyN', 'KeyG'];
+/** @type {string[]} the last few keys pressed */
+const typed = [];
 
 let lastPX = 0, lastPY = 0;
 /** @type {number | null} the finger that is turning the view */
@@ -74,13 +81,13 @@ function setupPointer() {
     if (look.pointerLocked) return;
     if (e.pointerType === 'touch') {
       if (e.pointerId !== touchLookId) return;
-      if (S.running && !frozen()) applyLookDelta(e.clientX - lastPX, e.clientY - lastPY, LOOK_SENS);
+      if (S.running && teacherFree()) applyLookDelta(e.clientX - lastPX, e.clientY - lastPY, LOOK_SENS);
       lastPX = e.clientX;
       lastPY = e.clientY;
       return;
     }
     // mouse without pointer lock: relative look while the cursor moves over the classroom
-    if (S.running && !frozen() && look.hoverInside && !S.seatChartOpen) applyLookDelta(e.clientX - lastPX, e.clientY - lastPY, LOOK_SENS);
+    if (S.running && teacherFree() && look.hoverInside && !S.seatChartOpen) applyLookDelta(e.clientX - lastPX, e.clientY - lastPY, LOOK_SENS);
     lastPX = e.clientX;
     lastPY = e.clientY;
     look.hoverInside = true;
@@ -99,7 +106,7 @@ function setupPointer() {
   el.canvas.addEventListener('pointerup', endTouchLook);
   el.canvas.addEventListener('pointercancel', endTouchLook);
   window.addEventListener('mousemove', (e) => {
-    if (!look.pointerLocked || !S.running || frozen()) return;
+    if (!look.pointerLocked || !S.running || !teacherFree()) return;
     const dx = e.movementX || 0, dy = e.movementY || 0;
     if (takeSkipNextMove() || Math.abs(dx) > MAX_LOCKED_DELTA || Math.abs(dy) > MAX_LOCKED_DELTA) return;
     applyLookDelta(dx, dy, POINTER_LOCK_SENS);
@@ -165,6 +172,13 @@ function onKeyDown(e) {
     else if (code === 'Escape') { e.preventDefault(); closeDiscipline(); }
     return;
   }
+  if (top === el.keypadOverlay) {
+    const digit = /^(?:Digit|Numpad)(\d)$/.exec(code);
+    const key = digit ? digit[1] : code === 'Enter' || code === 'NumpadEnter' ? 'enter' : code === 'Backspace' || code === 'Delete' ? 'clear' : '';
+    if (key) { e.preventDefault(); keypadKey(key); }
+    else if (code === 'Escape') { e.preventDefault(); closeKeypad(); }
+    return;
+  }
   if (top === el.confirmOverlay) {
     if (code === 'Escape') { e.preventDefault(); cancelConfirm(); }
     return;
@@ -183,6 +197,12 @@ function onKeyDown(e) {
     return;
   }
   if (e.repeat) return;
+  typed.push(code);
+  if (typed.length > DRUMMED.length) typed.shift();
+  if (DRUMMED.every((key, i) => typed[i] === key)) {
+    typed.length = 0;
+    summonTripleT();
+  }
   if (code === 'Escape') {
     if (S.seatChartOpen) setSeatChart(false);
     else if (!justPausedByEsc()) setPaused(true);
@@ -195,7 +215,7 @@ function onKeyDown(e) {
     case 'slap': slapAction(); break;
     case 'pelt': peltAction(); break;
     case 'seats': toggleSeatChart(true); break; // keyboard users land on the chart's first seat
-    case 'rollCall': askRollCall(); break;
+    case 'rollCall': startCalling(); break; // held while the name is said: see keyup
     case 'pause': setPaused(true); break;
     case 'mute': setMuted(!audioPrefs().muted); break;
     default: return;
@@ -207,6 +227,13 @@ export function setupInput() {
   setupPointer();
   setupJoystick();
   window.addEventListener('keydown', onKeyDown);
-  window.addEventListener('keyup', (e) => { keys[eventCode(e)] = false; });
-  window.addEventListener('blur', releaseKeys);
+  window.addEventListener('keyup', (e) => {
+    const code = eventCode(e);
+    keys[code] = false;
+    if (actionFor(code) === 'rollCall') stopCalling();
+  });
+  window.addEventListener('blur', () => {
+    releaseKeys();
+    stopCalling();
+  });
 }

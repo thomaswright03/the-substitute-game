@@ -1,4 +1,4 @@
-// The classroom itself: walls, floor, windows, chalkboard, desks and the attendance cards.
+// The classroom itself: walls, floor, windows, chalkboard and desks.
 import * as THREE from 'three';
 import './three-setup.js';
 import { onLanguageChange, t } from './strings.js';
@@ -167,28 +167,78 @@ function fitText(ctx, text, size, maxWidth) {
   if (width > maxWidth) ctx.font = '600 ' + Math.floor(size * maxWidth / width) + 'px Fredoka, sans-serif';
 }
 
+/** @type {THREE.Texture | null} */
+let boardTexture = null;
+let scrawled = false;
+
+/**
+ * Something has been at the chalkboard: the lesson is wiped, and its name is all over it.
+ * @param {boolean} on
+ */
+export function setBoardScrawl(on) {
+  if (scrawled === on) return;
+  scrawled = on;
+  if (boardTexture) redrawTexture(boardTexture);
+}
+
+/** @param {CanvasRenderingContext2D} ctx @param {number} w @param {number} h */
+function drawScrawl(ctx, w, h) {
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const words = t('board.scrawl1'), under = t('board.scrawl2');
+  // the same three words, over and over, by a hand that pressed too hard
+  for (let i = 0; i < 9; i++) {
+    const size = 34 + ((i * 37) % 60);
+    ctx.save();
+    ctx.translate(w * (0.14 + ((i * 0.29) % 0.74)), h * (0.1 + ((i * 0.37) % 0.8)));
+    ctx.rotate(((i * 53) % 40 - 20) * 0.012);
+    ctx.font = '700 ' + size + 'px Fredoka, sans-serif';
+    ctx.fillStyle = i % 3 ? 'rgba(246,241,228,0.55)' : 'rgba(214,60,44,0.8)';
+    ctx.fillText(words, 0, 0);
+    ctx.restore();
+  }
+  ctx.font = '700 84px Fredoka, sans-serif';
+  ctx.fillStyle = '#e8402c';
+  ctx.fillText(under, w / 2, h * 0.5, w * 0.92);
+  ctx.textBaseline = 'alphabetic';
+}
+
 /** @param {THREE.Scene} scene */
 function buildChalkboard(scene) {
   const W = 4.6, H = 2.1, CY = 1.85;
   const boardTex = canvasTexture((ctx, w, h) => {
     drawSlate(ctx, w, h);
+    if (scrawled) {
+      drawScrawl(ctx, w, h);
+      return;
+    }
     ctx.textAlign = 'center';
-    // the name cards cover the middle of the board, so the heading sits above them
     ctx.fillStyle = '#f6f1e4';
     fitText(ctx, t('board.room'), 64, w * 0.6);
     ctx.fillText(t('board.room'), w / 2, h * 0.14);
-    ctx.fillStyle = '#f2b93b';
-    fitText(ctx, t('board.motto'), 34, w * 0.9);
-    ctx.fillText(t('board.motto'), w / 2, h * 0.94);
     ctx.strokeStyle = 'rgba(246,241,228,0.5)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(w * 0.3, h * 0.18);
     ctx.lineTo(w * 0.7, h * 0.18);
     ctx.stroke();
+    // the regular teacher's note to the class, in the middle of the board
+    ctx.fillStyle = 'rgba(246,241,228,0.92)';
+    const lines = [t('board.note1'), t('board.note2')];
+    lines.forEach((line, i) => {
+      fitText(ctx, line, 54, w * 0.8);
+      ctx.fillText(line, w / 2, h * (0.42 + i * 0.16));
+    });
+    ctx.fillStyle = 'rgba(150,215,245,0.85)';
+    fitText(ctx, t('board.signed'), 38, w * 0.5);
+    ctx.fillText(t('board.signed'), w * 0.66, h * 0.74);
+    ctx.fillStyle = '#f2b93b';
+    fitText(ctx, t('board.motto'), 34, w * 0.9);
+    ctx.fillText(t('board.motto'), w / 2, h * 0.94);
   }, 1024, 512);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.9 }));
   board.name = 'chalkboard';
+  boardTexture = boardTex;
   onLanguageChange(() => redrawTexture(boardTex));
   board.position.set(0, CY, ROOM.frontZ + 0.03);
   board.receiveShadow = true;
@@ -281,6 +331,7 @@ export function buildRoom(scene) {
   ceil.position.set(0, ROOM.height, midZ);
   ceil.receiveShadow = true;
   ceil.castShadow = true; // it keeps the sun out from above
+  ceil.name = 'ceiling'; // (it can come off: aliens.js)
   scene.add(ceil);
 
   const PAINT = '#efe5cb', PANEL = '#6f9c94';
@@ -365,61 +416,4 @@ function buildTeacherDesk() {
   g.add(stem);
   g.name = 'teacherDesk';
   return shadows(g);
-}
-
-/** @typedef {{mesh: THREE.Mesh, position: THREE.Vector3}} Card */
-
-/**
- * Eight name cards pinned to the board in two rows.
- * @param {THREE.Scene} scene
- * @param {import('./data.js').StudentConfig[]} students
- */
-export function buildAttendanceCards(scene, students) {
-  /** @type {Record<string, Card>} */
-  const cards = {};
-  const colX = [-1.65, -0.55, 0.55, 1.65];
-  const rowY = [2.2, 1.55];
-  students.forEach((cfg, i) => {
-    const col = i % 4, row = Math.floor(i / 4);
-    const tex = canvasTexture((ctx, w, h) => {
-      ctx.fillStyle = '#f6f1e4';
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#4e2f18';
-      ctx.lineWidth = 12;
-      ctx.strokeRect(6, 6, w - 12, h - 12);
-      ctx.fillStyle = '#141c16';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      // Mipmaps of sRGB textures are averaged in linear light, which thins dark text on a light
-      // card when it is seen from across the room; a matching outline keeps the letters bold.
-      ctx.strokeStyle = '#141c16';
-      ctx.lineWidth = 2;
-      ctx.lineJoin = 'round';
-      /**
-       * @param {string} text
-       * @param {number} x
-       * @param {number} y
-       */
-      const write = (text, x, y) => {
-        ctx.strokeText(text, x, y);
-        ctx.fillText(text, x, y);
-      };
-      const parts = cfg.name.split(' ');
-      if (parts.length > 1) {
-        ctx.font = '700 52px Fredoka, sans-serif';
-        write(parts[0], w / 2, h * 0.33);
-        write(parts.slice(1).join(' '), w / 2, h * 0.67);
-      } else {
-        ctx.font = '700 60px Fredoka, sans-serif';
-        write(parts[0], w / 2, h / 2);
-      }
-    }, 256, 160);
-    const position = new THREE.Vector3(colX[col], rowY[row], ROOM.frontZ + 0.05);
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.37), new THREE.MeshBasicMaterial({ map: tex }));
-    mesh.position.copy(position);
-    mesh.name = 'card-' + cfg.id;
-    scene.add(mesh);
-    cards[cfg.id] = { mesh, position };
-  });
-  return cards;
 }
