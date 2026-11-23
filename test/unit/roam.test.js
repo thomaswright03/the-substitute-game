@@ -69,3 +69,20 @@ describe('students out of their seats', () => {
     assert.equal(walk('c', 'seat', 30).last, null);
   });
 });
+
+describe('running from something', () => {
+  test('a panicking student gets away from what is after them, and runs again when it comes close', () => {
+    resetRoam();
+    const threat = { x: chair.x, z: chair.z + 1 };
+    let at = null;
+    for (let t = 0; t < 6; t += 1 / 30) at = stepRoam('runner', 'wander', chair, 1 / 30, 0, rnd, true, threat);
+    const far = Math.hypot(at.x - threat.x, at.z - threat.z);
+    assert.ok(far > 4, `got ${far.toFixed(1)} m away`);
+    assert.equal(at.moving, false, 'and stays there, watching it');
+    // it comes for them
+    const closer = { x: at.x + 1, z: at.z + 1 };
+    for (let t = 0; t < 4; t += 1 / 30) at = stepRoam('runner', 'wander', chair, 1 / 30, 0, rnd, true, closer);
+    assert.ok(Math.hypot(at.x - closer.x, at.z - closer.z) > 3.2, 'they are off again');
+    resetRoam();
+  });
+});

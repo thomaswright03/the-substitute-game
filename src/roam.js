@@ -27,6 +27,7 @@ const ACROSS = [-4.0, -1.72, 0.9, 3.6];
  * @property {Exit | null} exit
  * @property {number} climb how far out of the exit they are, 0 to 1
  * @property {boolean} moving
+ * @property {number} bolt seconds before they can change their mind about where to run again
  */
 
 /** @type {Map<string, Roaming>} everyone who is out of their seat */
@@ -67,6 +68,28 @@ export function wayBetween(from, to) {
   return path.filter((p, i) => i === 0 || Math.hypot(p.x - path[i - 1].x, p.z - path[i - 1].z) > 0.02);
 }
 
+// Somewhere to run to from whatever is after them: one of the spots furthest from it that isn't
+// right across the room from where they stand.
+/**
+ * @param {Point} from
+ * @param {Point} threat
+ * @param {() => number} rnd
+ */
+function awayFrom(from, threat, rnd) {
+  /** @type {{spot: Point, score: number}[]} */
+  const spots = [];
+  for (const x of AISLES) {
+    for (const z of ACROSS) {
+      const score = Math.hypot(x - threat.x, z - threat.z) - 0.3 * Math.hypot(x - from.x, z - from.z);
+      spots.push({ spot: { x, z }, score });
+    }
+  }
+  spots.sort((a, b) => b.score - a.score);
+  return spots[Math.floor(rnd() * 4)].spot;
+}
+
+const TOO_CLOSE = 3.2; // metres: nearer than this to what they are running from, they run again
+
 /** @param {() => number} rnd */
 function somewhere(rnd) {
   return { x: AISLES[Math.floor(rnd() * AISLES.length)], z: ACROSS[Math.floor(rnd() * ACROSS.length)] };
@@ -86,13 +109,14 @@ function somewhere(rnd) {
  * @param {number} leaving how far through leaving for good they are, 0 to 1 (drives the climb out)
  * @param {() => number} [rnd]
  * @param {boolean} [panic] running, not strolling (and never standing about)
+ * @param {Point | null} [threat] what they are running from, if there is something
  * @returns {Standing | null} null when they are sitting down
  */
-export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic = false) {
+export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic = false, threat = null) {
   let r = roaming.get(id);
   if (!r) {
     if (want === 'seat') return null;
-    r = { mode: 'wander', pos: { ...chair }, yaw: Math.PI, path: [], wait: 0, exit: null, climb: 0, moving: false };
+    r = { mode: 'wander', pos: { ...chair }, yaw: Math.PI, path: [], wait: 0, exit: null, climb: 0, moving: false, bolt: 0 };
     roaming.set(id, r);
   }
 
@@ -110,7 +134,15 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
   } else if (want === 'wander' && r.mode !== 'wander') {
     r.mode = 'wander';
     r.exit = null;
-    r.path = wayBetween(r.pos, somewhere(rnd));
+    r.path = wayBetween(r.pos, threat ? awayFrom(r.pos, threat, rnd) : somewhere(rnd));
+  }
+  // something is after them: when it gets close they are off again, wherever they were headed
+  if (threat && r.mode === 'wander' && dt > 0) {
+    r.bolt -= dt;
+    if (r.bolt <= 0 && Math.hypot(threat.x - r.pos.x, threat.z - r.pos.z) < TOO_CLOSE) {
+      r.bolt = 1;
+      r.path = wayBetween(r.pos, awayFrom(r.pos, threat, rnd));
+    }
   }
 
   // walk
@@ -141,10 +173,12 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
     if (r.mode === 'wander') {
       // stand about for a moment, then somewhere else
       r.wait -= dt;
-      if (r.wait <= 0 || panic) {
+      // (one who has got away from something stays put, shaking, until it comes for them again)
+      if (!threat && (r.wait <= 0 || panic)) {
         r.wait = 0.6 + rnd() * 1.6;
         r.path = wayBetween(r.pos, somewhere(rnd));
       }
+      if (threat) r.yaw = Math.atan2(threat.x - r.pos.x, threat.z - r.pos.z); // they can't look away
     }
   }
 

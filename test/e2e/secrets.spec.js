@@ -6,7 +6,7 @@ import { fakeMicrophone, freezeRandomness, hooks, openGame, startRound } from '.
 // Plays the game forward in steps the frame loop takes whole, until the period is over.
 function playToTheEnd(page) {
   return hooks(page, async (s) => {
-    for (let i = 0; i < 400 && s.game.phase !== 'over'; i++) await s.advance(250);
+    for (let i = 0; i < 700 && s.game.phase !== 'over'; i++) await s.advance(250);
   });
 }
 
@@ -116,13 +116,55 @@ test('saying the words brings Triple T through the door, and nobody is left stan
   await page.keyboard.up('q');
   expect(await hooks(page, (s) => s.tripleT().act)).toBe('knock');
 
+  // first the lights go, and nobody moves; then the door does
+  const light = await hooks(page, (s) => s.scene.environmentIntensity);
+  await hooks(page, async (s) => {
+    for (let i = 0; i < 20; i++) await s.advance(250);
+  });
+  expect(await hooks(page, (s) => s.tripleT().act)).toBe('knock');
+  expect(await hooks(page, (s) => s.scene.environmentIntensity)).toBeLessThan(light * 0.2);
+  expect(await hooks(page, (s) => s.audio.cues())).toEqual(expect.arrayContaining(['flicker', 'powerDown', 'heartbeat', 'tungFar']));
+  await expect(page.locator('#log')).toContainText('The lights go out.');
+  await hooks(page, async (s) => {
+    for (let i = 0; i < 40 && s.tripleT().act === 'knock'; i++) await s.advance(250);
+  });
+  expect(await hooks(page, (s) => s.audio.cues())).toEqual(expect.arrayContaining(['crash', 'stinger']));
+  // the teacher can still look about (and run), though there is nowhere to go
+  const yaw = await hooks(page, (s) => s.player.yaw);
+  await page.mouse.move(500, 360);
+  await page.mouse.move(700, 360);
+  expect(await hooks(page, (s) => s.player.yaw)).not.toBe(yaw);
+
+  // when the last of them is down he turns to the teacher, and only looks, for a long time
+  await hooks(page, async (s) => {
+    for (let i = 0; i < 500 && s.tripleT().act !== 'teacher'; i++) await s.advance(250);
+  });
+  expect(await hooks(page, (s) => s.tripleT().floored.length)).toBe(8);
+  await hooks(page, async (s) => {
+    for (let i = 0; i < 44; i++) await s.advance(250);
+  });
+  await expect(page.locator('#stage')).not.toHaveClass(/blackout/);
+  // then his eyes run down, and there is nothing to see: footsteps, breathing, silence
+  await hooks(page, async (s) => {
+    for (let i = 0; i < 56; i++) await s.advance(250);
+  });
+  await expect(page.locator('#stage')).toHaveClass(/blackout/);
+  await expect(page.locator('#hud')).toBeHidden();
+  expect(await hooks(page, (s) => s.scene.environmentIntensity)).toBe(0);
+  expect(await hooks(page, (s) => s.audio.cues().slice(-10))).toEqual(['generator', 'footstep', 'footstep', 'footstep', 'footstep', 'footstep', 'breath', 'breath', 'breath', 'breath']);
+  // and then he is right there, the bat lands, and the floor comes up
   await playToTheEnd(page);
-  expect(await hooks(page, (s) => s.audio.cues())).toContain('crash');
+  expect(await hooks(page, (s) => s.audio.cues().slice(-3))).toEqual(['stinger', 'bonk', 'hit']);
+  expect(await hooks(page, (s) => s.camera.position.y)).toBeLessThan(0.6);
   await expect(page.locator('#endTitle')).toHaveText('Triple T Was in the House');
-  expect(await hooks(page, (s) => ({ reason: s.game.outcome.reason, floored: s.tripleT().floored.length }))).toEqual({ reason: 'tripleT', floored: 8 });
+  await expect(page.locator('#endText')).toHaveText('The door never stood a chance, and neither did anyone else. Another classroom falls to Tung, tung, tung Sahur.');
+  expect(await hooks(page, (s) => s.game.outcome.reason)).toBe('tripleT');
 
   // he has gone home by the next period
   await page.locator('#restartBtn').click();
   await page.waitForFunction(() => window.__substitute.running);
   expect(await hooks(page, (s) => s.tripleT())).toBe(null);
+  expect(await hooks(page, (s) => s.scene.environmentIntensity)).toBe(light);
+  await expect(page.locator('#stage')).not.toHaveClass(/blackout|cutscene/);
+  await expect(page.locator('#hud')).toBeVisible();
 });

@@ -4,7 +4,7 @@ import './three-setup.js';
 import * as R from './rules.js';
 import { applyStaticStrings, onLanguageChange, t } from './strings.js';
 import { el } from './dom.js';
-import { S, TEST_MODE, frozen } from './session.js';
+import { S, TEST_MODE, frozen, teacherFree } from './session.js';
 import { buildWorld, camera, createRenderer, ensurePrincipal, render, resizeRenderer, updateAir, updateStudents } from './world.js';
 import { releaseKeys, stepPlayer, syncCamera } from './player.js';
 import { setupDialogs, openDialog } from './dialogs.js';
@@ -28,7 +28,7 @@ import { setupDiscipline } from './discipline.js';
 import { updateHandsOn, updateProjectile } from './effects.js';
 import { updateLightning } from './lightning.js';
 import { buildHands, updateHands } from './hands.js';
-import { setupTripleT, updateTripleT } from './triplet.js';
+import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
 import { buildAlarm, setupAlarm } from './alarm.js';
 import { aliensCamera, updateAliens } from './aliens.js';
 import { updatePrincipal } from './principal.js';
@@ -93,11 +93,11 @@ function step(now) {
   lastT = nowS;
   noteFrame(realDt);
 
-  // (while a certain visitor has the run of the room, the teacher can still run for it)
-  if (S.running && (!frozen() || (S.cutscene === 'tripleT' && !S.paused))) stepPlayer(realDt);
+  if (S.running && teacherFree()) stepPlayer(realDt);
   syncCamera(camera);
   drift(nowS);
   aliensCamera();
+  tripleTCamera();
   applyCameraOverride();
 
   if (TEST_MODE) testFault();

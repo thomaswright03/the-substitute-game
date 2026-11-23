@@ -9,7 +9,7 @@ import { ROOM, STUDENTS } from './data.js';
 import { S, name } from './session.js';
 import { camera, scene, setExposureScale, world } from './world.js';
 import { player, EYE_HEIGHT } from './player.js';
-import { setAtmosphere } from './atmosphere.js';
+import { hideAtmosphere } from './atmosphere.js';
 import { pushLog } from './log.js';
 import { t } from './strings.js';
 import { play } from './audio.js';
@@ -283,7 +283,7 @@ export function updateAliens(dt) {
   for (const { light, intensity } of s.lights) light.intensity = intensity * (1 - dark * 0.9);
   /** @type {THREE.PointsMaterial} */ (stars.material).opacity = dark;
   if (outside) /** @type {THREE.MeshBasicMaterial} */ (/** @type {THREE.Mesh} */ (outside).material).color.setScalar(1.25 * (1 - dark * 0.96));
-  if (dark > 0.1) setAtmosphere(false);
+  if (dark > 0.1) hideAtmosphere(true);
   const glow = /** @type {THREE.PointLight} */ (saucer.getObjectByName('glow'));
   glow.intensity = saucer.visible ? 42 + Math.sin(s.t * 6) * 10 : 0;
   // the saucer's hum
@@ -434,6 +434,7 @@ export function clearAliens() {
   if (ship) ship.visible = false;
   if (stars) /** @type {THREE.PointsMaterial} */ (stars.material).opacity = 0;
   if (alarmLight) alarmLight.intensity = 0;
+  hideAtmosphere(false);
   camera.rotation.z = 0;
   setExposureScale(1);
 }

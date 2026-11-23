@@ -95,11 +95,74 @@ function unlock() {
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     engine = { ctx, master, noise };
+    decodeRecorded();
   }
   if (engine.ctx.state === 'suspended') engine.ctx.resume().catch(() => { /* retried on the next gesture */ });
 }
 
+/* ---------------- recorded sounds ---------------- */
+
+// A cue is synthesized (below) unless assets/sfx/manifest.json lists recordings for it: then one
+// of those plays instead. See assets/sfx/README.md.
+/** @typedef {{url: string, buffer: AudioBuffer | null, asked: boolean}} Take */
+/** @type {Map<string, Take[]>} */
+const recorded = new Map();
+const SOUND_FILE = /^[\w.-]+\.(mp3|ogg|wav|m4a)$/i;
+
+// Fetches and decodes the recordings (once sound has started: decoding needs the audio graph).
+function decodeRecorded() {
+  const a = engine;
+  if (!a) return;
+  for (const takes of recorded.values()) {
+    for (const take of takes) {
+      if (take.asked) continue;
+      take.asked = true;
+      fetch(take.url)
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .then((data) => (data ? a.ctx.decodeAudioData(data) : null))
+        .then((buffer) => { take.buffer = buffer; })
+        .catch(() => { /* unreadable: the synthesized sound stays */ });
+    }
+  }
+}
+
+async function findRecordedSounds() {
+  try {
+    const res = await fetch('assets/sfx/manifest.json', { cache: 'no-cache' });
+    if (!res.ok) return;
+    const sounds = (await res.json()).sounds;
+    for (const [cue, files] of Object.entries(sounds && typeof sounds === 'object' ? sounds : {})) {
+      if (!Array.isArray(files)) continue;
+      const takes = files.filter((f) => typeof f === 'string' && SOUND_FILE.test(f)).map((f) => ({ url: 'assets/sfx/' + f, buffer: null, asked: false }));
+      if (takes.length) recorded.set(cue, takes);
+    }
+    decodeRecorded();
+  } catch { /* no recordings: everything is synthesized */ }
+}
+
+/**
+ * Plays a recording of a cue, if there is one ready. Returns whether it did.
+ * @param {Engine} a
+ * @param {string} name
+ * @param {number} pan
+ * @param {number} at
+ * @param {CueOptions} opts
+ */
+function playRecorded(a, name, pan, at, opts) {
+  const ready = (recorded.get(name) || []).filter((take) => take.buffer);
+  if (!ready.length) return false;
+  const source = a.ctx.createBufferSource();
+  source.buffer = ready[Math.floor(Math.random() * ready.length)].buffer;
+  const gain = a.ctx.createGain();
+  // (a sound that is coming closer starts quiet)
+  gain.gain.value = opts.loud === undefined ? 1 : 0.25 + 0.75 * opts.loud;
+  source.connect(gain).connect(output(a, pan));
+  source.start(at);
+  return true;
+}
+
 export function setupAudio() {
+  findRecordedSounds();
   const opts = { capture: true };
   window.addEventListener('pointerdown', unlock, opts);
   window.addEventListener('keydown', unlock, opts);
@@ -215,7 +278,7 @@ function voiced(a, dest, at, { pitch, contour, dur, vowel = [640, 1190], peak = 
 
 /* ---------------- the cues ---------------- */
 
-/** @typedef {{long?: boolean, pitch?: number, delay?: number}} CueOptions */
+/** @typedef {{long?: boolean, pitch?: number, delay?: number, loud?: number}} CueOptions */
 /** @typedef {(a: Engine, dest: AudioNode, at: number, options: CueOptions) => void} Cue */
 /** @type {Record<string, Cue>} */
 const CUES = {
@@ -298,6 +361,65 @@ const CUES = {
     tone(a, dest, at, { type: 'triangle', freq: 480, to: 2250, dur: 1.5, peak: 0.06, attack: 0.3, hold: 0.8 });
     noise(a, dest, at, { dur: 1.5, peak: 0.1, filter: 'highpass', freq: 3000, to: 7000, q: 0.5, attack: 0.4, hold: 0.7 });
   },
+  // a strip light failing: a tick and a fizz of mains hum
+  flicker(a, dest, at) {
+    noise(a, dest, at, { dur: 0.05, peak: 0.3, filter: 'highpass', freq: 4200, q: 0.6 });
+    tone(a, dest, at, { type: 'sawtooth', freq: 100, dur: 0.12, peak: 0.07, attack: 0.004 });
+  },
+  // the power going: every light in the building winding down, and a breaker dropping
+  powerDown(a, dest, at) {
+    tone(a, dest, at, { type: 'sawtooth', freq: 220, to: 28, dur: 1.3, peak: 0.2, attack: 0.02, hold: 0.5 });
+    tone(a, dest, at, { type: 'sine', freq: 440, to: 40, dur: 1.1, peak: 0.1, attack: 0.02, hold: 0.4 });
+    noise(a, dest, at + 1.1, { dur: 0.12, peak: 0.6, filter: 'lowpass', freq: 500, attack: 0.003 });
+    tone(a, dest, at + 1.1, { freq: 70, to: 35, dur: 0.3, peak: 0.6 });
+  },
+  // a generator with its fuel cut: the note sags, catches twice, and runs down to nothing
+  generator(a, dest, at) {
+    tone(a, dest, at, { type: 'sawtooth', freq: 150, to: 16, dur: 2.9, peak: 0.22, attack: 0.03, hold: 1.8 });
+    tone(a, dest, at, { type: 'square', freq: 75, to: 8, dur: 2.9, peak: 0.1, attack: 0.03, hold: 1.8 });
+    tone(a, dest, at, { type: 'sine', freq: 600, to: 50, dur: 2.5, peak: 0.06, attack: 0.02, hold: 1.1 });
+    for (const [when, freq] of [[0.8, 120], [1.5, 85], [2.1, 55]]) tone(a, dest, at + when, { type: 'sawtooth', freq, to: freq * 1.25, dur: 0.14, peak: 0.16, attack: 0.01 });
+    noise(a, dest, at, { dur: 2.8, peak: 0.12, filter: 'lowpass', freq: 500, to: 50, attack: 0.05, hold: 1.7 });
+    tone(a, dest, at + 2.82, { freq: 55, to: 28, dur: 0.18, peak: 0.5 });
+  },
+  // a footstep in the dark: a heel on a wooden floor, and the board taking the weight
+  footstep(a, dest, at, { loud = 0.5 }) {
+    tone(a, dest, at, { type: 'sine', freq: 82, to: 44, dur: 0.16, peak: 0.25 + loud * 0.5, attack: 0.004 });
+    noise(a, dest, at, { dur: 0.07, peak: 0.1 + loud * 0.28, filter: 'lowpass', freq: 380 + loud * 500, attack: 0.003 });
+    tone(a, dest, at + 0.09, { type: 'triangle', freq: 310, to: 250, dur: 0.14, peak: 0.01 + loud * 0.03, attack: 0.03 });
+  },
+  // a breath in the dark, in and out, close enough to feel
+  breath(a, dest, at, { loud = 0.5 }) {
+    noise(a, dest, at, { dur: 0.5, peak: 0.05 + loud * 0.14, filter: 'bandpass', freq: 900, to: 1700, q: 1.2, attack: 0.3, hold: 0.1 });
+    noise(a, dest, at + 0.55, { dur: 0.65, peak: 0.07 + loud * 0.2, filter: 'bandpass', freq: 750, to: 380, q: 0.9, attack: 0.12, hold: 0.15 });
+    tone(a, dest, at + 0.55, { type: 'sine', freq: 95, to: 70, dur: 0.6, peak: 0.02 + loud * 0.05, attack: 0.15, hold: 0.2 });
+  },
+  // your own heart: two soft thumps, low in the chest
+  heartbeat(a, dest, at) {
+    tone(a, dest, at, { type: 'sine', freq: 62, to: 38, dur: 0.16, peak: 0.75, attack: 0.008 });
+    tone(a, dest, at + 0.19, { type: 'sine', freq: 54, to: 34, dur: 0.2, peak: 0.55, attack: 0.008 });
+  },
+  // dread: a low drone with a sour note leaning on it, swelling for as long as the dark lasts
+  drone(a, dest, at) {
+    tone(a, dest, at, { type: 'sawtooth', freq: 41, dur: 6, peak: 0.1, attack: 2.5, hold: 3 });
+    tone(a, dest, at, { type: 'sine', freq: 43.5, dur: 6, peak: 0.16, attack: 2, hold: 3.5 });
+    tone(a, dest, at + 1, { type: 'sine', freq: 233, to: 247, dur: 5, peak: 0.035, attack: 3, hold: 1.5 });
+    tone(a, dest, at + 2, { type: 'triangle', freq: 329, to: 311, dur: 4, peak: 0.02, attack: 2.5, hold: 1 });
+    noise(a, dest, at, { dur: 6, peak: 0.06, filter: 'lowpass', freq: 120, to: 240, attack: 3, hold: 2.5 });
+  },
+  // his drum, somewhere down the corridor, and nearer every time
+  tungFar(a, dest, at, { loud = 0.5 }) {
+    for (const [when, freq] of [[0, 96], [0.34, 96], [0.68, 74]]) {
+      tone(a, dest, at + when, { type: 'sine', freq, to: freq * 0.7, dur: 0.3, peak: 0.25 + loud * 0.6, attack: 0.004 });
+      noise(a, dest, at + when, { dur: 0.25, peak: 0.08 + loud * 0.3, filter: 'lowpass', freq: 160 + loud * 500, attack: 0.004 });
+    }
+  },
+  // the door goes: every wrong note at once
+  stinger(a, dest, at) {
+    for (const freq of [110, 116.5, 155.6, 233, 246.9, 466]) tone(a, dest, at, { type: 'sawtooth', freq, to: freq * 0.97, dur: 1.4, peak: 0.07, attack: 0.005, hold: 0.5 });
+    noise(a, dest, at, { dur: 0.9, peak: 0.3, filter: 'highpass', freq: 2400, to: 600, q: 0.5, attack: 0.004, hold: 0.15 });
+    tone(a, dest, at, { type: 'sine', freq: 55, to: 30, dur: 1.2, peak: 0.6, attack: 0.004, hold: 0.3 });
+  },
   // three beats on a hollow log
   tung(a, dest, at) {
     for (const [when, freq] of [[0, 150], [0.2, 150], [0.4, 118]]) {
@@ -375,7 +497,8 @@ const CUES = {
 // when muted, this does nothing audible, but the cue is still recorded.
 /**
  * Plays a cue: `pan` places it from -1 (left) to 1 (right); `long` is the end-of-period bell;
- * `pitch` is the voice of the student who makes a vocal sound; `delay` starts it that many seconds later.
+ * `pitch` is the voice of the student who makes a vocal sound; `delay` starts it that many seconds later;
+ * `loud` (0 to 1) is how near a sound that is coming closer has got.
  * @param {string} name
  * @param {{pan?: number} & CueOptions} [options]
  */
@@ -384,7 +507,9 @@ export function play(name, { pan = 0, ...opts } = {}) {
   if (playedCues.length > 50) playedCues.shift();
   const a = engine;
   if (!a || a.ctx.state !== 'running' || prefs.muted || !CUES[name]) return;
-  CUES[name](a, output(a, pan), a.ctx.currentTime + 0.01 + (opts.delay || 0), opts);
+  const at = a.ctx.currentTime + 0.01 + (opts.delay || 0);
+  if (playRecorded(a, name, pan, at, opts)) return;
+  CUES[name](a, output(a, pan), at, opts);
 }
 
 /* ---------------- recorded lines ---------------- */

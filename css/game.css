@@ -671,10 +671,19 @@ body.touch .log div:nth-last-child(n+3) { display: none; }
   background: radial-gradient(ellipse at center, transparent 42%, color-mix(in srgb, var(--hit-red) 50%, transparent) 80%, color-mix(in srgb, var(--hit-red-deep) 78%, transparent) 100%);
 }
 .hitVignette.show { animation: hitPulse 0.65s ease-out; }
+/* something is coming: the edges of the room close in, in time with a heartbeat */
+.hitVignette.dread {
+  opacity: 1; animation: dreadPulse 0.8s ease-in-out infinite alternate;
+  background: radial-gradient(ellipse at center, transparent 28%, color-mix(in srgb, var(--shadow) 72%, transparent) 74%, color-mix(in srgb, var(--hit-red-deep) 45%, var(--shadow)) 100%);
+}
+.hitVignette.dread.show { animation: hitPulse 0.65s ease-out; }
+@keyframes dreadPulse { from { opacity: 0.7; } to { opacity: 1; } }
 @keyframes hitPulse { 0% { opacity: 1; } 100% { opacity: 0; } }
 .stage.hit { animation: hitShake 0.3s ease-out; }
 /* while the saucer is overhead there is nothing to press and nobody to aim at */
 .stage.cutscene :is(.attendancePanel, .actions, .hint, .crosshair, .prompt, .threatCue) { visibility: hidden; }
+/* and when even the lights have gone, there is nothing to read either */
+.stage.blackout :is(.hud, .bottomBar, .topStack, .studentLayer, .speechBubble, .noteCard, .heardPill) { visibility: hidden; }
 @keyframes hitShake {
   0% { transform: translate(0, 0); } 20% { transform: translate(-5px, 3px); }
   40% { transform: translate(4px, -3px); } 60% { transform: translate(-3px, -2px); }
@@ -994,7 +1003,7 @@ body.touch .log div:nth-last-child(n+3) { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage.hit, .tag.critical .ring-wrap, .threatCue, .badge.chaos.hot::before, .loadingCard .apple, .overlay, .panel, .discPanel, .sheet,
+  .stage.hit, .hitVignette.dread, .tag.critical .ring-wrap, .threatCue, .badge.chaos.hot::before, .loadingCard .apple, .overlay, .panel, .discPanel, .sheet,
   .attendancePanel, .seatChart, .log div:last-child, .speechBubble .bubbleText, .endPanel .apple, .reportCard .grade { animation: none; }
   .final-bell .stage::after { animation: none; opacity: 0.9; }
   * { transition-duration: 0.01ms !important; }

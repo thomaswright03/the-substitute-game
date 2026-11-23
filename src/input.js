@@ -1,7 +1,7 @@
 // Keyboard, mouse, touch and the on-screen stick, turned into look, walk and action calls.
 import { applyStaticStrings, fill, lookup, setTouchStrings } from './strings.js';
 import { el } from './dom.js';
-import { S, frozen } from './session.js';
+import { S, teacherFree } from './session.js';
 import { applyLookDelta, joy, keys, look, releaseKeys } from './player.js';
 import { topDialog } from './dialogs.js';
 import { justPausedByEsc, requestLook, setupPointerLock, stopHoverLook, takeSkipNextMove } from './pointer.js';
@@ -81,13 +81,13 @@ function setupPointer() {
     if (look.pointerLocked) return;
     if (e.pointerType === 'touch') {
       if (e.pointerId !== touchLookId) return;
-      if (S.running && !frozen()) applyLookDelta(e.clientX - lastPX, e.clientY - lastPY, LOOK_SENS);
+      if (S.running && teacherFree()) applyLookDelta(e.clientX - lastPX, e.clientY - lastPY, LOOK_SENS);
       lastPX = e.clientX;
       lastPY = e.clientY;
       return;
     }
     // mouse without pointer lock: relative look while the cursor moves over the classroom
-    if (S.running && !frozen() && look.hoverInside && !S.seatChartOpen) applyLookDelta(e.clientX - lastPX, e.clientY - lastPY, LOOK_SENS);
+    if (S.running && teacherFree() && look.hoverInside && !S.seatChartOpen) applyLookDelta(e.clientX - lastPX, e.clientY - lastPY, LOOK_SENS);
     lastPX = e.clientX;
     lastPY = e.clientY;
     look.hoverInside = true;
@@ -106,7 +106,7 @@ function setupPointer() {
   el.canvas.addEventListener('pointerup', endTouchLook);
   el.canvas.addEventListener('pointercancel', endTouchLook);
   window.addEventListener('mousemove', (e) => {
-    if (!look.pointerLocked || !S.running || frozen()) return;
+    if (!look.pointerLocked || !S.running || !teacherFree()) return;
     const dx = e.movementX || 0, dy = e.movementY || 0;
     if (takeSkipNextMove() || Math.abs(dx) > MAX_LOCKED_DELTA || Math.abs(dy) > MAX_LOCKED_DELTA) return;
     applyLookDelta(dx, dy, POINTER_LOCK_SENS);

@@ -462,8 +462,8 @@ export function updateStudents(dt) {
         data.headWorld = null;
         continue;
       }
-      const floored = S.floored.has(s.id), panic = S.cutscene !== null;
-      const up = stepRoam(s.id, panic ? 'wander' : roamWant(s, st), chair, floored || lift || S.game.elapsed < st.frozenUntil ? 0 : dt, leaving, Math.random, panic);
+      const floored = S.floored.has(s.id), panic = S.cutscene !== null && !S.dreading;
+      const up = stepRoam(s.id, panic ? 'wander' : roamWant(s, st), chair, floored || lift || S.dreading || S.game.elapsed < st.frozenUntil ? 0 : dt, leaving, Math.random, panic, panic ? S.threat : null);
       const items = data.parts.deskItems;
       if (up) {
         // what is on their desk stays on it
@@ -495,7 +495,7 @@ export function updateStudents(dt) {
         if (state.kind !== 'smacked') state.kind = 'fried';
         state.lean = -1.45;
         g.position.y = 0.12;
-      } else if (panic && state.kind !== 'smacked') state.kind = 'dread';
+      } else if ((panic || S.dreading) && state.kind !== 'smacked') state.kind = 'dread';
       if (lift) {
         // in the saucer's beam, turning slowly as they rise; or stood in a tube aboard it
         if (items && items.parent === g) leaveOnDesk(items);

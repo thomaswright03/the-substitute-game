@@ -167,11 +167,51 @@ function fitText(ctx, text, size, maxWidth) {
   if (width > maxWidth) ctx.font = '600 ' + Math.floor(size * maxWidth / width) + 'px Fredoka, sans-serif';
 }
 
+/** @type {THREE.Texture | null} */
+let boardTexture = null;
+let scrawled = false;
+
+/**
+ * Something has been at the chalkboard: the lesson is wiped, and its name is all over it.
+ * @param {boolean} on
+ */
+export function setBoardScrawl(on) {
+  if (scrawled === on) return;
+  scrawled = on;
+  if (boardTexture) redrawTexture(boardTexture);
+}
+
+/** @param {CanvasRenderingContext2D} ctx @param {number} w @param {number} h */
+function drawScrawl(ctx, w, h) {
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const words = t('board.scrawl1'), under = t('board.scrawl2');
+  // the same three words, over and over, by a hand that pressed too hard
+  for (let i = 0; i < 9; i++) {
+    const size = 34 + ((i * 37) % 60);
+    ctx.save();
+    ctx.translate(w * (0.14 + ((i * 0.29) % 0.74)), h * (0.1 + ((i * 0.37) % 0.8)));
+    ctx.rotate(((i * 53) % 40 - 20) * 0.012);
+    ctx.font = '700 ' + size + 'px Fredoka, sans-serif';
+    ctx.fillStyle = i % 3 ? 'rgba(246,241,228,0.55)' : 'rgba(214,60,44,0.8)';
+    ctx.fillText(words, 0, 0);
+    ctx.restore();
+  }
+  ctx.font = '700 84px Fredoka, sans-serif';
+  ctx.fillStyle = '#e8402c';
+  ctx.fillText(under, w / 2, h * 0.5, w * 0.92);
+  ctx.textBaseline = 'alphabetic';
+}
+
 /** @param {THREE.Scene} scene */
 function buildChalkboard(scene) {
   const W = 4.6, H = 2.1, CY = 1.85;
   const boardTex = canvasTexture((ctx, w, h) => {
     drawSlate(ctx, w, h);
+    if (scrawled) {
+      drawScrawl(ctx, w, h);
+      return;
+    }
     ctx.textAlign = 'center';
     ctx.fillStyle = '#f6f1e4';
     fitText(ctx, t('board.room'), 64, w * 0.6);
@@ -198,6 +238,7 @@ function buildChalkboard(scene) {
   }, 1024, 512);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.9 }));
   board.name = 'chalkboard';
+  boardTexture = boardTex;
   onLanguageChange(() => redrawTexture(boardTex));
   board.position.set(0, CY, ROOM.frontZ + 0.03);
   board.receiveShadow = true;

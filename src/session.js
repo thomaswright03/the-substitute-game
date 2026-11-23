@@ -58,6 +58,10 @@ export const S = {
   /** @type {Map<string, Lift>} students in the saucer's beam, or already aboard */
   lifted: new Map(),
   keypadOpen: false, // the emergency panel's keypad is up
+  dreading: false, // something is coming: nobody moves
+  pinned: false, // ...and now the teacher can't either
+  /** @type {{x: number, z: number} | null} where the thing everybody is running from is */
+  threat: null,
   /** @type {Projectile | null} */
   projectile: null,
   /** @type {Speech | null} the latest roll-call answer */
@@ -74,6 +78,14 @@ export const TEST_MODE = new URLSearchParams(window.location.search).has('test')
 // The class is frozen while a menu, the keypad or the principal's visit is on screen.
 export function frozen() {
   return S.paused || S.disciplineTarget !== null || S.principalSeq !== null || S.cutscene !== null || S.keypadOpen;
+}
+
+// Whether the teacher can walk and look about. They can whenever the class isn't frozen, and
+// also while a certain visitor has the run of the room: that period is out of their hands, but
+// their legs and their eyes are still their own.
+export function teacherFree() {
+  if (!frozen()) return true;
+  return S.cutscene === 'tripleT' && !S.pinned && !S.paused && S.disciplineTarget === null && S.principalSeq === null && !S.keypadOpen;
 }
 
 /**
