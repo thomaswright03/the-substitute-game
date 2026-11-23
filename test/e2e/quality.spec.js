@@ -13,6 +13,13 @@ function slowEveryFrame(page, ms) {
   }, ms);
 }
 
+// these tests are about the graphics setting itself: they start from the game's own default
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('substitute.quality') === null) localStorage.setItem('substitute.quality', 'auto');
+  });
+});
+
 test('Automatic steps the graphics down, one thing at a time, while frames stay slow', async ({ page }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 800, height: 500 });
