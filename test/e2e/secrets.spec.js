@@ -24,7 +24,13 @@ test('the code on the desk opens the emergency panel, and the button ends the pe
   });
   const code = await hooks(page, (s) => s.alarm().code);
   expect(code).toMatch(/^\d{4}$/);
-  await expect(page.locator('#prompt')).toContainText(code);
+  // picked up to read (R), the whole page is there, the code on it
+  await expect(page.locator('#prompt')).toContainText('Read the instructions');
+  await page.keyboard.press('r');
+  await expect(page.locator('#sheetOverlay')).toBeVisible();
+  await expect(page.locator('#sheetList')).toContainText('Emergency code: ' + code);
+  await page.keyboard.press('r');
+  await expect(page.locator('#sheetOverlay')).toBeHidden();
 
   // the panel on the back wall wants it
   await hooks(page, async (s) => {

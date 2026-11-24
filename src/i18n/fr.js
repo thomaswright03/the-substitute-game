@@ -61,9 +61,9 @@ export default {
     kicker: 'Consignes du premier jour',
     title: 'Le Remplaçant',
     intro: 'Gardez la salle 204 intacte jusqu’à la sonnerie de 9 h 50.',
-    step1: 'Appelez tous les noms de votre feuille',
-    step2: 'Calmez la classe avant qu’elle explose',
-    step3: 'Tenez jusqu’à la sonnerie',
+    step1: 'Regardez les consignes de la classe sur votre bureau',
+    step2: 'Appelez tous les noms de votre feuille',
+    step3: 'Maintenez le calme jusqu’à la sonnerie',
     rules: [
       {
         lead: 'D’abord, faites l’appel.',
@@ -230,6 +230,10 @@ export default {
     },
   },
   attendance: {
+    firstKicker: 'Avant toute chose',
+    firstTask: 'Regardez les consignes de la classe sur votre bureau',
+    firstHint: 'La feuille est sur le bureau du professeur, devant, près du tableau. Regardez-la et appuyez sur {seatsKey} pour la lire.',
+    firstHintTouch: 'La feuille est sur le bureau du professeur, devant, près du tableau. Regardez-la et touchez Lire.',
     kicker: 'Appel en cours',
     namesLeft: 'Encore {count} {names} à appeler',
     name: 'nom',
@@ -285,7 +289,7 @@ export default {
     talkVoice: 'Maintenez-la et parlez à {name}',
     talkType: 'Écrivez ce que vous dites à {name}',
     sendBack: 'Renvoyer {name} à sa place',
-    noteCode: 'Les consignes du professeur titulaire. Code d’urgence : {code}',
+    readSheet: 'Lire les consignes',
     panelLocked: 'Panneau d’urgence. Entrez le code',
     panelOpen: 'Appuyez sur le bouton d’urgence',
     slap: 'Gifler {name}',
@@ -308,6 +312,7 @@ export default {
   },
   actions: {
     take: 'Prendre',
+    read: 'Lire',
     sit: 'S’asseoir',
     standUp: 'Se lever',
     sendBack: 'À sa place',
@@ -349,6 +354,7 @@ export default {
     sheetCode: 'Code d’urgence : {code}',
     sheetNever: 'Quoi qu’il arrive,',
     sheetNeverLoud: 'NE PARLEZ PAS DE TRIPLE T',
+    sheetDone: 'La reposer ({seatsKey})',
     denied: 'CODE INCORRECT',
     clear: 'Effacer',
     enter: 'Valider',

@@ -61,6 +61,8 @@ export const S = {
   /** @type {Map<string, Lift>} students in the saucer's beam, or already aboard */
   lifted: new Map(),
   keypadOpen: false, // the emergency panel's keypad is up
+  sheetOpen: false, // the regular teacher's instructions are being read, held up close
+  instructionsRead: false, // ...and have been, this period (the first thing to do: see hud.js)
   show: false, // a performance is on: the class is held still to watch it (solo.js)
   chairLocked: false, // ...and the teacher stays in their chair for it
   /** @type {string | null} the student who has been called up to the front, not to the teacher's desk */
@@ -84,7 +86,7 @@ export const TEST_MODE = new URLSearchParams(window.location.search).has('test')
 
 // The class is frozen while a menu, the keypad or the principal's visit is on screen.
 export function frozen() {
-  return S.paused || S.disciplineTarget !== null || S.principalSeq !== null || S.cutscene !== null || S.keypadOpen || S.show;
+  return S.paused || S.disciplineTarget !== null || S.principalSeq !== null || S.cutscene !== null || S.keypadOpen || S.show || S.sheetOpen;
 }
 
 // Whether the teacher can walk and look about. They can whenever the class isn't frozen, and

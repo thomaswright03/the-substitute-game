@@ -74,9 +74,9 @@ const EN = {
     kicker: 'First Day Sub Plans',
     title: 'The Substitute',
     intro: 'Keep Room 204 in one piece until the bell at 9:50.',
-    step1: 'Call every name on your sheet',
-    step2: 'Calm the class before it boils over',
-    step3: 'Make it to the bell',
+    step1: 'Check your desk for the class instructions',
+    step2: 'Call every name on your sheet',
+    step3: 'Keep the peace until the bell',
     rules: [
       {
         lead: 'Take attendance first.',
@@ -246,6 +246,10 @@ const EN = {
     },
   },
   attendance: {
+    firstKicker: 'First things first',
+    firstTask: 'Check your desk for the class instructions',
+    firstHint: 'The sheet is on the teacher’s desk, at the front by the board. Look at it and press {seatsKey} to read it.',
+    firstHintTouch: 'The sheet is on the teacher’s desk, at the front by the board. Look at it and tap Read.',
     kicker: 'Taking Attendance',
     namesLeft: '{count} {names} left to call',
     name: 'name',
@@ -301,7 +305,7 @@ const EN = {
     talkVoice: 'Hold it and talk to {name}',
     talkType: 'Type what you say to {name}',
     sendBack: 'Send {name} back',
-    noteCode: 'The regular teacher’s instructions. Emergency code: {code}',
+    readSheet: 'Read the instructions',
     panelLocked: 'Emergency panel. Enter the code',
     panelOpen: 'Press the emergency button',
     slap: 'Slap {name}',
@@ -324,6 +328,7 @@ const EN = {
   },
   actions: {
     take: 'Pick up',
+    read: 'Read',
     sit: 'Sit',
     standUp: 'Stand up',
     sendBack: 'Send back',
@@ -365,6 +370,7 @@ const EN = {
     sheetCode: 'Emergency code: {code}',
     sheetNever: 'Whatever you do,',
     sheetNeverLoud: 'DO NOT MENTION TRIPLE T',
+    sheetDone: 'Put it down ({seatsKey})',
     denied: 'WRONG CODE',
     clear: 'Clear',
     enter: 'Enter',

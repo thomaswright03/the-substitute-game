@@ -61,9 +61,9 @@ export default {
     kicker: 'Plan del primer día de sustituto',
     title: 'El Sustituto',
     intro: 'Mantén el aula 204 en pie hasta el timbre de las 9:50.',
-    step1: 'Llama a todos los nombres de tu lista',
-    step2: 'Calma a la clase antes de que se desmadre',
-    step3: 'Llega hasta el timbre',
+    step1: 'Mira en tu mesa las instrucciones de la clase',
+    step2: 'Di todos los nombres de tu lista',
+    step3: 'Mantén la paz hasta el timbre',
     rules: [
       {
         lead: 'Primero, pasa lista.',
@@ -230,6 +230,10 @@ export default {
     },
   },
   attendance: {
+    firstKicker: 'Lo primero es lo primero',
+    firstTask: 'Mira en tu mesa las instrucciones de la clase',
+    firstHint: 'La hoja está en la mesa del profesor, delante, junto a la pizarra. Mírala y pulsa {seatsKey} para leerla.',
+    firstHintTouch: 'La hoja está en la mesa del profesor, delante, junto a la pizarra. Mírala y toca Leer.',
     kicker: 'Pasando lista',
     namesLeft: 'Quedan {count} {names} por llamar',
     name: 'nombre',
@@ -285,7 +289,7 @@ export default {
     talkVoice: 'Mantenla pulsada y habla con {name}',
     talkType: 'Escribe lo que le dices a {name}',
     sendBack: 'Mandar a {name} a su sitio',
-    noteCode: 'Las instrucciones del profesor titular. Código de emergencia: {code}',
+    readSheet: 'Leer las instrucciones',
     panelLocked: 'Panel de emergencia. Introduce el código',
     panelOpen: 'Pulsa el botón de emergencia',
     slap: 'Abofetear a {name}',
@@ -308,6 +312,7 @@ export default {
   },
   actions: {
     take: 'Coger',
+    read: 'Leer',
     sit: 'Sentarse',
     standUp: 'Levantarse',
     sendBack: 'A su sitio',
@@ -349,6 +354,7 @@ export default {
     sheetCode: 'Código de emergencia: {code}',
     sheetNever: 'Hagas lo que hagas,',
     sheetNeverLoud: 'NO MENCIONES A TRIPLE T',
+    sheetDone: 'Dejarla ({seatsKey})',
     denied: 'CÓDIGO INCORRECTO',
     clear: 'Borrar',
     enter: 'Entrar',

@@ -97,6 +97,21 @@ test('the teacher sits down, calls a student up by name, and the two of them tal
   expect(await hooks(page, (s) => s.camera.position.y)).toBeGreaterThan(1.3);
 });
 
+test('from the chair, a student still on the attendance sheet answers to their name and then comes up', async ({ page }) => {
+  await fakeMicrophone(page);
+  await fakeSpeech(page);
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await sitDown(page);
+  expect(await hooks(page, (s) => s.game.phase)).toBe('attendance');
+  await hooks(page, (s) => { s.game.tuning.hearQuiet = 30; });
+  await say(page, 'Gabe Iches');
+  await expect(page.locator('#log')).toContainText('Gabe Iches answered from');
+  await expect(page.locator('#log')).toContainText('You call Gabe Iches up to your desk.');
+  expect(await hooks(page, (s) => ({ left: s.game.attendance.remaining.length, visitor: s.desk().visitor }))).toEqual({ left: 7, visitor: 'gabeIches' });
+});
+
 test('with no host to ask and no microphone, the call key calls up whoever is looked at, and they have stock answers', async ({ page }) => {
   await page.route('**/api/talk', (route) => route.fulfill({ status: 404, body: 'Not found' }));
   await fakeMicrophone(page, { refuses: true });

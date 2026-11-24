@@ -9,7 +9,7 @@ import { characterData } from './characters.js';
 import { emit } from './bus.js';
 import { pickSeat } from './seating.js';
 import { openDiscipline } from './discipline.js';
-import { alarmState, alarmThings, openKeypad, pressAlarm } from './alarm.js';
+import { alarmState, alarmThings, openInstructions, openKeypad, pressAlarm } from './alarm.js';
 import { deskAction, deskContext, deskThings } from './deskside.js';
 
 const INTERACT_RANGE = 3.3;
@@ -134,6 +134,7 @@ export function primaryAction() {
       if (alarmState().unlocked) pressAlarm();
       else openKeypad();
       break;
+    case 'note': openInstructions(); break;
     case 'chair': case 'seated': case 'coming': case 'visitor': case 'take': case 'show': deskAction(ctx.kind, ctx.id); break;
     default: break;
   }

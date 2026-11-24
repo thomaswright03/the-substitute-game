@@ -64,10 +64,13 @@ describe('balance', () => {
     assert.ok(kept >= 0.7, `kept the whole class in the room in only ${Math.round(kept * 100)}%`);
   });
 
-  test('that slower player is why Relaxed exists: Standard is out of their reach', () => {
-    const { rate, kept } = winRate('standard', SLOW_PLAYER);
-    assert.ok(rate <= 0.2, `won ${Math.round(rate * 100)}% of Standard periods`);
-    assert.ok(kept <= 0.05, `got through ${Math.round(kept * 100)}% of Standard periods without losing a student`);
+  test('that slower player is why Relaxed exists: Standard, with half the time, is a coin toss for them', () => {
+    // (the class mostly behaves now, so what beats a slow player on Standard is the clock: two
+    // minutes is not long to get eight names answered)
+    const standard = winRate('standard', SLOW_PLAYER), relaxed = winRate('relaxed', SLOW_PLAYER);
+    assert.ok(standard.rate <= 0.7, `won ${Math.round(standard.rate * 100)}% of Standard periods`);
+    assert.ok(standard.rate <= relaxed.rate - 0.2, `Standard ${Math.round(standard.rate * 100)}%, Relaxed ${Math.round(relaxed.rate * 100)}%`);
+    assert.ok(Object.keys(standard.losses).every((reason) => reason === 'attendance'), `lost by ${JSON.stringify(standard.losses)}`);
   });
 
   test('a first visit starts on Relaxed', () => {

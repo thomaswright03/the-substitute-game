@@ -98,7 +98,7 @@
 
     <div class="topStack">
       <section class="attendancePanel" id="attendancePanel" hidden>
-        <div class="attKicker" data-i18n="attendance.kicker">Taking Attendance</div>
+        <div class="attKicker" id="attKicker">Taking Attendance</div>
         <div class="attQuestion" id="attQuestion"></div>
         <div class="attHint" id="attHint"></div>
         <div class="attAnswer" id="attAnswer" hidden></div>
@@ -155,9 +155,9 @@
           <p class="lead" data-i18n="start.intro">Keep Room 204 in one piece until the bell at 9:50.</p>
         </div>
         <ol class="steps">
-          <li data-i18n="start.step1">Hand out every name card</li>
-          <li data-i18n="start.step2">Calm the class before it boils over</li>
-          <li data-i18n="start.step3">Make it to the bell</li>
+          <li data-i18n="start.step1">Check your desk for the class instructions</li>
+          <li data-i18n="start.step2">Call every name on your sheet</li>
+          <li data-i18n="start.step3">Keep the peace until the bell</li>
         </ol>
         <div class="difficulty" role="radiogroup" aria-labelledby="difficultyLabel">
           <div class="difficultyHead">
@@ -338,6 +338,16 @@
     </div>
 
     <!-- the keypad on the emergency panel -->
+    <div class="overlay" id="sheetOverlay" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+      <div class="paperSheet">
+        <h2 id="sheetTitle"></h2>
+        <ul class="sheetList" id="sheetList"></ul>
+        <p class="sheetNever" id="sheetNever"></p>
+        <p class="sheetLoud" id="sheetLoud"></p>
+        <button class="sheetClose" id="sheetClose" type="button"></button>
+      </div>
+    </div>
+
     <div class="overlay" id="keypadOverlay" role="dialog" aria-modal="true" aria-labelledby="keypadTitle" hidden>
       <div class="discPanel keypadPanel">
         <div class="kicker" data-i18n="alarm.kicker">Emergency Use Only</div>

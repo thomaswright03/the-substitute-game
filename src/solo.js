@@ -34,6 +34,8 @@ const DOOR = { x: ROOM.doorX, z: ROOM.backZ - 0.3 };
 const DESKS = { x: 0, z: (ROOM.rowsZ[0] + ROOM.rowsZ[1]) / 2 };
 const THROW_FROM = { x: 3.3, z: STAGE.z + 1.5 }; // where the principal plants himself to throw
 const VERDICT_AT = { x: DOOR.x + 0.2, z: ROOM.backZ - 1.6 };
+// about how long the principal takes to get the bags round (he walks it at 3.2 m/s)
+const BAGS_TAKE = (Math.hypot(DOOR.x + ROOM.halfWidth - 0.7, DOOR.z - BETWEEN_ROWS) + (ROOM.halfWidth - 0.7) * 2 + Math.hypot(ROOM.halfWidth - 0.7 - THROW_FROM.x, BETWEEN_ROWS - THROW_FROM.z)) / 3.2;
 const TOMATOES = 30; // in the air at once, at most
 const BLOBS = 60; // splats that stay on him
 const SAUCE = new THREE.Color(0xb3160e);
@@ -64,7 +66,7 @@ const show = {
 
 /* ---------------- the props ---------------- */
 
-/** @type {{flute: THREE.Object3D, tomatoes: THREE.Mesh[], bags: Map<string, THREE.Object3D>, blobs: THREE.Mesh[], blobMat: THREE.Material, tinted: Map<THREE.MeshStandardMaterial, THREE.Color>} | null} */
+/** @type {{flute: THREE.Object3D, tomatoes: THREE.Mesh[], bags: Map<string, THREE.Object3D>, blobs: THREE.Mesh[], blobMat: THREE.Material, tinted: Map<THREE.Mesh, {was: THREE.Material | THREE.Material[], own: THREE.MeshStandardMaterial, colour: THREE.Color}>} | null} */
 let props = null;
 
 function bagLabel() {
@@ -85,7 +87,25 @@ function bagLabel() {
 }
 
 function build() {
-  const flute = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.42, 10), new THREE.MeshStandardMaterial({ color: 0xcfd3d8, roughness: 0.25, metalness: 0.9 }));
+  // the flute: silver, as long as his arm, with its keys and its mouthpiece. It lies along x,
+  // the end he blows across at the origin, so it can be held at his lips and out to his right
+  const silver = new THREE.MeshStandardMaterial({ color: 0xdfe3ea, roughness: 0.22, metalness: 0.85 });
+  const flute = new THREE.Group();
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.62, 12), silver);
+  tube.rotation.z = Math.PI / 2;
+  tube.position.x = -0.23;
+  flute.add(tube);
+  const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.05, 12), silver);
+  lip.rotation.z = Math.PI / 2;
+  lip.position.x = 0.02;
+  flute.add(lip);
+  const gold = new THREE.MeshStandardMaterial({ color: 0xe9c25a, roughness: 0.3, metalness: 0.8 });
+  for (let i = 0; i < 7; i++) {
+    const key = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.012, 10), gold);
+    key.position.set(-0.12 - i * 0.055, 0.02, 0);
+    flute.add(key);
+  }
+  flute.traverse((o) => { o.raycast = () => {}; });
   flute.visible = false;
   const red = new THREE.MeshStandardMaterial({ color: 0xc81e12, roughness: 0.45 });
   const tomatoGeo = new THREE.SphereGeometry(0.065, 12, 10);
@@ -152,18 +172,32 @@ function splatOn(zone) {
     blob.raycast = () => {};
     props.blobs.push(blob);
   }
+  // everything he has on goes redder. The class shares its materials (everybody's eyes are one
+  // white), so he is given copies of his own to stain; and his eyes are left alone
   const share = Math.min(1, show.hits / 45);
+  const eyes = new Set();
+  for (const eye of parts.face.eyes) eye.group.traverse((o) => eyes.add(o));
+  const stained = props.tinted;
   g.traverse((o) => {
-    const material = /** @type {THREE.MeshStandardMaterial} */ (/** @type {THREE.Mesh} */ (o).material);
-    if (!material || !material.isMeshStandardMaterial || material === props?.blobMat) return;
-    if (!props?.tinted.has(material)) props?.tinted.set(material, material.color.clone());
-    material.color.copy(/** @type {THREE.Color} */ (props?.tinted.get(material))).lerp(SAUCE, share * 0.6);
+    const mesh = /** @type {THREE.Mesh} */ (o);
+    const material = /** @type {THREE.MeshStandardMaterial} */ (mesh.material);
+    if (!mesh.isMesh || eyes.has(mesh) || !material || !material.isMeshStandardMaterial || material === props?.blobMat) return;
+    let mine = stained.get(mesh);
+    if (!mine) {
+      mine = { was: mesh.material, own: material.clone(), colour: material.color.clone() };
+      mesh.material = mine.own;
+      stained.set(mesh, mine);
+    }
+    mine.own.color.copy(mine.colour).lerp(SAUCE, share * 0.6);
   });
 }
 
 function cleanUp() {
   if (!props) return;
-  for (const [material, colour] of props.tinted) material.color.copy(colour);
+  for (const [mesh, mine] of props.tinted) {
+    mesh.material = mine.was;
+    mine.own.dispose();
+  }
   props.tinted.clear();
   for (const blob of props.blobs) blob.removeFromParent();
   props.blobs.length = 0;
@@ -319,10 +353,13 @@ function begin() {
   show.thrown = show.hits = 0;
   Object.assign(show.lean, { x: 0, z: 0, vx: 0, vz: 0, back: 0, down: 0, fell: 0, side: 0 });
   const g = world.students[WHO];
-  partsOf(g).hand.add(props.flute);
+  // at his lips: it hangs off his head, just under his mouth, and runs out to his right and a
+  // little forward and down, the way a flute is held
+  const parts = partsOf(g);
+  parts.head.add(props.flute);
   props.flute.visible = true;
-  props.flute.position.set(0.1, -0.06, 0.02);
-  props.flute.rotation.set(0, 0, Math.PI / 2);
+  props.flute.position.set(0.03, parts.headBall.centreY - parts.headBall.radius * 0.42, parts.headBall.radius * 0.98);
+  props.flute.rotation.set(0, -0.3, 0.12);
   play('flute', { from: g.position, who: WHO, loop: true, dur: SECONDS.play, fadeIn: 1.2, fadeOut: 1.6 });
   go('play');
 }
@@ -399,7 +436,8 @@ export function updateSolo(dt) {
     const bow = Math.max(0, Math.sin(Math.min(1, Math.max(0, (show.t - 0.8) / 1.6)) * Math.PI));
     g.rotation.x = bow * 0.7;
     if (show.t >= SECONDS.hush) {
-      play('laughBig', { from: DESKS, dur: SECONDS.laugh });
+      // (it goes on, round and round, while the principal comes in and the bags go out)
+      play('laughBig', { from: DESKS, loop: true, dur: SECONDS.laugh + BAGS_TAKE, fadeOut: 1.4 });
       go('laugh');
     }
   } else if (stage === 'laugh') {
@@ -424,6 +462,7 @@ export function updateSolo(dt) {
   } else if (stage === 'bags' && p) {
     lookTo(p.position, dt);
     droop(g, 1);
+    laughAtHim();
     partsOf(p).mixer.update(dt);
     const there = walkAlong(p, show.path, 3.2, dt);
     for (const id of throwers()) if (Math.abs(deskPosition(S.game.seats[id]).x - p.position.x) < 0.6 && Math.abs(p.position.z - BETWEEN_ROWS) < 0.3) giveBag(id);
@@ -537,14 +576,22 @@ function hold(g, dt) {
 function posePlaying(g, k) {
   const parts = partsOf(g);
   const J = parts.joints;
-  const sway = Math.sin(show.clock * 2.6) * 0.07 * k;
+  const sway = Math.sin(show.clock * 2.6) * 0.06 * k;
   g.rotation.z = sway;
-  J.UpperArmR.rotation.set(-1.75 * k, 0, 0.55 * k);
-  J.LowerArmR.rotation.set(-1.9 * k, 0, 0);
-  J.UpperArmL.rotation.set(-1.5 * k, 0, 0.75 * k);
-  J.LowerArmL.rotation.set(-2.1 * k, 0, 0);
-  parts.head.rotation.z = parts.headRest.z + 0.14 * k + sway * 0.5;
-  if (props) props.flute.visible = true;
+  // turned a little to his left, so the flute (out to his right) shows to the whole room
+  g.rotation.y = 0.45 * k;
+  // right arm out to the side with the hand up on the far keys; left arm across his chest with
+  // the hand up by his mouth
+  J.UpperArmR.rotation.set(-1.25 * k, 0, -1.0 * k);
+  J.LowerArmR.rotation.set(-2.0 * k, 0, 0);
+  J.UpperArmL.rotation.set(-1.7 * k, 0, -0.75 * k);
+  J.LowerArmL.rotation.set(-1.9 * k, 0, 0);
+  parts.head.rotation.z = parts.headRest.z - 0.1 * k + sway * 0.5;
+  if (props) {
+    props.flute.visible = true;
+    // lowered again: off his lips and down to his chest
+    props.flute.position.y = parts.headBall.centreY - parts.headBall.radius * (0.42 + (1 - k) * 1.6);
+  }
 }
 
 // After the laughing starts: shoulders down, head down, the flute at his side.

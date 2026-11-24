@@ -5,11 +5,13 @@
 import * as THREE from 'three';
 import './three-setup.js';
 import { ROOM } from './data.js';
-import { S } from './session.js';
+import { S, frozen } from './session.js';
 import { scene } from './world.js';
 import { TEACHER_DESK } from './data.js';
 import { canvasTexture, redrawTexture } from './textures.js';
-import { $, el } from './dom.js';
+import { $, el, setText } from './dom.js';
+import { keyLabel } from './keys.js';
+import { emit } from './bus.js';
 import { openDialog, closeDialog } from './dialogs.js';
 import { pushLog } from './log.js';
 import { lookup, t } from './strings.js';
@@ -109,6 +111,48 @@ function drawSheet(ctx, w, h) {
   ctx.fillRect(64, y - 19, Math.min(w - 90, 390), 3);
 }
 
+/** Holds the sheet up to read: the whole page, close to. */
+export function openInstructions() {
+  if (!S.running || S.sheetOpen || frozen()) return;
+  S.sheetOpen = true;
+  setText(el.sheetTitle, t('alarm.sheetTitle'));
+  el.sheetList.textContent = '';
+  /** @param {HTMLElement} list @param {string} text */
+  const item = (list, text) => {
+    const li = document.createElement('li');
+    li.textContent = text;
+    list.append(li);
+    return li;
+  };
+  const todo = listOf('alarm.sheetItems');
+  todo.forEach((text, i) => {
+    const li = item(el.sheetList, text);
+    if (i !== todo.length - 1) return;
+    const options = document.createElement('ul');
+    for (const option of listOf('alarm.sheetOptions')) item(options, option);
+    li.append(options);
+  });
+  for (const text of listOf('alarm.sheetMore')) item(el.sheetList, text);
+  item(el.sheetList, t('alarm.sheetCode', { code })).className = 'sheetCode';
+  setText(el.sheetNever, t('alarm.sheetNever'));
+  setText(el.sheetLoud, t('alarm.sheetNeverLoud'));
+  setText(el.sheetClose, t('alarm.sheetDone', { seatsKey: keyLabel('seats') }));
+  releaseLook();
+  stopHoverLook();
+  openDialog(el.sheetOverlay, el.sheetClose);
+  emit('rulesChanged');
+}
+
+/** ...and puts it down again. Having read it is the first job of the period done. */
+export function closeInstructions() {
+  if (!S.sheetOpen) return;
+  S.sheetOpen = false;
+  S.instructionsRead = true;
+  closeDialog(el.sheetOverlay);
+  if (S.running) requestLook();
+  emit('rulesChanged');
+}
+
 export function buildAlarm() {
   // the sheet the regular teacher left: what to do today, the code, and the one thing not to do
   noteTex = canvasTexture(drawSheet, 512, 716);
@@ -178,6 +222,7 @@ export function resetAlarm() {
   if (cover) cover.rotation.x = 0;
   if (buttonMat) buttonMat.emissiveIntensity = 0;
   if (S.keypadOpen) closeKeypad();
+  if (S.sheetOpen) closeInstructions();
 }
 
 function showTyped(denied = false) {
@@ -242,4 +287,5 @@ export function setupAlarm() {
     key.addEventListener('click', () => keypadKey(key.dataset.key || ''));
   }
   $('keypadCancel').addEventListener('click', closeKeypad);
+  el.sheetClose.addEventListener('click', closeInstructions);
 }

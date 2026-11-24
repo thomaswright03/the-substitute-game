@@ -102,8 +102,8 @@ export const TEACHER = { speed: 3.4, startZ: ROOM.backZ - 1.7 };
 
 // Difficulty presets, applied over TUNING. Standard is the two-minute period the game was
 // designed around. The balance tests show that a player a little slower than the simulated
-// first-timer (slower to react, to aim and to find each card's owner) loses almost every
-// Standard period, mostly by running out of time for attendance; Relaxed doubles the period and
+// first-timer (slower to react, to aim and to find each card's owner) loses about half of
+// Standard periods, by running out of time for attendance; Relaxed doubles the period and
 // calms the class so that player wins most rounds. It also starts gently, for a player still
 // learning the controls: the first student acts up later, and until the first name card is
 // handed out nobody throws anything and nobody sitting next to a friend starts (a friend beside
@@ -148,8 +148,10 @@ export const TUNING = {
   // true: until the first card is handed out, nobody throws and no one sitting next to a friend
   // starts acting up (by the spawn timer or a zap's commotion)
   gentleStart: false,
-  spawnIntervalStart: 13,
-  spawnIntervalShrink: 8.5,
+  // (the class mostly behaves these days: one of them starts something every half minute or so,
+  // a little oftener toward the bell)
+  spawnIntervalStart: 36,
+  spawnIntervalShrink: 12,
   // While attendance is still being taken the class is still settling in: students act up
   // less often and escalate more slowly, but they do act up.
   attendanceSpawnScale: 1.35,

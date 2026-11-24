@@ -3,7 +3,7 @@ import { STUDENTS } from './data.js';
 import * as R from './rules.js';
 import { formatPercent, listNames, plural, t } from './strings.js';
 import { $, el } from './dom.js';
-import { S, name } from './session.js';
+import { S, TEST_MODE, name } from './session.js';
 import { resetStudentVisuals } from './world.js';
 import { releaseKeys, resetPlayer } from './player.js';
 import { closeDialog, openDialog } from './dialogs.js';
@@ -111,6 +111,8 @@ export function setPaused(p) {
 /* ---------------- start and end ---------------- */
 
 function resetVisuals() {
+  // (the sheet on the desk is still to be read; the browser tests start with it read, and say so when they want it otherwise)
+  S.instructionsRead = TEST_MODE;
   resetStudentVisuals();
   clearProjectile();
   clearFloor();

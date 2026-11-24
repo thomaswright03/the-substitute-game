@@ -94,6 +94,9 @@ export function exposeTestHooks() {
     tripleT: tripleTNow,
     getaways: getawaysNow,
     desk: deskNow,
+    // The sheet on the teacher's desk is still to be read (a real period starts that way; the tests
+    // start with it read, so that attendance is the first thing they see).
+    unreadInstructions() { S.instructionsRead = false; },
     solo: soloNow,
     // Plays Steve's solo on, by its own clock and without waiting for frames, until it reaches
     // `stage`, or for `seconds` of it at most.
