@@ -71,7 +71,7 @@ export default {
       },
       {
         lead: 'La classe n’attend pas.',
-        body: 'Les élèves commencent aussi à chahuter pendant l’appel. Allez les aider avant que leur anneau se remplisse. Si quelqu’un atteint 100 %, vous perdez.',
+        body: 'Les élèves commencent aussi à chahuter pendant l’appel. Allez les aider avant que leur anneau se remplisse. Celui qui atteint 100 % s’en va : par une fenêtre, par la porte ou par un trou dans le mur. Cela vous coûte des points, et si toute la classe part, le cours est fini.',
       },
       {
         lead: 'Surveillez vos arrières.',
@@ -169,10 +169,9 @@ export default {
   end: {
     wonKicker: 'La sonnerie · 9 h 50',
     wonTitle: 'Vous avez tenu',
-    lostHurtKicker: 'Rapport d’incident',
-    lostHurtTitle: 'Quelqu’un s’est blessé',
-    lostLeftKicker: 'Élève absent',
-    lostLeftTitle: 'Un élève est parti',
+    emptyKicker: 'Salle 204 · Vide',
+    emptyTitle: 'Plus personne à qui faire cours',
+    emptyText: 'Le dernier élève est parti : par les fenêtres, par la porte et par des trous dans le mur qui n’y sont plus. Le cours continue sans eux.',
     tripleTKicker: 'Vous avez dit les mots',
     tripleTTitle: 'Triple T était dans la place',
     tripleTText: 'La porte n’avait aucune chance, et personne d’autre non plus. Une classe de plus tombe devant Tung, tung, tung Sahur.',
@@ -186,6 +185,7 @@ export default {
     students: 'élèves',
     wonAllStayed: 'Tous les élèves sont restés à leur place, sains et saufs, pendant tout le cours.',
     wonRemoved: '{names} a passé le reste du cours dans le bureau du principal. Tous les autres s’en sont sortis indemnes.',
+    wonEscaped: '{names} est parti avant l’heure : par une fenêtre, par la porte ou par un trou dans le mur.',
     wonDetainedOne: '{name} a fait sa retenue à {possessive} bureau.',
     wonDetainedMany: '{names} ont fait leur retenue à leur bureau.',
     wonHits: 'Vous avez reçu {count} {hits} derrière la tête.',
@@ -201,6 +201,7 @@ export default {
       zaps: 'éclairs ×{count} : −{points}',
       slaps: 'gifles ×{count} : −{points}',
       pelts: 'objets lancés sur des élèves ×{count} : −{points}',
+      escapes: 'élèves qui ont filé ×{count} : −{points}',
       closeCall: 'c’était limite : −{points}',
     },
     statInterventions: 'Interventions',
@@ -497,6 +498,11 @@ export default {
     nearlyLost: '{name} est sur le point de craquer !',
     gotUp: '{name} a quitté sa place et se promène dans la salle.',
     escaping: '{name} tente de filer ! Arrêtez-le avant qu’il ne sorte.',
+    escaped: {
+      window: '{name} plonge par la fenêtre ! Adieu la vitre.',
+      door: '{name} file par la porte en courant et disparaît !',
+      portal: '{name} ouvre un portail dans le mur et le traverse. Le portail se referme derrière.',
+    },
     eggedOn: '{name} et {friend} s’excitent mutuellement. Changez-les de place ({seatsKey}) pour les séparer.',
     eggedOnTouch: '{name} et {friend} s’excitent mutuellement. Changez-les de place (Places) pour les séparer.',
     swap: '{a} et {b} échangent leurs places.',
@@ -559,43 +565,35 @@ export default {
     dixieNormous: {
       active: 'Dixie Normous commence à griffonner un mot secret…',
       calm: 'Vous surprenez Dixie Normous en train de plier le mot. Elle le range.',
-      fail: 'Dixie Normous fond en larmes à cause du mot et file aux toilettes.',
     },
     benDover: {
       active: 'Le téléphone de Ben Dover s’allume sous le bureau.',
       warn: '« Range ce téléphone, Ben Dover. » Il hésite, le pouce encore sur l’écran.',
       calm: 'Ben Dover range enfin son téléphone.',
-      fail: 'Ben Dover s’éclipse dans le couloir pour répondre à l’appel.',
     },
     moeLester: {
       active: 'Moe Lester plie un triangle de papier étrangement aérodynamique.',
       calm: 'Vous confisquez l’avion de Moe Lester avant le décollage.',
-      fail: 'L’avion en papier de Moe Lester touche un camarade en plein dans l’œil !',
     },
     steve: {
       active: 'Steve se balance sur deux pieds de sa chaise en souriant à la classe.',
       calm: '« Les quatre pieds, s’il te plaît. » Steve repose sa chaise.',
-      fail: 'Steve bascule trop loin et se cogne la tête par terre !',
     },
     hughJass: {
       active: 'Hugh Jass lève la main : « En fait, ce n’est même pas vrai… »',
       calm: 'Hugh Jass vous écoute vraiment. Un progrès.',
-      fail: 'Hugh Jass claque son livre (« J’ai pas besoin de ce cours ! ») et sort en trombe.',
     },
     mikeHunt: {
       active: 'Les paupières de Mike Hunt se font lourdes…',
       calm: 'Un petit coup de coude, et Mike Hunt se réveille en sursaut.',
-      fail: 'Mike Hunt sort en somnambule, à la recherche de l’infirmerie.',
     },
     gabeIches: {
       active: 'Gabe Iches déballe quelque chose qui crépite de façon suspecte.',
       calm: 'L’emballage de Gabe Iches disparaît dans son bureau.',
-      fail: 'Gabe Iches file au distributeur avant que vous puissiez l’arrêter.',
     },
     mikeOxlong: {
       active: 'Mike Oxlong fait tourner sa chaise, lentement, pour voir.',
       calm: 'Mike Oxlong arrête de tourner et pose les pieds par terre.',
-      fail: 'Mike Oxlong tourne une fois de trop et s’écrase contre la bibliothèque !',
     },
   },
 };

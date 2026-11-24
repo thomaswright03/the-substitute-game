@@ -7,9 +7,10 @@
 //  - Standard: the simulated first-timer wins at least 90% of seeds.
 //  - Relaxed: a markedly slower player (slower to react, to aim, to say each name and to take in
 //    what happened, with a microphone that mishears more) wins at least 80% of seeds, where on
-//    Standard the same player almost never wins.
+//    Standard the same player almost never gets to the bell with the class still in the room
+//    (a student who is left to reach 100% leaves, by a window, the door or the wall).
 //  - Relaxed starts gently: a player who spends the whole first minute learning the controls,
-//    doing nothing useful, has not lost yet, on every seed, even with their back to the class
+//    doing nothing useful, has not lost anybody yet, on every seed, even with their back to the class
 //    for most of it (which is when things get thrown).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,15 +23,17 @@ const SEEDS = 60;
 const SLOW_PLAYER = { reaction: 5, aim: 2, pathFactor: 1.6, sayName: 4, misheard: 0.35, takeIn: 2.5 };
 
 function winRate(difficulty, bot = {}) {
-  let wins = 0;
+  let wins = 0, kept = 0;
   const losses = {};
   for (let seed = 1; seed <= SEEDS; seed++) {
     const game = createGame({ rng: seeded(seed), difficulty });
     const outcome = playWell(game, { botSeed: seed, ...bot });
-    if (outcome.won) wins++;
-    else losses[outcome.reason] = (losses[outcome.reason] || 0) + 1;
+    if (outcome.won) {
+      wins++;
+      if (!game.counters.escapes) kept++; // ...and nobody left by a window on the way
+    } else losses[outcome.reason] = (losses[outcome.reason] || 0) + 1;
   }
-  return { rate: wins / SEEDS, losses };
+  return { rate: wins / SEEDS, kept: kept / SEEDS, losses };
 }
 
 describe('balance', () => {
@@ -50,18 +53,21 @@ describe('balance', () => {
   });
 
   test('a first-time player wins at least 90% of Standard periods', () => {
-    const { rate, losses } = winRate('standard');
+    const { rate, kept, losses } = winRate('standard');
     assert.ok(rate >= 0.9, `won ${Math.round(rate * 100)}%, lost ${JSON.stringify(losses)}`);
+    assert.ok(kept >= 0.85, `kept the whole class in the room in only ${Math.round(kept * 100)}%`);
   });
 
   test('a much slower player wins at least 80% of Relaxed periods', () => {
-    const { rate, losses } = winRate('relaxed', SLOW_PLAYER);
+    const { rate, kept, losses } = winRate('relaxed', SLOW_PLAYER);
     assert.ok(rate >= 0.8, `won ${Math.round(rate * 100)}%, lost ${JSON.stringify(losses)}`);
+    assert.ok(kept >= 0.7, `kept the whole class in the room in only ${Math.round(kept * 100)}%`);
   });
 
   test('that slower player is why Relaxed exists: Standard is out of their reach', () => {
-    const { rate } = winRate('standard', SLOW_PLAYER);
-    assert.ok(rate <= 0.1, `won ${Math.round(rate * 100)}% of Standard periods`);
+    const { rate, kept } = winRate('standard', SLOW_PLAYER);
+    assert.ok(rate <= 0.2, `won ${Math.round(rate * 100)}% of Standard periods`);
+    assert.ok(kept <= 0.05, `got through ${Math.round(kept * 100)}% of Standard periods without losing a student`);
   });
 
   test('a first visit starts on Relaxed', () => {
@@ -89,6 +95,7 @@ describe('balance', () => {
         }
       }
       assert.notEqual(game.phase, 'over', `seed ${seed}: lost at ${game.elapsed.toFixed(1)} s`);
+      assert.equal(game.counters.escapes, 0, `seed ${seed}: a student had left by ${game.elapsed.toFixed(1)} s`);
     }
     assert.ok(facing / SEEDS >= 30, `faced the board only ${(facing / SEEDS).toFixed(0)} s a minute`);
   });

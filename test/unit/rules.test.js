@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   adjacentFriend, argueReady, callName, canCall, chaos, classReacts, collectItem, discipline, disciplineEligibility, disciplineMenu,
-  escalationRate, help, interventions, nextName, pelt, report, shoutAt, slap, swapSeats, tick,
+  escalationRate, escapedStudents, help, interventions, nextName, pelt, removedStudents, report, shoutAt, slap, swapSeats, tick,
   timeUntilArgueReady,
 } from '../../src/rules.js';
 import { STUDENTS, TUNING } from '../../src/data.js';
@@ -30,11 +30,11 @@ describe('an idle round', () => {
     }
   });
 
-  test('loses to misbehaviour well before the bell', () => {
+  test('loses its students well before the bell', () => {
     const game = newGame({ seed: 7 });
-    run(game, TUNING.period);
-    assert.equal(game.outcome.reason, 'student');
-    assert.ok(game.elapsed < TUNING.period * 0.75, `lost only at ${game.elapsed}s`);
+    run(game, TUNING.period * 0.75);
+    assert.ok(game.counters.escapes >= 1, 'nobody had left three quarters of the way through');
+    assert.notEqual(game.phase, 'over', 'one student leaving does not end the period');
   });
 
   test('students start acting up during attendance', () => {
@@ -139,12 +139,12 @@ describe('a round played well', () => {
 });
 
 describe('the closest call', () => {
-  test('a round lost to a student records 100% as its closest call', () => {
+  test('a student who gets away records 100% as the closest call', () => {
     const game = newGame();
     noSpawns(game);
     activateNow(game, 'steve', 99.9);
     run(game, 1);
-    assert.equal(game.outcome.culpritId, 'steve');
+    assert.equal(game.students.steve.escaped, true);
     assert.equal(game.maxChaos, 100);
   });
 });
@@ -230,14 +230,60 @@ describe('attendance', () => {
 });
 
 describe('escalation', () => {
-  test('reaching 100% loses with the culprit named', () => {
+  test('reaching 100% does not end the period: the student leaves, and it goes on without them', () => {
     const game = newGame();
     finishAttendance(game);
     noSpawns(game);
     activateNow(game, 'steve', 95);
     run(game, 5);
-    assert.deepEqual(game.outcome, { won: false, reason: 'student', culpritId: 'steve' });
+    assert.equal(game.phase, 'lesson');
+    assert.equal(game.outcome, null);
     assert.equal(eventsOf(game, 'nearlyLost').length, 1);
+    assert.deepEqual(eventsOf(game, 'escaped').map((e) => e.id), ['steve']);
+    const steve = game.students.steve;
+    assert.deepEqual([steve.removed, steve.escaped, steve.active], [true, true, false]);
+    assert.equal(game.counters.escapes, 1);
+    assert.deepEqual(escapedStudents(game), ['steve']);
+    assert.deepEqual(removedStudents(game), [], 'the principal had nothing to do with it');
+    // the bell still wins it, a student short
+    run(game, TUNING.period);
+    assert.deepEqual(game.outcome, { won: true, reason: 'bell' });
+    assert.deepEqual(report(game).deductions.find((d) => d.kind === 'escapes'), { kind: 'escapes', count: 1, points: TUNING.report.escape });
+  });
+
+  test('everyone still acting up gets worse for having watched someone go', () => {
+    const game = newGame();
+    finishAttendance(game);
+    noSpawns(game);
+    activateNow(game, 'hughJass', 20);
+    activateNow(game, 'steve', 99.9);
+    const before = game.students.hughJass.escalation;
+    run(game, 1 / 30);
+    assert.equal(game.students.steve.escaped, true);
+    assert.ok(game.students.hughJass.escalation >= before + TUNING.escapeClassBump);
+  });
+
+  test('one who leaves during attendance is marked on the sheet by the office', () => {
+    const game = newGame();
+    noSpawns(game);
+    activateNow(game, 'steve', 99.9);
+    run(game, 1);
+    assert.equal(game.attendance.remaining.includes('steve'), false);
+    assert.deepEqual(eventsOf(game, 'markedByOffice').map((e) => e.id), ['steve']);
+  });
+
+  test('when the last student has gone, the period is lost a moment later', () => {
+    const game = newGame();
+    finishAttendance(game);
+    noSpawns(game);
+    for (const s of game.roster) activateNow(game, s.id, 99.9);
+    run(game, 1);
+    assert.equal(game.counters.escapes, game.roster.length);
+    assert.notEqual(game.phase, 'over', 'the last one is still on their way out');
+    run(game, TUNING.emptyRoomDelay);
+    assert.equal(game.outcome.won, false);
+    assert.equal(game.outcome.reason, 'empty');
+    assert.ok(game.roster.some((s) => s.id === game.outcome.lastId));
   });
 
   test('chaos is the worst escalation among students acting up', () => {
@@ -421,16 +467,16 @@ describe('discipline (F)', () => {
     assert.equal(game.students.gabeIches.detained, false);
   });
 
-  test('with every detention used, misbehaviour still happens and the round can be lost', () => {
+  test('with every detention used, misbehaviour still happens and students can still be lost', () => {
     const game = newGame({ seed: 11 });
     finishAttendance(game);
     activateNow(game, 'moeLester', 10);
     activateNow(game, 'steve', 10);
     discipline(game, 'moeLester', 'detention');
     discipline(game, 'steve', 'detention');
-    run(game, TUNING.period);
+    run(game, TUNING.period + 1);
     assert.ok(eventsOf(game, 'activate').length > 0);
-    assert.equal(game.outcome.won, false);
+    assert.ok(eventsOf(game, 'escaped').length > 0);
   });
 
   test('a detained student never acts up again', () => {

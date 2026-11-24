@@ -17,6 +17,7 @@ import { closeSeatChartForRoundEnd } from './seating.js';
 import { clearFloor, clearHandsOn, clearProjectile } from './effects.js';
 import { clearLightning } from './lightning.js';
 import { clearTripleT } from './triplet.js';
+import { resetGetaways } from './getaway.js';
 import { clearAliens } from './aliens.js';
 import { resetAlarm } from './alarm.js';
 import { releaseLook, requestLook, stopHoverLook } from './pointer.js';
@@ -113,6 +114,7 @@ function resetVisuals() {
   clearHandsOn();
   clearLightning();
   clearTripleT();
+  resetGetaways();
   clearAliens();
   resetAlarm();
   clearSpeech();
@@ -181,8 +183,12 @@ function student(id) {
 function describeWin(game) {
   const c = game.counters;
   const removed = R.removedStudents(game).map(name);
+  const escaped = R.escapedStudents(game).map(name);
   const detainedIds = R.detainedStudents(game);
-  const sentences = [removed.length ? t('end.wonRemoved', { names: listNames(removed) }) : t('end.wonAllStayed')];
+  const sentences = [];
+  if (escaped.length) sentences.push(t('end.wonEscaped', { names: listNames(escaped) }));
+  if (removed.length) sentences.push(t('end.wonRemoved', { names: listNames(removed) }));
+  if (!escaped.length && !removed.length) sentences.push(t('end.wonAllStayed'));
   if (detainedIds.length === 1) {
     const who = student(detainedIds[0]);
     sentences.push(t('end.wonDetainedOne', { name: name(who.id), possessive: t('pronoun.' + who.pronoun + '.possessive') }));
@@ -229,7 +235,7 @@ export function endRound(outcome) {
   fillStats(game);
   // a lost round says what would have helped: for the clock, or for this kind of student
   const tip = outcome.reason === 'attendance' ? 'end.tip.attendance'
-    : outcome.reason === 'student' ? 'end.tip.' + student(outcome.culpritId).type : '';
+    : outcome.reason === 'empty' && outcome.lastId ? 'end.tip.' + student(outcome.lastId).type : '';
   $('endTip').hidden = !tip;
   $('endTipText').textContent = tip ? t(tip) : '';
 
@@ -253,13 +259,11 @@ export function endRound(outcome) {
     title.textContent = t('end.' + outcome.reason + 'Title');
     text.textContent = t('end.' + outcome.reason + 'Text');
     reportCard.hidden = true;
-  } else if (outcome.reason === 'student') {
-    const culprit = student(outcome.culpritId);
-    const hurt = culprit.fail === 'HURT';
-    emoji.textContent = hurt ? '🚑' : '🚪';
-    kicker.textContent = t(hurt ? 'end.lostHurtKicker' : 'end.lostLeftKicker');
-    title.textContent = t(hurt ? 'end.lostHurtTitle' : 'end.lostLeftTitle');
-    text.textContent = t('students.' + culprit.id + '.fail');
+  } else if (outcome.reason === 'empty') {
+    emoji.textContent = '🪟';
+    kicker.textContent = t('end.emptyKicker');
+    title.textContent = t('end.emptyTitle');
+    text.textContent = t('end.emptyText');
     reportCard.hidden = true;
   }
   showBest();

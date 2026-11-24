@@ -140,6 +140,14 @@ function addTrim(g) {
 
 /* ---------------- the windows ---------------- */
 
+/** @type {THREE.Mesh[]} each window's pane, in the order of WINDOWS */
+const panes = [];
+
+/** A window's glass (for whoever means to go through it: getaway.js). @param {number} index */
+export function windowPane(index) {
+  return panes[index] || null;
+}
+
 const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xdff1ff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.1, envMapIntensity: 2.5 });
 
 /** @param {THREE.Group} g */
@@ -173,6 +181,7 @@ function addWindows(g) {
     glass.position.set(sx, yMid, zMid);
     glass.raycast = () => {};
     glass.userData.noAO = true;
+    panes.push(glass);
     g.add(glass);
     // a roller blind, pulled most of the way up
     const blind = box(0.03, 0.22, wide - 0.08, new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.9 }), W + 0.12, o.y1 - 0.11, zMid);

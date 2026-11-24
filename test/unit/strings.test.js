@@ -20,7 +20,7 @@ describe('students', () => {
   test('no student’s lines use the other set of pronouns', () => {
     for (const s of STUDENTS) {
       const lines = Object.values(ENGLISH.students[s.id] || {});
-      assert.ok(lines.length >= 3, `${s.name} has lines`);
+      assert.ok(lines.length >= 2, `${s.name} has lines`);
       const other = s.pronoun === 'he' ? PRONOUNS.she : PRONOUNS.he;
       for (const line of lines) assert.doesNotMatch(line, other, `${s.name}: "${line}"`);
     }
@@ -29,7 +29,7 @@ describe('students', () => {
   test('every student has the lines their behaviour needs, and names them', () => {
     for (const s of STUDENTS) {
       const lines = ENGLISH.students[s.id];
-      for (const key of ['active', 'calm', 'fail']) {
+      for (const key of ['active', 'calm']) {
         assert.equal(typeof lines[key], 'string', `${s.id}.${key}`);
         assert.ok(lines[key].includes(s.name), `${s.id}.${key} names ${s.name}`);
       }

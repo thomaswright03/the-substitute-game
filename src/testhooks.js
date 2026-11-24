@@ -17,6 +17,7 @@ import { playedClips, spokenLines } from './voice.js';
 import { currentShout } from './shout.js';
 import { stormsNow } from './lightning.js';
 import { tripleTNow } from './triplet.js';
+import { getawaysNow, updateGetaways } from './getaway.js';
 import { aliensNow } from './aliens.js';
 import { alarmState } from './alarm.js';
 import { asideNow, startAside } from './asides.js';
@@ -89,6 +90,7 @@ export function exposeTestHooks() {
     shout: currentShout,
     storms: stormsNow,
     tripleT: tripleTNow,
+    getaways: getawaysNow,
     aliens: aliensNow,
     alarm: alarmState,
     aside: asideNow,
@@ -139,7 +141,10 @@ export function exposeTestHooks() {
      * @param {number} frames
      */
     stepStudents(dt, frames) {
-      for (let i = 0; i < frames; i++) updateStudents(dt);
+      for (let i = 0; i < frames; i++) {
+        updateStudents(dt);
+        updateGetaways(dt);
+      }
     },
     ensurePrincipal,
     // Plays the principal's visit through to its end straight away, in the steps the frame loop

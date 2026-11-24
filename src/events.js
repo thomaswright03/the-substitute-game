@@ -1,7 +1,7 @@
 // Turns the rules' events into log lines, poses and effects.
 import { lookup, t } from './strings.js';
 import { S, name } from './session.js';
-import { flashPose, stereoPan, world } from './world.js';
+import { flashPose, sendOut, stereoPan, world } from './world.js';
 import { pushLog } from './log.js';
 import { showRollCallAnswer } from './rollcall.js';
 import { onSwap, renderSeatChart } from './seating.js';
@@ -45,6 +45,11 @@ function handleEvent(e) {
       studentReacts(e.id, 'nearlyLost');
       break;
     case 'gotUp': pushLog(t('log.gotUp', { name: n })); break;
+    case 'escaped':
+      // lost it, and leaving: by a window, the door, or a hole in the wall (getaway.js does the damage)
+      pushLog(t('log.escaped.' + sendOut(e.id), { name: n }));
+      renderSeatChart();
+      break;
     case 'eggedOn': pushLog(t('log.eggedOn', { name: n, friend: name(e.friendId) })); break;
     case 'called':
       if (e.result === 'present') {

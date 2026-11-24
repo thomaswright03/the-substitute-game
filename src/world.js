@@ -16,7 +16,7 @@ import { TEACHER_DESK, buildDesks, buildRoom, deskPosition, seatPosition, setSun
 import { setAtmosphere, updateAtmosphere } from './atmosphere.js';
 import { updateProtest } from './protest.js';
 import { DECOR_COLLIDERS, setDoorOpen } from './decor.js';
-import { doorPushed, resetRoam, stepRoam } from './roam.js';
+import { beginExit, doorPushed, isLeaving, resetRoam, stepRoam } from './roam.js';
 import { showDeskItems } from './items.js';
 import { buildCharacter, characterData, poseCharacter } from './characters.js';
 
@@ -445,7 +445,8 @@ export function updateStudents(dt) {
     const data = characterData(g);
     const st = S.game.students[s.id];
     const beingMarchedOut = S.principalSeq && S.principalSeq.id === s.id;
-    if (st.removed && !beingMarchedOut) {
+    const leavingNow = isLeaving(s.id); // lost it, and on their way out of a window, the door or the wall
+    if (st.removed && !beingMarchedOut && !leavingNow) {
       g.visible = false;
       data.headWorld = null;
       continue;
@@ -466,6 +467,12 @@ export function updateStudents(dt) {
       }
       const floored = S.floored.has(s.id), panic = S.cutscene !== null && !S.dreading;
       const up = stepRoam(s.id, panic ? 'wander' : roamWant(s, st), chair, floored || lift || S.dreading || S.game.elapsed < st.frozenUntil ? 0 : dt, leaving, Math.random, panic, panic ? S.threat : null);
+      if (up && up.out) {
+        // through it, and gone
+        g.visible = false;
+        data.headWorld = null;
+        continue;
+      }
       const items = data.parts.deskItems;
       if (up) {
         // what is on their desk stays on it
@@ -521,6 +528,15 @@ export function updateStudents(dt) {
     data.headWorld = head ? head.getWorldPosition(data.headVec) : null;
   }
   setDoorOpen(doorPushed());
+}
+
+/**
+ * A student has lost it (the rules say so): they run for a way out and take it.
+ * @param {string} id
+ * @returns {'door' | 'window' | 'portal'} which way they are going
+ */
+export function sendOut(id) {
+  return beginExit(id, seatPosition(S.game.seats[id]));
 }
 
 // Where a sound from `worldPos` sits in the stereo field for the camera: -1 left to 1 right.

@@ -178,6 +178,11 @@ export const TUNING = {
   // this much; seeing through it settles them by asideSettle
   asideHowl: 6,
   asideSettle: 4,
+  // A student who reaches failAt leaves (by a window, the door, or a hole in the wall). Everyone
+  // still acting up gets worse by this much for having watched; and when the last student has
+  // gone, the period is over this many seconds later.
+  escapeClassBump: 6,
+  emptyRoomDelay: 4,
 
   // Attendance: the teacher calls names, and a student who hears theirs answers. The voice
   // carries hearQuiet metres over a quiet class, down to hearLoud when chaos reaches 100%.
@@ -221,6 +226,7 @@ export const TUNING = {
     zap: 10,
     slap: 8,
     pelt: 3,
+    escape: 15, // a student who lost it and left
     closeCall: 5, // the period's closest call reached closeCallAt
     closeCallAt: 75,
     veryCloseCall: 10, // the period's closest call reached veryCloseCallAt
