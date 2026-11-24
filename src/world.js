@@ -45,8 +45,6 @@ export const world = {
   principal: null,
   /** @type {Promise<THREE.Object3D> | null} */
   principalPromise: null,
-  /** @type {{x: number, z: number}[]} */
-  deskColliders: [],
   /** @type {{minX: number, maxX: number, minZ: number, maxZ: number}[]} */
   boxColliders: [],
 };
@@ -269,7 +267,9 @@ export async function buildWorld(onProgress) {
   // desks stay put; students move between them when seats are swapped
   const places = STUDENTS.map((s) => deskPosition(s));
   scene.add(buildDesks(places));
-  for (const d of places) world.deskColliders.push({ x: d.x, z: d.z + 0.25 });
+  // each desk and the chair behind it is a box the teacher walks round (a little over the size of
+  // the desk top, and back as far as the chair goes)
+  for (const d of places) world.boxColliders.push({ minX: d.x - 0.56, maxX: d.x + 0.56, minZ: d.z - 0.37, maxZ: d.z + 0.72 });
   const td = TEACHER_DESK;
   world.boxColliders.push({ minX: td.x - td.halfWidth, maxX: td.x + td.halfWidth, minZ: td.z - td.halfDepth, maxZ: td.z + td.halfDepth });
   world.boxColliders.push(...DECOR_COLLIDERS);

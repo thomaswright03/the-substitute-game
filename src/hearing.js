@@ -113,16 +113,19 @@ export function whoWasCalled(heard, roster) {
   return { ids: [], nearly: closest.score >= NEARLY ? closest.id : null };
 }
 
-// The words that bring a certain visitor through the door: "Triple T is in the house". The
-// browser writes it down in all sorts of ways ("triplet is in the house", "triple tea's in the
-// house", "3T is in the haus"), so this goes by the sound of it. His own drum works too.
+// The words that bring a certain visitor through the door: his name. "Triple T" is enough,
+// however it comes up (the sheet on the teacher's desk does say not to mention him). The
+// browser writes it down in all sorts of ways ("triplet", "triple tea", "3T"), so this goes by
+// the sound of it; with "...in the house" after it, a rougher go at the name will do. His own
+// drum works too.
 const TRIPLE = /(tr[iy]p+[aeiou]?l|tipple|cripple|treble|\b3 ?t|\bttt\b|\bt t t\b)/;
-const HOUSE = /(hous|haus|how ?s\b|home|casa|maison|place|building|room)/;
+const HOUSE = /(hous|haus|how ?s\b|home\b|casa|maison|place|building|room)/;
+const NAME = /((tr[iy]p+[aeiou]?le?|tipple|treble)\s*(t|tee|tea|ti)\b|\btriplets?\b|\b3 ?ts?\b|\bttt\b|\bt t t\b)/;
 const DRUM = /\b(tung|tongue?|tong|toon|dung)s?\b.*\b(tung|tongue?|tong|toon|dung)s?\b/;
 /** @param {string} heard */
 export function saidTripleT(heard) {
   const said = heard.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ');
-  return (TRIPLE.test(said) && HOUSE.test(said)) || DRUM.test(said);
+  return NAME.test(said) || (TRIPLE.test(said) && HOUSE.test(said)) || DRUM.test(said);
 }
 
 /**

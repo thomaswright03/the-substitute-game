@@ -486,10 +486,12 @@ function addWallHangings(g) {
   // the left wall: the alphabet high up, a map, and the cork board of the class's work
   g.add(hang('left', posterTexture('alphabet', 2048, 128), 7.2, 0.45, -1.2, 2.72));
   g.add(hang('left', posterTexture('map', 1024, 512), 2.2, 1.1, -3.4, 1.75, frame));
-  g.add(hang('left', corkTexture(), 2.6, 1.7, 0.9, 1.85, frame));
+  // (the cork board stops short of the alphabet above it)
+  g.add(hang('left', corkTexture(), 2.6, 1.4, 0.9, 1.72, frame));
   // the back wall: the planets over the bookshelf, numbers along the top
   g.add(hang('back', posterTexture('planets', 1024, 512), 2.0, 1.0, 2.2, 2.25, frame));
-  g.add(hang('back', posterTexture('numbers', 1024, 128), 3.6, 0.45, -0.2, 2.72));
+  // (...which end before the planets begin)
+  g.add(hang('back', posterTexture('numbers', 1024, 128), 3.6, 0.45, -0.9, 2.72));
 }
 
 /* ---------------- on the floor ---------------- */

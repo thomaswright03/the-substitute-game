@@ -17,8 +17,10 @@ const THROUGH = { window: 0.8, door: 0.55, portal: 1.0 };
 const LINGER = 1.2; // seconds a way out is remembered after it has been taken (the door slams, the hole closes)
 const GLASS = 0.3; // how far through a dive the glass is met
 // the aisles between and beside the columns of desks, and the open strips across the room
-const AISLES = [-3.6, -1.735, 0, 1.735, 3.6];
-const ACROSS = [-4.0, -1.72, 0.9, 3.6];
+const AISLES = [ROOM.colsX[0] - 0.97, (ROOM.colsX[0] + ROOM.colsX[1]) / 2, 0, (ROOM.colsX[2] + ROOM.colsX[3]) / 2, ROOM.colsX[3] + 0.97];
+// (in front of the front row, between the rows, behind the back row, and well behind that)
+const BETWEEN = (ROOM.rowsZ[0] + 0.65 + ROOM.rowsZ[1] - 0.36) / 2;
+const ACROSS = [-4.0, BETWEEN, ROOM.rowsZ[1] + 1.35, 3.6];
 
 /** @typedef {{x: number, z: number}} Point */
 /** @typedef {'door' | 'window' | 'portal'} ExitKind */
@@ -45,7 +47,7 @@ const ACROSS = [-4.0, -1.72, 0.9, 3.6];
 const roaming = new Map();
 
 /** Where on the left wall a hole can be made: clear of the cubbies, at the end of an open strip. */
-export const PORTALS = [-4.0, -1.72, 0.9];
+export const PORTALS = [ACROSS[0], ACROSS[1], ACROSS[2]];
 
 /**
  * The ways out: the door at the back, each window, and the spots on the left wall where a hole

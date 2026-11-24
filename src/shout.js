@@ -38,7 +38,7 @@ const REACTIONS = {
   // the thrower laughs, but nothing on screen says who: the teacher has to find the empty spot on a desk
   hit: { sounds: ['laugh'], gap: 0.6, priority: 2, yell: true, hidden: true },
   warn: { sounds: ['grunt'], gap: 0.35, priority: 2 },
-  calm: { sounds: ['sigh'], gap: 0.9, priority: 1 },
+  calm: { priority: 1 },
   wrongStudent: { sounds: ['grunt'], gap: 0.35, priority: 1 },
   called: { priority: 1 },
   shouted: { sounds: ['gasp'], gap: 0.3, priority: 2 },
@@ -55,6 +55,7 @@ const REACTIONS = {
  * @property {number} line which line of that list
  * @property {number} at game time it was said
  * @property {number} priority
+ * @property {number} [age] seconds it has been up
  * @property {string} [text] the words themselves, for a line that isn't one of the game's own (a reply at the teacher's desk)
  * @property {number} [bw] the bubble's size, measured the first frame it shows
  * @property {number} [bh]
@@ -169,9 +170,11 @@ export function currentShout() {
 // The bubble follows the speaker's head for SHOUT_SECONDS of play. Off screen it isn't drawn:
 // the voice, and the log, say who it was.
 const anchor = new THREE.Vector3();
-export function updateShout() {
+/** @param {number} dt seconds since the last frame (0 while everything is held still) */
+export function updateShout(dt) {
   if (!shout) return;
-  if (!S.running || S.game.elapsed - shout.at > SHOUT_SECONDS) {
+  shout.age = (shout.age || 0) + dt;
+  if (!S.running || shout.age > SHOUT_SECONDS) {
     clearShout();
     return;
   }

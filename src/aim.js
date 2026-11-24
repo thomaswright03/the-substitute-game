@@ -92,7 +92,8 @@ export function currentContext() {
   if (S.seatChartOpen && id) return ctx('swap', id);
   // sitting at their desk, the teacher has the desk's business to mind and nothing else
   const desk = deskContext();
-  if (desk && !S.seatChartOpen) return ctx(desk.kind, desk.id);
+  // (except to read the sheet lying on it)
+  if (desk && !S.seatChartOpen && S.aim.thing !== 'note') return ctx(desk.kind, desk.id);
   if (S.aim.thing) return ctx(S.aim.thing, '');
   if (!id) return null;
   const st = game.students[id];

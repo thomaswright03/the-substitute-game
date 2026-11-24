@@ -130,11 +130,13 @@ function step(now) {
   updatePromptAndActions();
   updateAttendancePanel();
   updateSpeech();
-  updateShout();
+  // a line stays up for a few seconds of play, and of anything that takes the period over
+  updateShout(S.paused || (frozen() && S.cutscene === null) ? 0 : realDt);
   updateAsides();
   updateCountdown();
   updateHud();
-  updateHands(S.paused || frozen() ? 0 : realDt);
+  // (the hands are the teacher's own for as long as their legs are: Triple T's visit included)
+  updateHands(teacherFree() ? realDt : 0);
   updateAir(S.paused ? 0 : realDt);
   render();
 }

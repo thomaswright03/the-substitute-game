@@ -73,8 +73,9 @@ export const ROOM = {
   frontZ: -6.2,
   backZ: 6.2,
   height: 3.15,
-  colsX: [-2.6, -0.87, 0.87, 2.6],
-  rowsZ: [-3.0, -0.75],
+  // (desks a good stride apart, side to side and front to back: the teacher walks between them)
+  colsX: [-2.98, -0.99, 0.99, 2.98],
+  rowsZ: [-3.0, -0.45],
   doorX: -2.6,
 };
 
@@ -87,7 +88,7 @@ export const TEACHER_CHAIR = { x: TEACHER_DESK.x, z: TEACHER_DESK.z - TEACHER_DE
 export const DESK_SPOT = { x: TEACHER_DESK.x, z: TEACHER_DESK.z + TEACHER_DESK.halfDepth + 0.6 };
 
 // The teacher walks at this speed (m/s) and starts each period at the back of the room.
-export const TEACHER = { speed: 3.1, startZ: ROOM.backZ - 1.7 };
+export const TEACHER = { speed: 3.4, startZ: ROOM.backZ - 1.7 };
 
 // Difficulty presets, applied over TUNING. Standard is the two-minute period the game was
 // designed around. The balance tests show that a player a little slower than the simulated
@@ -195,8 +196,8 @@ export const TUNING = {
 
   // Attendance: the teacher calls names, and a student who hears theirs answers. The voice
   // carries hearQuiet metres over a quiet class, down to hearLoud when chaos reaches 100%.
-  hearQuiet: 6.5,
-  hearLoud: 2.6,
+  hearQuiet: 7.3,
+  hearLoud: 2.95,
   callCooldown: 1.2, // seconds between one name and the next
   // Shouting a name (any time): it carries further than a called name, stops the student for
   // shoutFreeze seconds and takes a little off, but the same student shrugs it off for a while after.

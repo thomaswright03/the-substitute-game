@@ -26,7 +26,8 @@ const SHEET = { cols: 2, rows: 6 }; // the sheet the signs are cut from
 const BANNER_Y = 2.42; // metres up: over their heads
 
 const SKIN = [0xf1c9a5, 0xe0ac7e, 0xc68642, 0x8d5524, 0x5c3a21, 0xf6d6bd];
-const SHIRTS = [0x2f6fb5, 0xd9482b, 0x3d9b54, 0xf2b93b, 0x7a4fb3, 0xe9e6dc, 0x2b2d31, 0x1f8a8a, 0xd96c9a, 0x8a6a1f, 0x4a6fa5, 0xb5651d];
+// (no pink and no purple out there: not on a shirt, a card or in the ink)
+const SHIRTS = [0x2f6fb5, 0xd9482b, 0x3d9b54, 0xf2b93b, 0x6b8f3a, 0xe9e6dc, 0x2b2d31, 0x1f8a8a, 0x8fb3c9, 0x8a6a1f, 0x4a6fa5, 0xb5651d];
 const TROUSERS = [0x2b3a55, 0x3b3b3b, 0x5a4a3a, 0x6b6f76, 0x1d2a3a];
 const HAIR = [0x2a1d14, 0x4a3221, 0x6b4a2b, 0x111111, 0x9a9a9a, 0xb5892f, 0xd9d9d9];
 
@@ -100,8 +101,8 @@ function wrapped(ctx, text, maxWidth) {
 
 // Every slogan, each on its own piece of card: hand-lettered, in whatever marker was to hand.
 function sheetTexture() {
-  const INKS = ['#c8341f', '#1d2a3a', '#1f6f3b', '#6a2c91', '#b3541e', '#0f4c81'];
-  const CARDS = ['#fffdf5', '#fff3a8', '#ffe1ec', '#e3f4ff', '#f1ffe0', '#ffffff'];
+  const INKS = ['#c8341f', '#1d2a3a', '#1f6f3b', '#3a3a3a', '#b3541e', '#0f4c81'];
+  const CARDS = ['#fffdf5', '#fff3a8', '#ffe9c7', '#e3f4ff', '#f1ffe0', '#ffffff'];
   return canvasTexture((ctx, w, h) => {
     const cw = w / SHEET.cols, ch = h / SHEET.rows;
     const lines = slogans();

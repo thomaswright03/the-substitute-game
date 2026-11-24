@@ -1,5 +1,6 @@
 // The emergency button. It sits under a locked cover on the back wall, by the door. The code
-// that opens it is on a sticky note on the teacher's desk, and is different every period.
+// that opens it is on the sheet of instructions the regular teacher left on their desk, and is
+// different every period.
 // Nobody says what the button is for. (aliens.js knows.)
 import * as THREE from 'three';
 import './three-setup.js';
@@ -11,7 +12,7 @@ import { canvasTexture, redrawTexture } from './textures.js';
 import { $, el } from './dom.js';
 import { openDialog, closeDialog } from './dialogs.js';
 import { pushLog } from './log.js';
-import { t } from './strings.js';
+import { lookup, t } from './strings.js';
 import { play } from './audio.js';
 import { releaseLook, requestLook, stopHoverLook } from './pointer.js';
 import { startAbduction } from './aliens.js';
@@ -27,7 +28,7 @@ let cover = null;
 /** @type {THREE.MeshStandardMaterial | null} */
 let buttonMat = null;
 
-const NOTE_AT = new THREE.Vector3(TEACHER_DESK.x + 0.32, 0.765, TEACHER_DESK.z + 0.12);
+const NOTE_AT = new THREE.Vector3(TEACHER_DESK.x + 0.02, 0.765, TEACHER_DESK.z + 0.1);
 const PANEL_AT = new THREE.Vector3(-1.25, 1.3, ROOM.backZ - 0.07);
 
 /** @type {{id: 'note' | 'panel', position: THREE.Vector3}[]} */
@@ -43,23 +44,77 @@ export function alarmState() {
   return { code, unlocked };
 }
 
+/** @param {string} key */
+function listOf(key) {
+  const list = lookup(key);
+  return Array.isArray(list) ? list.filter((line) => typeof line === 'string') : [];
+}
+
+// The sheet: a page of handwriting. Each line is wrapped to the page; the choices of discipline
+// are set in under their line; the last line is the one in capitals, underlined twice.
+/** @param {CanvasRenderingContext2D} ctx @param {number} w @param {number} h */
+function drawSheet(ctx, w, h) {
+  ctx.fillStyle = '#fbf8ee';
+  ctx.fillRect(0, 0, w, h);
+  // ruled lines and a margin, as on a page torn from a pad
+  ctx.strokeStyle = 'rgba(70,110,170,0.18)';
+  ctx.lineWidth = 1;
+  for (let y = 96; y < h - 20; y += 34) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(200,52,31,0.3)';
+  ctx.beginPath();
+  ctx.moveTo(52, 0);
+  ctx.lineTo(52, h);
+  ctx.stroke();
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#1d2a3a';
+  ctx.font = '700 38px Fredoka, sans-serif';
+  ctx.fillText(t('alarm.sheetTitle'), 64, 62);
+  let y = 112;
+  /** @param {string} text @param {number} x @param {string} font @param {string} [bullet] */
+  const write = (text, x, font, bullet = '') => {
+    ctx.font = font;
+    if (bullet) ctx.fillText(bullet, x - 22, y);
+    let line = '';
+    for (const word of text.split(' ')) {
+      const longer = line ? line + ' ' + word : word;
+      if (line && ctx.measureText(longer).width > w - x - 18) {
+        ctx.fillText(line, x, y);
+        y += 30;
+        line = word;
+      } else line = longer;
+    }
+    ctx.fillText(line, x, y);
+    y += 34;
+  };
+  const body = '500 25px Fredoka, sans-serif', small = '500 22px Fredoka, sans-serif';
+  const todo = listOf('alarm.sheetItems');
+  todo.forEach((item, i) => {
+    write(item, 86, body, '•');
+    // (the last of these is the one with choices under it)
+    if (i === todo.length - 1) for (const option of listOf('alarm.sheetOptions')) write(option, 124, small, '–');
+  });
+  for (const item of listOf('alarm.sheetMore')) write(item, 86, body, '•');
+  write(t('alarm.sheetCode', { code }), 86, '700 26px Fredoka, sans-serif', '•');
+  y += 8;
+  write(t('alarm.sheetNever'), 64, body);
+  ctx.fillStyle = '#c8341f';
+  write(t('alarm.sheetNeverLoud'), 64, '700 31px Fredoka, sans-serif');
+  ctx.fillRect(64, y - 26, Math.min(w - 90, 390), 3);
+  ctx.fillRect(64, y - 19, Math.min(w - 90, 390), 3);
+}
+
 export function buildAlarm() {
-  // the note: a yellow square with the code in marker
-  noteTex = canvasTexture((ctx, w, h) => {
-    ctx.fillStyle = '#f7e06a';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(0,0,0,0.08)';
-    ctx.fillRect(0, 0, w, h * 0.16);
-    ctx.fillStyle = '#1d2a3a';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '700 44px Fredoka, sans-serif';
-    ctx.fillText(t('alarm.note'), w / 2, h * 0.36);
-    ctx.font = '700 86px Fredoka, sans-serif';
-    ctx.fillText(code.split('').join(' '), w / 2, h * 0.7);
-  }, 256, 256);
-  const note = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.19), new THREE.MeshStandardMaterial({ map: noteTex, roughness: 0.9 }));
-  note.rotation.set(-Math.PI / 2, 0, 0.5);
+  // the sheet the regular teacher left: what to do today, the code, and the one thing not to do
+  noteTex = canvasTexture(drawSheet, 512, 716);
+  const note = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.42), new THREE.MeshStandardMaterial({ map: noteTex, roughness: 0.9 }));
+  // lying on the desk, the right way up for whoever sits in the teacher's chair
+  note.rotation.set(-Math.PI / 2, 0, Math.PI + 0.1);
   note.position.copy(NOTE_AT);
   note.receiveShadow = true;
   note.raycast = () => {};
