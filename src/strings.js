@@ -291,6 +291,8 @@ const EN = {
     ],
   },
   prompt: {
+    take: 'Pick up {item}',
+    handsFull: 'Your hands are full',
     sit: 'Sit at your desk',
     standUp: 'Stand up',
     callUpVoice: 'Hold it and say a name to call them up to your desk',
@@ -317,9 +319,11 @@ const EN = {
     swapPick: 'Pick {name} to move',
     swapWith: 'Swap {first} with {name}',
     throwCue: 'Something’s coming. Turn around!',
+    throwCueSeen: 'Incoming! Keep your eyes on them to catch it',
     friendNear: 'egged on by {name}',
   },
   actions: {
+    take: 'Pick up',
     sit: 'Sit',
     standUp: 'Stand up',
     sendBack: 'Send back',
@@ -367,6 +371,8 @@ const EN = {
   },
   // what students keep on their desks (and throw), with the article, for "On the floor: an apple"
   items: {
+    book: 'a book',
+    mug: 'a mug',
     eraser: 'an eraser',
     pencil: 'a pencil',
     paperBall: 'a paper ball',
@@ -566,7 +572,7 @@ const EN = {
     talkPartial: 'A stern talking-to. {name} settles down… some.',
     detention: '{name} gets detention and goes quiet. The class grumbles about it.',
     principal: '*knock knock*: the principal steps in for {name}.',
-    principalDone: '{name} gets marched out by the principal. The room goes quiet.',
+    principalDone: 'The floor closes over {name}. The principal straightens his tie and leaves. The room goes very quiet.',
     principalDelayed: 'The principal is on the way…',
     principalNoShow: 'The principal is held up in the office, so {name} walks down there alone.',
     zap: 'CRACK! The bolt lands on {name}, who is left smoking gently. Attitude: adjusted.',
@@ -581,6 +587,9 @@ const EN = {
     throwCancelled: 'Whoever it was thinks better of it.',
     hit: 'Thwack! Something hits you in the back of the head and the class laughs. On the floor: {item}. Whose desk is missing one?',
     hitFirst: 'Getting hit costs you: the thrower escalates and the whole class gets bolder. Turn around, see what landed, then look over the desks for the one missing it.',
+    throwWindupSeen: '{name} leans back and winds up, right in front of you…',
+    hitSeen: 'Thwack! {name} gets you right in the face, and the class laughs. On the floor: {item}.',
+    caughtSeen: 'Caught! You saw it coming: {name} is caught red-handed, and you confiscate {item}.',
     caught: 'Caught! You turn just in time to catch {name} red-handed, and confiscate {item}.',
     notEligible: '{name} isn’t acting up. You can only discipline a student who is.',
     detainedAlready: '{name} is already in detention.',

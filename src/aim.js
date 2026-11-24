@@ -4,7 +4,7 @@ import { STUDENTS } from './data.js';
 import * as R from './rules.js';
 import { S, frozen } from './session.js';
 import { camera, world } from './world.js';
-import { camForward } from './player.js';
+import { camForward, player } from './player.js';
 import { characterData } from './characters.js';
 import { emit } from './bus.js';
 import { pickSeat } from './seating.js';
@@ -16,6 +16,7 @@ const INTERACT_RANGE = 3.3;
 const INTERACT_COS = 0.82;
 const THING_RANGE = 2.3; // the note on the desk and the panel on the wall are used from close by
 const THING_COS = 0.9;
+const SEATED_COS = 0.985;
 const tmpV = new THREE.Vector3();
 
 let aimedDistance = Infinity;
@@ -37,7 +38,9 @@ function nearestStudent() {
 
 // The note, the panel or the teacher's chair, when the teacher is close and looking straight at it.
 function nearestThing() {
-  let best = null, bestScore = THING_COS;
+  // (sitting behind the desk, everything on it is close and in front: from there only what is
+  // looked at squarely counts, or the desk would never stop offering)
+  let best = null, bestScore = player.seated ? SEATED_COS : THING_COS;
   for (const thing of [...alarmThings(), ...deskThings()]) {
     const d = tmpV.copy(thing.position).sub(camera.position);
     if (d.length() > THING_RANGE) continue;
@@ -63,6 +66,20 @@ export function unseenStudents() {
   return unseen;
 }
 
+// The student the teacher is looking straight at, however far off: watching a thrower is how
+// what they throw gets caught (rules.js).
+const WATCH_COS = 0.93;
+export function watchedStudent() {
+  let best = null, bestDot = WATCH_COS;
+  for (const s of STUDENTS) {
+    const head = characterData(world.students[s.id]).headWorld;
+    if (!head || S.game.students[s.id].removed) continue;
+    const dot = tmpV.copy(head).sub(camera.position).normalize().dot(camForward);
+    if (dot > bestDot) { bestDot = dot; best = s.id; }
+  }
+  return best;
+}
+
 export function updateAim() {
   // (a thing looked straight at, from close by, is what the teacher means, not the student behind it)
   S.aim.thing = S.running && !S.seatChartOpen ? nearestThing() : null;
@@ -72,7 +89,7 @@ export function updateAim() {
 
 // What E / F would act on right now, or null. The same object is reused on every call (this
 // runs every frame), so read it straight away.
-/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'seated' | 'coming' | 'visitor'} ContextKind */
+/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'seated' | 'coming' | 'visitor' | 'take'} ContextKind */
 /** @type {{kind: ContextKind, id: string}} */
 const context = { kind: 'calm', id: '' };
 /**
@@ -92,9 +109,12 @@ export function currentContext() {
   if (S.seatChartOpen && id) return ctx('swap', id);
   // sitting at their desk, the teacher has the desk's business to mind and nothing else
   const desk = deskContext();
+  const thing = S.aim.thing;
+  // something on the teacher's desk, there for the taking ('take' and its place on the desk)
+  if (thing && thing.startsWith('take')) return ctx('take', thing.slice(4));
   // (except to read the sheet lying on it)
-  if (desk && !S.seatChartOpen && S.aim.thing !== 'note') return ctx(desk.kind, desk.id);
-  if (S.aim.thing) return ctx(S.aim.thing, '');
+  if (desk && !S.seatChartOpen && thing !== 'note') return ctx(desk.kind, desk.id);
+  if (thing === 'note' || thing === 'panel' || thing === 'chair') return ctx(thing, '');
   if (!id) return null;
   const st = game.students[id];
   if (st.active && R.canMisbehave(game, id)) return ctx('help', id);
@@ -114,7 +134,7 @@ export function primaryAction() {
       if (alarmState().unlocked) pressAlarm();
       else openKeypad();
       break;
-    case 'chair': case 'seated': case 'coming': case 'visitor': deskAction(ctx.kind); break;
+    case 'chair': case 'seated': case 'coming': case 'visitor': case 'take': deskAction(ctx.kind, ctx.id); break;
     default: break;
   }
   emit('rulesChanged');

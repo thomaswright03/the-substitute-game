@@ -4,6 +4,7 @@ import { ROOM, TEACHER, TEACHER_CHAIR } from './data.js';
 import { S } from './session.js';
 import { BINDINGS } from './keys.js';
 import { world } from './world.js';
+import { onTheirFeet, shove } from './roam.js';
 
 export const EYE_HEIGHT = 1.62;
 const SEATED_EYE = 1.2; // sitting in the chair behind the teacher's desk
@@ -16,6 +17,8 @@ const EDGE_ASSIST_START = 0.82;
 const EDGE_ASSIST_RATE_YAW = 1.1;
 const EDGE_ASSIST_RATE_PITCH = 0.85;
 const MOVE_STEP = 1 / 30; // movement is integrated in steps no longer than this
+const BUMP = PLAYER_RADIUS + 0.27; // metres: how close the teacher can get to a student who is on their feet
+const GIVE = 0.15; // how much of a bump the student takes (the rest stops the teacher)
 
 // (`seated`: in the chair behind their desk, see deskside.js; `eye` is how high their eyes are now)
 const START = { x: 0, z: TEACHER.startZ, yaw: 0, pitch: -0.05, seated: false, eye: EYE_HEIGHT };
@@ -107,6 +110,16 @@ function movePlayer(dt) {
       player.x += exits[0][0];
       player.z += exits[0][1];
     }
+  }
+  // students on their feet are in the way too: walk into one and they give a little ground
+  for (const s of onTheirFeet()) {
+    const dx = player.x - s.x, dz = player.z - s.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist >= BUMP || dist < 0.0001) continue;
+    const overlap = BUMP - dist;
+    player.x += (dx / dist) * overlap * (1 - GIVE);
+    player.z += (dz / dist) * overlap * (1 - GIVE);
+    shove(s.id, -(dx / dist) * overlap * GIVE, -(dz / dist) * overlap * GIVE);
   }
   // (the side walls can be walked right up to: the aisle beside the outer desks is along them)
   const margin = PLAYER_RADIUS + 0.3, side = PLAYER_RADIUS + 0.1;

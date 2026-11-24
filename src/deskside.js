@@ -7,7 +7,7 @@
 // "Go sit down", or getting up, sends them back.
 import * as THREE from 'three';
 import * as R from './rules.js';
-import { STUDENTS, TEACHER_CHAIR } from './data.js';
+import { DESK_ITEMS, STUDENTS, TEACHER_CHAIR, TEACHER_DESK } from './data.js';
 import { S, frozen, name } from './session.js';
 import { scene, world } from './world.js';
 import { camForward, player, wantsToWalk } from './player.js';
@@ -20,6 +20,7 @@ import { pushLog } from './log.js';
 import { currentLanguage, lookup, t } from './strings.js';
 import { emit } from './bus.js';
 import { el } from './dom.js';
+import { buildItem } from './items.js';
 
 const MAX_SAID = 240; // characters of one thing the teacher says
 const REMEMBERED = 8; // lines of the conversation the student is reminded of
@@ -43,8 +44,25 @@ let visit = null;
 const tally = { asked: 0, answered: 0 };
 
 const CHAIR_AT = new THREE.Vector3(TEACHER_CHAIR.x, 0.8, TEACHER_CHAIR.z);
-/** @type {{id: 'chair', position: THREE.Vector3}[]} */
-const THINGS = [{ id: 'chair', position: CHAIR_AT }];
+/** Something the teacher can look at and use. @typedef {{id: string, position: THREE.Vector3}} Thing */
+/** @type {Thing} */
+const CHAIR = { id: 'chair', position: CHAIR_AT };
+
+// What is on the desk for the taking, place by place (in the order of DESK_ITEMS): where it sits
+// from the middle of the desk top, how much bigger than life it is, and how it is turned.
+const DESK_TOP = 0.76;
+const BOOKS = /** @type {const} */ ({ x: -0.45, z: -0.02, thick: 0.047, colours: [0x2f6a93, 0xc8341f, 0x3f8f44] });
+/** @type {{x: number, y: number, z: number, scale: number, turn: number}[]} */
+const PLACES = DESK_ITEMS.map((item, i) => (item === 'book'
+  ? { x: BOOKS.x, y: i * BOOKS.thick, z: BOOKS.z, scale: 1.3, turn: (i - 1) * 0.12 }
+  : item === 'mug' ? { x: 0.3, y: 0, z: -0.12, scale: 1.25, turn: 0.6 } : { x: 0.5, y: 0, z: 0.2, scale: 1.25, turn: 0 }));
+/** @type {(THREE.Object3D | null)[]} the models, place by place */
+const onDesk = DESK_ITEMS.map(() => null);
+/** @type {Thing[]} */
+const TAKE = DESK_ITEMS.map((item, i) => ({
+  id: 'take' + i,
+  position: new THREE.Vector3(TEACHER_DESK.x + PLACES[i].x, DESK_TOP + PLACES[i].y + 0.04, TEACHER_DESK.z + PLACES[i].z),
+}));
 
 /* ---------------- the chair ---------------- */
 
@@ -74,9 +92,37 @@ export function buildChair() {
   scene.add(g);
 }
 
-/** The chair, while there is nobody in it: something the teacher can look at and use. */
+// The books, the mug and the apple, standing on the desk.
+export function buildDeskItems() {
+  DESK_ITEMS.forEach((item, i) => {
+    const model = buildItem(item);
+    const at = PLACES[i];
+    model.scale.setScalar(at.scale);
+    model.position.set(TEACHER_DESK.x + at.x, DESK_TOP + at.y + model.position.y * at.scale, TEACHER_DESK.z + at.z);
+    model.rotation.y += at.turn;
+    if (item === 'book') {
+      // (each book of the stack its own colour: the cover is the model's first part)
+      const cover = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>} */ (model.children[0]);
+      cover.material.color.setHex(BOOKS.colours[i % BOOKS.colours.length]);
+    }
+    model.traverse((o) => { o.raycast = () => {}; });
+    scene.add(model);
+    onDesk[i] = model;
+  });
+}
+
+// Whether what is at this place can be picked up now: it is still there, and (a book) nothing is on top of it.
+/** @param {number} place */
+function takeable(place) {
+  const desk = S.game.desk;
+  if (!desk[place]) return false;
+  return DESK_ITEMS[place] !== 'book' || !DESK_ITEMS.some((item, i) => i > place && item === 'book' && desk[i]);
+}
+
+/** What the teacher can look at and use here: the chair (while nobody is in it), and whatever is on the desk for the taking. */
 export function deskThings() {
-  return player.seated ? [] : THINGS;
+  const things = TAKE.filter((_, i) => takeable(i));
+  return player.seated ? things : [CHAIR, ...things];
 }
 
 function sitDown() {
@@ -231,9 +277,16 @@ export function deskContext() {
   return { kind: visit.here ? 'visitor' : 'coming', id: visit.id };
 }
 
-/** The main action, looked at the chair or sitting in it. @param {'chair' | 'seated' | 'coming' | 'visitor'} kind */
-export function deskAction(kind) {
-  if (kind === 'chair') sitDown();
+/**
+ * The main action, looked at the chair or something on the desk, or sitting down.
+ * @param {'chair' | 'seated' | 'coming' | 'visitor' | 'take'} kind
+ * @param {string} id for 'take': the place on the desk
+ */
+export function deskAction(kind, id) {
+  if (kind === 'take') {
+    const item = S.game.desk[Number(id)];
+    if (item && R.takeFromDesk(S.game, Number(id))) pushLog(t('log.pickedUp', { item: t('items.' + item) }));
+  } else if (kind === 'chair') sitDown();
   else if (visit) sendBack();
   else standUp();
 }
@@ -257,6 +310,8 @@ export function resetDeskside() {
 
 // Every frame.
 export function updateDeskside() {
+  // what has been taken off the desk is no longer on it
+  onDesk.forEach((model, i) => { if (model) model.visible = !!S.game.desk[i]; });
   if (!S.running) {
     showBox();
     return;

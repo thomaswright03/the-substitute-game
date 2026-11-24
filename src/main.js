@@ -9,7 +9,7 @@ import { buildWorld, camera, createRenderer, ensurePrincipal, render, resizeRend
 import { releaseKeys, stepPlayer, syncCamera } from './player.js';
 import { setupDialogs, openDialog } from './dialogs.js';
 import { renderControlsLists, setTouch, setupInput } from './input.js';
-import { unseenStudents, updateAim } from './aim.js';
+import { unseenStudents, updateAim, watchedStudent } from './aim.js';
 import { setupCalling, updateCalling } from './call.js';
 import { drainEvents, setupEvents } from './events.js';
 import {
@@ -31,7 +31,7 @@ import { buildHands, updateHands } from './hands.js';
 import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
 import { updateGetaways } from './getaway.js';
 import { buildAlarm, setupAlarm } from './alarm.js';
-import { buildChair, setupDeskside, updateDeskside } from './deskside.js';
+import { buildChair, buildDeskItems, setupDeskside, updateDeskside } from './deskside.js';
 import { aliensCamera, updateAliens } from './aliens.js';
 import { updatePrincipal } from './principal.js';
 import { refreshButtonLabels, setupRound, showBest, updateCountdown } from './round.js';
@@ -109,7 +109,7 @@ function step(now) {
   if (TEST_MODE) testFault();
   if (S.running && !frozen()) {
     // the rules advance by real elapsed time, so the period lasts the same on any machine
-    R.tick(S.game, realDt, { unseen: unseenStudents() });
+    R.tick(S.game, realDt, { unseen: unseenStudents(), watched: watchedStudent() });
   }
   drainEvents();
   updatePrincipal(Math.min(realDt, CUTSCENE_MAX_DT));
@@ -130,8 +130,9 @@ function step(now) {
   updatePromptAndActions();
   updateAttendancePanel();
   updateSpeech();
-  // a line stays up for a few seconds of play, and of anything that takes the period over
-  updateShout(S.paused || (frozen() && S.cutscene === null) ? 0 : realDt);
+  // a line stays up for a few seconds of play, and of anything that takes the period over (a
+  // visitor, the principal's business); only a menu holds it
+  updateShout(S.paused || S.disciplineTarget !== null || S.keypadOpen ? 0 : realDt);
   updateAsides();
   updateCountdown();
   updateHud();
@@ -202,6 +203,7 @@ async function init() {
   buildHands();
   buildAlarm();
   buildChair();
+  buildDeskItems();
   setupAlarm();
   setupTripleT();
   setupAsides();

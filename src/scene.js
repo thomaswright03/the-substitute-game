@@ -2,13 +2,12 @@
 import * as THREE from 'three';
 import './three-setup.js';
 import { onLanguageChange, t } from './strings.js';
-import { ROOM, TEACHER_DESK } from './data.js';
+import { PIT, ROOM, TEACHER_DESK } from './data.js';
 import { canvasTexture, ceilingTexture, drawSlate, floorTextures, redrawTexture, wallTexture } from './textures.js';
 import { RAIL_Y, WINDOWS, box, buildDecor, mergeStatic, shadows } from './decor.js';
 import { buildProtest } from './protest.js';
 import { buildAtmosphere } from './atmosphere.js';
 
-export { ROOM };
 
 // Each desk has its chair behind it (toward the back of the room). Metres, relative to the desk.
 export const CHAIR = {
@@ -311,6 +310,38 @@ function windowWall(mat, depth) {
   return wall;
 }
 
+/** @type {THREE.MeshStandardMaterial | null} */
+let floorMat = null;
+
+// Where a point of the floor is on its boards.
+/** @param {number} x @param {number} z @returns {[number, number]} */
+function floorUV(x, z) {
+  const width = ROOM.halfWidth * 2, depth = ROOM.backZ - ROOM.frontZ, midZ = (ROOM.frontZ + ROOM.backZ) / 2;
+  return [(x + width / 2) / width, (midZ - z + depth / 2) / depth];
+}
+
+/**
+ * A rectangle of the floor's own boards, to lay where the floor has a hole: lying flat at y = 0
+ * between the given edges, with its origin on the edge `hinge` (so it can swing down from there).
+ * @param {number} x0
+ * @param {number} x1
+ * @param {number} z0
+ * @param {number} z1
+ * @param {number} hinge the x of the edge it hangs from
+ */
+export function floorPatch(x0, x1, z0, z1, hinge) {
+  const geo = new THREE.BufferGeometry();
+  const corners = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(corners.flatMap(([x, z]) => [x - hinge, 0, z]), 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(corners.flatMap(([x, z]) => floorUV(x, z)), 2));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+  geo.setIndex([0, 2, 1, 0, 3, 2]);
+  const patch = new THREE.Mesh(geo, /** @type {THREE.MeshStandardMaterial} */ (floorMat));
+  patch.receiveShadow = true;
+  patch.position.x = hinge;
+  return patch;
+}
+
 /** @param {THREE.Scene} scene */
 export function buildRoom(scene) {
   scene.background = new THREE.Color(0xbcd9f5);
@@ -320,9 +351,40 @@ export function buildRoom(scene) {
   const depth = ROOM.backZ - ROOM.frontZ, width = ROOM.halfWidth * 2;
   const midZ = (ROOM.frontZ + ROOM.backZ) / 2;
 
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshStandardMaterial({ ...floorTextures(width, depth), bumpScale: 0.6, roughness: 0.42, envMapIntensity: 1.6 }));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, 0, midZ);
+  // the floor: one sheet of boards, with a square cut out of it in the back corner. Two flaps of
+  // the same boards fill the square (floorPatch), and nobody would know, until they open.
+  floorMat = new THREE.MeshStandardMaterial({ ...floorTextures(width, depth), bumpScale: 0.6, roughness: 0.42, envMapIntensity: 1.6 });
+  const sheet = new THREE.Shape();
+  sheet.moveTo(-width / 2, ROOM.frontZ);
+  sheet.lineTo(width / 2, ROOM.frontZ);
+  sheet.lineTo(width / 2, ROOM.backZ);
+  sheet.lineTo(-width / 2, ROOM.backZ);
+  sheet.closePath();
+  const cut = new THREE.Path();
+  cut.moveTo(PIT.x0, PIT.z0);
+  cut.lineTo(PIT.x0, PIT.z1);
+  cut.lineTo(PIT.x1, PIT.z1);
+  cut.lineTo(PIT.x1, PIT.z0);
+  cut.closePath();
+  sheet.holes.push(cut);
+  // (the sheet was drawn in (x, z): lay it down, and give it the boards a plain rectangle would have)
+  const boards = new THREE.ShapeGeometry(sheet);
+  const at = boards.attributes.position, uv = boards.attributes.uv;
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), z = at.getY(i);
+    uv.setXY(i, ...floorUV(x, z));
+    at.setXYZ(i, x, 0, z);
+  }
+  // (laid down like that its triangles face the cellar: turn each one over, to face the room)
+  const index = /** @type {THREE.BufferAttribute} */ (boards.index);
+  for (let i = 0; i < index.count; i += 3) {
+    const b = index.getX(i + 1);
+    index.setX(i + 1, index.getX(i + 2));
+    index.setX(i + 2, b);
+  }
+  const normal = boards.attributes.normal;
+  for (let i = 0; i < normal.count; i++) normal.setXYZ(i, 0, 1, 0);
+  const floor = new THREE.Mesh(boards, floorMat);
   floor.receiveShadow = true;
   scene.add(floor);
 
@@ -389,29 +451,7 @@ function buildTeacherDesk() {
     g.add(box(pedW - 0.06, 0.18, 0.015, teacherWood, hw - pedW / 2 - 0.02, y, -hd + 0.01));
     g.add(box(0.12, 0.02, 0.02, handleMat, hw - pedW / 2 - 0.02, y + 0.04, -hd - 0.005));
   }
-  // what's on it: a stack of books, a mug of pens and an apple for the teacher
-  const bookColours = [0x2f6a93, 0xc8341f, 0x3f8f44];
-  bookColours.forEach((c, i) => {
-    const book = box(0.26 - i * 0.02, 0.045, 0.19, new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }), -hw + 0.3, topY + 0.023 + i * 0.045, -0.02);
-    book.rotation.y = (i - 1) * 0.12;
-    g.add(book);
-  });
-  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.1, 14), new THREE.MeshStandardMaterial({ color: 0xf2b93b, roughness: 0.5 }));
-  mug.position.set(0.3, topY + 0.05, -0.12);
-  g.add(mug);
-  for (const [dx, c] of [[-0.012, 0x141c16], [0.014, 0xc8341f]]) {
-    const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.14, 6), new THREE.MeshStandardMaterial({ color: c }));
-    pen.position.set(0.3 + dx, topY + 0.1, -0.12);
-    pen.rotation.z = dx * 8;
-    g.add(pen);
-  }
-  const apple = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), new THREE.MeshStandardMaterial({ color: 0xc8341f, roughness: 0.4 }));
-  apple.scale.y = 0.9;
-  apple.position.set(0.5, topY + 0.042, 0.2);
-  g.add(apple);
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.03, 5), new THREE.MeshStandardMaterial({ color: 0x4e2f18 }));
-  stem.position.set(0.5, topY + 0.095, 0.2);
-  g.add(stem);
+  // (what is on it, the teacher can pick up: deskside.js puts those there)
   g.name = 'teacherDesk';
   return shadows(g);
 }

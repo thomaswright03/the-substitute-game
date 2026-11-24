@@ -158,7 +158,7 @@ export function exposeTestHooks() {
       if (!S.principalSeq) return true;
       await ensurePrincipal();
       await new Promise((r) => setTimeout(r, 0)); // let the visit begin its walk
-      for (let i = 0; i < 400 && S.principalSeq; i++) updatePrincipal(1 / 20);
+      for (let i = 0; i < 900 && S.principalSeq; i++) updatePrincipal(1 / 20);
       return S.principalSeq === null;
     },
     // pass null to hand the camera back to the player

@@ -106,7 +106,7 @@ test('every student sits on their chair, knees under the desk and feet on the fl
       const hips = bone('Hips');
       out[id] = {
         hipsAboveSeat: hips.y - 0.485,
-        hipsFromSeatCentre: Math.hypot(hips.x - [-2.6, -0.87, 0.87, 2.6][seat.col], hips.z - ([-3.0, -0.75][seat.row] + 0.5)),
+        hipsFromSeatCentre: Math.hypot(hips.x - [-2.98, -0.99, 0.99, 2.98][seat.col], hips.z - ([-3.0, -0.45][seat.row] + 0.5)),
         kneesY: Math.max(bone('LowerLegL').y, bone('LowerLegR').y),
         // each foot, relative to its knee: straight below it, not splayed out or left standing
         feet: ['L', 'R'].map((side) => {
@@ -214,7 +214,7 @@ test.describe('behaviour tells', () => {
         const seat = s.world.students[id].userData.headWorld;
         const views = {
           front: new T.Vector3(seat.x, 1.62, seat.z - 2),
-          aisle: new T.Vector3(seat.x + (seat.x > 0 ? -0.87 : 0.87), 1.62, seat.z - 1.2),
+          aisle: new T.Vector3(seat.x + (seat.x > 0 ? -0.99 : 0.99), 1.62, seat.z - 1.2),
         };
         const result = { bottomAboveDesk: box.min.y >= deskTop - 0.005 };
         for (const [where, from] of Object.entries(views)) {

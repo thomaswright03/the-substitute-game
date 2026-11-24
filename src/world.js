@@ -16,7 +16,7 @@ import { buildDesks, buildRoom, deskPosition, seatPosition, setSunShadows } from
 import { setAtmosphere, updateAtmosphere } from './atmosphere.js';
 import { updateProtest } from './protest.js';
 import { DECOR_COLLIDERS, setDoorOpen } from './decor.js';
-import { beginExit, doorPushed, isLeaving, resetRoam, stepRoam } from './roam.js';
+import { beginExit, doorPushed, isLeaving, keepApart, resetRoam, stepRoam } from './roam.js';
 import { showDeskItems } from './items.js';
 import { buildCharacter, characterData, poseCharacter } from './characters.js';
 
@@ -382,6 +382,8 @@ function pose(kind, type = null, argueReady = false, age = 0) {
   return poseState;
 }
 
+const THROW_THROUGH = 0.5; // seconds the throwing arm takes to come through and drop
+
 /**
  * The pose for one student this frame (one shared object, used at once by poseCharacter).
  * @param {StudentConfig} s
@@ -392,7 +394,12 @@ function poseStateFor(s, st, now) {
   const game = S.game;
   const f = flashPoses[s.id];
   if (f && now < f.until) return pose(f.kind, null, false, now - f.from);
-  if (game.throw && game.throw.id === s.id && game.throw.phase === 'windup') return pose('throwing');
+  if (game.throw && game.throw.id === s.id) {
+    // leaning back and winding up (0 to 1), then the arm coming through as it leaves the hand
+    const th = game.throw;
+    if (th.phase === 'windup') return pose('throwing', null, false, th.t / game.tuning.throwWindup);
+    if (th.t < THROW_THROUGH) return pose('throwing', null, false, 1 + th.t / THROW_THROUGH);
+  }
   if (st.detained) return pose('detained');
   if (st.active) return pose('active', s.type, s.type === 'argue' && R.argueReady(game, s.id));
   return pose('calm');
@@ -453,7 +460,11 @@ export function updateStudents(dt) {
       continue;
     }
     g.visible = true;
-    if (data.parts.deskItems) showDeskItems(data.parts.deskItems, S.game.kit, st.items);
+    // (what is on their desk stays on it when the principal carries them off)
+    if (beingMarchedOut && data.parts.deskItems && data.parts.deskItems.parent === g) leaveOnDesk(data.parts.deskItems);
+    // (what they are winding up to throw is in their hand, not on the desk)
+    const winding = S.game.throw && S.game.throw.id === s.id ? S.game.throw.item : null;
+    if (data.parts.deskItems) showDeskItems(data.parts.deskItems, S.game.kit, winding ? st.items.filter((item) => item !== winding) : st.items);
     if (!beingMarchedOut) {
       // off their seat (wandering, making for an exit, or on the way back), or sitting in it
       const chair = seatPosition(S.game.seats[s.id]);
@@ -526,8 +537,11 @@ export function updateStudents(dt) {
     g.updateMatrixWorld(true);
     const head = data.parts.headMark;
     if (!data.headVec) data.headVec = new THREE.Vector3();
-    data.headWorld = head ? head.getWorldPosition(data.headVec) : null;
+    // (someone who has gone under the floor has no head to hang a name or a word over)
+    data.headWorld = head && g.position.y > -0.4 ? head.getWorldPosition(data.headVec) : null;
   }
+  // two who have run into each other step apart (they are where this puts them from the next frame)
+  if (dt > 0) keepApart();
   setDoorOpen(doorPushed());
 }
 

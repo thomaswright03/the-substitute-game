@@ -11,7 +11,9 @@
 /** Things a student keeps on the desk, and may throw. Each class period uses ITEMS_PER_DESK of them, the same on every desk. */
 export const ITEMS = /** @type {const} */ (['eraser', 'pencil', 'paperBall', 'apple', 'marker', 'ruler']);
 export const ITEMS_PER_DESK = 3;
-/** @typedef {typeof ITEMS[number]} ItemId */
+/** What is on the teacher's own desk when the period starts: theirs to pick up and throw (deskside.js). */
+export const DESK_ITEMS = /** @type {const} */ (['book', 'book', 'book', 'mug', 'apple']);
+/** @typedef {typeof ITEMS[number] | typeof DESK_ITEMS[number]} ItemId */
 
 /** @typedef {'notes' | 'phone' | 'plane' | 'tip' | 'argue' | 'sleep' | 'snack' | 'spin'} Behaviour */
 
@@ -86,6 +88,11 @@ export const TEACHER_DESK = { x: -3.15, z: ROOM.frontZ + 1.45, halfWidth: 0.75, 
 // where a student called up for a word stands.
 export const TEACHER_CHAIR = { x: TEACHER_DESK.x, z: TEACHER_DESK.z - TEACHER_DESK.halfDepth - 0.34 };
 export const DESK_SPOT = { x: TEACHER_DESK.x, z: TEACHER_DESK.z + TEACHER_DESK.halfDepth + 0.6 };
+
+// What is under the floorboards in the back corner by the windows (the principal knows: see
+// principal.js): a square of floor that opens, clear of the rug, the bookshelf and the wall, and
+// how far down it goes.
+export const PIT = { x0: 2.92, x1: 4.52, z0: 4.05, z1: 5.65, depth: 1.7 };
 
 // The teacher walks at this speed (m/s) and starts each period at the back of the room.
 export const TEACHER = { speed: 3.4, startZ: ROOM.backZ - 1.7 };
@@ -221,8 +228,11 @@ export const TUNING = {
   throwChanceLesson: 0.28,
   // the chance is at its full when this many students who might throw are out of sight
   throwFullCrowd: 3,
-  throwWindup: 0.8,
-  throwFlight: 0.6,
+  // (a thrower leans back and winds up for all to see, and what they throw takes its time)
+  throwWindup: 1.3,
+  throwFlight: 1.1,
+  // how much a student the teacher can see counts, next to one they can't, toward daring to throw
+  throwSeenWeight: 0.06,
   hitThrowerBump: 20,
   hitClassBump: 8,
   caughtWindow: 6,

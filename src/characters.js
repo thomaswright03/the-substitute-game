@@ -625,6 +625,7 @@ export function poseCharacter(group, state, t, dt) {
   if (!standing && (state.kind !== 'active' || state.type !== 'spin')) group.rotation.y = CHAR.forwardYaw;
   // everyone breathes
   p.joints.Spine.scale.y = 1 + Math.sin(t * 1.6 + group.id) * 0.012;
+  p.joints.Spine.rotation.x = 0;
 
   switch (state.kind) {
     case 'shake':
@@ -636,10 +637,23 @@ export function poseCharacter(group, state, t, dt) {
       p.head.rotation.x = p.headRest.x - 0.08;
       applyExpression(face, { mouthSmile_L: 0.7, mouthSmile_R: 0.7, browInnerUp: 0.4, jawOpen: 0.25 });
       return;
-    case 'throwing':
-      raiseRightArm(p, 2.4, 1.1);
-      applyExpression(face, { mouthSmile_L: 0.9, mouthSmile_R: 0.9, eyeSquint_L: 0.5, eyeSquint_R: 0.5 });
+    case 'throwing': {
+      // state.age runs 0 to 1 as they wind up (leaning back, the arm cocked behind the head,
+      // quivering at the top), then 1 to 2 as it comes through and drops
+      const k = state.age;
+      const back = Math.min(1, k / 0.7), ease = back * back * (3 - 2 * back);
+      const through = Math.max(0, Math.min(1, (k - 1) / 0.25)), settle = Math.max(0, Math.min(1, (k - 1.4) / 0.6));
+      p.joints.Spine.rotation.x = (-0.5 * ease) * (1 - through) + 0.5 * through * (1 - settle);
+      // cocked: the elbow up and out to the side, the hand back by the ear, where it can be seen
+      const cocked = 0.9 + 1.5 * ease + (k > 0.7 && k < 1 ? Math.sin(t * 40) * 0.05 : 0);
+      raiseRightArm(p, cocked * (1 - through) + 0.9 * through * (1 - settle), 1.7 * ease * (1 - through) + 0.15 * through);
+      p.arm.rotation.z = -0.18 - 0.75 * ease * (1 - through);
+      p.head.rotation.x = p.headRest.x + 0.2 * ease * (1 - through);
+      applyExpression(face, k < 1
+        ? { mouthSmile_L: 0.9, mouthSmile_R: 0.9, eyeSquint_L: 0.6, eyeSquint_R: 0.6, browDown_L: 0.4, browDown_R: 0.4 }
+        : { jawOpen: 0.6, eyeWide_L: 0.5, eyeWide_R: 0.5, mouthSmile_L: 0.6, mouthSmile_R: 0.6 });
       return;
+    }
     case 'smacked':
       // the head snaps sideways and rings like a bell, the face scrunched
       p.head.rotation.y = p.headRest.y + Math.sin(t * 38) * 0.55 * Math.exp(-(state.age || 0) * 3);
