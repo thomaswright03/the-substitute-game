@@ -1,10 +1,14 @@
-// The teacher's voice. The teacher holds the call key and speaks: with a microphone the player
-// really says it, and the game works out what was said from what the browser heard.
+// The teacher's voice. With a microphone the class hears everything the teacher says for as long
+// as a period is running: the game works out what was said from what the browser heard, a
+// sentence at a time. (Holding the call key mutes the microphone for as long as it is held.)
 //  - During attendance, a name read off the sheet calls that student (hearing.js works out who).
-//  - Any time, a student's name shouted across the room stops them in their tracks.
-//  - Other things can listen in too (reading a note out, answering a question): see onPhrase().
-// Without a microphone, each press calls the next name on the sheet, or shouts at the student
-// in the crosshairs. Either way the rules decide what comes of it (rules.js).
+//  - Any time, a student's name gets their attention: one who is acting up stops in their
+//    tracks, and one who isn't answers, and can be talked to (converse.js).
+//  - Other things listen in too (a note read out, a question answered, a certain name that
+//    should never be said): see onPhrase().
+// Without a microphone, each press of the call key calls the next name on the sheet, or says
+// the name of the student in the crosshairs. Either way the rules decide what comes of it
+// (rules.js).
 import * as R from './rules.js';
 import { STUDENTS } from './data.js';
 import { S, frozen, name } from './session.js';
@@ -14,31 +18,48 @@ import { emit } from './bus.js';
 import { pushLog } from './log.js';
 import { currentLanguage, t } from './strings.js';
 import { keyLabel } from './keys.js';
-import { canListen, startListening, stopListening } from './listen.js';
-import { whoWasCalled } from './hearing.js';
+import { canListen, isListening, startListening, stopListening } from './listen.js';
+import { soundsLikeEcho, startsWithName, whoWasCalled, wordsIn } from './hearing.js';
 import { studentReacts } from './shout.js';
-import { speak } from './voice.js';
+import { saidLately, speak } from './voice.js';
 import { TEACHER_VOICE } from './clips.js';
 
 const PREF_KEY = 'substitute.callByVoice';
 const LOCALES = /** @type {Record<string, string>} */ ({ en: 'en-US', es: 'es-ES', fr: 'fr-FR' });
+// how long the last thing heard stays on show (ms), and how long a sentence can hang unfinished
+const HEARD_LINGERS = 1800;
+const SENTENCE_HANGS = 5000;
+// during the roll, this many words that sound like a name were an attempt at one (more is just talk)
+const A_NAME_AT_MOST = 4;
 
 let byVoice = true;
 // this visit: the microphone was refused or didn't work, so the key does the talking
 let micFailed = false;
+// the call key (or button) is down
+let keyDown = false;
 
 /**
- * What the attendance panel and the teacher's hands show of the teacher speaking.
+ * What the attendance panel, the pill and the teacher's hands show of the teacher speaking.
+ *  - `open`: the microphone is open, and the class hears whatever is said;
+ *  - `muted`: ...or the teacher is holding it shut;
+ *  - `held`: the teacher is in the middle of saying something (without a microphone: the key is down);
+ *  - `heard`: the latest thing the microphone made out.
  * `version` goes up whenever anything here changes.
  */
-export const calling = { held: false, heard: '', version: 0 };
-/** @type {Set<string>} who has been named since the key went down */
-let namedThisHold = new Set();
-/** @type {string | null} who the last thing heard sounded like an attempt at */
-let nearly = null;
-/** @type {string[]} names said in one breath, waiting their turn */
+export const calling = { held: false, heard: '', open: false, muted: false, version: 0 };
+
+/**
+ * One sentence, from its first word to its last: who has been named in it so far, who it
+ * sounded like an attempt at, and whether somebody listening in has taken it for theirs.
+ * @typedef {{named: Set<string>, nearly: string | null, taken: boolean}} Sentence
+ */
+/** @returns {Sentence} */
+const newSentence = () => ({ named: new Set(), nearly: null, taken: false });
+let sentence = newSentence();
+let heardAt = 0;
+/** @type {{id: string, heard: string, to: boolean}[]} names said, waiting their turn, each with the sentence it was said in (`to`: and the sentence starts with the name, so it is said to them) */
 const queue = [];
-/** @type {((heard: string, done: boolean) => boolean)[]} */
+/** @type {{fn: (heard: string, done: boolean) => boolean, always: boolean}[]} */
 const phraseListeners = [];
 /** @type {(() => boolean)[]} */
 const keyListeners = [];
@@ -46,20 +67,26 @@ const keyListeners = [];
 const nameListeners = [];
 /** @type {((heard: string) => boolean)[]} */
 const spokenListeners = [];
-let phraseTaken = false;
+/** @type {((heard: string, lead: string | null) => boolean)[]} */
+const unclaimedListeners = [];
+/** @type {((id: string, heard: string, to: boolean) => void)[]} */
+const addressedListeners = [];
 
 function changed() {
   calling.version++;
 }
 
 /**
- * Listens in on what the teacher says. `fn(heard, done)` is called with everything made out
- * since the key went down (and once more with done = true when it comes up); returning true
- * means "that was for me", and it is not then taken for a student's name.
+ * Listens in on what the teacher says. `fn(heard, done)` is called with a sentence as far as it
+ * has got (and once more with done = true when it is finished); returning true means "that was
+ * for me", and it is not then taken for a student's name. With `always`, it listens even while
+ * the class is held still (a menu, a show, somebody's visit): for words that are trouble
+ * whenever they are said.
  * @param {(heard: string, done: boolean) => boolean} fn
+ * @param {{always?: boolean}} [options]
  */
-export function onPhrase(fn) {
-  phraseListeners.push(fn);
+export function onPhrase(fn, { always = false } = {}) {
+  phraseListeners.push({ fn, always });
 }
 
 /**
@@ -72,13 +99,23 @@ export function onCallKey(fn) {
 }
 
 /**
- * Listens for everything the teacher says in one breath. `fn(heard)` is called when the call key
- * comes up, with all that was made out while it was down; returning true means "that was said
- * to me", and nothing more is made of it.
+ * Listens for whole sentences. `fn(heard)` is called when the teacher finishes one, before
+ * anybody else is asked; returning true means "that was said to me", and nothing more is made
+ * of it.
  * @param {(heard: string) => boolean} fn
  */
 export function onSpoken(fn) {
   spokenListeners.push(fn);
+}
+
+/**
+ * Listens for the sentences nobody else had a use for. `fn(heard, lead)` is called with a
+ * finished sentence that was no answer to anything and called nobody off the sheet; `lead` is
+ * the student whose name it starts with, if it does. Returning true means "that was said to me".
+ * @param {(heard: string, lead: string | null) => boolean} fn
+ */
+export function onUnclaimed(fn) {
+  unclaimedListeners.push(fn);
 }
 
 /**
@@ -88,6 +125,17 @@ export function onSpoken(fn) {
  */
 export function onName(fn) {
   nameListeners.push(fn);
+}
+
+/**
+ * Listens for students being spoken to. `fn(id, heard, to)` is called when a student has heard
+ * their name outside the roll: `heard` is the whole of the sentence it was said in (empty
+ * without a microphone), and `to` whether the sentence starts with their name ("Steve, what is
+ * that?": it is said to them) or only has it in it ("I think Steve is up to something").
+ * @param {(id: string, heard: string, to: boolean) => void} fn
+ */
+export function onAddressed(fn) {
+  addressedListeners.push(fn);
 }
 
 /** Whether the player has chosen to speak with their voice (and the browser can listen). */
@@ -106,10 +154,13 @@ export function setVoiceCalls(on) {
   if (on) micFailed = false;
   try { localStorage.setItem(PREF_KEY, on ? '1' : '0'); } catch { /* lasts for this visit */ }
   changed();
+  updateCalling();
 }
 
 export function setupCalling() {
   try { byVoice = localStorage.getItem(PREF_KEY) !== '0'; } catch { /* storage blocked: the default */ }
+  // a page nobody is looking at isn't listening
+  document.addEventListener('visibilitychange', updateCalling);
 }
 
 /** @param {string} id */
@@ -119,9 +170,9 @@ function distanceTo(id) {
 }
 
 // A name has been said: during attendance it calls a student who is still to be marked;
-// otherwise (or for one already marked) it is a shout across the room.
-/** @param {string} id */
-function say(id) {
+// otherwise (or for one already marked) it is their name across the room, and they answer to it.
+/** @param {string} id @param {string} heard the sentence it was said in @param {boolean} to it starts with their name */
+function say(id, heard, to) {
   const game = S.game;
   // (somebody else may have a use for a name: the teacher at their desk, calling a student up)
   if (nameListeners.some((fn) => fn(id))) {
@@ -130,11 +181,12 @@ function say(id) {
   }
   const toMark = game.phase === 'attendance' && game.attendance.remaining.includes(id);
   const result = toMark ? R.callName(game, id, distanceTo(id)) : R.shoutAt(game, id, distanceTo(id));
+  if (!toMark && result !== null && result !== 'unheard') for (const fn of addressedListeners) fn(id, heard, to);
   if (result !== null) emit('rulesChanged');
 }
 
 // Without a microphone: reads the next name down the sheet aloud, in the teacher's own voice,
-// or (once attendance is done) shouts at whoever is in the crosshairs.
+// or (once attendance is done) says the name of whoever is in the crosshairs.
 function sayByKey() {
   const game = S.game;
   if (keyListeners.some((fn) => fn())) return;
@@ -142,88 +194,206 @@ function sayByKey() {
     const id = R.nextName(game);
     if (!id || !R.canCall(game)) return;
     speak(TEACHER_VOICE, t('attendance.callOut', { name: name(id) }), { priority: 2, slot: 'call.' + id });
-    say(id);
+    say(id, '', false);
   } else if (S.aim.studentId && R.canShout(game)) {
     speak(TEACHER_VOICE, t('attendance.shoutOut', { name: name(S.aim.studentId) }), { priority: 2, slot: 'shout.' + S.aim.studentId });
-    say(S.aim.studentId);
+    say(S.aim.studentId, '', false);
   }
 }
 
-/** @param {string[]} readings what the microphone has made out so far, likeliest first */
-function onHeard(readings) {
-  calling.heard = readings[0];
-  changed();
-  // somebody else may be waiting for these words
+/**
+ * Whose names are in what was heard: the first of its readings that names anybody.
+ * @param {string[]} readings
+ * @param {boolean} strict see whoWasCalled()
+ * @returns {{ids: string[], nearly: string | null, at: number[], whole: string}} `whole`: the reading the names were found in
+ */
+function namedIn(readings, strict) {
+  /** @type {string | null} */
+  let nearly = null;
   for (const reading of readings) {
-    if (phraseListeners.some((fn) => fn(reading, false))) {
-      phraseTaken = true;
+    const found = whoWasCalled(reading, STUDENTS, { strict });
+    if (found.ids.length) return { ...found, whole: reading };
+    if (found.nearly && !nearly) nearly = found.nearly;
+  }
+  return { ids: [], nearly, at: [], whole: '' };
+}
+
+/**
+ * Who the listeners-in make of these words: whether one of them took them for theirs.
+ * @param {string[]} readings
+ * @param {boolean} done
+ * @param {boolean} idle the class isn't being held still
+ */
+function listenedIn(readings, done, idle) {
+  for (const reading of readings) {
+    if (phraseListeners.some((l) => (l.always || idle) && l.fn(reading, done))) return true;
+  }
+  return false;
+}
+
+/**
+ * The microphone has made out some more of what the teacher is saying, or (final) the whole of a
+ * sentence.
+ * @param {string[]} all its readings of it, likeliest first
+ * @param {boolean} final
+ */
+function onHeard(all, final) {
+  const game = S.game;
+  if (!S.running || S.paused || game.phase === 'over' || calling.muted) return;
+  // (the game's own voices, coming back out of the loudspeakers, are not the teacher)
+  const echoes = saidLately();
+  const readings = all.filter((reading) => !soundsLikeEcho(reading, echoes));
+  if (!readings.length) {
+    if (final) sentence = newSentence();
+    return;
+  }
+  const heard = readings[0];
+  calling.heard = heard;
+  calling.held = !final;
+  heardAt = performance.now();
+  changed();
+  const idle = !frozen();
+  const roll = game.phase === 'attendance';
+
+  if (!final) {
+    // somebody else may be waiting for these words
+    if (listenedIn(readings, false, idle)) sentence.taken = true;
+    if (sentence.taken || !idle || !roll) return;
+    // names read off the sheet are called as they are said, without waiting for the end of the sentence
+    for (const reading of readings) {
+      const who = whoWasCalled(reading, STUDENTS);
+      const toMark = who.ids.filter((id) => game.attendance.remaining.includes(id));
+      if (!toMark.length) continue;
+      for (const id of toMark) {
+        if (sentence.named.has(id)) continue;
+        sentence.named.add(id);
+        queue.push({ id, heard: reading, to: false });
+      }
+      return;
+    }
+    return;
+  }
+
+  // the sentence is finished
+  const said = sentence;
+  sentence = newSentence();
+  if (!idle) {
+    listenedIn(readings, true, false);
+    return;
+  }
+  if (spokenListeners.some((fn) => fn(heard))) return;
+  if (listenedIn(readings, true, true) || said.taken) return;
+  // names still on the sheet are called, however roughly they were said
+  if (roll) {
+    const rough = namedIn(readings, false);
+    const toMark = rough.ids.filter((id) => game.attendance.remaining.includes(id) && !said.named.has(id));
+    if (toMark.length) {
+      for (const id of toMark) queue.push({ id, heard: rough.whole, to: false });
+      return;
+    }
+    if (said.named.size) return;
+    // something short that was nearly a name, and nobody's: the student it sounded most like objects
+    if (!rough.ids.length && rough.nearly && wordsIn(heard) <= A_NAME_AT_MOST) {
+      pushLog(t('log.calledNobody', { heard }));
+      studentReacts(rough.nearly, 'wrongStudent');
       return;
     }
   }
-  if (phraseTaken) return;
-  for (const reading of readings) {
-    const who = whoWasCalled(reading, STUDENTS);
-    if (!who.ids.length) {
-      if (who.nearly && !nearly) nearly = who.nearly;
-      continue;
-    }
-    for (const id of who.ids) {
-      if (namedThisHold.has(id)) continue;
-      namedThisHold.add(id);
-      queue.push(id);
-    }
-    return;
+  // otherwise, whose name is in it? (a first name has to be heard exactly: the class overhears
+  // everything, and "been" is not Ben)
+  const who = namedIn(readings, true);
+  const whole = who.whole || heard;
+  // a name it starts with ("Steve, what is that?") is who it is said to
+  const lead = who.ids.length && startsWithName(whole, who.at[0]) ? who.ids[0] : null;
+  if (unclaimedListeners.some((fn) => fn(whole, lead))) return;
+  if (who.ids.length) {
+    // (one at a time: of several names, the first is the one being spoken to)
+    queue.push({ id: who.ids[0], heard: whole, to: lead === who.ids[0] });
   }
 }
 
 /** @param {'denied' | 'unavailable'} reason */
 function onMicFail(reason) {
   micFailed = true;
+  calling.open = false;
+  calling.muted = false;
+  calling.held = keyDown;
   pushLog(t(reason === 'denied' ? 'log.micDenied' : 'log.micUnavailable', { rollCallKey: keyLabel('rollCall') }));
   changed();
-  // the press that found this out still says something
-  if (calling.held) sayByKey();
 }
 
-// The call key (or button) goes down.
+// The call key (or button) goes down. With a microphone, that shuts it: nothing said while the
+// key is held reaches the class. Without one, the press is the teacher speaking.
 export function startCalling() {
-  if (!S.running || frozen() || S.game.phase === 'over' || calling.held) return;
+  if (keyDown || !S.running) return;
+  if (callsByVoice()) {
+    keyDown = true;
+    calling.muted = true;
+    calling.held = false;
+    calling.heard = '';
+    sentence = newSentence();
+    changed();
+    updateCalling();
+    return;
+  }
+  if (frozen() || S.game.phase === 'over') return;
+  keyDown = true;
   calling.held = true;
-  calling.heard = '';
-  namedThisHold = new Set();
-  nearly = null;
-  phraseTaken = false;
   changed();
-  if (callsByVoice()) startListening(LOCALES[currentLanguage()] || 'en-US', onHeard, onMicFail);
-  else sayByKey();
+  sayByKey();
 }
 
 // ...and comes up again.
 export function stopCalling() {
-  if (!calling.held) return;
-  calling.held = false;
-  stopListening();
-  const heard = calling.heard;
-  if (heard && S.running && !frozen()) {
-    // a last chance for whoever listens in to make something of it
-    const taken = spokenListeners.some((fn) => fn(heard)) || phraseTaken || phraseListeners.some((fn) => fn(heard, true));
-    // something was said, but it was nobody's name: the student it sounded most like objects
-    if (!taken && !namedThisHold.size) {
-      pushLog(t('log.calledNobody', { heard }));
-      if (nearly) studentReacts(nearly, 'wrongStudent');
-    }
-  }
+  if (!keyDown) return;
+  keyDown = false;
+  if (calling.muted) calling.muted = false;
+  else calling.held = false;
   changed();
+  updateCalling();
 }
 
-// Every frame: names said in one breath are dealt with one after another, as fast as the rules allow.
+// Every frame (and at once when something changes that the microphone goes by): the microphone
+// is open for as long as a period is running and the teacher isn't holding it shut; and names
+// said in one breath are dealt with one after another, as fast as the rules allow.
 export function updateCalling() {
-  if (!S.running || S.game.phase === 'over') {
+  const live = S.running && S.game.phase !== 'over';
+  if (!live) {
     queue.length = 0;
-    if (calling.held) stopCalling();
-    return;
+    if (keyDown) {
+      keyDown = false;
+      calling.muted = false;
+      calling.held = false;
+      changed();
+    }
   }
-  // (the call key was down when something stopped the class: the teacher isn't calling any more)
-  if (calling.held && frozen()) stopCalling();
-  if (queue.length && !frozen() && R.canShout(S.game)) say(/** @type {string} */ (queue.shift()));
+  const want = live && !S.paused && !calling.muted && callsByVoice() && !document.hidden;
+  if (want && !isListening()) {
+    sentence = newSentence();
+    startListening(LOCALES[currentLanguage()] || 'en-US', onHeard, onMicFail);
+  } else if (!want && isListening()) {
+    stopListening();
+    sentence = newSentence();
+    if (!keyDown) calling.held = false;
+  }
+  if (calling.open !== isListening()) {
+    calling.open = isListening();
+    changed();
+  }
+  const quiet = performance.now() - heardAt;
+  // (a sentence the browser never finished: what there was of it is let go)
+  if (calling.open && calling.held && quiet > SENTENCE_HANGS) {
+    calling.held = false;
+    sentence = newSentence();
+    changed();
+  }
+  if (calling.heard && !calling.held && quiet > HEARD_LINGERS) {
+    calling.heard = '';
+    changed();
+  }
+  if (!live) return;
+  if (queue.length && !frozen() && R.canShout(S.game)) {
+    const next = /** @type {{id: string, heard: string, to: boolean}} */ (queue.shift());
+    say(next.id, next.heard, next.to);
+  }
 }

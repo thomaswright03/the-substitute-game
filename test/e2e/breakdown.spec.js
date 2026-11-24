@@ -174,10 +174,8 @@ test('the visitors are counted as they arrive, and the count starts again with t
   await startRound(page);
   await freezeRandomness(page);
   expect(await hooks(page, (s) => s.game.tally)).toMatchObject({ tripleT: 0, aliens: 0 });
-  await page.keyboard.down('q');
   await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
-  await page.evaluate(() => window.__mic.hear('triple tea is in the house'));
-  await page.keyboard.up('q');
+  await page.evaluate(() => window.__mic.say('triple tea is in the house'));
   expect(await hooks(page, (s) => s.tripleT().act)).toBe('knock');
   expect(await hooks(page, (s) => s.game.tally)).toMatchObject({ tripleT: 1, aliens: 0 });
 });

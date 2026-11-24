@@ -31,8 +31,10 @@ import { buildHands, updateHands } from './hands.js';
 import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
 import { updateGetaways } from './getaway.js';
 import { updateCrowd } from './crowd.js';
+import { setupHangman, updateHangman } from './hangman.js';
 import { buildAlarm, setupAlarm } from './alarm.js';
 import { buildChair, buildDeskItems, setupDeskside, updateDeskside } from './deskside.js';
+import { setupConverse, updateConverse } from './converse.js';
 import { setupSolo, updateSolo } from './solo.js';
 import { aliensCamera, updateAliens } from './aliens.js';
 import { updatePrincipal } from './principal.js';
@@ -121,15 +123,18 @@ function step(now) {
   // (after the students are posed: a show poses some of them its own way)
   updateSolo(S.paused || S.disciplineTarget !== null ? 0 : Math.min(realDt, CUTSCENE_MAX_DT));
   updateCrowd(realDt);
+  updateHangman(realDt);
   updateAim();
   updateCalling();
+  updateConverse();
   updateDeskside();
   updateProjectile();
   if (S.running && !frozen()) {
     updateHandsOn(realDt);
     updateLightning(realDt);
   }
-  if (S.running && S.cutscene === 'tripleT') updateTripleT(realDt);
+  // (every frame of a period: he may be owed a visit, his name having been said at a bad moment)
+  if (S.running) updateTripleT(realDt);
   if (S.cutscene === 'aliens') updateAliens(Math.min(realDt, CUTSCENE_MAX_DT));
   updateTags();
   updatePromptAndActions();
@@ -213,7 +218,10 @@ async function init() {
   setupTripleT();
   setupAsides();
   setupSolo();
+  // (before the desk's own listeners too: a name said to a hand in the air is not a call to the desk)
+  setupHangman();
   setupDeskside();
+  setupConverse();
   setupDialogs();
   setupEvents();
   setupInput();

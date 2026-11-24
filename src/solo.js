@@ -625,6 +625,14 @@ function poseSauced() {
 
 /* ---------------- what the teacher is told ---------------- */
 
+/** @type {string | null} what the plan wants once the solo has nothing to say (hangman.js) */
+let planLine = null;
+
+/** Puts a line in the pill for whenever the solo has none of its own; null takes it out again. @param {string | null} text */
+export function setPlanLine(text) {
+  planLine = text;
+}
+
 function showPill() {
   const stage = show.stage;
   /** @type {string | null} */
@@ -633,6 +641,7 @@ function showPill() {
     if (stage === 'offer') text = t(callsByVoice() ? 'solo.offerVoice' : 'solo.offerKey', { rollCallKey: keyLabel('rollCall') });
     else if (stage === 'coming' && !player.seated) text = t('solo.sit', { helpKey: keyLabel('help') });
     else if (stage === 'verdict' && show.next.has('said')) text = '“' + t('solo.verdict') + '”';
+    else if (stage === 'off' || stage === 'done') text = planLine;
   }
   if (el.showPill.hidden === !!text) el.showPill.hidden = !text;
   if (text) setText(el.showPill, text);

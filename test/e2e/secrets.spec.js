@@ -116,10 +116,8 @@ test('saying the words brings Triple T through the door, and nobody is left stan
   await freezeRandomness(page);
   await hooks(page, (s) => s.holdTime());
 
-  await page.keyboard.down('q');
   await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
-  await page.evaluate(() => window.__mic.hear('triple tea is in the house'));
-  await page.keyboard.up('q');
+  await page.evaluate(() => window.__mic.say('triple tea is in the house'));
   expect(await hooks(page, (s) => s.tripleT().act)).toBe('knock');
 
   // first the lights go, and nobody moves; then the door does

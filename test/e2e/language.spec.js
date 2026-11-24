@@ -32,7 +32,7 @@ test('the language switcher changes the page, is remembered, and sets lang', asy
   await page.locator('#startOverlay [data-language]').selectOption('es');
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   await expect(page.locator('#startTitle')).toHaveText('El Sustituto');
-  await expect(page.locator('#helpOverlay .controls')).toContainText('decir un nombre');
+  await expect(page.locator('#helpOverlay .controls')).toContainText('mantener para silenciar el micrófono');
 
   await openGame(page);
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
@@ -43,7 +43,7 @@ test('the language switcher changes the page, is remembered, and sets lang', asy
   await startRound(page);
   await freezeRandomness(page);
   await expect(page.locator('#log')).toContainText('Suena el timbre');
-  await expect(page.locator('#attQuestion')).toContainText('Quedan 8 tarjetas');
+  await expect(page.locator('#attQuestion')).toContainText('Quedan 8 nombres por llamar');
 
   // the pause screen has the switcher too
   await page.keyboard.press('Escape');

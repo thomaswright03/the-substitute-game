@@ -1,10 +1,8 @@
 // A word at the teacher's desk. The teacher sits down in the chair behind their desk; from
 // there, a student's name (said aloud, or the call key with the student in view) calls that
 // student up to the front. Once they are standing at the desk the two can talk: whatever the
-// teacher says (held call key and a microphone, or typed) gets an answer in the student's own
-// character, written by a model on the host (api/talk.js). Where there is no host to ask (the
-// game run from a folder, or the host without a key) the student has a few stock answers.
-// "Go sit down", or getting up, sends them back.
+// teacher says (out loud, with a microphone, or typed) gets an answer in the student's own
+// character (converse.js has the asking). "Go sit down", or getting up, sends them back.
 import * as THREE from 'three';
 import * as R from './rules.js';
 import { DESK_ITEMS, STUDENTS, TEACHER_CHAIR, TEACHER_DESK } from './data.js';
@@ -12,24 +10,21 @@ import { S, frozen, name } from './session.js';
 import { scene, world } from './world.js';
 import { camForward, player, wantsToWalk } from './player.js';
 import { reachedDesk } from './roam.js';
-import { onCallKey, onName, onPhrase, onSpoken } from './call.js';
-import { saidAnyOf } from './hearing.js';
+import { callsByVoice, onCallKey, onName, onPhrase, onSpoken } from './call.js';
 import { characterData } from './characters.js';
 import { studentSays, studentSaysText } from './shout.js';
 import { pushLog } from './log.js';
-import { currentLanguage, lookup, t } from './strings.js';
+import { lookup, t } from './strings.js';
 import { emit } from './bus.js';
 import { el } from './dom.js';
 import { buildItem } from './items.js';
 import { soloCall } from './solo.js';
+import { MAX_SAID, REMEMBERED, askStudent, saidGoodbye, stockLines, talkingTo, tellStudent } from './converse.js';
 
-const MAX_SAID = 240; // characters of one thing the teacher says
-const REMEMBERED = 8; // lines of the conversation the student is reminded of
-const PATIENCE = 10_000; // ms to wait for an answer before a stock one
 const IN_VIEW = 0.9; // how squarely a student must be looked at to be called up by key
 const STAND_ASIDE = 0.8; // metres to the side of the chair the teacher gets up to
 
-/** One line of the conversation. @typedef {{who: 'teacher' | 'student', text: string}} Turn */
+/** @typedef {import('./converse.js').Turn} Turn */
 /**
  * The student who has been called up.
  * @typedef {object} Visit
@@ -200,37 +195,6 @@ function lines(key) {
   return Array.isArray(list) ? list.filter((line) => typeof line === 'string') : [];
 }
 
-function stockLines() {
-  return lines('desk.stock');
-}
-
-/**
- * Asks the host what the student says. Resolves to null when there is nobody to ask, or no answer.
- * @param {string} id
- * @param {string} heard
- * @param {Turn[]} history
- * @returns {Promise<string | null>}
- */
-async function ask(id, heard, history) {
-  const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), PATIENCE);
-  try {
-    const res = await fetch('api/talk', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ student: id, heard, history, language: currentLanguage() }),
-      signal: stop.signal,
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return data && typeof data.reply === 'string' && data.reply.trim() ? data.reply.trim() : null;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 /**
  * The teacher says something to the student at their desk.
  * @param {string} said
@@ -239,7 +203,7 @@ export function tellVisitor(said) {
   const v = visit;
   const text = said.trim().slice(0, MAX_SAID);
   if (!v || !v.here || v.waiting || !text || !S.running || frozen()) return false;
-  if (saidAnyOf(text, lines('desk.dismissals'))) {
+  if (saidGoodbye(text)) {
     sendBack();
     return true;
   }
@@ -250,7 +214,7 @@ export function tellVisitor(said) {
   tally.asked++;
   // (thinking about it)
   studentSaysText(v.id, '…', { silent: true });
-  ask(v.id, text, history).then((reply) => {
+  askStudent(v.id, text, history, 'desk').then((reply) => {
     if (visit !== v) return;
     v.waiting = false;
     if (reply) tally.answered++;
@@ -269,8 +233,14 @@ function blurBox() {
   if (document.activeElement === el.deskSay) el.deskSay.blur();
 }
 
+// Whether there is somebody to type to: the student at the desk, or (for a teacher without a
+// microphone) the one being talked to where they sit (converse.js).
+function someoneToTypeTo() {
+  return (!!visit && visit.here) || (talkingTo() !== null && !callsByVoice());
+}
+
 function showBox() {
-  const show = !!visit && visit.here && S.running && !frozen();
+  const show = someoneToTypeTo() && S.running && !frozen();
   if (el.deskSayBox.hidden === show) el.deskSayBox.hidden = !show;
   if (!show) blurBox();
 }
@@ -358,7 +328,7 @@ export function setupDeskside() {
     return true;
   });
   // while someone is at the desk, what the teacher says is said to them: nobody's name in it is
-  // a shout, and the whole of it is theirs once the call key comes up
+  // a shout, and the whole of each sentence is theirs
   onPhrase(() => !!visit && visit.here);
   onSpoken((heard) => {
     if (!visit || !visit.here) return false;
@@ -381,7 +351,7 @@ export function setupDeskside() {
     e.stopPropagation();
     if (e.key === 'Enter') {
       e.preventDefault();
-      if (tellVisitor(el.deskSay.value)) el.deskSay.value = '';
+      if (tellVisitor(el.deskSay.value) || tellStudent(el.deskSay.value)) el.deskSay.value = '';
       el.deskSay.blur();
     } else if (e.key === 'Escape') {
       e.preventDefault();
@@ -389,9 +359,9 @@ export function setupDeskside() {
     }
   });
   el.deskSay.addEventListener('keyup', (e) => e.stopPropagation());
-  // Enter starts typing to whoever is at the desk
+  // Enter starts typing to whoever is at the desk (or being talked to)
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || !visit || !visit.here || !S.running || frozen() || document.activeElement === el.deskSay) return;
+    if (e.key !== 'Enter' || !someoneToTypeTo() || !S.running || frozen() || document.activeElement === el.deskSay) return;
     e.preventDefault();
     el.deskSay.focus();
   });

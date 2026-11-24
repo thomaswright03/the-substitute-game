@@ -57,11 +57,29 @@ test('a teacher who goes straight to the names is not held up by the sheet', asy
     s.game.tuning.hearQuiet = 30; // (heard from the back of the room, where the teacher starts)
   });
   await expect(page.locator('#attKicker')).toHaveText('First things first');
-  await page.keyboard.down('q');
   await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
-  await page.evaluate(() => window.__mic.hear('Dixie Normous'));
-  await page.keyboard.up('q');
+  await page.evaluate(() => window.__mic.say('Dixie Normous'));
   await expect(page.locator('#log')).toContainText('Dixie Normous answered from');
   await expect(page.locator('#attKicker')).toHaveText('Taking Attendance');
   await expect(page.locator('#attQuestion')).toHaveText('7 names left to call');
+});
+
+test('reading the sheet out loud says the one name on it that should never be said', async ({ page }) => {
+  await fakeMicrophone(page);
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  await hooks(page, (s) => s.lookAt(-3.13, 0.765, -4.65, -3.13, -3.7));
+  await expect(page.locator('#prompt')).toHaveText(/R\s*Read the instructions/);
+  await page.keyboard.press('r');
+  await expect(page.locator('#sheetOverlay')).toBeVisible();
+  // the class is waiting while the teacher reads, but it is listening all the same
+  expect(await page.evaluate(() => window.__mic.listening)).toBe(true);
+  await page.evaluate(() => window.__mic.say('do not mention Triple T'));
+  expect(await hooks(page, (s) => s.tripleT())).toBe(null);
+  // ...and he comes as soon as the sheet is put down
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#sheetOverlay')).toBeHidden();
+  await expect.poll(() => hooks(page, (s) => s.tripleT()?.act)).toBe('knock');
 });

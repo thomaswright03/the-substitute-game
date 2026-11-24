@@ -181,6 +181,20 @@ export function setBoardScrawl(on) {
   if (boardTexture) redrawTexture(boardTexture);
 }
 
+/** @type {((ctx: CanvasRenderingContext2D, w: number, h: number) => void) | null} what is chalked on the board in place of the room's own writing */
+let chalked = null;
+
+/**
+ * Gives the board over to whoever wants to draw on it (hangman.js), or, with null, back to what
+ * the regular teacher left there. Call it again with the same painter to have it paint again.
+ * @param {((ctx: CanvasRenderingContext2D, w: number, h: number) => void) | null} painter draws on the clean slate
+ */
+export function chalkOnBoard(painter) {
+  if (!painter && !chalked) return;
+  chalked = painter;
+  if (boardTexture) redrawTexture(boardTexture);
+}
+
 /** @param {CanvasRenderingContext2D} ctx @param {number} w @param {number} h */
 function drawScrawl(ctx, w, h) {
   ctx.textAlign = 'center';
@@ -210,6 +224,10 @@ function buildChalkboard(scene) {
     drawSlate(ctx, w, h);
     if (scrawled) {
       drawScrawl(ctx, w, h);
+      return;
+    }
+    if (chalked) {
+      chalked(ctx, w, h);
       return;
     }
     ctx.textAlign = 'center';

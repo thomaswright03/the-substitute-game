@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { activate, closeSheet, faceStudent, fakeSpeech, freezeRandomness, hooks, openGame, openSettings, startRound } from './helpers.js';
+import { activate, closeSheet, faceStudent, fakeSpeech, freezeRandomness, hooks, noShippedVoices, openGame, openSettings, startRound } from './helpers.js';
+
+test.beforeEach(({ page }) => noShippedVoices(page));
 
 // A short, valid sound: a tone in a 16-bit mono WAV file.
 function wav(seconds = 0.2, rate = 8000) {
@@ -56,7 +58,7 @@ test('the Voice studio lists every line, for each student and for the whole clas
   await expect(row(page, 'active.notes.0')).toHaveCount(0);
 
   await tab(page, 'Whole class').click();
-  await expect(page.locator('#studioLines .lineRow')).toHaveCount(77);
+  await expect(page.locator('#studioLines .lineRow')).toHaveCount(84);
   await expect(row(page, 'active.spin.2')).toContainText('Faster, faster!');
 });
 

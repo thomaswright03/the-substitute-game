@@ -13,7 +13,7 @@ import { pushLog } from './log.js';
 import { play } from './audio.js';
 import { speak } from './voice.js';
 import { TEACHER_VOICE } from './clips.js';
-import { calling, callsByVoice, onCallKey, onPhrase } from './call.js';
+import { callsByVoice, onCallKey, onPhrase } from './call.js';
 import { saidAnyOf, shareSaid } from './hearing.js';
 import { studentReacts, studentSays } from './shout.js';
 import { flashPose } from './world.js';
@@ -36,6 +36,7 @@ const BETWEEN = [22, 34]; // ...and between one and the next
  * @property {boolean} settled it has its answer; the card is on its way out
  * @property {number | null} reactAt game time the note's writer hears the end of it
  * @property {number} share how much of the note has been read so far, 0 to 1
+ * @property {string} said the sentences of it the teacher has finished
  * @property {boolean} byVoice the teacher is expected to say it themselves
  */
 /** @type {Aside | null} */
@@ -69,6 +70,9 @@ function fresh(key) {
   return index;
 }
 
+// this many of a note's words, in one sentence, and the sentence is the note being read
+const NOTE_WORDS = 2;
+
 /** @param {[number, number]} range */
 const within = (range) => range[0] + Math.random() * (range[1] - range[0]);
 
@@ -87,7 +91,7 @@ function draw() {
   }
   let hint = '';
   if (!a.settled) {
-    if (a.kind === 'note') hint = a.byVoice ? (calling.held && a.share > 0 ? t('asides.readProgress', { percent: Math.round(a.share * 100) }) : t('asides.readHint')) : '';
+    if (a.kind === 'note') hint = a.byVoice ? (a.share > 0 ? t('asides.readProgress', { percent: Math.round(a.share * 100) }) : t('asides.readHint')) : '';
     else hint = t(callsByVoice() ? 'asides.answerHint' : 'asides.answerHintKey');
   }
   const kicker = a.kind === 'note' ? t('note.title') : t('asides.asksKicker', { name: name(a.id || '') });
@@ -133,7 +137,7 @@ function laughter(howl = false) {
 export function readNote(id, text, index) {
   const now = S.game.elapsed;
   const byVoice = callsByVoice();
-  aside = { kind: 'note', id, index, at: now, until: now + WAIT.note, settled: false, reactAt: null, share: 0, byVoice };
+  aside = { kind: 'note', id, index, at: now, until: now + WAIT.note, settled: false, reactAt: null, share: 0, said: '', byVoice };
   if (!byVoice) readByTheGame(aside, text);
   draw();
 }
@@ -167,7 +171,7 @@ function ask(index) {
   if (!calm.length) return false;
   const asker = calm[Math.floor(Math.random() * calm.length)].id;
   const which = index === undefined ? fresh('asides.asks') : index;
-  aside = { kind: 'question', id: asker, index: which, at: game.elapsed, until: game.elapsed + WAIT.question, settled: false, reactAt: null, share: 0, byVoice: callsByVoice() };
+  aside = { kind: 'question', id: asker, index: which, at: game.elapsed, until: game.elapsed + WAIT.question, settled: false, reactAt: null, share: 0, said: '', byVoice: callsByVoice() };
   flashPose(asker, 'hand', 2.5);
   studentSays(asker, 'asides.asks', which, { priority: 2 });
   pushLog(t('log.prankAsked', { name: name(asker) }));
@@ -200,18 +204,26 @@ export function skipNote() {
 /* ---------------- the teacher speaks, or doesn't ---------------- */
 
 /**
- * @param {string} heard everything made out since the key went down
- * @param {boolean} done the key has come up
+ * @param {string} heard a sentence of the teacher's, as far as it has got
+ * @param {boolean} done ...or the whole of it
  */
 function onHeard(heard, done) {
   const a = aside;
   if (!a || a.settled) return false;
   if (a.kind === 'note') {
-    if (!a.byVoice) return false;
-    a.share = Math.max(a.share, shareSaid(heard, cardText(a)));
+    if (!a.byVoice || a.reactAt !== null) return false;
+    // a note may take several breaths to read: what has been read of it so far adds up. Something
+    // else said meanwhile (a name across the room) has none of the note's words in it, and isn't
+    // the note.
+    const text = cardText(a);
+    const words = text.split(/\s+/).length;
+    if (shareSaid(heard, text) * words < Math.min(NOTE_WORDS, words)) return false;
+    const sofar = a.said + ' ' + heard;
+    a.share = Math.max(a.share, shareSaid(sofar, text));
+    if (done) a.said = sofar;
     if (a.share >= READ_ENOUGH || (done && a.share >= READ_ENOUGH * 0.6)) readByTheTeacher(a);
     else if (done) pushLog(t('log.noteMumbled'));
-    return true; // whatever is said while the note is up is the note, not somebody's name
+    return true;
   }
   if (!saidAnyOf(heard, answersTo(a.index))) return false;
   fellForIt(a);

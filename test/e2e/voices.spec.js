@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { activate, closeSheet, faceStudent, fakeSpeech, freezeRandomness, hooks, openGame, openSettings, startRound } from './helpers.js';
+import { activate, closeSheet, faceStudent, fakeSpeech, freezeRandomness, hooks, noShippedVoices, openGame, openSettings, startRound } from './helpers.js';
+
+test.beforeEach(({ page }) => noShippedVoices(page));
 
 test('a stern talking-to gets a grunt, a sigh and a line said aloud over the student’s head', async ({ page }) => {
   await fakeSpeech(page);

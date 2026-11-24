@@ -227,7 +227,7 @@ function onKeyDown(e) {
       else toggleSeatChart(true); // keyboard users land on the chart's first seat
       break;
     }
-    case 'rollCall': startCalling(); break; // held while the name is said: see keyup
+    case 'rollCall': startCalling(); break; // held to mute the microphone (or, without one, pressed to speak): see keyup
     case 'pause': setPaused(true); break;
     case 'mute': setMuted(!audioPrefs().muted); break;
     case 'skip': if (!skipNote()) return; break;
