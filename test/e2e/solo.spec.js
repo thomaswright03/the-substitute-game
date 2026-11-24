@@ -52,12 +52,9 @@ test('Steve is called up, plays, is laughed at, pelted with tomatoes and told wh
   // and the period's clock is stopped
   const clock = await hooks(page, (s) => s.game.elapsed);
 
-  // from here on the test turns the clock itself
-  const until = (stage) => hooks(page, async (s, want) => {
-    s.holdTime();
-    for (let i = 0; i < 600 && s.solo().stage !== want; i++) await s.advance(200);
-    return s.solo();
-  }, stage);
+  // from here on the test turns the show's clock itself, so a busy machine can't time it out
+  await hooks(page, (s) => s.holdTime());
+  const until = (stage) => hooks(page, (s, want) => s.runSolo(want), stage);
   expect((await until('laugh')).stage).toBe('laugh');
   expect(await hooks(page, (s) => s.audio.cues())).toContain('laughBig');
   // the principal, and a bag on every other desk
@@ -70,7 +67,7 @@ test('Steve is called up, plays, is laughed at, pelted with tomatoes and told wh
   expect(after.blobs).toBeGreaterThan(20);
   expect(after.bags).toBe(0);
   expect(await hooks(page, (s) => s.audio.cues())).toContain('splat');
-  await hooks(page, (s) => s.advance(1500));
+  await hooks(page, (s) => s.runSolo('leave', 1.5));
   await expect(page.locator('#showPill')).toHaveText('“Steve. You are a loser.”');
   expect(await hooks(page, (s) => s.voice.lines().at(-1))).toMatchObject({ id: 'principal', text: 'Steve. You are a loser.' });
 

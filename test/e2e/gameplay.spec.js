@@ -221,7 +221,8 @@ test('getting hit by a throw has a visible cost', async ({ page }) => {
 
 test('the teacher can slap a student up close, and throw back what they carry', async ({ page }) => {
   await freezeRandomness(page);
-  await activate(page, 'steve', 60);
+  // (acting up, but not so far gone that he gets out of his seat and wanders off)
+  await activate(page, 'steve', 30);
   await faceStudent(page, 'steve');
   // nothing to throw yet; the slap is offered
   await expect(page.locator('#prompt')).toContainText('Slap Steve');
