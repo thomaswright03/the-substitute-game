@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { lookup, t } from './strings.js';
 import { el } from './dom.js';
 import { S, name, studentNumber } from './session.js';
-import { project, stereoPan, world } from './world.js';
+import { project, world } from './world.js';
 import { player } from './player.js';
 import { characterData } from './characters.js';
 import { pushLog } from './log.js';
@@ -80,7 +80,7 @@ export function showRollCallAnswer(id) {
   S.speech = speech;
   pushLog(speech.answer);
   // the answer matters most: nothing else a student says cuts it off
-  speak(id, rollCallLines()[line] || '', { priority: 3, slot: slotOf('rollcall', line), pan: stereoPan(g.position) });
+  speak(id, rollCallLines()[line] || '', { priority: 3, slot: slotOf('rollcall', line), from: g.position });
 }
 
 export function clearSpeech() {

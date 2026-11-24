@@ -7,13 +7,13 @@
 // One card on screen says what is being waited for. With a microphone the teacher holds the call
 // key and says it (call.js); without one, a press of the key says it for them.
 import * as R from './rules.js';
-import { STUDENTS } from './data.js';
+import { ROOM, STUDENTS } from './data.js';
 import { S, TEST_MODE, frozen, name } from './session.js';
 import { el, setText } from './dom.js';
 import { currentLanguage, lookup, t } from './strings.js';
 import { pushLog } from './log.js';
 import { play } from './audio.js';
-import { speak, voicePitch } from './voice.js';
+import { speak } from './voice.js';
 import { TEACHER_VOICE } from './clips.js';
 import { calling, callsByVoice, onCallKey, onPhrase } from './call.js';
 import { saidAnyOf, shareSaid, whoWasCalled } from './hearing.js';
@@ -128,13 +128,15 @@ function settle(a, linger = LINGER) {
   emit('rulesChanged');
 }
 
-// A few of the class, laughing.
-function laughter() {
-  const there = STUDENTS.filter((s) => !S.game.students[s.id].removed);
-  for (let i = 0; i < Math.min(4, there.length); i++) {
-    const s = there[(i * 3 + Math.floor(Math.random() * there.length)) % there.length];
-    play('laugh', { pitch: voicePitch(s.id), delay: i * 0.18, pan: (i % 2 ? 1 : -1) * 0.5 });
-  }
+// the middle of the desks: where the class as a whole is heard from
+const DESKS = { x: 0, z: (ROOM.rowsZ[0] + ROOM.rowsZ[ROOM.rowsZ.length - 1]) / 2 };
+
+// The class laughing, from where they sit: a quick laugh, or (`howl`) a long one from all of them.
+/** @param {boolean} [howl] */
+function laughter(howl = false) {
+  if (!STUDENTS.some((s) => !S.game.students[s.id].removed)) return;
+  if (howl) play('laughBig', { from: DESKS, dur: 4.5 });
+  else play('laughClass', { from: DESKS });
 }
 
 /* ---------------- the note ---------------- */
@@ -195,7 +197,7 @@ function ask(index) {
 function fellForIt(a) {
   if (a.kind === 'question' && a.id) studentSays(a.id, 'asides.punchlines', a.index, { yell: true });
   pushLog(a.kind === 'question' ? t('log.prankFell') : t('log.intercomFell', { name: wanted(a) }));
-  laughter();
+  laughter(true);
   R.classReacts(S.game, S.game.tuning.asideHowl);
   settle(a);
 }

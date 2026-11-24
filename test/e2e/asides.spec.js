@@ -35,7 +35,7 @@ test('a question with a catch in it: the obvious answer is what the class was wa
   await expect(page.locator('#log')).toContainText('You walked right into it. The class howls.');
   expect(await hooks(page, (s) => s.shout())).toEqual({ id: asker, text: 'You said underwear!' });
   expect(await hooks(page, (s) => s.voice.lines().filter((l) => l.id === 'teacher').map((l) => l.text))).toEqual(['Under where?']);
-  expect(await hooks(page, (s) => s.audio.cues())).toContain('laugh');
+  expect(await hooks(page, (s) => s.audio.cues())).toContain('laughBig');
   expect(await hooks(page, (s) => s.game.students.steve.escalation)).toBeCloseTo(before + 6, 5);
   await expect(page.locator('#noteHint')).toBeHidden();
 
@@ -84,7 +84,7 @@ test('the office intercom: a real name gets its message, and a made-up one is th
   await page.evaluate(() => window.__mic.hear('I need a bath'));
   await page.keyboard.up('q');
   await expect(lastLog(page)).toContainText('There is no Anita Bath.');
-  expect(await hooks(page, (s) => s.audio.cues())).toContain('laugh');
+  expect(await hooks(page, (s) => s.audio.cues())).toContain('laughBig');
 });
 
 test('with a microphone, the teacher reads a confiscated note out word for word', async ({ page }) => {

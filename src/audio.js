@@ -1,6 +1,10 @@
 // Sound: short cues synthesised with the Web Audio API, so there are no audio files to download.
 // Nothing is created until the player's first tap, click or key press (browsers keep audio
 // suspended until then anyway). The mute switch and the volume are remembered between visits.
+// A sound made somewhere in the room is heard from there (ears.js): louder close to, louder
+// looked at, and to the side it is on.
+import { STUDENTS } from './data.js';
+import { LOUD, heardAt } from './ears.js';
 
 const PREFS_KEY = 'substitute.audio';
 const DEFAULT_PREFS = { muted: false, volume: 0.7, voices: true };
@@ -20,6 +24,59 @@ const listeners = [];
 
 /** @type {string[]} The names of the cues played so far this session, newest last (for tests and diagnostics). */
 export const playedCues = [];
+
+/* ---------------- where sounds come from ---------------- */
+
+/** A point on the floor plan (a student's position will do: the sound then moves with them). @typedef {{x: number, z: number}} Place */
+/** A sound still playing from somewhere in the room. @typedef {{from: Place, level: GainNode, side: StereoPannerNode | null, boost: number, until: number}} Placed */
+
+/** @type {import('./ears.js').Ears} */
+const ears = { x: 0, z: 0, fx: 0, fz: -1 };
+/** @type {Placed[]} */
+const placed = [];
+const loudKid = STUDENTS.find((s) => s.loud)?.id ?? null;
+const SETTLE = 0.08; // seconds for a playing sound to follow the teacher's head
+
+/**
+ * How a sound from `from`, made by `who`, reaches the teacher right now: `gain` multiplies its
+ * volume and `pan` places it; `loud` is whether the loud kid made it.
+ * @param {Place | null | undefined} from
+ * @param {string | null | undefined} who
+ */
+export function heard(from, who) {
+  const loud = !!who && who === loudKid;
+  const h = from ? heardAt(ears, from.x, from.z) : { gain: 1, pan: 0 };
+  return { gain: h.gain * (loud ? LOUD.gain : 1), pan: h.pan, loud };
+}
+
+/**
+ * Where the teacher's head is and which way it faces (fx, fz: a unit vector on the floor plan).
+ * Called every frame; the sounds still playing follow it.
+ * @param {number} x
+ * @param {number} z
+ * @param {number} fx
+ * @param {number} fz
+ */
+export function setEars(x, z, fx, fz) {
+  ears.x = x;
+  ears.z = z;
+  const len = Math.hypot(fx, fz) || 1;
+  ears.fx = fx / len;
+  ears.fz = fz / len;
+  const a = engine;
+  if (!a || !placed.length) return;
+  const now = a.ctx.currentTime;
+  for (let i = placed.length - 1; i >= 0; i--) {
+    const p = placed[i];
+    if (now > p.until) {
+      placed.splice(i, 1);
+      continue;
+    }
+    const h = heardAt(ears, p.from.x, p.from.z);
+    p.level.gain.setTargetAtTime(h.gain * p.boost, now, SETTLE);
+    if (p.side) p.side.pan.setTargetAtTime(h.pan, now, SETTLE);
+  }
+}
 
 /** @returns {AudioPrefs} */
 function loadPrefs() {
@@ -90,7 +147,14 @@ function unlock() {
     const ctx = new Ctor();
     const master = ctx.createGain();
     master.gain.value = prefs.muted ? 0 : prefs.volume;
-    master.connect(ctx.destination);
+    // (a limiter: the loud kid, close to and looked at, would otherwise clip)
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -8;
+    limiter.knee.value = 6;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.2;
+    master.connect(limiter).connect(ctx.destination);
     const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -108,6 +172,7 @@ function unlock() {
 /** @type {Map<string, Take[]>} */
 const recorded = new Map();
 const SOUND_FILE = /^[\w.-]+\.(mp3|ogg|wav|m4a)$/i;
+const FADE = 0.45; // seconds a recording cut short takes to die away
 
 // Fetches and decodes the recordings (once sound has started: decoding needs the audio graph).
 function decodeRecorded() {
@@ -144,20 +209,32 @@ async function findRecordedSounds() {
  * Plays a recording of a cue, if there is one ready. Returns whether it did.
  * @param {Engine} a
  * @param {string} name
- * @param {number} pan
+ * @param {Where} where
  * @param {number} at
  * @param {CueOptions} opts
  */
-function playRecorded(a, name, pan, at, opts) {
+function playRecorded(a, name, where, at, opts) {
   const ready = (recorded.get(name) || []).filter((take) => take.buffer);
   if (!ready.length) return false;
   const source = a.ctx.createBufferSource();
-  source.buffer = ready[Math.floor(Math.random() * ready.length)].buffer;
+  const buffer = /** @type {AudioBuffer} */ (ready[Math.floor(Math.random() * ready.length)].buffer);
+  source.buffer = buffer;
   const gain = a.ctx.createGain();
   // (a sound that is coming closer starts quiet)
   gain.gain.value = opts.loud === undefined ? 1 : 0.25 + 0.75 * opts.loud;
-  source.connect(gain).connect(output(a, pan));
+  // (a recording of a voice is played faster or slower to suit whose it is)
+  const rate = opts.rate || 1;
+  source.playbackRate.value = rate;
+  let length = buffer.duration / rate;
+  if (opts.dur && opts.dur < length) {
+    // cut short: it fades over its last moments
+    length = opts.dur;
+    gain.gain.setValueAtTime(gain.gain.value, at + length - FADE);
+    gain.gain.linearRampToValueAtTime(0, at + length);
+  }
+  source.connect(gain).connect(output(a, where, at + length));
   source.start(at);
+  if (length < buffer.duration / rate) source.stop(at + length);
   return true;
 }
 
@@ -189,11 +266,36 @@ function envelope(a, at, peak, attack, hold, release) {
 }
 
 /**
+ * Where a sound goes on its way to the master volume: `from` a place in the room (then `who`
+ * made it, for the loud kid), or else `pan` from -1 (left) to 1 (right).
+ * @typedef {{pan?: number, from?: Place | null, who?: string | null}} Where
+ */
+
+/**
  * @param {Engine} a
- * @param {number} pan
+ * @param {Where} where
+ * @param {number} [until] when the sound is over (the context's clock): it is followed until then
  * @returns {AudioNode}
  */
-function output(a, pan) {
+function output(a, { pan = 0, from = null, who = null }, until = a.ctx.currentTime + 8) {
+  if (from) {
+    const h = heard(from, who);
+    const level = a.ctx.createGain();
+    level.gain.value = h.gain;
+    const side = a.ctx.createStereoPanner ? a.ctx.createStereoPanner() : null;
+    if (side) {
+      side.pan.value = h.pan;
+      level.connect(side).connect(a.master);
+    } else level.connect(a.master);
+    placed.push({ from, level, side, boost: h.loud ? LOUD.gain : 1, until: until + 0.5 });
+    if (!h.loud) return level;
+    const bass = a.ctx.createBiquadFilter();
+    bass.type = 'lowshelf';
+    bass.frequency.value = LOUD.below;
+    bass.gain.value = LOUD.bass;
+    bass.connect(level);
+    return bass;
+  }
   if (!pan || !a.ctx.createStereoPanner) return a.master;
   const p = a.ctx.createStereoPanner();
   p.pan.value = Math.max(-1, Math.min(1, pan));
@@ -278,7 +380,7 @@ function voiced(a, dest, at, { pitch, contour, dur, vowel = [640, 1190], peak = 
 
 /* ---------------- the cues ---------------- */
 
-/** @typedef {{long?: boolean, pitch?: number, delay?: number, loud?: number}} CueOptions */
+/** @typedef {{long?: boolean, pitch?: number, delay?: number, loud?: number, rate?: number, dur?: number}} CueOptions */
 /** @typedef {(a: Engine, dest: AudioNode, at: number, options: CueOptions) => void} Cue */
 /** @type {Record<string, Cue>} */
 const CUES = {
@@ -528,29 +630,40 @@ const CUES = {
       voiced(a, dest, at + i * 0.13, { pitch: pitch * (1.35 - i * 0.08), contour: [1, 0.92], dur: 0.09, vowel: [800, 1300], peak: 0.35, attack: 0.006, breath: 0.35 });
     }
   },
+  // a few of the class laughing at once
+  laughClass(a, dest, at) {
+    [210, 128, 245, 116].forEach((pitch, i) => CUES.laugh(a, dest, at + i * 0.18, { pitch }));
+  },
+  // ...and all of them, for a good while
+  laughBig(a, dest, at, { dur = 4 }) {
+    const voices = [225, 128, 104, 138, 116, 200, 245, 262];
+    for (let i = 0; i * 0.21 < dur - 0.5; i++) CUES.laugh(a, dest, at + i * 0.21, { pitch: voices[(i * 3) % voices.length] });
+  },
   // the last seconds before the bell
   tick(a, dest, at) {
     tone(a, dest, at, { type: 'square', freq: 1250, dur: 0.05, peak: 0.08 });
   },
 };
 
-// Plays a cue. pan runs from -1 (hard left) to 1 (hard right). Before the first gesture, or
-// when muted, this does nothing audible, but the cue is still recorded.
+// Plays a cue. Before the first gesture, or when muted, this does nothing audible, but the cue
+// is still recorded.
 /**
- * Plays a cue: `pan` places it from -1 (left) to 1 (right); `long` is the end-of-period bell;
- * `pitch` is the voice of the student who makes a vocal sound; `delay` starts it that many seconds later;
- * `loud` (0 to 1) is how near a sound that is coming closer has got.
+ * Plays a cue: `from` is where in the room it is made and `who` made it (see ears.js), or `pan`
+ * places it from -1 (left) to 1 (right); `long` is the end-of-period bell; `pitch` is the voice
+ * of the student who makes a vocal sound; `delay` starts it that many seconds later; `loud`
+ * (0 to 1) is how near a sound that is coming closer has got. For a recording, `rate` plays it
+ * faster or slower (1 as recorded) and `dur` cuts it off, faded, after that many seconds.
  * @param {string} name
- * @param {{pan?: number} & CueOptions} [options]
+ * @param {Where & CueOptions} [options]
  */
-export function play(name, { pan = 0, ...opts } = {}) {
+export function play(name, { pan = 0, from = null, who = null, ...opts } = {}) {
   playedCues.push(name);
   if (playedCues.length > 50) playedCues.shift();
   const a = engine;
   if (!a || a.ctx.state !== 'running' || prefs.muted || !CUES[name]) return;
   const at = a.ctx.currentTime + 0.01 + (opts.delay || 0);
-  if (playRecorded(a, name, pan, at, opts)) return;
-  CUES[name](a, output(a, pan), at, opts);
+  if (playRecorded(a, name, { pan, from, who }, at, opts)) return;
+  CUES[name](a, output(a, { pan, from, who }, at + 8), at, opts);
 }
 
 /* ---------------- recorded lines ---------------- */
@@ -567,20 +680,21 @@ export function decodeAudio(data) {
 }
 
 /**
- * Plays a decoded recording through the master volume, placed from -1 (left) to 1 (right).
- * Nothing plays when muted or before the first gesture. Returns the playing source, or null.
+ * Plays a decoded recording through the master volume, from a place in the room (`from`, made
+ * by `who`) or placed from -1 (left) to 1 (right). Nothing plays when muted or before the first
+ * gesture. Returns the playing source, or null.
  * @param {AudioBuffer} buffer
- * @param {{pan?: number, gain?: number, onEnd?: () => void}} [options]
+ * @param {Where & {gain?: number, onEnd?: () => void}} [options]
  * @returns {AudioBufferSourceNode | null}
  */
-export function playBuffer(buffer, { pan = 0, gain = 1, onEnd } = {}) {
+export function playBuffer(buffer, { pan = 0, from = null, who = null, gain = 1, onEnd } = {}) {
   const a = engine;
   if (!a || a.ctx.state !== 'running' || prefs.muted) return null;
   const src = a.ctx.createBufferSource();
   src.buffer = buffer;
   const level = a.ctx.createGain();
   level.gain.value = gain;
-  src.connect(level).connect(output(a, pan));
+  src.connect(level).connect(output(a, { pan, from, who }, a.ctx.currentTime + buffer.duration));
   if (onEnd) src.onended = onEnd;
   src.start();
   return src;

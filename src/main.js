@@ -34,7 +34,7 @@ import { buildAlarm, setupAlarm } from './alarm.js';
 import { aliensCamera, updateAliens } from './aliens.js';
 import { updatePrincipal } from './principal.js';
 import { refreshButtonLabels, setupRound, showBest, updateCountdown } from './round.js';
-import { setupAudio } from './audio.js';
+import { setEars, setupAudio } from './audio.js';
 import { difficulty, setupGraphicsSettings, setupLanguage, setupSettings } from './settings.js';
 import { noteFrame, setupQuality } from './quality.js';
 import { applyCameraOverride, exposeTestHooks, testFault, testFrameTime } from './testhooks.js';
@@ -99,6 +99,10 @@ function step(now) {
   drift(nowS);
   aliensCamera();
   tripleTCamera();
+  // the teacher's ears are where the camera is (it looks down its own -z: columns 8 to 10 of its matrix)
+  camera.updateMatrixWorld();
+  const m = camera.matrixWorld.elements;
+  setEars(camera.position.x, camera.position.z, -m[8], -m[10]);
   applyCameraOverride();
 
   if (TEST_MODE) testFault();
