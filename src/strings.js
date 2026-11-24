@@ -572,7 +572,7 @@ const EN = {
     talkPartial: 'A stern talking-to. {name} settles down… some.',
     detention: '{name} gets detention and goes quiet. The class grumbles about it.',
     principal: '*knock knock*: the principal steps in for {name}.',
-    principalDone: '{name} gets marched out by the principal. The room goes quiet.',
+    principalDone: 'The floor closes over {name}. The principal straightens his tie and leaves. The room goes very quiet.',
     principalDelayed: 'The principal is on the way…',
     principalNoShow: 'The principal is held up in the office, so {name} walks down there alone.',
     zap: 'CRACK! The bolt lands on {name}, who is left smoking gently. Attitude: adjusted.',

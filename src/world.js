@@ -460,6 +460,8 @@ export function updateStudents(dt) {
       continue;
     }
     g.visible = true;
+    // (what is on their desk stays on it when the principal carries them off)
+    if (beingMarchedOut && data.parts.deskItems && data.parts.deskItems.parent === g) leaveOnDesk(data.parts.deskItems);
     // (what they are winding up to throw is in their hand, not on the desk)
     const winding = S.game.throw && S.game.throw.id === s.id ? S.game.throw.item : null;
     if (data.parts.deskItems) showDeskItems(data.parts.deskItems, S.game.kit, winding ? st.items.filter((item) => item !== winding) : st.items);
@@ -535,7 +537,8 @@ export function updateStudents(dt) {
     g.updateMatrixWorld(true);
     const head = data.parts.headMark;
     if (!data.headVec) data.headVec = new THREE.Vector3();
-    data.headWorld = head ? head.getWorldPosition(data.headVec) : null;
+    // (someone who has gone under the floor has no head to hang a name or a word over)
+    data.headWorld = head && g.position.y > -0.4 ? head.getWorldPosition(data.headVec) : null;
   }
   // two who have run into each other step apart (they are where this puts them from the next frame)
   if (dt > 0) keepApart();

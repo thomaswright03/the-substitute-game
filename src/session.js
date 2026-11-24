@@ -22,10 +22,13 @@ import { createGame } from './rules.js';
  * The principal's visit to collect a student.
  * @typedef {object} PrincipalVisit
  * @property {string} id the student he collects
- * @property {'waiting' | 'walkIn' | 'grab' | 'dragOut'} phase
+ * @property {'waiting' | 'walkIn' | 'grab' | 'hoist' | 'carry' | 'open' | 'toss' | 'sink' | 'close' | 'tidy' | 'walkOut'} phase
  * @property {number} t seconds into this phase
+ * @property {number} clock seconds into the visit
  * @property {number} startX where the student sat
  * @property {number} startZ
+ * @property {{x: number, z: number}[]} path the points he has still to walk to
+ * @property {{x: number, y: number, z: number}} from where the student was when they were last picked up or let go
  */
 
 /** @typedef {{mesh: import('three').Object3D, from: import('three').Vector3}} Projectile */

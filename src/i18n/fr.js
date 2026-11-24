@@ -552,7 +552,7 @@ export default {
     talkPartial: 'Un sermon bien senti. {name} se calme… un peu.',
     detention: '{name} écope d’une retenue et se tait. La classe râle.',
     principal: '*toc toc* : le principal vient chercher {name}.',
-    principalDone: 'Le principal emmène {name}. La salle se tait.',
+    principalDone: 'Le sol se referme sur {name}. Le proviseur rajuste sa cravate et s’en va. La classe se tait.',
     principalDelayed: 'Le principal arrive…',
     principalNoShow: 'Le principal est retenu dans son bureau, alors {name} y descend sans escorte.',
     zap: 'CRAC ! La foudre tombe sur {name}, qui en reste tout fumant. Attitude : corrigée.',

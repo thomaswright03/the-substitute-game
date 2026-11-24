@@ -130,8 +130,9 @@ function step(now) {
   updatePromptAndActions();
   updateAttendancePanel();
   updateSpeech();
-  // a line stays up for a few seconds of play, and of anything that takes the period over
-  updateShout(S.paused || (frozen() && S.cutscene === null) ? 0 : realDt);
+  // a line stays up for a few seconds of play, and of anything that takes the period over (a
+  // visitor, the principal's business); only a menu holds it
+  updateShout(S.paused || S.disciplineTarget !== null || S.keypadOpen ? 0 : realDt);
   updateAsides();
   updateCountdown();
   updateHud();

@@ -458,6 +458,20 @@ const CUES = {
     tone(a, dest, at, { type: 'sine', freq: 38, to: 60, dur: 3.2, peak: 0.5, attack: 0.4, hold: 2.2 });
     for (const when of [0.5, 1.1, 1.5, 2.2, 2.6]) noise(a, dest, at + when, { dur: 0.09, peak: 0.45, filter: 'highpass', freq: 1800, q: 0.6 });
   },
+  // a spell being cast: a shimmer that climbs, with sparkles on it
+  spell(a, dest, at) {
+    [523, 659, 784, 1047, 1319, 1568].forEach((freq, i) => {
+      tone(a, dest, at + i * 0.22, { type: 'sine', freq, to: freq * 1.02, dur: 0.9, peak: 0.12, attack: 0.03, hold: 0.25 });
+      tone(a, dest, at + i * 0.22 + 0.04, { type: 'triangle', freq: freq * 2, dur: 0.35, peak: 0.05, attack: 0.01 });
+    });
+    noise(a, dest, at, { dur: 1.9, peak: 0.08, filter: 'bandpass', freq: 3000, to: 7000, q: 3, attack: 0.4, hold: 1.0 });
+  },
+  // something dropped into lava: a thump, and a long hiss of steam
+  sizzle(a, dest, at) {
+    tone(a, dest, at, { type: 'sine', freq: 120, to: 45, dur: 0.4, peak: 0.5, attack: 0.005 });
+    noise(a, dest, at, { dur: 1.6, peak: 0.4, filter: 'highpass', freq: 2500, to: 5200, q: 0.7, attack: 0.02, hold: 0.5 });
+    noise(a, dest, at + 0.1, { dur: 0.7, peak: 0.25, filter: 'bandpass', freq: 500, to: 250, q: 1.2, attack: 0.03 });
+  },
   // the saucer: a slow warble, two tones beating against each other
   ufo(a, dest, at) {
     tone(a, dest, at, { type: 'sine', freq: 210, to: 250, dur: 1.2, peak: 0.09, attack: 0.3, hold: 0.6 });

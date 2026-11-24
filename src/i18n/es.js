@@ -552,7 +552,7 @@ export default {
     talkPartial: 'Una charla seria. {name} se calma… un poco.',
     detention: '{name} recibe un castigo y se calla. La clase protesta.',
     principal: '*toc, toc*: el director entra a por {name}.',
-    principalDone: 'El director se lleva a {name}. El aula se queda en silencio.',
+    principalDone: 'El suelo se cierra sobre {name}. El director se ajusta la corbata y se va. La clase enmudece.',
     principalDelayed: 'El director está de camino…',
     principalNoShow: 'El director está ocupado en su despacho, así que {name} baja por su cuenta.',
     zap: '¡CRAC! El rayo cae sobre {name}, que se queda echando humo. Actitud: corregida.',

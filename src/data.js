@@ -89,6 +89,11 @@ export const TEACHER_DESK = { x: -3.15, z: ROOM.frontZ + 1.45, halfWidth: 0.75, 
 export const TEACHER_CHAIR = { x: TEACHER_DESK.x, z: TEACHER_DESK.z - TEACHER_DESK.halfDepth - 0.34 };
 export const DESK_SPOT = { x: TEACHER_DESK.x, z: TEACHER_DESK.z + TEACHER_DESK.halfDepth + 0.6 };
 
+// What is under the floorboards in the back corner by the windows (the principal knows: see
+// principal.js): a square of floor that opens, clear of the rug, the bookshelf and the wall, and
+// how far down it goes.
+export const PIT = { x0: 2.92, x1: 4.52, z0: 4.05, z1: 5.65, depth: 1.7 };
+
 // The teacher walks at this speed (m/s) and starts each period at the back of the room.
 export const TEACHER = { speed: 3.4, startZ: ROOM.backZ - 1.7 };
 

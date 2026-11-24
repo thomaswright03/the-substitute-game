@@ -162,7 +162,7 @@ test('calling the principal marches the student out', async ({ page }) => {
   await page.waitForFunction(() => window.__substitute.principalSeq !== null);
   // the walk is played by its own clock, not by frames, so a busy machine can't time it out
   expect(await hooks(page, (s) => s.runCutscene())).toBe(true);
-  await expect(lastLog(page)).toContainText('marched out by the principal');
+  await expect(lastLog(page)).toContainText('The floor closes over');
   expect(await hooks(page, (s) => ({ removed: s.game.students.hughJass.removed, visible: s.world.students.hughJass.visible })))
     .toEqual({ removed: true, visible: false });
 });
@@ -288,7 +288,7 @@ test('a won round reports removals, detentions and every intervention', async ({
     act('gabeIches'); R.help(g, 'gabeIches');
   });
   expect(await hooks(page, (s) => s.runCutscene())).toBe(true);
-  await expect(page.locator('#log')).toContainText('marched out');
+  await expect(page.locator('#log')).toContainText('The floor closes over Moe Lester');
   await freezeRandomness(page);
   await hooks(page, (s) => s.fastForward(s.game.tuning.period + 1));
   await expect(page.locator('#endTitle')).toHaveText('You Made It');
