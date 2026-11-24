@@ -18,6 +18,7 @@ import { player } from './player.js';
 import { callsByVoice, onCallKey, onPhrase } from './call.js';
 import { play } from './audio.js';
 import { speak } from './voice.js';
+import { PRINCIPAL_VOICE } from './clips.js';
 import { canvasTexture } from './textures.js';
 import { el, setText } from './dom.js';
 import { keyLabel } from './keys.js';
@@ -465,7 +466,7 @@ export function updateSolo(dt) {
     if (!show.next.has('said') && show.t > 0.9) {
       show.next.set('said', 1);
       pushLog(t('log.soloVerdict'));
-      speak('principal', t('solo.verdict'), { priority: 3, from: p.position });
+      speak(PRINCIPAL_VOICE, t('solo.verdict'), { priority: 3, slot: 'verdict', from: p.position });
     }
     if (show.t >= SECONDS.verdict) {
       setWalking(p, true);

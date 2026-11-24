@@ -14,6 +14,8 @@ import { lookup } from './strings.js';
 export const WHOLE_CLASS = 'all';
 /** Who reads a confiscated note out to the class: not a student, but a voice all the same. */
 export const TEACHER_VOICE = 'teacher';
+/** ...and the principal's, for the one thing he says (solo.js). */
+export const PRINCIPAL_VOICE = 'principal';
 /** The biggest recording accepted, in bytes. */
 export const MAX_CLIP_BYTES = 6 * 1024 * 1024;
 /** The extensions scripts/voices.mjs picks up from the assets/voices folder. */
@@ -156,6 +158,15 @@ export function teacherLines() {
   const shout = lookup('attendance.shoutOut');
   if (typeof shout === 'string') for (const s of STUDENTS) lines.push({ slot: 'shout.' + s.id, text: shout.replace('{name}', s.name) });
   return lines;
+}
+
+/**
+ * What the principal says: his verdict on Steve's flute solo ('verdict').
+ * @returns {{slot: string, text: string}[]}
+ */
+export function principalLines() {
+  const verdict = lookup('solo.verdict');
+  return typeof verdict === 'string' ? [{ slot: 'verdict', text: verdict }] : [];
 }
 
 /**

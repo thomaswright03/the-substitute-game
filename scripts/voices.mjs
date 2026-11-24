@@ -15,13 +15,13 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CLIP_EXTENSIONS, TEACHER_VOICE, WHOLE_CLASS, lineCatalogue, teacherLines } from '../src/clips.js';
+import { CLIP_EXTENSIONS, PRINCIPAL_VOICE, TEACHER_VOICE, WHOLE_CLASS, lineCatalogue, principalLines, teacherLines } from '../src/clips.js';
 import { LANGUAGES } from '../src/strings.js';
 import { STUDENTS } from '../src/data.js';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 export const VOICES_DIR = join(ROOT, 'assets', 'voices');
-export { TEACHER_VOICE };
+export { PRINCIPAL_VOICE, TEACHER_VOICE };
 
 /** @param {string} dir */
 async function subdirs(dir) {
@@ -43,7 +43,7 @@ export async function scanVoices(dir) {
   const clips = {};
   /** @type {string[]} */
   const problems = [];
-  const students = new Set([WHOLE_CLASS, TEACHER_VOICE, ...STUDENTS.map((s) => s.id)]);
+  const students = new Set([WHOLE_CLASS, TEACHER_VOICE, PRINCIPAL_VOICE, ...STUDENTS.map((s) => s.id)]);
   for (const language of await subdirs(dir)) {
     if (!Object.hasOwn(LANGUAGES, language)) {
       problems.push(`${language}/: not a language the game has (${Object.keys(LANGUAGES).join(', ')})`);
@@ -51,11 +51,11 @@ export async function scanVoices(dir) {
     }
     for (const who of await subdirs(join(dir, language))) {
       if (!students.has(who)) {
-        problems.push(`${language}/${who}/: not a student id (or "${WHOLE_CLASS}", or "${TEACHER_VOICE}")`);
+        problems.push(`${language}/${who}/: not a student id (or "${WHOLE_CLASS}", "${TEACHER_VOICE}" or "${PRINCIPAL_VOICE}")`);
         continue;
       }
       // the lines this student can say (the whole class: every line of every kind of student)
-      const slots = new Set(who === TEACHER_VOICE ? teacherLines().map((l) => l.slot) : lineCatalogue(who).flatMap((g) => g.lines.map((l) => l.slot)));
+      const slots = new Set(who === TEACHER_VOICE ? teacherLines().map((l) => l.slot) : who === PRINCIPAL_VOICE ? principalLines().map((l) => l.slot) : lineCatalogue(who).flatMap((g) => g.lines.map((l) => l.slot)));
       const names = (await readdir(join(dir, language, who), { withFileTypes: true })).filter((e) => e.isFile()).map((e) => e.name).sort();
       for (const file of names) {
         const ext = extname(file).slice(1).toLowerCase();
