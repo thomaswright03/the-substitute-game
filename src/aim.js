@@ -89,7 +89,7 @@ export function updateAim() {
 
 // What E / F would act on right now, or null. The same object is reused on every call (this
 // runs every frame), so read it straight away.
-/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'seated' | 'coming' | 'visitor' | 'take'} ContextKind */
+/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'seated' | 'coming' | 'visitor' | 'take' | 'show'} ContextKind */
 /** @type {{kind: ContextKind, id: string}} */
 const context = { kind: 'calm', id: '' };
 /**
@@ -134,7 +134,7 @@ export function primaryAction() {
       if (alarmState().unlocked) pressAlarm();
       else openKeypad();
       break;
-    case 'chair': case 'seated': case 'coming': case 'visitor': case 'take': deskAction(ctx.kind, ctx.id); break;
+    case 'chair': case 'seated': case 'coming': case 'visitor': case 'take': case 'show': deskAction(ctx.kind, ctx.id); break;
     default: break;
   }
   emit('rulesChanged');

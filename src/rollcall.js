@@ -95,7 +95,7 @@ export function updateSpeech() {
   const speech = S.speech;
   if (!speech) return;
   // (whatever takes the period over takes the last answer down with it)
-  if (!S.running || S.game.elapsed > speech.until || S.cutscene !== null) {
+  if (!S.running || S.game.elapsed > speech.until || S.cutscene !== null || S.show) {
     clearSpeech();
     return;
   }

@@ -13,6 +13,7 @@ import { currentContext } from './aim.js';
 import { drainEvents } from './events.js';
 import { renderControlsLists } from './input.js';
 import { deskNow, tellVisitor } from './deskside.js';
+import { soloNow } from './solo.js';
 import { audioStarted, heard, playedCues } from './audio.js';
 import { playedClips, spokenLines } from './voice.js';
 import { currentShout } from './shout.js';
@@ -93,6 +94,7 @@ export function exposeTestHooks() {
     tripleT: tripleTNow,
     getaways: getawaysNow,
     desk: deskNow,
+    solo: soloNow,
     tellVisitor,
     aliens: aliensNow,
     alarm: alarmState,

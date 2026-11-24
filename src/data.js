@@ -89,6 +89,9 @@ export const TEACHER_DESK = { x: -3.15, z: ROOM.frontZ + 1.45, halfWidth: 0.75, 
 export const TEACHER_CHAIR = { x: TEACHER_DESK.x, z: TEACHER_DESK.z - TEACHER_DESK.halfDepth - 0.34 };
 export const DESK_SPOT = { x: TEACHER_DESK.x, z: TEACHER_DESK.z + TEACHER_DESK.halfDepth + 0.6 };
 
+// Where a student stands to perform for the class (solo.js): out in front of the front row.
+export const STAGE = { x: 0.4, z: ROOM.rowsZ[0] - 1.55 };
+
 // What is under the floorboards in the back corner by the windows (the principal knows: see
 // principal.js): a square of floor that opens, clear of the rug, the bookshelf and the wall, and
 // how far down it goes.

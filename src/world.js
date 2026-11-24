@@ -436,7 +436,7 @@ function backWithOwner(items, owner) {
  * @param {StudentState} st
  */
 function roamWant(s, st) {
-  if (st.atDesk && !st.removed) return 'desk';
+  if (st.atDesk && !st.removed) return S.onStage === s.id ? 'stage' : 'desk';
   if (!st.active || st.detained || st.removed) return 'seat';
   if (s.fail === 'LEAVE' && st.warnedHigh) return 'escape';
   return st.up && st.escalation >= S.game.tuning.upAt - 15 ? 'wander' : 'seat';

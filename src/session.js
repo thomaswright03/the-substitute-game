@@ -61,6 +61,10 @@ export const S = {
   /** @type {Map<string, Lift>} students in the saucer's beam, or already aboard */
   lifted: new Map(),
   keypadOpen: false, // the emergency panel's keypad is up
+  show: false, // a performance is on: the class is held still to watch it (solo.js)
+  chairLocked: false, // ...and the teacher stays in their chair for it
+  /** @type {string | null} the student who has been called up to the front, not to the teacher's desk */
+  onStage: null,
   dreading: false, // something is coming: nobody moves
   pinned: false, // ...and now the teacher can't either
   /** @type {{x: number, z: number} | null} where the thing everybody is running from is */
@@ -80,7 +84,7 @@ export const TEST_MODE = new URLSearchParams(window.location.search).has('test')
 
 // The class is frozen while a menu, the keypad or the principal's visit is on screen.
 export function frozen() {
-  return S.paused || S.disciplineTarget !== null || S.principalSeq !== null || S.cutscene !== null || S.keypadOpen;
+  return S.paused || S.disciplineTarget !== null || S.principalSeq !== null || S.cutscene !== null || S.keypadOpen || S.show;
 }
 
 // Whether the teacher can walk and look about. They can whenever the class isn't frozen, and
@@ -88,6 +92,8 @@ export function frozen() {
 // their legs and their eyes are still their own.
 export function teacherFree() {
   if (!frozen()) return true;
+  // (a show holds the class, and keeps the teacher in their chair, but not their eyes)
+  if (S.show && !S.paused && S.disciplineTarget === null && S.principalSeq === null && S.cutscene === null && !S.keypadOpen) return true;
   return S.cutscene === 'tripleT' && !S.pinned && !S.paused && S.disciplineTarget === null && S.principalSeq === null && !S.keypadOpen;
 }
 

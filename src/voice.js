@@ -23,6 +23,8 @@ const VOICES = {
   mikeHunt: { pitch: 1.05, rate: 0.82, hz: 200 },
   gabeIches: { pitch: 1.4, rate: 1.1, hz: 245 },
   mikeOxlong: { pitch: 1.6, rate: 1.2, hz: 262 },
+  // (not a student, but he has something to say)
+  principal: { pitch: 0.55, rate: 0.8, hz: 92 },
 };
 
 const LOCALES = /** @type {Record<string, string>} */ ({ en: 'en-US', es: 'es-ES', fr: 'fr-FR' });

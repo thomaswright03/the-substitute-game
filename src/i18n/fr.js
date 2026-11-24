@@ -374,6 +374,13 @@ export default {
   // interruptions the teacher answers out loud: a question with a catch in it, and the office
   // on the intercom asking for someone who may not exist (asides.js). The answers are what the
   // microphone might make of the reply the class is fishing for.
+  solo: {
+    offerVoice: 'Suite du programme : le solo de flûte de Steve. Maintenez {rollCallKey} et dites « Steve, viens ».',
+    offerKey: 'Suite du programme : le solo de flûte de Steve. Regardez Steve et appuyez sur {rollCallKey}.',
+    sit: 'Steve est prêt. Asseyez-vous à votre bureau pour qu’il commence ({helpKey} sur votre chaise).',
+    bag: 'TOMATES POURRIES',
+    verdict: 'Steve. Tu es un perdant.',
+  },
   desk: {
     typeHere: 'Écrivez ce que vous dites, puis Entrée',
     typeLabel: 'Dire quelque chose à l’élève qui est à votre bureau',
@@ -514,6 +521,10 @@ export default {
     calledBusy: '{name} est trop occupé à chahuter pour entendre son nom. Calmez-le d’abord.',
     calledUnheard: '{name} ne vous entend pas avec ce bruit. Approchez-vous, ou calmez la classe.',
     calledAlready: '{name} est déjà noté présent.',
+    soloCalled: 'Steve prend sa flûte et vient devant la classe.',
+    soloBags: '*toc toc* : le proviseur, avec un sac pour chacun.',
+    soloVerdict: 'Le proviseur s’arrête à la porte. « Steve. Tu es un perdant. »',
+    soloOver: 'Steve retourne à sa place. Il ne s’essuie pas.',
     summoned: 'Vous appelez {name} à votre bureau.',
     dismissed: '{name} retourne à sa place.',
     deskSaid: 'Vous, à {name} : « {heard} »',

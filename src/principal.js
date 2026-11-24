@@ -271,7 +271,7 @@ export function resetPrincipal() {
 
 // Walks him along his path at `speed`; true once he has got to the end of it.
 /** @param {THREE.Object3D} p @param {Point[]} path @param {number} speed @param {number} dt */
-function walkAlong(p, path, speed, dt) {
+export function walkAlong(p, path, speed, dt) {
   let left = speed * dt;
   while (left > 0 && path.length) {
     const next = path[0];

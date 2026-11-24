@@ -32,6 +32,7 @@ import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
 import { updateGetaways } from './getaway.js';
 import { buildAlarm, setupAlarm } from './alarm.js';
 import { buildChair, buildDeskItems, setupDeskside, updateDeskside } from './deskside.js';
+import { setupSolo, updateSolo } from './solo.js';
 import { aliensCamera, updateAliens } from './aliens.js';
 import { updatePrincipal } from './principal.js';
 import { refreshButtonLabels, setupRound, showBest, updateCountdown } from './round.js';
@@ -116,6 +117,8 @@ function step(now) {
   // the students hold still while the game is paused or a menu is open over the class
   updateStudents(S.paused || S.disciplineTarget !== null ? 0 : realDt);
   updateGetaways(S.paused || S.disciplineTarget !== null ? 0 : realDt);
+  // (after the students are posed: a show poses some of them its own way)
+  updateSolo(S.paused || S.disciplineTarget !== null ? 0 : Math.min(realDt, CUTSCENE_MAX_DT));
   updateAim();
   updateCalling();
   updateDeskside();
@@ -207,6 +210,7 @@ async function init() {
   setupAlarm();
   setupTripleT();
   setupAsides();
+  setupSolo();
   setupDeskside();
   setupDialogs();
   setupEvents();

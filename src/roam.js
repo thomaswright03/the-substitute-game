@@ -6,7 +6,7 @@
 //
 // This is where they are and how they got there; the rules only know how worked up they are
 // (rules.js), and world.js stands the characters where this says.
-import { DESK_SPOT, ROOM } from './data.js';
+import { DESK_SPOT, ROOM, STAGE } from './data.js';
 import { WINDOWS } from './decor.js';
 
 const WALK = 1.15; // metres a second, wandering
@@ -29,7 +29,7 @@ const ACROSS = [-4.0, BETWEEN, ROOM.rowsZ[1] + 1.35, 3.6];
 /**
  * Where a student is, off their seat.
  * @typedef {object} Roaming
- * @property {'wander' | 'escape' | 'return' | 'gone' | 'called'} mode ('gone': they have lost it, and are leaving for good; 'called': up to the teacher's desk)
+ * @property {'wander' | 'escape' | 'return' | 'gone' | 'called' | 'staged'} mode ('gone': they have lost it, and are leaving for good; 'called': up to the teacher's desk; 'staged': up to the front of the class)
  * @property {Point} pos
  * @property {number} yaw the way they face
  * @property {Point[]} path the points still to walk to
@@ -249,7 +249,7 @@ export function getaways() {
 /**
  * Moves one student for this frame.
  * @param {string} id
- * @param {'seat' | 'wander' | 'escape' | 'desk'} want what the rules say they are up to ('desk': called up to the teacher's)
+ * @param {'seat' | 'wander' | 'escape' | 'desk' | 'stage'} want what the rules say they are up to ('desk': called up to the teacher's; 'stage': to the front, to face the class)
  * @param {Point} chair where their chair is
  * @param {number} dt seconds
  * @param {number} leaving how far through leaving for good they are, 0 to 1 (drives the climb out)
@@ -290,6 +290,9 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
   } else if (want === 'desk' && r.mode !== 'called') {
     r.mode = 'called';
     r.path = wayBetween(r.pos, DESK_SPOT);
+  } else if (want === 'stage' && r.mode !== 'staged') {
+    r.mode = 'staged';
+    r.path = wayBetween(r.pos, STAGE);
   } else if (want === 'wander' && r.mode !== 'wander') {
     r.mode = 'wander';
     r.exit = null;
@@ -319,6 +322,8 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
     }
     // in front of the desk, facing the teacher behind it
     if (r.mode === 'called') r.yaw = Math.PI;
+    // out in front, facing the class
+    if (r.mode === 'staged') r.yaw = 0;
     if (r.mode === 'wander') {
       // stand about for a moment, then somewhere else
       r.wait -= dt;
@@ -402,6 +407,12 @@ export function keepApart() {
 export function reachedDesk(id) {
   const r = roaming.get(id);
   return !!r && r.mode === 'called' && !r.path.length;
+}
+
+/** Whether a student who was called to the front has got there. @param {string} id */
+export function reachedStage(id) {
+  const r = roaming.get(id);
+  return !!r && r.mode === 'staged' && !r.path.length;
 }
 
 /** Whether a student is off their seat (and so not at their desk). @param {string} id */
