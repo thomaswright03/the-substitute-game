@@ -7,9 +7,14 @@
 //   npm run voices:generate -- --lang en,es,fr  ...in several languages
 //   npm run voices:generate -- --who steve      ...for one student ("teacher" is the note-reader)
 //   npm run voices:generate -- --force          record again what is already there
+//   npm run voices:generate -- --directed       ...acted: each line is sent with a direction in
+//                                               square brackets in front of it ("[annoyed] Ugh.
+//                                               Fine."), which the newer models (eleven_v3,
+//                                               eleven_v4) perform and do not read out
+//   npm run voices:generate -- --model eleven_v4   the model to record with (kept in cast.json)
 //
-// The API key is read from the ELEVENLABS_API_KEY environment variable, or from a line
-// ELEVENLABS_API_KEY=... in a file named .env in the project folder (which git ignores). It is
+// The API key is read from the ELEVENLABS_API_KEY environment variable and from nowhere else (in
+// this project it is a GitHub repository secret, given to the "Record voices" workflow). It is
 // only ever sent to api.elevenlabs.io, and it is never written anywhere.
 //
 // Who speaks with which voice is kept in assets/voices/cast.json. The first run casts the class
@@ -18,7 +23,7 @@
 // with --force --who <student>. Nothing here runs when the game is played: the recordings are
 // ordinary files that ship with it.
 import { mkdir, readFile, writeFile, access } from 'node:fs/promises';
-import { join, resolve, dirname } from 'node:path';
+import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { lineCatalogue, principalLines, teacherLines } from '../src/clips.js';
@@ -26,7 +31,6 @@ import { LANGUAGES, setLanguage } from '../src/strings.js';
 import { STUDENTS } from '../src/data.js';
 import { PRINCIPAL_VOICE, TEACHER_VOICE, VOICES_DIR } from './voices.mjs';
 
-const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const API = 'https://api.elevenlabs.io';
 const CAST_FILE = join(VOICES_DIR, 'cast.json');
 const DEFAULT_MODEL = 'eleven_multilingual_v2';
@@ -40,17 +44,69 @@ const DELIVERY = {
   read: { stability: 0.6, similarity_boost: 0.75, style: 0.15, speed: 0.95 },
 };
 const SHOUTED = new Set(['active', 'detention', 'zap', 'zapFear', 'hit', 'nearlyLost', 'read', 'slap', 'pelt', 'wrongStudent']);
+// the models that act a direction in square brackets (the older ones would read it out)
+const DIRECTABLE = /^eleven_v[3-9]/;
+
+/**
+ * Directions (--directed): one short tag in front of each line, the way ElevenLabs' own examples
+ * have them ("[annoyed] Ugh. Fine."). Where what is happening says how the line sounds, the tag
+ * is that; otherwise it is how that student always sounds.
+ */
+const CHARACTER = {
+  dixieNormous: 'sassy',
+  benDover: 'bored',
+  moeLester: 'deadpan',
+  steve: 'nervous',
+  hughJass: 'shouting',
+  mikeHunt: 'sleepy',
+  gabeIches: 'cheerful',
+  mikeOxlong: 'excited',
+  [TEACHER_VOICE]: 'tired',
+  [PRINCIPAL_VOICE]: 'cold',
+};
+const MOOD = {
+  warn: 'pleading',
+  calm: 'sulking',
+  talk: 'annoyed',
+  detention: 'whining',
+  principal: 'scared',
+  zapFear: 'terrified',
+  zap: 'screaming',
+  read: 'mortified',
+  slap: 'outraged',
+  pelt: 'startled',
+  caught: 'guilty',
+  hit: 'laughing',
+  shouted: 'defensive',
+  wrongStudent: 'offended',
+  nearlyLost: 'panicking',
+  call: 'questioning',
+  shout: 'stern',
+  verdict: 'contemptuous',
+};
+
+/**
+ * The line as it is sent when it is directed.
+ * @param {string} who
+ * @param {string} slot 'talk.1', 'active.phone.0', 'call.steve'
+ * @param {string} text
+ */
+function directed(who, slot, text) {
+  const tag = MOOD[/** @type {keyof typeof MOOD} */ (slot.split('.')[0])] || CHARACTER[who];
+  return tag ? `[${tag}] ${text}` : text;
+}
 
 /* ---------------- arguments and the key ---------------- */
 
 function parseArgs(argv) {
-  const opts = { languages: ['en'], who: null, model: null, force: false, dryRun: false, listVoices: false };
+  const opts = { languages: ['en'], who: null, model: null, force: false, dryRun: false, listVoices: false, directed: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--lang') opts.languages = String(argv[++i] || '').split(',').filter(Boolean);
     else if (a === '--who') opts.who = String(argv[++i] || '').split(',').filter(Boolean);
     else if (a === '--model') opts.model = argv[++i];
     else if (a === '--force') opts.force = true;
+    else if (a === '--directed') opts.directed = true;
     else if (a === '--dry-run') opts.dryRun = true;
     else if (a === '--list-voices') opts.listVoices = true;
     else throw new Error(`Unknown option ${a}. See the top of scripts/elevenlabs.mjs.`);
@@ -61,14 +117,9 @@ function parseArgs(argv) {
   return opts;
 }
 
-async function apiKey() {
-  if (process.env.ELEVENLABS_API_KEY) return process.env.ELEVENLABS_API_KEY.trim();
-  const env = await readFile(join(ROOT, '.env'), 'utf8').catch(() => '');
-  const line = env.split('\n').find((l) => /^\s*ELEVENLABS_API_KEY\s*=/.test(l));
-  const value = line ? line.slice(line.indexOf('=') + 1).trim().replace(/^["']|["']$/g, '') : '';
-  if (!value) {
-    throw new Error('No API key. Set ELEVENLABS_API_KEY in your terminal, or put a line ELEVENLABS_API_KEY=... in a file named .env in the project folder.');
-  }
+function apiKey() {
+  const value = (process.env.ELEVENLABS_API_KEY || '').trim();
+  if (!value) throw new Error('No API key. This runs from the "Record voices (ElevenLabs)" workflow on GitHub, which is given the repository secret ELEVENLABS_API_KEY.');
   return value;
 }
 
@@ -176,7 +227,7 @@ function linesFor(language, only) {
     // (said slowly, and meant)
     for (const line of principalLines()) lines.push({ who: PRINCIPAL_VOICE, slot: line.slot, text: line.text, delivery: DELIVERY.read });
   }
-  return lines.map((l) => ({ ...l, language, file: join(VOICES_DIR, language, l.who, l.slot + '.mp3') }));
+  return lines.map((l) => ({ ...l, language, sent: l.text, file: join(VOICES_DIR, language, l.who, l.slot + '.mp3') }));
 }
 
 /** @param {string} file */
@@ -197,17 +248,26 @@ if (!opts.force) {
   const there = await Promise.all(todo.map((l) => exists(l.file)));
   todo = todo.filter((_, i) => !there[i]);
 }
+if (opts.directed && !DIRECTABLE.test(model)) {
+  throw new Error(`${model} would read the directions out loud. Use --directed with a model that acts them: --model eleven_v3 (or eleven_v4).`);
+}
+// (the newer models go by stability and likeness alone)
+const settingsFor = (/** @type {typeof DELIVERY.spoken} */ delivery) => (DIRECTABLE.test(model)
+  ? { stability: delivery.stability, similarity_boost: delivery.similarity_boost }
+  : { ...delivery, use_speaker_boost: true });
+for (const l of todo) l.sent = opts.directed ? directed(l.who, l.slot, l.text) : l.text;
 const characters = todo.reduce((sum, l) => sum + l.text.length, 0);
-console.log(`${todo.length} of ${all} lines to record (${characters.toLocaleString('en')} characters), with ${model}.`);
+const sent = todo.reduce((sum, l) => sum + l.sent.length, 0);
+console.log(`${todo.length} of ${all} lines to record (${characters.toLocaleString('en')} characters of speech${opts.directed ? `, ${sent.toLocaleString('en')} with their directions` : ''}), with ${model}.`);
 
 if (opts.dryRun) {
-  for (const l of todo.slice(0, 12)) console.log(`  ${l.language}/${l.who}/${l.slot}: ${l.text}`);
+  for (const l of todo.slice(0, 12)) console.log(`  ${l.language}/${l.who}/${l.slot}: ${l.sent}`);
   if (todo.length > 12) console.log(`  ...and ${todo.length - 12} more`);
   console.log('Nothing was sent (dry run).');
   process.exit(0);
 }
 
-const key = await apiKey();
+const key = apiKey();
 const voices = await listVoices(key);
 if (opts.listVoices) {
   for (const v of voices.sort((a, b) => a.name.localeCompare(b.name))) {
@@ -228,7 +288,7 @@ const queue = [...todo];
 async function worker() {
   for (let line = queue.shift(); line; line = queue.shift()) {
     try {
-      const body = { text: line.text, model_id: model, voice_settings: { ...line.delivery, use_speaker_boost: true } };
+      const body = { text: line.sent, model_id: model, voice_settings: settingsFor(line.delivery) };
       const response = await call(key, `/v1/text-to-speech/${cast[line.who].id}?output_format=${format}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

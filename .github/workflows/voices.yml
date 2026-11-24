@@ -23,6 +23,13 @@ on:
         description: Only count the lines and characters; send nothing to ElevenLabs
         type: boolean
         default: false
+      directed:
+        description: Act each line (a direction in square brackets goes in front of it; needs a model that performs them)
+        type: boolean
+        default: false
+      model:
+        description: The ElevenLabs model (blank for the one in assets/voices/cast.json; eleven_v3 or eleven_v4 for directed lines)
+        default: ''
 
 permissions:
   contents: write
@@ -48,11 +55,15 @@ jobs:
           WHO: ${{ inputs.who }}
           FORCE: ${{ inputs.force }}
           DRY_RUN: ${{ inputs.dry_run }}
+          DIRECTED: ${{ inputs.directed }}
+          MODEL: ${{ inputs.model }}
         run: |
           args=(--lang "$LANGUAGES")
           if [ -n "$WHO" ]; then args+=(--who "$WHO"); fi
           if [ "$FORCE" = "true" ]; then args+=(--force); fi
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ "$DIRECTED" = "true" ]; then args+=(--directed); fi
+          if [ -n "$MODEL" ]; then args+=(--model "$MODEL"); fi
           node scripts/elevenlabs.mjs "${args[@]}"
       - name: Put the recordings on a branch
         if: ${{ !inputs.dry_run }}
