@@ -395,9 +395,8 @@ export default {
       'Ben, je crois que le manteau du remplaçant est en fait un tapis. Réponds. Ne le montre PAS à Mike.',
     ],
   },
-  // interruptions the teacher answers out loud: a question with a catch in it, and the office
-  // on the intercom asking for someone who may not exist (asides.js). The answers are what the
-  // microphone might make of the reply the class is fishing for.
+  // an interruption the teacher answers out loud: a question with a catch in it (asides.js). The
+  // answers are what the microphone might make of the reply the class is fishing for.
   solo: {
     offerVoice: 'Suite du programme : le solo de flûte de Steve. Maintenez {rollCallKey} et dites « Steve, viens ».',
     offerKey: 'Suite du programme : le solo de flûte de Steve. Regardez Steve et appuyez sur {rollCallKey}.',
@@ -415,19 +414,13 @@ export default {
   },
   asides: {
     asksKicker: '{name} a une question',
-    intercomKicker: 'Interphone du secrétariat',
-    intercomAsk: 'Y a-t-il un ou une {name} dans votre classe ? Appelez ce nom à voix haute, s’il vous plaît.',
-    readHint: 'Maintenez {rollCallKey} et lisez-le à voix haute, mot pour mot.',
+    readHint: 'Maintenez {rollCallKey} et lisez-le à voix haute, mot pour mot. Ou {skipKey} pour le ranger sans le lire.',
     readHintTouch: 'Maintenez Appeler et lisez-le à voix haute, mot pour mot.',
     readProgress: 'Continuez… {percent} %',
     answerHint: 'Maintenez {rollCallKey} et répondez… si vous osez.',
     answerHintTouch: 'Maintenez Appeler et répondez… si vous osez.',
     answerHintKey: 'Appuyez sur {rollCallKey} pour répondre… si vous osez.',
     answerHintKeyTouch: 'Touchez Appeler pour répondre… si vous osez.',
-    intercomHint: 'Maintenez {rollCallKey} et appelez ce nom, ou ne dites rien.',
-    intercomHintTouch: 'Maintenez Appeler et appelez ce nom, ou ne dites rien.',
-    intercomHintKey: 'Appuyez sur {rollCallKey} pour appeler ce nom, ou ne dites rien.',
-    intercomHintKeyTouch: 'Touchez Appeler pour appeler ce nom, ou ne dites rien.',
     asks: [
       'Vous connaissez Paul ?',
       'On demande Eva à l’accueil.',
@@ -442,15 +435,6 @@ export default {
     ],
     replies: ['Paul qui ?', 'Eva qui ?', 'Yvon qui ?', 'Laure qui ?'],
     punchlines: ['Paul Ochon !', 'Eva Nouir !', 'Yvon Partir !', 'Laure Eiller !'],
-    fakes: ['Jean Bon', 'Alain Proviste', 'Sarah Pelle', 'Guy Tare', 'Anna Conda', 'Marc Assin'],
-    fakesHeard: [
-      ['jean bon', 'jambon', 'gens bons'],
-      ['alain proviste', 'à l’improviste', 'alain provist'],
-      ['sarah pelle', 'ça rappelle', 'sarah pel'],
-      ['guy tare', 'guitare', 'gui tare'],
-      ['anna conda', 'anaconda', 'ana conda'],
-      ['marc assin', 'marcassin', 'mark assin'],
-    ],
   },
   seating: {
     title: 'Plan de classe',
@@ -527,13 +511,9 @@ export default {
     prankAsked: '{name} lève la main. Ça promet.',
     prankFell: 'Vous êtes tombé en plein dedans. La classe hurle de rire.',
     prankDodged: 'Vous ne dites rien. {name} a l’air déçu.',
-    intercom: 'Ding-dong. Le secrétariat est à l’interphone.',
-    intercomDelivered: '{name} est attendu au secrétariat après le cours. Message transmis.',
-    intercomMissed: 'Le secrétariat se lasse d’attendre {name}. La classe ricane.',
-    intercomFell: 'Il n’y a pas de {name}. La classe hurle de rire, et quelqu’un au secrétariat aussi.',
-    intercomDodged: 'Personne de ce nom ici. Bien essayé, le secrétariat.',
     noteReadOut: 'Vous lisez chaque mot à voix haute. La classe est ravie.',
     noteMumbled: 'Vous marmonnez. Lisez-le avec conviction !',
+    noteSkipped: 'Vous vous ravisez et rangez le mot sans le lire.',
     windowOpened: 'Vous remontez la fenêtre. La manifestation entre avec l’air.',
     windowShut: 'Vous rabaissez la fenêtre.',
     crowdReads: 'Dehors, un homme lit sa pancarte : « {sign} »',

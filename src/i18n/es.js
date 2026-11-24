@@ -395,9 +395,8 @@ export default {
       'Ben, creo que el abrigo del suplente es en realidad una alfombra. Contesta. NO se lo enseñes a Mike.',
     ],
   },
-  // interruptions the teacher answers out loud: a question with a catch in it, and the office
-  // on the intercom asking for someone who may not exist (asides.js). The answers are what the
-  // microphone might make of the reply the class is fishing for.
+  // an interruption the teacher answers out loud: a question with a catch in it (asides.js). The
+  // answers are what the microphone might make of the reply the class is fishing for.
   solo: {
     offerVoice: 'Lo siguiente del plan: el solo de flauta de Steve. Mantén {rollCallKey} y di «Steve, sube».',
     offerKey: 'Lo siguiente del plan: el solo de flauta de Steve. Mira a Steve y pulsa {rollCallKey}.',
@@ -415,19 +414,13 @@ export default {
   },
   asides: {
     asksKicker: '{name} tiene una pregunta',
-    intercomKicker: 'Megafonía de secretaría',
-    intercomAsk: '¿Hay algún {name} en su clase? Diga el nombre en voz alta, por favor.',
-    readHint: 'Mantén {rollCallKey} y léela en voz alta, palabra por palabra.',
+    readHint: 'Mantén {rollCallKey} y léela en voz alta, palabra por palabra. O {skipKey} para guardarla sin leer.',
     readHintTouch: 'Mantén Llamar y léela en voz alta, palabra por palabra.',
     readProgress: 'Sigue… {percent} %',
     answerHint: 'Mantén {rollCallKey} y responde… si te atreves.',
     answerHintTouch: 'Mantén Llamar y responde… si te atreves.',
     answerHintKey: 'Pulsa {rollCallKey} para responder… si te atreves.',
     answerHintKeyTouch: 'Toca Llamar para responder… si te atreves.',
-    intercomHint: 'Mantén {rollCallKey} y di el nombre en voz alta, o no digas nada.',
-    intercomHintTouch: 'Mantén Llamar y di el nombre en voz alta, o no digas nada.',
-    intercomHintKey: 'Pulsa {rollCallKey} para decir el nombre, o no digas nada.',
-    intercomHintKeyTouch: 'Toca Llamar para decir el nombre, o no digas nada.',
     asks: [
       'Profe, ¿ha visto a Elvis?',
       'Profe, preguntan por Lola.',
@@ -442,15 +435,6 @@ export default {
     ],
     replies: ['¿Qué Elvis?', '¿Qué Lola?', '¿Qué Aquiles?', '¿Qué Alan?'],
     punchlines: ['¡Elvis Tek, con patatas!', '¡Lola Mento mucho!', '¡Aquiles Baeza!', '¡Alan Brito Delgado!'],
-    fakes: ['Dolores Fuertes', 'Elsa Pato', 'Susana Oria', 'Aitor Tilla', 'Elena Nito', 'Armando Bronca'],
-    fakesHeard: [
-      ['dolores fuertes', 'dolores fuerte', 'dolor es fuerte'],
-      ['elsa pato', 'el zapato', 'elsa patos'],
-      ['susana oria', 'zanahoria', 'su zanahoria'],
-      ['aitor tilla', 'hay tortilla', 'la tortilla'],
-      ['elena nito', 'el enanito', 'elena anito'],
-      ['armando bronca', 'armando broncas', 'armando la bronca'],
-    ],
   },
   seating: {
     title: 'Plano de asientos',
@@ -527,13 +511,9 @@ export default {
     prankAsked: '{name} levanta la mano. Esto promete.',
     prankFell: 'Has caído de lleno. La clase se parte de risa.',
     prankDodged: 'No dices nada. {name} se queda con las ganas.',
-    intercom: 'Din-don. Secretaría por megafonía.',
-    intercomDelivered: 'A {name} le esperan en secretaría después de clase. Recado dado.',
-    intercomMissed: 'Secretaría se cansa de esperar a {name}. La clase se ríe por lo bajo.',
-    intercomFell: 'No hay ningún {name}. La clase se parte de risa, y alguien en secretaría también.',
-    intercomDodged: 'Aquí no hay nadie con ese nombre. Buen intento, secretaría.',
     noteReadOut: 'Lees cada palabra en voz alta. La clase está encantada.',
     noteMumbled: 'Farfullas. ¡Léela con ganas!',
+    noteSkipped: 'Te lo piensas mejor y guardas la nota sin leerla.',
     windowOpened: 'Subes la ventana. La protesta entra con el aire.',
     windowShut: 'Bajas la ventana.',
     crowdReads: 'Un hombre de fuera lee su pancarta: «{sign}»',

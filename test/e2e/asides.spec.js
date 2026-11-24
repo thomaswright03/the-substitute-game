@@ -54,39 +54,6 @@ test('a question with a catch in it: the obvious answer is what the class was wa
   await expect(page.locator('#noteCard')).toBeHidden();
 });
 
-test('the office intercom: a real name gets its message, and a made-up one is the joke', async ({ page }) => {
-  await fakeMicrophone(page);
-  await openGame(page);
-  await startRound(page);
-  await freezeRandomness(page);
-  await midLesson(page);
-
-  expect(await hooks(page, (s) => s.startAside('intercom', { real: true }))).toBe(true);
-  const real = await hooks(page, (s) => s.aside());
-  expect(real.id).not.toBe(null);
-  await expect(page.locator('#noteKicker')).toHaveText('Office intercom');
-  await expect(page.locator('#noteText')).toContainText(real.wanted);
-  await expect(page.locator('#noteHint')).toHaveText('Hold Q and call the name out, or say nothing.');
-  expect(await hooks(page, (s) => s.audio.cues())).toContain('intercom');
-  expect(await hooks(page, (s) => s.voice.lines().some((l) => l.id === 'office'))).toBe(true);
-
-  await page.keyboard.down('q');
-  await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
-  await page.evaluate((who) => window.__mic.hear('is ' + who + ' here'), real.wanted);
-  await page.keyboard.up('q');
-  await expect(lastLog(page)).toContainText('Message delivered.');
-
-  // somebody at the office is having the substitute on
-  expect(await hooks(page, (s) => s.startAside('intercom', { index: 0, real: false }))).toBe(true);
-  await expect(page.locator('#noteText')).toContainText('Anita Bath');
-  await page.keyboard.down('q');
-  await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
-  await page.evaluate(() => window.__mic.hear('I need a bath'));
-  await page.keyboard.up('q');
-  await expect(lastLog(page)).toContainText('There is no Anita Bath.');
-  expect(await hooks(page, (s) => s.audio.cues())).toContain('laughBig');
-});
-
 test('with a microphone, the teacher reads a confiscated note out word for word', async ({ page }) => {
   await fakeMicrophone(page);
   await openGame(page);

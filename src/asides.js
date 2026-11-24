@@ -2,8 +2,6 @@
 //  - A confiscated note: the teacher reads it to the class, word for word, in their own voice.
 //  - A question from a desk with a catch in it ("What's under there?"): the obvious answer is
 //    the one the class is waiting for.
-//  - The office on the intercom, asking for somebody. Sometimes it is a real student. Sometimes
-//    it is someone having the substitute on, and calling the name out is the joke.
 // One card on screen says what is being waited for. With a microphone the teacher holds the call
 // key and says it (call.js); without one, a press of the key says it for them.
 import * as R from './rules.js';
@@ -16,22 +14,21 @@ import { play } from './audio.js';
 import { speak } from './voice.js';
 import { TEACHER_VOICE } from './clips.js';
 import { calling, callsByVoice, onCallKey, onPhrase } from './call.js';
-import { saidAnyOf, shareSaid, whoWasCalled } from './hearing.js';
+import { saidAnyOf, shareSaid } from './hearing.js';
 import { studentReacts, studentSays } from './shout.js';
 import { flashPose } from './world.js';
 import { keyLabelsVersion } from './keys.js';
 import { emit } from './bus.js';
 
-const WAIT = { note: 14, question: 9, intercom: 10 }; // seconds of play the card waits for the teacher
+const WAIT = { note: 14, question: 9 }; // seconds of play the card waits for the teacher
 const LINGER = 3; // ...and stays up once it has its answer
 const READ_ENOUGH = 0.7; // the share of a note's words that counts as having read it
 const FIRST_AFTER = [8, 14]; // seconds into the lesson before the first interruption
 const BETWEEN = [22, 34]; // ...and between one and the next
-const REAL_CALLS = 0.4; // how often the office is asking for someone who exists
 
 /**
  * @typedef {object} Aside
- * @property {'note' | 'question' | 'intercom'} kind
+ * @property {'note' | 'question'} kind
  * @property {string | null} id who wrote the note, who is asking, or who the office wants (null: nobody by that name)
  * @property {number} index which note, question or made-up name
  * @property {number} at game time the card came up
@@ -44,8 +41,6 @@ const REAL_CALLS = 0.4; // how often the office is asking for someone who exists
 /** @type {Aside | null} */
 let aside = null;
 let nextAt = Infinity;
-/** @type {'question' | 'intercom'} */
-let nextKind = 'question';
 /** @type {Record<string, number[]>} which questions and names this period has used up */
 let used = {};
 let drawn = '';
@@ -59,13 +54,6 @@ function list(key) {
 /** @param {number} index @returns {string[]} the answers a question is fishing for */
 function answersTo(index) {
   const all = lookup('asides.answers');
-  const mine = Array.isArray(all) ? all[index] : null;
-  return Array.isArray(mine) ? mine.filter((v) => typeof v === 'string') : [];
-}
-
-/** @param {number} index @returns {string[]} what a made-up name sounds like said aloud (which is the joke) */
-function soundsLike(index) {
-  const all = lookup('asides.fakesHeard');
   const mine = Array.isArray(all) ? all[index] : null;
   return Array.isArray(mine) ? mine.filter((v) => typeof v === 'string') : [];
 }
@@ -87,13 +75,7 @@ const within = (range) => range[0] + Math.random() * (range[1] - range[0]);
 /** What the card says, in the current language. @param {Aside} a */
 function cardText(a) {
   if (a.kind === 'note') return list('note.texts')[a.index] || '';
-  if (a.kind === 'question') return list('asides.asks')[a.index] || '';
-  return t('asides.intercomAsk', { name: wanted(a) });
-}
-
-/** Who the office is asking for. @param {Aside} a */
-function wanted(a) {
-  return a.id ? name(a.id) : list('asides.fakes')[a.index] || '';
+  return list('asides.asks')[a.index] || '';
 }
 
 function draw() {
@@ -106,10 +88,9 @@ function draw() {
   let hint = '';
   if (!a.settled) {
     if (a.kind === 'note') hint = a.byVoice ? (calling.held && a.share > 0 ? t('asides.readProgress', { percent: Math.round(a.share * 100) }) : t('asides.readHint')) : '';
-    else if (a.kind === 'question') hint = t(callsByVoice() ? 'asides.answerHint' : 'asides.answerHintKey');
-    else hint = t(callsByVoice() ? 'asides.intercomHint' : 'asides.intercomHintKey');
+    else hint = t(callsByVoice() ? 'asides.answerHint' : 'asides.answerHintKey');
   }
-  const kicker = a.kind === 'note' ? t('note.title') : a.kind === 'question' ? t('asides.asksKicker', { name: name(a.id || '') }) : t('asides.intercomKicker');
+  const kicker = a.kind === 'note' ? t('note.title') : t('asides.asksKicker', { name: name(a.id || '') });
   const now = [a.kind, a.id, a.index, hint, currentLanguage(), keyLabelsVersion()].join('|');
   if (now === drawn) return;
   drawn = now;
@@ -195,35 +176,25 @@ function ask(index) {
 
 /** The teacher gave the answer the class was waiting for. @param {Aside} a */
 function fellForIt(a) {
-  if (a.kind === 'question' && a.id) studentSays(a.id, 'asides.punchlines', a.index, { yell: true });
-  pushLog(a.kind === 'question' ? t('log.prankFell') : t('log.intercomFell', { name: wanted(a) }));
+  if (a.id) studentSays(a.id, 'asides.punchlines', a.index, { yell: true });
+  pushLog(t('log.prankFell'));
   laughter(true);
   R.classReacts(S.game, S.game.tuning.asideHowl);
   settle(a);
 }
 
-/* ---------------- the office ---------------- */
-
-/** @param {number} [index] a made-up name @param {boolean} [real] the office wants someone who exists */
-function intercom(index, real) {
-  const game = S.game;
-  const here = STUDENTS.filter((s) => !game.students[s.id].removed);
-  const isReal = (real === undefined ? Math.random() < REAL_CALLS : real) && here.length > 0;
-  const id = isReal ? here[Math.floor(Math.random() * here.length)].id : null;
-  const which = isReal ? 0 : index === undefined ? fresh('asides.fakes') : index;
-  aside = { kind: 'intercom', id, index: which, at: game.elapsed, until: game.elapsed + WAIT.intercom, settled: false, reactAt: null, share: 0, byVoice: callsByVoice() };
-  play('intercom');
-  speak('office', cardText(aside), { priority: 2 });
-  pushLog(t('log.intercom'));
+/**
+ * The teacher thinks better of it: the note goes back in a pocket, unread. (Not once the reading
+ * has started.) Returns whether there was a note to put away.
+ */
+export function skipNote() {
+  const a = aside;
+  if (!a || a.kind !== 'note' || a.settled || a.reactAt !== null) return false;
+  pushLog(t('log.noteSkipped'));
+  aside = null;
+  draw();
+  emit('rulesChanged');
   return true;
-}
-
-/** The name was called out, and somebody answers to it. @param {Aside} a */
-function delivered(a) {
-  if (a.id) flashPose(a.id, 'hand', 1.6);
-  pushLog(t('log.intercomDelivered', { name: wanted(a) }));
-  R.classReacts(S.game, -S.game.tuning.asideSettle);
-  settle(a);
 }
 
 /* ---------------- the teacher speaks, or doesn't ---------------- */
@@ -242,17 +213,7 @@ function onHeard(heard, done) {
     else if (done) pushLog(t('log.noteMumbled'));
     return true; // whatever is said while the note is up is the note, not somebody's name
   }
-  if (a.kind === 'question') {
-    if (!saidAnyOf(heard, answersTo(a.index))) return false;
-    fellForIt(a);
-    return true;
-  }
-  if (a.id) {
-    if (!whoWasCalled(heard, STUDENTS).ids.includes(a.id)) return false;
-    delivered(a);
-    return true;
-  }
-  if (shareSaid(heard, wanted(a)) < 1 && !saidAnyOf(heard, soundsLike(a.index))) return false;
+  if (!saidAnyOf(heard, answersTo(a.index))) return false;
   fellForIt(a);
   return true;
 }
@@ -266,14 +227,8 @@ function onKey() {
     if (a.reactAt === null) readByTheGame(a, cardText(a));
     return true;
   }
-  if (a.kind === 'question') {
-    speak(TEACHER_VOICE, list('asides.replies')[a.index] || '', { priority: 2 });
-    fellForIt(a);
-    return true;
-  }
-  speak(TEACHER_VOICE, t('attendance.callOut', { name: wanted(a) }), { priority: 2 });
-  if (a.id) delivered(a);
-  else fellForIt(a);
+  speak(TEACHER_VOICE, list('asides.replies')[a.index] || '', { priority: 2 });
+  fellForIt(a);
   return true;
 }
 
@@ -284,27 +239,19 @@ function timedOut(a) {
     readByTheGame(a, cardText(a));
     return;
   }
-  if (a.kind === 'question') {
-    pushLog(t('log.prankDodged', { name: name(a.id || '') }));
-    R.classReacts(S.game, -S.game.tuning.asideSettle);
-  } else if (a.id) {
-    pushLog(t('log.intercomMissed', { name: wanted(a) }));
-    R.classReacts(S.game, S.game.tuning.asideHowl / 2);
-  } else {
-    pushLog(t('log.intercomDodged'));
-    R.classReacts(S.game, -S.game.tuning.asideSettle);
-  }
+  pushLog(t('log.prankDodged', { name: name(a.id || '') }));
+  R.classReacts(S.game, -S.game.tuning.asideSettle);
   settle(a, 0);
 }
 
 /**
  * Brings one on (the game does, between other things; so do the tests).
- * @param {'question' | 'intercom'} kind
- * @param {{index?: number, real?: boolean}} [options]
+ * @param {'question'} kind
+ * @param {{index?: number}} [options]
  */
-export function startAside(kind, { index, real } = {}) {
-  if (!S.running || S.game.phase === 'over' || (aside && !aside.settled)) return false;
-  const started = kind === 'question' ? ask(index) : intercom(index, real);
+export function startAside(kind, { index } = {}) {
+  if (!S.running || S.game.phase === 'over' || kind !== 'question' || (aside && !aside.settled)) return false;
+  const started = ask(index);
   if (started) {
     draw();
     emit('rulesChanged');
@@ -344,8 +291,7 @@ export function updateAsides() {
   if (TEST_MODE || game.phase !== 'lesson' || frozen()) return;
   if (nextAt === Infinity) nextAt = game.elapsed + within(/** @type {[number, number]} */ (FIRST_AFTER));
   else if (game.elapsed >= nextAt) {
-    startAside(nextKind);
-    nextKind = nextKind === 'question' ? 'intercom' : 'question';
+    startAside('question');
     nextAt = game.elapsed + within(/** @type {[number, number]} */ (BETWEEN));
   }
 }
@@ -354,7 +300,6 @@ export function updateAsides() {
 export function clearAsides() {
   aside = null;
   nextAt = Infinity;
-  nextKind = Math.random() < 0.5 ? 'question' : 'intercom';
   used = {};
   draw();
 }
@@ -367,7 +312,7 @@ export function refreshAside() {
 
 /** What is on the card (for the tests). */
 export function asideNow() {
-  return aside && { kind: aside.kind, id: aside.id, index: aside.index, settled: aside.settled, text: cardText(aside), wanted: aside.kind === 'intercom' ? wanted(aside) : null };
+  return aside && { kind: aside.kind, id: aside.id, index: aside.index, settled: aside.settled, text: cardText(aside) };
 }
 
 export function setupAsides() {
