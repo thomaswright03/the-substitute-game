@@ -21,10 +21,10 @@ import { mkdir, readFile, writeFile, access } from 'node:fs/promises';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { lineCatalogue, teacherLines } from '../src/clips.js';
+import { lineCatalogue, principalLines, teacherLines } from '../src/clips.js';
 import { LANGUAGES, setLanguage } from '../src/strings.js';
 import { STUDENTS } from '../src/data.js';
-import { TEACHER_VOICE, VOICES_DIR } from './voices.mjs';
+import { PRINCIPAL_VOICE, TEACHER_VOICE, VOICES_DIR } from './voices.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const API = 'https://api.elevenlabs.io';
@@ -116,7 +116,7 @@ async function listVoices(key) {
 /* ---------------- casting ---------------- */
 
 /** Everyone who speaks: the students, and the teacher who reads the note out. */
-const SPEAKERS = [...STUDENTS.map((s) => ({ id: s.id, name: s.name, gender: s.pronoun === 'she' ? 'female' : 'male' })), { id: TEACHER_VOICE, name: 'The teacher', gender: 'male' }];
+const SPEAKERS = [...STUDENTS.map((s) => ({ id: s.id, name: s.name, gender: s.pronoun === 'she' ? 'female' : 'male' })), { id: TEACHER_VOICE, name: 'The teacher', gender: 'male' }, { id: PRINCIPAL_VOICE, name: 'The principal', gender: 'male' }];
 
 /**
  * Chooses a voice for everyone who has none in the cast yet: the right gender where there is
@@ -139,7 +139,7 @@ function fillCast(cast, voices) {
   for (const speaker of SPEAKERS) {
     if (cast[speaker.id]) continue;
     // the teacher is the grown-up in the room; the students are as young as the voices go
-    const want = speaker.id === TEACHER_VOICE ? [1, 2, 0] : [0, 1, 2];
+    const want = speaker.id === TEACHER_VOICE ? [1, 2, 0] : speaker.id === PRINCIPAL_VOICE ? [2, 1, 0] : [0, 1, 2];
     const ranked = voices
       .filter((v) => !v.labels.gender || v.labels.gender === speaker.gender)
       .sort((a, b) => want.indexOf(age[a.labels.age] ?? 1) - want.indexOf(age[b.labels.age] ?? 1) || a.name.localeCompare(b.name));
@@ -171,6 +171,10 @@ function linesFor(language, only) {
   }
   if (!only || only.includes(TEACHER_VOICE)) {
     for (const line of teacherLines()) lines.push({ who: TEACHER_VOICE, slot: line.slot, text: line.text, delivery: DELIVERY.read });
+  }
+  if (!only || only.includes(PRINCIPAL_VOICE)) {
+    // (said slowly, and meant)
+    for (const line of principalLines()) lines.push({ who: PRINCIPAL_VOICE, slot: line.slot, text: line.text, delivery: DELIVERY.read });
   }
   return lines.map((l) => ({ ...l, language, file: join(VOICES_DIR, language, l.who, l.slot + '.mp3') }));
 }
