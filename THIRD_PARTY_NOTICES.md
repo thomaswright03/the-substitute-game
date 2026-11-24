@@ -104,6 +104,16 @@ named here anyway.
 - `windowOpen.mp3` and `windowShut.mp3`: "Old window open & close" (freesound.org/s/757653),
   uploader xkeril. The opening and the closing, each cut out, made louder and saved in mono.
 
+Seven more, added on 2026-11-24, are the game of hangman. From Freesound again, each checked on
+its own page as Creative Commons 0 and cut from the page's high-quality MP3 preview.
+
+- `chalkDraw.mp3` and `chalk-1.mp3` to `chalk-4.mp3`: "Chalk on chalkboard" (freesound.org/s/264944),
+  uploader fattirewhitey. Two seconds of writing, and four single strokes of about half a second
+  each; the rumble under them taken out, made much louder, and saved in mono.
+- `cheer.mp3`: "Children Cheering Inside School" (freesound.org/s/640855), uploader Moulaythami.
+  Its first four and a half seconds, faded out, saved in mono.
+- `aww.mp3`: "aww" (freesound.org/s/124996), uploader phmiller42. Trimmed and saved in mono.
+
 ## Removed: expressive face model (`assets/face.glb`) — licence unknown
 
 An earlier version of this repository (root commit `43e1b65`, still in git history) contained

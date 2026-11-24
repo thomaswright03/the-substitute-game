@@ -28,6 +28,7 @@ import { chatNow } from './converse.js';
 import { updatePrincipal } from './principal.js';
 import { breakdownNow } from './breakdown.js';
 import { crowdNow } from './crowd.js';
+import { hangmanLuck, hangmanNow } from './hangman.js';
 
 /** @type {{position: THREE.Vector3, target: THREE.Vector3} | null} look at the scene from anywhere */
 let cameraOverride = null;
@@ -114,6 +115,8 @@ export function exposeTestHooks() {
     aside: asideNow,
     breakdown: breakdownNow,
     crowd: crowdNow,
+    hangman: hangmanNow,
+    hangmanLuck,
     startAside,
     calling: () => ({ ...calling, byVoice: callsByVoice() }),
     chat: () => chatNow(),

@@ -31,6 +31,7 @@ import { buildHands, updateHands } from './hands.js';
 import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
 import { updateGetaways } from './getaway.js';
 import { updateCrowd } from './crowd.js';
+import { setupHangman, updateHangman } from './hangman.js';
 import { buildAlarm, setupAlarm } from './alarm.js';
 import { buildChair, buildDeskItems, setupDeskside, updateDeskside } from './deskside.js';
 import { setupConverse, updateConverse } from './converse.js';
@@ -122,6 +123,7 @@ function step(now) {
   // (after the students are posed: a show poses some of them its own way)
   updateSolo(S.paused || S.disciplineTarget !== null ? 0 : Math.min(realDt, CUTSCENE_MAX_DT));
   updateCrowd(realDt);
+  updateHangman(realDt);
   updateAim();
   updateCalling();
   updateConverse();
@@ -215,6 +217,8 @@ async function init() {
   setupTripleT();
   setupAsides();
   setupSolo();
+  // (before the desk's own listeners too: a name said to a hand in the air is not a call to the desk)
+  setupHangman();
   setupDeskside();
   setupConverse();
   setupDialogs();

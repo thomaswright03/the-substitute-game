@@ -32,6 +32,10 @@ higher for each line), `drumroll` (about three and a half seconds: the last line
 to end), `reveal` (the cymbal the roll ends on) and `sadTrombone`. The teacher opening and
 closing a window: `windowOpen` and `windowShut`.
 
+The game of hangman: `chalk` (one stroke on the board, about half a second: several takes are
+worth having), `chalkDraw` (two seconds of it, for drawing the gallows up), `cheer` (the class
+getting the word) and `aww` (the class not getting it).
+
 One name is a loop, not a single sound: `crowd`, the protest outside the windows, which plays
 for the whole period. Any recording of a steady crowd will do (twenty seconds or more): the
 game fades the end of it into the beginning, so the file itself need not loop cleanly.
