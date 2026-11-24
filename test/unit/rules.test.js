@@ -32,8 +32,8 @@ describe('an idle round', () => {
 
   test('loses its students well before the bell', () => {
     const game = newGame({ seed: 7 });
-    run(game, TUNING.period * 0.75);
-    assert.ok(game.counters.escapes >= 1, 'nobody had left three quarters of the way through');
+    while (!game.counters.escapes && game.phase !== 'over') run(game, 0.5);
+    assert.ok(game.counters.escapes >= 1 && game.elapsed < TUNING.period * 0.75, 'nobody had left three quarters of the way through');
     assert.notEqual(game.phase, 'over', 'one student leaving does not end the period');
   });
 
@@ -647,7 +647,7 @@ describe('seating', () => {
 
 describe('thrown objects', () => {
   function forceThrow(game, id) {
-    game.throw = { id, phase: 'windup', t: 0, item: game.students[id].items[0] };
+    game.throw = { id, phase: 'windup', t: 0, item: game.students[id].items[0], brazen: false };
   }
 
   test('a hit riles the thrower and the rest of the class', () => {
@@ -718,16 +718,21 @@ describe('thrown objects', () => {
     assert.equal(eventsOf(game, 'throwWindup').length, 0);
   });
 
-  test('only a student the teacher cannot see throws, and seeing them again in time catches them', () => {
-    let throwers = new Set();
-    for (let seed = 1; seed <= 20; seed++) {
+  test('a student the teacher cannot see is the likeliest to throw, and seeing them again in time catches them', () => {
+    let behind = 0, toTheirFace = 0;
+    for (let seed = 1; seed <= 40; seed++) {
       const game = newGame({ seed });
       noSpawns(game);
       run(game, 40, { unseen: ['steve', 'moeLester'] });
-      for (const e of eventsOf(game, 'throwWindup')) throwers.add(e.id);
+      for (const e of eventsOf(game, 'throwWindup')) {
+        // whoever threw from in front of the teacher was in view, and whoever threw from behind was not
+        assert.equal(e.brazen, !['steve', 'moeLester'].includes(e.id), `${e.id}, seed ${seed}`);
+        if (e.brazen) toTheirFace++;
+        else behind++;
+      }
     }
-    assert.ok(throwers.size > 0, 'somebody threw something');
-    for (const id of throwers) assert.ok(['steve', 'moeLester'].includes(id), `${id} threw in plain sight`);
+    assert.ok(behind > 0, 'somebody threw something');
+    assert.ok(behind > toTheirFace * 2, `${behind} from behind, ${toTheirFace} to the teacher’s face`);
 
     const game = newGame();
     noSpawns(game);
@@ -736,14 +741,52 @@ describe('thrown objects', () => {
     run(game, TUNING.throwWindup + 0.05, { unseen: ['steve'] });
     run(game, TUNING.throwFlight + 0.05, { unseen: [] });
     assert.equal(game.counters.hits, 0);
-    assert.equal(eventsOf(game, 'caught')[0].id, 'steve');
+    assert.deepEqual(eventsOf(game, 'caught').map((e) => [e.id, e.brazen]), [['steve', false]]);
   });
 
-  test('throws only start while the teacher faces the board', () => {
-    const game = newGame({ seed: 9 });
-    noSpawns(game);
-    run(game, 60, { facingBoard: false });
-    assert.equal(eventsOf(game, 'throwWindup').length, 0);
+  test('with the whole class in view a throw is rare, but somebody will dare', () => {
+    let seen = 0, unseen = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const facing = newGame({ seed });
+      noSpawns(facing);
+      run(facing, 60, { facingBoard: false });
+      seen += eventsOf(facing, 'throwWindup').length;
+      assert.ok(eventsOf(facing, 'throwWindup').every((e) => e.brazen));
+      const turned = newGame({ seed });
+      noSpawns(turned);
+      run(turned, 60, { facingBoard: true });
+      unseen += eventsOf(turned, 'throwWindup').length;
+    }
+    assert.ok(seen > 0, 'nobody ever threw to the teacher’s face');
+    assert.ok(seen * 2.5 < unseen, `${seen} throws in plain sight, ${unseen} behind the teacher’s back`);
+  });
+
+  test('thrown to the teacher’s face, it lands unless they are watching the thrower', () => {
+    const start = (watched) => {
+      const game = newGame();
+      noSpawns(game);
+      forceThrow(game, 'steve');
+      game.throw.brazen = true;
+      run(game, TUNING.throwWindup + TUNING.throwFlight + 0.05, { unseen: [], watched });
+      return game;
+    };
+    // looking the other way (or at somebody else): right in the face, and they know who did it
+    for (const watched of [null, 'benDover']) {
+      const game = start(watched);
+      assert.equal(game.counters.hits, 1);
+      assert.deepEqual(eventsOf(game, 'hit').map((e) => [e.id, e.brazen]), [['steve', true]]);
+      assert.equal(disciplineEligibility(game, 'steve').ok, true, 'seen doing it, he can be disciplined for it');
+    }
+    // eyes on him the whole way: caught
+    const ready = start('steve');
+    assert.equal(ready.counters.hits, 0);
+    assert.deepEqual(eventsOf(ready, 'caught').map((e) => [e.id, e.brazen]), [['steve', true]]);
+    // a throw from behind that lands leaves the teacher guessing
+    const behind = newGame();
+    noSpawns(behind);
+    forceThrow(behind, 'steve');
+    run(behind, TUNING.throwWindup + TUNING.throwFlight + 0.05, { unseen: ['steve'] });
+    assert.deepEqual(eventsOf(behind, 'hit').map((e) => [e.id, e.brazen]), [['steve', false]]);
   });
 });
 

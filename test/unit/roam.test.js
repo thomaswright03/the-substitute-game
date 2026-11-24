@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { PORTALS, beginExit, doorPushed, getaways, isLeaving, isRoaming, reachedDesk, resetRoam, stepRoam, wayBetween } from '../../src/roam.js';
+import { PORTALS, beginExit, doorPushed, getaways, isLeaving, isRoaming, keepApart, onTheirFeet, reachedDesk, resetRoam, shove, stepRoam, wayBetween } from '../../src/roam.js';
 import { DESK_SPOT, ROOM, TEACHER_DESK } from '../../src/data.js';
 
 const chair = { x: ROOM.colsX[1], z: ROOM.rowsZ[0] + 0.5 };
@@ -153,6 +153,45 @@ describe('called up to the teacher’s desk', () => {
     assert.equal(back.last, null, 'sitting down again');
     assert.equal(isRoaming('v'), false);
     assert.equal(reachedDesk('v'), false);
+    resetRoam();
+  });
+});
+
+describe('students on their feet are solid', () => {
+  test('two who end up in the same place step apart, and stay in the room', () => {
+    resetRoam();
+    // both called up to the same spot in front of the teacher's desk
+    for (let t = 0; t < 12; t += 0.05) {
+      stepRoam('a', 'desk', chair, 0.05, 0, rnd);
+      stepRoam('b', 'desk', { x: ROOM.colsX[2], z: chair.z }, 0.05, 0, rnd);
+    }
+    let [a, b] = onTheirFeet();
+    assert.ok(Math.hypot(a.x - b.x, a.z - b.z) < 0.01, 'they start out on top of each other');
+    keepApart();
+    [a, b] = onTheirFeet();
+    assert.ok(Math.abs(Math.hypot(a.x - b.x, a.z - b.z) - 0.5) < 1e-9, 'half a metre apart');
+    keepApart();
+    const [a2, b2] = onTheirFeet();
+    assert.deepEqual([a2, b2], [a, b], 'and once apart they are left alone');
+    resetRoam();
+  });
+
+  test('a shove moves a student, but not through a wall, and not one who is already out of the window', () => {
+    resetRoam();
+    walk('s', 'wander', 2);
+    const before = onTheirFeet().find((x) => x.id === 's');
+    shove('s', 0.2, -0.1);
+    const after = onTheirFeet().find((x) => x.id === 's');
+    assert.ok(Math.abs(after.x - before.x - 0.2) < 1e-9 && Math.abs(after.z - before.z + 0.1) < 1e-9);
+    shove('s', 50, 50);
+    const cornered = onTheirFeet().find((x) => x.id === 's');
+    assert.ok(cornered.x <= ROOM.halfWidth - 0.3 + 1e-9 && cornered.z <= ROOM.backZ - 0.3 + 1e-9);
+    shove('nobody', 1, 1); // (nothing to move, and nothing breaks)
+    // someone going through their way out is past bumping into
+    beginExit('g', chair, rnd);
+    let at = null, steps = 0;
+    while ((!at || !getaways().find((x) => x.id === 'g' && x.through > 0)) && steps++ < 600) at = stepRoam('g', 'seat', chair, 1 / 30, 0, rnd);
+    assert.equal(onTheirFeet().some((x) => x.id === 'g'), false);
     resetRoam();
   });
 });

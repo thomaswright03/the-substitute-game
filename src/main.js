@@ -9,7 +9,7 @@ import { buildWorld, camera, createRenderer, ensurePrincipal, render, resizeRend
 import { releaseKeys, stepPlayer, syncCamera } from './player.js';
 import { setupDialogs, openDialog } from './dialogs.js';
 import { renderControlsLists, setTouch, setupInput } from './input.js';
-import { unseenStudents, updateAim } from './aim.js';
+import { unseenStudents, updateAim, watchedStudent } from './aim.js';
 import { setupCalling, updateCalling } from './call.js';
 import { drainEvents, setupEvents } from './events.js';
 import {
@@ -109,7 +109,7 @@ function step(now) {
   if (TEST_MODE) testFault();
   if (S.running && !frozen()) {
     // the rules advance by real elapsed time, so the period lasts the same on any machine
-    R.tick(S.game, realDt, { unseen: unseenStudents() });
+    R.tick(S.game, realDt, { unseen: unseenStudents(), watched: watchedStudent() });
   }
   drainEvents();
   updatePrincipal(Math.min(realDt, CUTSCENE_MAX_DT));

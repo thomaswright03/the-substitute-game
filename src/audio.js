@@ -168,27 +168,35 @@ function unlock() {
 
 // A cue is synthesized (below) unless assets/sfx/manifest.json lists recordings for it: then one
 // of those plays instead. See assets/sfx/README.md.
-/** @typedef {{url: string, buffer: AudioBuffer | null, asked: boolean}} Take */
+/**
+ * One recording of a cue: its file, the bytes of it once fetched (which starts as soon as the page
+ * knows of it), and the sound itself once the audio graph exists to decode it.
+ * @typedef {{url: string, bytes: Promise<ArrayBuffer | null>, buffer: AudioBuffer | null, ready: Promise<void> | null}} Take
+ */
 /** @type {Map<string, Take[]>} */
 const recorded = new Map();
 const SOUND_FILE = /^[\w.-]+\.(mp3|ogg|wav|m4a)$/i;
 const FADE = 0.45; // seconds a recording cut short takes to die away
+const RECORDING_WAIT = 1200; // ms a cue waits for its recording to be decoded before settling for the synthesized sound
 
-// Fetches and decodes the recordings (once sound has started: decoding needs the audio graph).
+// Decodes the recordings (once sound has started: decoding needs the audio graph).
 function decodeRecorded() {
   const a = engine;
   if (!a) return;
   for (const takes of recorded.values()) {
     for (const take of takes) {
-      if (take.asked) continue;
-      take.asked = true;
-      fetch(take.url)
-        .then((res) => (res.ok ? res.arrayBuffer() : null))
+      if (take.ready) continue;
+      take.ready = take.bytes
         .then((data) => (data ? a.ctx.decodeAudioData(data) : null))
         .then((buffer) => { take.buffer = buffer; })
         .catch(() => { /* unreadable: the synthesized sound stays */ });
     }
   }
+}
+
+/** @param {string} url */
+function fetchBytes(url) {
+  return fetch(url).then((res) => (res.ok ? res.arrayBuffer() : null)).catch(() => null);
 }
 
 async function findRecordedSounds() {
@@ -198,7 +206,7 @@ async function findRecordedSounds() {
     const sounds = (await res.json()).sounds;
     for (const [cue, files] of Object.entries(sounds && typeof sounds === 'object' ? sounds : {})) {
       if (!Array.isArray(files)) continue;
-      const takes = files.filter((f) => typeof f === 'string' && SOUND_FILE.test(f)).map((f) => ({ url: 'assets/sfx/' + f, buffer: null, asked: false }));
+      const takes = files.filter((f) => typeof f === 'string' && SOUND_FILE.test(f)).map((f) => ({ url: 'assets/sfx/' + f, bytes: fetchBytes('assets/sfx/' + f), buffer: null, ready: null }));
       if (takes.length) recorded.set(cue, takes);
     }
     decodeRecorded();
@@ -661,9 +669,18 @@ export function play(name, { pan = 0, from = null, who = null, ...opts } = {}) {
   if (playedCues.length > 50) playedCues.shift();
   const a = engine;
   if (!a || a.ctx.state !== 'running' || prefs.muted || !CUES[name]) return;
-  const at = a.ctx.currentTime + 0.01 + (opts.delay || 0);
-  if (playRecorded(a, name, { pan, from, who }, at, opts)) return;
-  CUES[name](a, output(a, { pan, from, who }, at + 8), at, opts);
+  const sound = () => {
+    if (engine !== a || a.ctx.state !== 'running' || prefs.muted) return;
+    const at = a.ctx.currentTime + 0.01 + (opts.delay || 0);
+    if (playRecorded(a, name, { pan, from, who }, at, opts)) return;
+    CUES[name](a, output(a, { pan, from, who }, at + 8), at, opts);
+  };
+  // a recording that is still being decoded (the first sound after the first click: the bell that
+  // starts the period) is worth a moment's wait; after that it is the synthesized one or nothing
+  const pending = (recorded.get(name) || []).filter((take) => !take.buffer && take.ready).map((take) => take.ready);
+  if (pending.length && pending.length === (recorded.get(name) || []).length) {
+    Promise.race([Promise.all(pending), new Promise((done) => setTimeout(done, RECORDING_WAIT))]).then(sound);
+  } else sound();
 }
 
 /* ---------------- recorded lines ---------------- */

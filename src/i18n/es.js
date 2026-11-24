@@ -301,6 +301,7 @@ export default {
     swapPick: 'Elegir a {name} para cambiar de sitio',
     swapWith: 'Cambiar a {first} por {name}',
     throwCue: 'Algo viene volando. ¡Date la vuelta!',
+    throwCueSeen: '¡Que viene! No le quites ojo para atraparlo',
     friendNear: 'con {name} dándole cuerda',
   },
   actions: {
@@ -561,6 +562,9 @@ export default {
     throwCancelled: 'Quienquiera que fuese se lo piensa mejor.',
     hit: '¡Zas! Algo te da en la nuca y la clase se ríe. En el suelo: {item}. ¿A qué pupitre le falta uno?',
     hitFirst: 'Que te den tiene un coste: el que lanza se altera y toda la clase se envalentona. Date la vuelta, mira qué ha caído y busca el pupitre al que le falta.',
+    throwWindupSeen: '{name} se echa atrás y toma impulso, delante de tus narices…',
+    hitSeen: '¡Zas! {name} te da en toda la cara, y la clase se ríe. En el suelo: {item}.',
+    caughtSeen: '¡Pillado! Lo viste venir: {name} queda en evidencia y confiscas {item}.',
     caught: '¡Pillado! Te giras justo a tiempo para pillar a {name} con las manos en la masa y le confiscas {item}.',
     notEligible: '{name} no se está portando mal. Solo puedes disciplinar a quien sí lo hace.',
     detainedAlready: '{name} ya está en castigo.',

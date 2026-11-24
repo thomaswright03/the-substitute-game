@@ -44,17 +44,22 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  *   | {won: false, reason: 'empty', lastId: string}} Outcome
  */
 
-/** @typedef {{id: string, phase: 'windup' | 'flight', t: number, item: import('./data.js').ItemId}} Throw */
+/**
+ * A throw in progress. `brazen`: the teacher could see the thrower when they started winding up.
+ * @typedef {{id: string, phase: 'windup' | 'flight', t: number, item: import('./data.js').ItemId, brazen: boolean}} Throw
+ */
 
 /** @typedef {'warned' | 'calmed' | 'eased' | 'missed'} HelpResult */
 
 /**
  * What the rules report to the UI, which turns each one into log lines, sounds and effects.
  * @typedef {{type: 'activate' | 'nearlyLost' | 'markedByOffice' | 'gotUp'
- *     | 'principal' | 'escaped' | 'throwWindup' | 'throwCancelled' | 'summoned' | 'dismissed', id: string}
+ *     | 'principal' | 'escaped' | 'throwCancelled' | 'summoned' | 'dismissed', id: string}
+ *   | {type: 'throwWindup', id: string, brazen: boolean}
  *   | {type: 'called', id: string, result: CallResult}
  *   | {type: 'shouted', id: string, result: ShoutResult}
- *   | {type: 'throwLaunched' | 'caught', id: string, item: import('./data.js').ItemId}
+ *   | {type: 'throwLaunched', id: string, item: import('./data.js').ItemId}
+ *   | {type: 'caught', id: string, item: import('./data.js').ItemId, brazen: boolean}
  *   | {type: 'eggedOn', id: string, friendId: string}
  *   | {type: 'attendanceComplete'}
  *   | {type: 'help', id: string, result: HelpResult}
@@ -65,7 +70,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  *   | {type: 'readNote', id: string}
  *   | {type: 'teacherHit', id: string, how: 'slap' | 'throw', item: import('./data.js').ItemId | null, angry: boolean}
  *   | {type: 'swap', a: string, b: string, separated: string[][], together: string[][]}
- *   | {type: 'hit', id: string, first: boolean, item: import('./data.js').ItemId}
+ *   | {type: 'hit', id: string, first: boolean, item: import('./data.js').ItemId, brazen: boolean}
  *   | {type: 'over', outcome: Outcome}} RuleEvent
  */
 /** @typedef {RuleEvent & {t: number}} GameEvent a RuleEvent, stamped with the game time */
@@ -451,7 +456,11 @@ function completeAttendanceIfDone(game) {
 // What the teacher can't see decides who dares to throw. view.unseen lists the students out of
 // the teacher's sight (behind them); view.facingBoard says the teacher has their back to the
 // whole class.
-/** @typedef {{facingBoard?: boolean, unseen?: readonly string[]}} View */
+/**
+ * What the teacher can see: `unseen` the students well behind them, `watched` the one they are
+ * looking straight at (if any), `facingBoard` everyone out of sight at once.
+ * @typedef {{facingBoard?: boolean, unseen?: readonly string[], watched?: string | null}} View
+ */
 
 /**
  * @param {View} view
@@ -887,16 +896,20 @@ function updateThrow(game, dt, view) {
   if (!th) {
     // a hit sets the thrower off and bumps the class, so the gentle start holds all throws
     if (gentleWindow(game)) return;
-    // only someone the teacher can't see dares, and the more of them there are the likelier it is
-    const pool = throwCandidates(game).filter((s) => unseen(view, s.id));
-    if (!pool.length) return;
-    const chance = (game.phase === 'attendance' ? t.throwChanceAttendance : t.throwChanceLesson) * Math.min(1, pool.length / t.throwFullCrowd);
+    // someone the teacher can't see is the likeliest to dare, and the more of them there are the
+    // likelier it is; now and then somebody does it to the teacher's face
+    const all = throwCandidates(game);
+    const hidden = all.filter((s) => unseen(view, s.id));
+    const weight = hidden.length + (all.length - hidden.length) * t.throwSeenWeight;
+    if (weight <= 0) return;
+    const chance = (game.phase === 'attendance' ? t.throwChanceAttendance : t.throwChanceLesson) * Math.min(1, weight / t.throwFullCrowd);
     if (game.rng() < chance * dt) {
-      if (!pool.length) return;
+      const brazen = game.rng() * weight >= hidden.length;
+      const pool = brazen ? all.filter((s) => !hidden.includes(s)) : hidden;
       const id = pick(game, pool).id;
       const items = game.students[id].items;
-      game.throw = { id, phase: 'windup', t: 0, item: items[Math.floor(game.rng() * items.length)] };
-      emit(game, { type: 'throwWindup', id });
+      game.throw = { id, phase: 'windup', t: 0, item: items[Math.floor(game.rng() * items.length)], brazen };
+      emit(game, { type: 'throwWindup', id, brazen });
     }
     return;
   }
@@ -914,9 +927,12 @@ function updateThrow(game, dt, view) {
     emit(game, { type: 'throwLaunched', id: th.id, item: th.item });
   } else if (th.phase === 'flight' && th.t >= t.throwFlight) {
     game.throw = null;
-    // still out of sight when it lands: a hit. Turned round in time: caught in the act
-    if (unseen(view, th.id)) throwHit(game, th.id, th.item);
-    else throwCaught(game, th.id, th.item);
+    // thrown from behind: still out of sight when it lands is a hit, turned round in time is
+    // catching them in the act. Thrown to the teacher's face: it lands unless they are looking
+    // straight at the thrower, ready for it
+    const ready = th.brazen ? view.watched === th.id : !unseen(view, th.id);
+    if (ready) throwCaught(game, th.id, th.item, th.brazen);
+    else throwHit(game, th.id, th.item, th.brazen);
   }
 }
 
@@ -924,14 +940,17 @@ function updateThrow(game, dt, view) {
  * @param {Game} game
  * @param {string} id
  * @param {import('./data.js').ItemId} item
+ * @param {boolean} brazen the teacher saw who threw it
  */
-function throwHit(game, id, item) {
+function throwHit(game, id, item, brazen) {
   const t = game.tuning;
   const st = game.students[id];
   game.counters.hits++;
   game.floor.push({ id, item });
-  emit(game, { type: 'hit', id, first: game.counters.hits === 1, item });
-  // nobody announces who it was: the teacher has to work that out from the desks
+  emit(game, { type: 'hit', id, first: game.counters.hits === 1, item, brazen });
+  // from behind, nobody announces who it was: the teacher has to work that out from the desks.
+  // To their face, they know, and can do something about it
+  if (brazen) st.caughtUntil = game.elapsed + t.caughtWindow;
   if (!st.active) activate(game, id, 0, true);
   bumpOthers(game, id, t.hitClassBump);
   if (game.phase !== 'over') changeEscalation(game, id, t.hitThrowerBump);
@@ -941,12 +960,13 @@ function throwHit(game, id, item) {
  * @param {Game} game
  * @param {string} id
  * @param {import('./data.js').ItemId} item
+ * @param {boolean} brazen
  */
-function throwCaught(game, id, item) {
+function throwCaught(game, id, item, brazen) {
   game.counters.catches++;
   game.students[id].caughtUntil = game.elapsed + game.tuning.caughtWindow;
   stow(game, item); // confiscated
-  emit(game, { type: 'caught', id, item });
+  emit(game, { type: 'caught', id, item, brazen });
 }
 
 /* ---------------- hands-on teaching ---------------- */

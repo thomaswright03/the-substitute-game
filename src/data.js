@@ -221,8 +221,11 @@ export const TUNING = {
   throwChanceLesson: 0.28,
   // the chance is at its full when this many students who might throw are out of sight
   throwFullCrowd: 3,
-  throwWindup: 0.8,
-  throwFlight: 0.6,
+  // (a thrower leans back and winds up for all to see, and what they throw takes its time)
+  throwWindup: 1.3,
+  throwFlight: 1.1,
+  // how much a student the teacher can see counts, next to one they can't, toward daring to throw
+  throwSeenWeight: 0.06,
   hitThrowerBump: 20,
   hitClassBump: 8,
   caughtWindow: 6,

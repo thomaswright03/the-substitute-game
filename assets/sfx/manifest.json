@@ -6,6 +6,7 @@
     "batHit": ["batHit-1.mp3", "batHit-2.mp3", "batHit-3.mp3", "batHit-4.mp3"],
     "laugh": ["laugh.mp3"],
     "laughClass": ["laughClass.mp3"],
-    "laughBig": ["laughBig.mp3"]
+    "laughBig": ["laughBig.mp3"],
+    "bell": ["bell.mp3"]
   }
 }

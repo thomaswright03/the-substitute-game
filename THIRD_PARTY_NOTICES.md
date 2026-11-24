@@ -67,6 +67,12 @@ are named here anyway.
 - `laughBig.mp3`: "Medium Group Laughing" (freesound.org/s/653919), uploader IENBA. Cut to its
   first nine seconds, made louder, and faded out.
 
+One more, supplied by the repository owner on 2026-11-24, is the school bell.
+
+- `bell.mp3`: "School Bell Sound Effect No Copyright", from the YouTube channel Lil BEATS
+  (youtube.com/watch?v=w0MIJnSlRyo), which offers it as free to use. Cut to the ring itself,
+  made a little louder and saved in mono.
+
 ## Removed: expressive face model (`assets/face.glb`) — licence unknown
 
 An earlier version of this repository (root commit `43e1b65`, still in git history) contained

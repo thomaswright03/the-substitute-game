@@ -317,6 +317,7 @@ const EN = {
     swapPick: 'Pick {name} to move',
     swapWith: 'Swap {first} with {name}',
     throwCue: 'Something’s coming. Turn around!',
+    throwCueSeen: 'Incoming! Keep your eyes on them to catch it',
     friendNear: 'egged on by {name}',
   },
   actions: {
@@ -581,6 +582,9 @@ const EN = {
     throwCancelled: 'Whoever it was thinks better of it.',
     hit: 'Thwack! Something hits you in the back of the head and the class laughs. On the floor: {item}. Whose desk is missing one?',
     hitFirst: 'Getting hit costs you: the thrower escalates and the whole class gets bolder. Turn around, see what landed, then look over the desks for the one missing it.',
+    throwWindupSeen: '{name} leans back and winds up, right in front of you…',
+    hitSeen: 'Thwack! {name} gets you right in the face, and the class laughs. On the floor: {item}.',
+    caughtSeen: 'Caught! You saw it coming: {name} is caught red-handed, and you confiscate {item}.',
     caught: 'Caught! You turn just in time to catch {name} red-handed, and confiscate {item}.',
     notEligible: '{name} isn’t acting up. You can only discipline a student who is.',
     detainedAlready: '{name} is already in detention.',

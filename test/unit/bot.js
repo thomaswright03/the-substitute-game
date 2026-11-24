@@ -38,6 +38,7 @@ export function playWell(game, opts = {}) {
   let nextPress = 0;
   let closer = null; // id of a student who couldn't hear: walk up to them before calling again
   let caught = null;
+  let watching = null; // someone winding up in plain sight, and when the bot has got its eyes on them
 
   // where a student sits
   function deskOf(id) {
@@ -57,8 +58,13 @@ export function playWell(game, opts = {}) {
   function advance(seconds) {
     for (let s = 0; s < seconds - 1e-9 && game.phase !== 'over'; s += DT) {
       const before = game.events.length;
-      tick(game, DT, { unseen: unseen() });
-      for (const e of game.events.slice(before)) if (e.type === 'caught') caught = e.id;
+      // (it sees a throw coming from in front, and looks at whoever is winding up: that catches it)
+      const watched = watching && game.throw && game.throw.id === watching.id && game.elapsed >= watching.from ? watching.id : null;
+      tick(game, DT, { unseen: unseen(), watched });
+      for (const e of game.events.slice(before)) {
+        if (e.type === 'caught') caught = e.id;
+        if (e.type === 'throwWindup' && e.brazen) watching = { id: e.id, from: game.elapsed + o.aim + o.reaction };
+      }
     }
   }
 

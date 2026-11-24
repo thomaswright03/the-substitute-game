@@ -301,6 +301,7 @@ export default {
     swapPick: 'Choisir {name} pour changer de place',
     swapWith: 'Échanger {first} avec {name}',
     throwCue: 'Quelque chose arrive. Retournez-vous !',
+    throwCueSeen: 'Attention ! Ne le quittez pas des yeux pour l’attraper',
     friendNear: 'avec {name} qui l’encourage',
   },
   actions: {
@@ -561,6 +562,9 @@ export default {
     throwCancelled: 'Qui que ce soit, il se ravise.',
     hit: 'Paf ! Quelque chose vous touche derrière la tête et la classe rit. Par terre : {item}. À quel bureau en manque-t-il un ?',
     hitFirst: 'Être touché coûte cher : le lanceur s’agite et toute la classe s’enhardit. Retournez-vous, regardez ce qui est tombé, puis cherchez le bureau où il manque.',
+    throwWindupSeen: '{name} se penche en arrière et prend son élan, juste devant vous…',
+    hitSeen: 'Paf ! {name} vous touche en pleine figure, et la classe rit. Par terre : {item}.',
+    caughtSeen: 'Pris ! Vous l’avez vu venir : {name} est pris sur le fait, et vous confisquez {item}.',
     caught: 'Pris sur le fait ! Vous vous retournez juste à temps pour surprendre {name} et lui confisquer {item}.',
     notEligible: '{name} ne chahute pas. Vous ne pouvez sanctionner qu’un élève qui chahute.',
     detainedAlready: '{name} est déjà en retenue.',

@@ -63,6 +63,20 @@ export function unseenStudents() {
   return unseen;
 }
 
+// The student the teacher is looking straight at, however far off: watching a thrower is how
+// what they throw gets caught (rules.js).
+const WATCH_COS = 0.93;
+export function watchedStudent() {
+  let best = null, bestDot = WATCH_COS;
+  for (const s of STUDENTS) {
+    const head = characterData(world.students[s.id]).headWorld;
+    if (!head || S.game.students[s.id].removed) continue;
+    const dot = tmpV.copy(head).sub(camera.position).normalize().dot(camForward);
+    if (dot > bestDot) { bestDot = dot; best = s.id; }
+  }
+  return best;
+}
+
 export function updateAim() {
   // (a thing looked straight at, from close by, is what the teacher means, not the student behind it)
   S.aim.thing = S.running && !S.seatChartOpen ? nearestThing() : null;

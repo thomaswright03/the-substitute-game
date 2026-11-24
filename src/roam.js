@@ -350,6 +350,54 @@ export function doorPushed() {
   return open;
 }
 
+const BODY = 0.5; // metres: as close as two students on their feet get to each other
+const EDGE = 0.3; // ...and as close as a shove can put one to a wall
+
+/** @param {Roaming} r */
+function solid(r) {
+  return r.through <= 0;
+}
+
+/** @param {Roaming} r @param {number} dx @param {number} dz */
+function shift(r, dx, dz) {
+  r.pos.x = Math.max(-ROOM.halfWidth + EDGE, Math.min(ROOM.halfWidth - EDGE, r.pos.x + dx));
+  r.pos.z = Math.max(ROOM.frontZ + EDGE, Math.min(ROOM.backZ - EDGE, r.pos.z + dz));
+}
+
+/**
+ * Everyone who is on their feet and can be walked into (not someone halfway out of a window).
+ * @returns {{id: string, x: number, z: number}[]}
+ */
+export function onTheirFeet() {
+  const list = [];
+  for (const [id, r] of roaming) if (solid(r)) list.push({ id, x: r.pos.x, z: r.pos.z });
+  return list;
+}
+
+/** Somebody has walked into a student: they give this much ground. @param {string} id @param {number} dx @param {number} dz */
+export function shove(id, dx, dz) {
+  const r = roaming.get(id);
+  if (r && solid(r)) shift(r, dx, dz);
+}
+
+/** Students on their feet don't stand in the same spot: any two that have run into each other step apart. */
+export function keepApart() {
+  const up = [...roaming.values()].filter(solid);
+  for (let i = 0; i < up.length; i++) {
+    for (let j = i + 1; j < up.length; j++) {
+      const a = up[i], b = up[j];
+      let dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
+      const d = Math.hypot(dx, dz);
+      if (d >= BODY) continue;
+      // (standing on the very same spot: one goes one way and one the other)
+      if (d < 1e-4) { dx = 1; dz = 0; } else { dx /= d; dz /= d; }
+      const half = (BODY - d) / 2;
+      shift(a, -dx * half, -dz * half);
+      shift(b, dx * half, dz * half);
+    }
+  }
+}
+
 /** Whether a student who was called up has got to the teacher's desk. @param {string} id */
 export function reachedDesk(id) {
   const r = roaming.get(id);

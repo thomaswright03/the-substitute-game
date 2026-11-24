@@ -1,7 +1,7 @@
 // Short visual effects: the hit flash, the thrown item and what lands on the floor. (The
 // lightning has a module of its own, lightning.js.)
 import * as THREE from 'three';
-import { el, restartAnimation } from './dom.js';
+import { el, restartAnimation, setText } from './dom.js';
 import { S } from './session.js';
 import { flashPose, scene, world } from './world.js';
 import { EYE_HEIGHT, player } from './player.js';
@@ -35,6 +35,33 @@ function disposeModel(model) {
   });
 }
 
+/** @type {THREE.Object3D | null} what a thrower has in their hand while they wind up */
+let inHand = null;
+
+function emptyHand() {
+  if (!inHand) return;
+  inHand.removeFromParent();
+  disposeModel(inHand);
+  inHand = null;
+}
+
+/**
+ * A student picks something up off their desk to throw: it is in their raised hand, for all to
+ * see, until it leaves it.
+ * @param {string} id the thrower
+ * @param {import('./data.js').ItemId} item
+ */
+export function holdToThrow(id, item) {
+  emptyHand();
+  const { hand } = partsOf(world.students[id]);
+  if (!hand) return;
+  inHand = buildItem(item);
+  inHand.scale.setScalar(FLIGHT_SCALE * 0.75);
+  // (in the palm: just beyond the wrist)
+  inHand.position.set(0, -0.07, 0.02);
+  hand.add(inHand);
+}
+
 /**
  * @param {string} id the thrower
  * @param {import('./data.js').ItemId} item what they threw
@@ -54,6 +81,7 @@ export function launchProjectile(id, item) {
 }
 
 export function clearProjectile() {
+  emptyHand();
   el.threatCue.hidden = true;
   el.seatThreat.hidden = true;
   if (!S.projectile) return;
@@ -105,6 +133,8 @@ function showThreatCue() {
   if (el.threatCue.hidden !== S.seatChartOpen) el.threatCue.hidden = S.seatChartOpen;
   if (el.seatThreat.hidden === S.seatChartOpen) el.seatThreat.hidden = !S.seatChartOpen;
   if (S.seatChartOpen) return;
+  // (from behind: turn round. To your face: keep your eyes on them)
+  setText(el.threatCue, t(S.game.throw && S.game.throw.brazen ? 'prompt.throwCueSeen' : 'prompt.throwCue'));
   const top = Math.round(freeArea().top);
   if (top === cueTop) return;
   cueTop = top;
@@ -116,10 +146,12 @@ export function updateProjectile() {
   if (!S.projectile || !game.throw || game.throw.phase !== 'flight') return;
   showThreatCue();
   const k = Math.min(1, game.throw.t / game.tuning.throwFlight);
-  flightTarget.set(player.x, EYE_HEIGHT - 0.08, player.z);
+  flightTarget.set(player.x, player.eye - 0.08, player.z);
   S.projectile.mesh.position.lerpVectors(S.projectile.from, flightTarget, k);
-  S.projectile.mesh.position.y += Math.sin(k * Math.PI) * 0.3;
-  S.projectile.mesh.rotation.x += 0.35;
+  // a lob: up over the desks and down at the teacher's head, tumbling as it comes
+  S.projectile.mesh.position.y += Math.sin(k * Math.PI) * 0.6;
+  S.projectile.mesh.rotation.x = k * 14;
+  S.projectile.mesh.rotation.z = k * 5;
 }
 
 /* ---------------- hands-on: slaps, throws and the things on the floor ---------------- */

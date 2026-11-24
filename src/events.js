@@ -6,7 +6,7 @@ import { pushLog } from './log.js';
 import { showRollCallAnswer } from './rollcall.js';
 import { onSwap, renderSeatChart } from './seating.js';
 import { openDiscipline } from './discipline.js';
-import { clearProjectile, dropOnFloor, hitFlash, launchProjectile, slapVisual, throwAtStudent } from './effects.js';
+import { clearProjectile, dropOnFloor, hitFlash, holdToThrow, launchProjectile, slapVisual, throwAtStudent } from './effects.js';
 import { gatherStorm, strike } from './lightning.js';
 import { handAction } from './hands.js';
 import { startPrincipal } from './principal.js';
@@ -16,6 +16,9 @@ import { on } from './bus.js';
 import { studentReacts } from './shout.js';
 import { readNote } from './asides.js';
 import { STUDENTS } from './data.js';
+
+// how often a student who starts acting up says so out loud
+const BLURTS = 0.25;
 
 /** @type {Record<string, string>} how each student acts up, for what they say when they start */
 const BEHAVIOUR = Object.fromEntries(STUDENTS.map((s) => [s.id, s.type]));
@@ -37,7 +40,8 @@ function handleEvent(e) {
   switch (e.type) {
     case 'activate':
       pushLog(t('students.' + e.id + '.active'));
-      studentReacts(e.id, 'active', BEHAVIOUR[e.id]);
+      // (nobody announces everything they get up to: now and then one of them can't help it)
+      if (Math.random() < BLURTS) studentReacts(e.id, 'active', BEHAVIOUR[e.id]);
       break;
     case 'nearlyLost':
       // the ones who walk out when they lose it are on their way to the door or a window now
@@ -140,7 +144,8 @@ function handleEvent(e) {
     case 'swap': onSwap(e); break;
     case 'throwWindup':
       play('windup', { from: world.students[e.id].position, who: e.id });
-      pushLog(t('log.throwWindup'));
+      if (S.game.throw) holdToThrow(e.id, S.game.throw.item);
+      pushLog(e.brazen ? t('log.throwWindupSeen', { name: n }) : t('log.throwWindup'));
       break;
     case 'throwLaunched': launchProjectile(e.id, e.item); break;
     case 'throwCancelled': clearProjectile(); pushLog(t('log.throwCancelled')); break;
@@ -149,14 +154,14 @@ function handleEvent(e) {
       play('hit');
       hitFlash();
       dropOnFloor(e.item);
-      pushLog(t('log.hit', { item: t('items.' + e.item) }));
+      pushLog(e.brazen ? t('log.hitSeen', { name: n, item: t('items.' + e.item) }) : t('log.hit', { item: t('items.' + e.item) }));
       studentReacts(e.id, 'hit');
       if (e.first) pushLog(t('log.hitFirst'));
       break;
     case 'caught':
       clearProjectile();
       play('caught');
-      pushLog(t('log.caught', { name: n, item: t('items.' + e.item) }));
+      pushLog(t(e.brazen ? 'log.caughtSeen' : 'log.caught', { name: n, item: t('items.' + e.item) }));
       studentReacts(e.id, 'caught');
       openDiscipline(e.id);
       break;
