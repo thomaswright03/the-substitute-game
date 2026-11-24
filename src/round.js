@@ -345,6 +345,10 @@ export function setupRound() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) setPaused(true);
   });
+  // ...and when the player swipes or clicks away to another window, with this one still on screen
+  window.addEventListener('blur', () => {
+    if (S.running) setPaused(true);
+  });
   // Reloading or leaving the page would throw a period in progress away, as Restart and Back to
   // menu would, so the browser asks first ("Leave site?"). Not on the start or end screens.
   window.addEventListener('beforeunload', (e) => {

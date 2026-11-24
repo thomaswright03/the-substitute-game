@@ -222,5 +222,7 @@ export function updateCalling() {
     if (calling.held) stopCalling();
     return;
   }
+  // (the call key was down when something stopped the class: the teacher isn't calling any more)
+  if (calling.held && frozen()) stopCalling();
   if (queue.length && !frozen() && R.canShout(S.game)) say(/** @type {string} */ (queue.shift()));
 }

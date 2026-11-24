@@ -271,6 +271,7 @@ export default {
       'Au rapport.',
       'Matérialisation réussie.',
       'Oui, par ici !',
+      'Commence à te gratter les fesses, jumeau',
     ],
   },
   prompt: {

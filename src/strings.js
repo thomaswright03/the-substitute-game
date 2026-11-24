@@ -287,6 +287,7 @@ const EN = {
       'Reporting for duty.',
       'I have materialized.',
       'Yep, over here!',
+      'Start diggin in yo butt twin',
     ],
   },
   prompt: {

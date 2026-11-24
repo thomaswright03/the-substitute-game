@@ -271,6 +271,7 @@ export default {
       'Aquí, para servir.',
       'Me he materializado.',
       '¡Sí, aquí!',
+      'Empieza a rascarte el trasero, gemelo',
     ],
   },
   prompt: {
