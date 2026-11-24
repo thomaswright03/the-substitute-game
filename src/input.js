@@ -7,6 +7,7 @@ import { topDialog } from './dialogs.js';
 import { justPausedByEsc, requestLook, setupPointerLock, stopHoverLook, takeSkipNextMove } from './pointer.js';
 import { currentContext, disciplineAction, peltAction, primaryAction, slapAction } from './aim.js';
 import { startCalling, stopCalling } from './call.js';
+import { skipNote } from './asides.js';
 import { setSeatChart, toggleSeatChart } from './seating.js';
 import { chooseDiscipline, closeDiscipline } from './discipline.js';
 import { closeInstructions, closeKeypad, keypadKey, openInstructions } from './alarm.js';
@@ -229,6 +230,7 @@ function onKeyDown(e) {
     case 'rollCall': startCalling(); break; // held while the name is said: see keyup
     case 'pause': setPaused(true); break;
     case 'mute': setMuted(!audioPrefs().muted); break;
+    case 'skip': if (!skipNote()) return; break;
     default: return;
   }
   e.preventDefault();

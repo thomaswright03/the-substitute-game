@@ -3,7 +3,7 @@
 // nothing else bound to those keys. The letters shown in the controls, the hint bar and the
 // prompts are the ones printed on the player's own keyboard.
 
-/** @typedef {'forward' | 'left' | 'back' | 'right' | 'help' | 'discipline' | 'seats' | 'rollCall' | 'slap' | 'pelt' | 'pause' | 'mute'} Action */
+/** @typedef {'forward' | 'left' | 'back' | 'right' | 'help' | 'discipline' | 'seats' | 'rollCall' | 'slap' | 'pelt' | 'pause' | 'mute' | 'skip'} Action */
 
 // action -> the physical key it is bound to (named after the key in the US layout)
 /** @type {Readonly<Record<Action, string>>} */
@@ -20,6 +20,7 @@ export const BINDINGS = {
   pelt: 'KeyT',
   pause: 'KeyP',
   mute: 'KeyM',
+  skip: 'KeyN', // "never mind": puts away a note the teacher was about to read out
 };
 
 // Keys held down to walk, turn and look. Shift turns the up and down arrows into looking up
@@ -120,6 +121,7 @@ export function keyNames() {
     peltKey: keyLabel('pelt'),
     pauseKey: keyLabel('pause'),
     muteKey: keyLabel('mute'),
+    skipKey: keyLabel('skip'),
   };
 }
 

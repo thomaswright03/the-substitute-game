@@ -413,9 +413,8 @@ const EN = {
       'Ben, I think the sub’s coat is actually a rug. Write back. Do NOT show Mike.',
     ],
   },
-  // interruptions the teacher answers out loud: a question with a catch in it, and the office
-  // on the intercom asking for someone who may not exist (asides.js). The answers are what the
-  // microphone might make of the reply the class is fishing for.
+  // an interruption the teacher answers out loud: a question with a catch in it (asides.js). The
+  // answers are what the microphone might make of the reply the class is fishing for.
   solo: {
     offerVoice: 'Next on the lesson plan: Steve’s flute solo. Hold {rollCallKey} and say “Steve, come on up”.',
     offerKey: 'Next on the lesson plan: Steve’s flute solo. Look at Steve and press {rollCallKey}.',
@@ -435,19 +434,13 @@ const EN = {
   },
   asides: {
     asksKicker: '{name} has a question',
-    intercomKicker: 'Office intercom',
-    intercomAsk: 'Is there a {name} in your class? Call the name out for me.',
-    readHint: 'Hold {rollCallKey} and read it out, word for word.',
+    readHint: 'Hold {rollCallKey} and read it out, word for word. Or {skipKey} to put it away unread.',
     readHintTouch: 'Hold Call and read it out, word for word.',
     readProgress: 'Keep going… {percent}%',
     answerHint: 'Hold {rollCallKey} and answer… if you dare.',
     answerHintTouch: 'Hold Call and answer… if you dare.',
     answerHintKey: 'Press {rollCallKey} to answer… if you dare.',
     answerHintKeyTouch: 'Tap Call to answer… if you dare.',
-    intercomHint: 'Hold {rollCallKey} and call the name out, or say nothing.',
-    intercomHintTouch: 'Hold Call and call the name out, or say nothing.',
-    intercomHintKey: 'Press {rollCallKey} to call the name out, or say nothing.',
-    intercomHintKeyTouch: 'Tap Call to call the name out, or say nothing.',
     asks: [
       'Sub! How do you spell “ICUP”?',
       'Sub! Sub! What’s under there?',
@@ -462,15 +455,6 @@ const EN = {
     ],
     replies: ['I, C, U, P.', 'Under where?', 'What’s updog?', 'What’s a henway?'],
     punchlines: ['Ewww! The sub said it!', 'You said underwear!', 'Not much, dog. What’s up with you?', 'About four pounds!'],
-    fakes: ['Anita Bath', 'Paige Turner', 'Justin Case', 'Barb Dwyer', 'Ella Vator', 'Chris P. Bacon'],
-    fakesHeard: [
-      ['anita bath', 'i need a bath', 'a need a bath'],
-      ['paige turner', 'page turner', 'page turn her'],
-      ['justin case', 'just in case', 'justin kase'],
-      ['barb dwyer', 'barbed wire', 'barb wire'],
-      ['ella vator', 'elevator', 'ella vader'],
-      ['chris p bacon', 'crispy bacon', 'chris bacon'],
-    ],
   },
   seating: {
     title: 'Seating chart',
@@ -548,13 +532,9 @@ const EN = {
     prankAsked: '{name} puts a hand up. This should be good.',
     prankFell: 'You walked right into it. The class howls.',
     prankDodged: 'You say nothing. {name} looks disappointed.',
-    intercom: 'Bing-bong. The office is on the intercom.',
-    intercomDelivered: '{name} is wanted at the office after class. Message delivered.',
-    intercomMissed: 'The office gives up waiting for {name}. The class snickers.',
-    intercomFell: 'There is no {name}. The class howls, and so does somebody at the office.',
-    intercomDodged: 'Nobody here by that name. Nice try, office.',
     noteReadOut: 'You read every word out loud. The class is delighted.',
     noteMumbled: 'You mumble. Read it like you mean it!',
+    noteSkipped: 'You think better of it, and put the note away unread.',
     windowOpened: 'You push the window up. The protest comes in with the air.',
     windowShut: 'You pull the window down.',
     crowdReads: 'A man outside reads his sign: “{sign}”',
