@@ -12,6 +12,7 @@ import { currentContext, disciplineAction, inSlapRange, peltAction, primaryActio
 import { calling, callsByVoice, startCalling, stopCalling } from './call.js';
 import { toggleSeatChart } from './seating.js';
 import { alarmState } from './alarm.js';
+import { windowOpen } from './crowd.js';
 import { asideWaiting } from './asides.js';
 import { keyLabel, keyLabelsVersion } from './keys.js';
 
@@ -189,6 +190,7 @@ function handsKey(ctx, game) {
   const speaking = game.phase + (callsByVoice() ? 'v' : 'k') + '|';
   if (ctx && (ctx.kind === 'note' || ctx.kind === 'panel')) return speaking + alarmState().code + alarmState().unlocked;
   if (ctx && ctx.kind === 'take') return speaking + game.stash.length + game.desk.join(',');
+  if (ctx && ctx.kind === 'window') return speaking + windowOpen(Number(ctx.id));
   if (!touchable(ctx)) return speaking;
   const slap = inSlapRange() && R.canSlap(game, ctx ? ctx.id : '') ? 's' : '';
   return speaking + slap + game.stash.join(',');
@@ -274,6 +276,12 @@ export function updatePromptAndActions() {
         parts.push({ key: keyLabel('help'), text: t('prompt.sit') });
         primary = t('actions.sit');
         break;
+      case 'window': {
+        const open = windowOpen(Number(ctx.id));
+        parts.push({ key: keyLabel('help'), text: t(open ? 'prompt.windowShut' : 'prompt.windowOpen') });
+        primary = t(open ? 'actions.windowShut' : 'actions.windowOpen');
+        break;
+      }
       case 'seated':
         parts.push({ key: keyLabel('rollCall'), text: t(voice ? 'prompt.callUpVoice' : 'prompt.callUpKey') });
         parts.push({ key: keyLabel('help'), text: t('prompt.standUp') });

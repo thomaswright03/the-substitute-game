@@ -23,7 +23,8 @@ test('sound starts only after the first interaction, and each event has its cue'
   await hooks(page, (s) => { s.game.elapsed = s.game.tuning.period - 9; });
   await page.waitForFunction(() => window.__substitute.audio.cues().includes('tick'));
   await expect(page.locator('#endOverlay')).toBeVisible({ timeout: 30_000 });
-  const cues = await hooks(page, (s) => s.audio.cues());
+  // (the breakdown on the end screen has sounds of its own, a moment later)
+  const cues = (await hooks(page, (s) => s.audio.cues())).filter((cue) => cue !== 'statLand');
   expect(cues[cues.length - 1]).toBe('bell');
 });
 

@@ -148,6 +148,7 @@ export function summonTripleT() {
   scene.add(made.body);
   visit = { act: 'knock', t: 0, was: -1, beat: 0, lit: 0, gasp: 2, pulse: 0, rest: 0, after: 0, target: null, ...made, swing: 0, drum: 0, door: null };
   S.cutscene = 'tripleT';
+  R.noteVisitor(S.game, 'tripleT'); // (the breakdown at the end of the period counts him)
   S.dreading = true; // nobody moves
   S.floored = new Set();
   pushLog(t('log.tripleTHeard'));

@@ -176,6 +176,7 @@ function unlock() {
 /** @type {Map<string, Take[]>} */
 const recorded = new Map();
 const SOUND_FILE = /^[\w.-]+\.(mp3|ogg|wav|m4a)$/i;
+let listed = false; // the list of recordings has been read (or there turned out to be none)
 const FADE = 0.45; // seconds a recording cut short takes to die away
 const RECORDING_WAIT = 1200; // ms a cue waits for its recording to be decoded before settling for the synthesized sound
 
@@ -211,6 +212,7 @@ async function findRecordedSounds() {
     }
     decodeRecorded();
   } catch { /* no recordings: everything is synthesized */ }
+  listed = true;
 }
 
 /**
@@ -220,8 +222,9 @@ async function findRecordedSounds() {
  * @param {Where} where
  * @param {number} at
  * @param {CueOptions} opts
+ * @param {GainNode} cut what it plays through (see play)
  */
-function playRecorded(a, name, where, at, opts) {
+function playRecorded(a, name, where, at, opts, cut) {
   const ready = (recorded.get(name) || []).filter((take) => take.buffer);
   if (!ready.length) return false;
   const source = a.ctx.createBufferSource();
@@ -237,21 +240,21 @@ function playRecorded(a, name, where, at, opts) {
   // (played round and round, it lasts as long as it is asked to)
   source.loop = !!opts.loop;
   let length = opts.loop && opts.dur ? opts.dur : whole;
-  const cut = !!opts.dur && (opts.loop || opts.dur < whole);
-  if (cut) length = /** @type {number} */ (opts.dur);
+  const clipped = !!opts.dur && (opts.loop || opts.dur < whole);
+  if (clipped) length = /** @type {number} */ (opts.dur);
   if (opts.fadeIn) {
     gain.gain.setValueAtTime(0, at);
     gain.gain.linearRampToValueAtTime(level, at + opts.fadeIn);
   }
-  if (cut || opts.fadeOut) {
+  if (clipped || opts.fadeOut) {
     // cut short (or asked to): it fades over its last moments
     const fade = Math.min(length, opts.fadeOut || FADE);
     gain.gain.setValueAtTime(level, at + length - fade);
     gain.gain.linearRampToValueAtTime(0, at + length);
   }
-  source.connect(gain).connect(output(a, where, at + length));
+  source.connect(gain).connect(cut).connect(output(a, where, at + length));
   source.start(at);
-  if (cut) source.stop(at + length);
+  if (clipped) source.stop(at + length);
   return true;
 }
 
@@ -688,6 +691,44 @@ const CUES = {
   tick(a, dest, at) {
     tone(a, dest, at, { type: 'square', freq: 1250, dur: 0.05, peak: 0.08 });
   },
+  // a sash window pushed up (crowd.js): the catch, and wood sliding in wood
+  windowOpen(a, dest, at) {
+    noise(a, dest, at, { dur: 0.04, peak: 0.3, filter: 'highpass', freq: 2600, q: 0.6 });
+    noise(a, dest, at + 0.08, { dur: 0.5, peak: 0.2, freq: 500, to: 1100, q: 1.4, attack: 0.1, hold: 0.25 });
+    tone(a, dest, at + 0.58, { freq: 150, to: 80, dur: 0.12, peak: 0.4 });
+  },
+  // ...and pulled down again, onto the sill
+  windowShut(a, dest, at) {
+    noise(a, dest, at, { dur: 0.5, peak: 0.2, freq: 1100, to: 450, q: 1.4, attack: 0.1, hold: 0.25 });
+    tone(a, dest, at + 0.5, { freq: 130, to: 60, dur: 0.16, peak: 0.55 });
+    noise(a, dest, at + 0.5, { dur: 0.05, peak: 0.3, filter: 'lowpass', freq: 900 });
+  },
+  // the breakdown at the end of a period (breakdown.js): a rubber stamp coming down on each number
+  statLand(a, dest, at, { rate = 1 }) {
+    tone(a, dest, at, { freq: 170 * rate, to: 70 * rate, dur: 0.16, peak: 0.6, attack: 0.003 });
+    noise(a, dest, at, { dur: 0.06, peak: 0.35, filter: 'lowpass', freq: 1400 * rate, attack: 0.002 });
+  },
+  // ...a roll on the snare while everybody waits for the last of them, louder as it goes
+  drumroll(a, dest, at) {
+    const dur = 3.4, strokes = Math.floor(dur * 26);
+    for (let i = 0; i < strokes; i++) {
+      const k = i / strokes;
+      noise(a, dest, at + (i / 26), { dur: 0.05, peak: 0.1 + 0.3 * k, freq: 1900, q: 0.8, attack: 0.002 });
+    }
+    tone(a, dest, at, { type: 'triangle', freq: 180, dur, peak: 0.05, attack: dur * 0.8, hold: dur * 0.15 });
+  },
+  // ...the cymbal it ends on
+  reveal(a, dest, at) {
+    noise(a, dest, at, { dur: 1.8, peak: 0.5, filter: 'highpass', freq: 3800, q: 0.4, attack: 0.004, hold: 0.05 });
+    noise(a, dest, at, { dur: 0.5, peak: 0.3, freq: 900, q: 0.8, attack: 0.003 });
+    tone(a, dest, at, { freq: 160, to: 60, dur: 0.3, peak: 0.5, attack: 0.004 });
+  },
+  // ...and what a trombone thinks of the answer: four notes, each lower, the last one sliding off
+  sadTrombone(a, dest, at) {
+    [[0, 233, 0.5], [0.95, 220, 0.5], [1.9, 208, 0.5], [2.85, 196, 1.4]].forEach(([when, pitch, dur], i) => {
+      voiced(a, dest, at + when, { pitch, contour: i === 3 ? [1, 0.97, 0.9, 0.78] : [1, 0.96], dur, vowel: [520, 900], peak: 0.4, attack: 0.04, breath: 0.03 });
+    });
+  },
 };
 
 // Plays a cue. Before the first gesture, or when muted, this does nothing audible, but the cue
@@ -700,19 +741,23 @@ const CUES = {
  * faster or slower (1 as recorded), `dur` cuts it off, faded, after that many seconds, `loop`
  * plays it round and round for `dur` seconds, and `fadeIn` / `fadeOut` are how long it takes to
  * come up and to die away.
+ * Returns a function that cuts the sound short (a drum roll nobody is waiting for any more).
  * @param {string} name
  * @param {Where & CueOptions} [options]
+ * @returns {() => void}
  */
 export function play(name, { pan = 0, from = null, who = null, ...opts } = {}) {
   playedCues.push(name);
   if (playedCues.length > 50) playedCues.shift();
   const a = engine;
-  if (!a || a.ctx.state !== 'running' || prefs.muted || !CUES[name]) return;
+  if (!a || a.ctx.state !== 'running' || prefs.muted || !CUES[name]) return () => {};
+  const cut = a.ctx.createGain();
   const sound = () => {
     if (engine !== a || a.ctx.state !== 'running' || prefs.muted) return;
     const at = a.ctx.currentTime + 0.01 + (opts.delay || 0);
-    if (playRecorded(a, name, { pan, from, who }, at, opts)) return;
-    CUES[name](a, output(a, { pan, from, who }, at + 8), at, opts);
+    if (playRecorded(a, name, { pan, from, who }, at, opts, cut)) return;
+    cut.connect(output(a, { pan, from, who }, at + 8));
+    CUES[name](a, cut, at, opts);
   };
   // a recording that is still being decoded (the first sound after the first click: the bell that
   // starts the period) is worth a moment's wait; after that it is the synthesized one or nothing
@@ -720,6 +765,150 @@ export function play(name, { pan = 0, from = null, who = null, ...opts } = {}) {
   if (pending.length && pending.length === (recorded.get(name) || []).length) {
     Promise.race([Promise.all(pending), new Promise((done) => setTimeout(done, RECORDING_WAIT))]).then(sound);
   } else sound();
+  return () => cut.gain.setTargetAtTime(0, a.ctx.currentTime, 0.03);
+}
+
+/* ---------------- sounds that go on ---------------- */
+
+// A loop is a sound that goes round and round until it is stopped: the crowd outside (crowd.js).
+// Whoever wants one says, as often as they like, how it should be heard now; it starts once
+// sound has (and its recording is ready), follows what is asked of it, and is silent when muted.
+
+/**
+ * How a loop is heard: how loud (0 is silent), from which side (-1 left to 1 right), and how
+ * muffled (everything above `cutoff` Hz is taken off it: a sound heard through a wall).
+ * @typedef {{gain: number, pan: number, cutoff: number}} LoopMix
+ */
+/** @typedef {{stop: (at: number) => void, level: GainNode, side: StereoPannerNode | null, muffle: BiquadFilterNode}} LoopNodes */
+/** @type {Map<string, LoopMix & {nodes: LoopNodes | null}>} */
+const loops = new Map();
+/** @type {Map<AudioBuffer, AudioBuffer>} recordings, made to join up with themselves */
+const joined = new Map();
+const LOOP_SETTLE = 0.12; // seconds for a loop to follow a change
+const LOOP_TRIM = 0.06; // seconds dropped from each end of a recording (an encoder's padding)
+const LOOP_FADE = 1.2; // seconds of its end that are faded into its beginning
+
+/**
+ * A recording that can go round without a seam: its last moments fade into what came just
+ * before its first, so the end runs into the start as if it had never stopped.
+ * @param {Engine} a
+ * @param {AudioBuffer} buffer
+ */
+function seamless(a, buffer) {
+  const made = joined.get(buffer);
+  if (made) return made;
+  const skip = Math.floor(LOOP_TRIM * buffer.sampleRate);
+  const fade = Math.min(Math.floor(LOOP_FADE * buffer.sampleRate), Math.floor((buffer.length - 2 * skip) / 4));
+  const length = buffer.length - 2 * skip - fade;
+  if (fade < 1) return buffer;
+  const out = a.ctx.createBuffer(buffer.numberOfChannels, length, buffer.sampleRate);
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const from = buffer.getChannelData(c), to = out.getChannelData(c);
+    to.set(from.subarray(skip + fade, skip + fade + length));
+    for (let j = 0; j < fade; j++) {
+      const k = (j / fade) * Math.PI / 2, i = length - fade + j;
+      to[i] = to[i] * Math.cos(k) + from[skip + j] * Math.sin(k);
+    }
+  }
+  joined.set(buffer, out);
+  return out;
+}
+
+/** The loops that are synthesized until a recording is listed for them: each returns how to stop it. @type {Record<string, (a: Engine, dest: AudioNode) => (at: number) => void>} */
+const LOOPS = {
+  // a crowd, a long way off: two bands of noise, swelling on the beat of a chant
+  crowd(a, dest) {
+    const beat = a.ctx.createOscillator();
+    beat.frequency.value = 1.55;
+    const swell = a.ctx.createGain();
+    swell.gain.value = 0.6;
+    const depth = a.ctx.createGain();
+    depth.gain.value = 0.35;
+    beat.connect(depth).connect(swell.gain);
+    swell.connect(dest);
+    const sources = [[420, 0.9, 1], [1150, 1.4, 0.45]].map(([freq, q, level]) => {
+      const src = a.ctx.createBufferSource();
+      src.buffer = a.noise;
+      src.loop = true;
+      const band = a.ctx.createBiquadFilter();
+      band.type = 'bandpass';
+      band.frequency.value = freq;
+      band.Q.value = q;
+      const g = a.ctx.createGain();
+      g.gain.value = level;
+      src.connect(band).connect(g).connect(swell);
+      src.start(0, Math.random() * 0.5);
+      return src;
+    });
+    beat.start();
+    return (at) => { for (const node of [beat, ...sources]) node.stop(at); };
+  },
+};
+
+/**
+ * Sets a loop going, if it can be yet. A loop with a recording listed waits for it to be read.
+ * @param {Engine} a
+ * @param {string} name
+ * @param {LoopMix} mix
+ * @returns {LoopNodes | null}
+ */
+function startLoop(a, name, mix) {
+  const takes = recorded.get(name);
+  const buffer = takes ? takes.map((take) => take.buffer).find(Boolean) : null;
+  if (takes ? !buffer : !listed || !LOOPS[name]) return null;
+  const muffle = a.ctx.createBiquadFilter();
+  muffle.type = 'lowpass';
+  muffle.frequency.value = mix.cutoff;
+  const level = a.ctx.createGain();
+  level.gain.value = 0;
+  const side = a.ctx.createStereoPanner ? a.ctx.createStereoPanner() : null;
+  if (side) {
+    side.pan.value = mix.pan;
+    muffle.connect(level).connect(side).connect(a.master);
+  } else muffle.connect(level).connect(a.master);
+  if (!buffer) return { stop: LOOPS[name](a, muffle), level, side, muffle };
+  const src = a.ctx.createBufferSource();
+  src.buffer = seamless(a, buffer);
+  src.loop = true;
+  src.connect(muffle);
+  src.start(0, Math.random() * src.buffer.duration);
+  return { stop: (at) => src.stop(at), level, side, muffle };
+}
+
+/**
+ * Says how a loop should be heard from now on, and starts it if it isn't going. Call it as
+ * often as the mix changes (every frame will do).
+ * @param {string} name a recording listed in assets/sfx/manifest.json, or one of the synthesized LOOPS
+ * @param {LoopMix} mix
+ */
+export function setLoop(name, mix) {
+  const loop = loops.get(name) || { gain: 0, pan: 0, cutoff: 20000, nodes: null };
+  loops.set(name, Object.assign(loop, mix));
+  const a = engine;
+  if (!a || a.ctx.state !== 'running') return;
+  if (!loop.nodes && loop.gain > 0) loop.nodes = startLoop(a, name, loop);
+  if (!loop.nodes) return;
+  const now = a.ctx.currentTime;
+  loop.nodes.level.gain.setTargetAtTime(loop.gain, now, LOOP_SETTLE);
+  loop.nodes.muffle.frequency.setTargetAtTime(loop.cutoff, now, LOOP_SETTLE);
+  if (loop.nodes.side) loop.nodes.side.pan.setTargetAtTime(Math.max(-1, Math.min(1, loop.pan)), now, LOOP_SETTLE);
+}
+
+/** Stops a loop: it dies away over a moment. @param {string} name */
+export function stopLoop(name) {
+  const loop = loops.get(name);
+  if (!loop) return;
+  loops.delete(name);
+  if (!loop.nodes || !engine) return;
+  const now = engine.ctx.currentTime;
+  loop.nodes.level.gain.setTargetAtTime(0, now, LOOP_SETTLE);
+  loop.nodes.stop(now + LOOP_SETTLE * 6);
+}
+
+/** What a loop is doing (for tests and diagnostics): null when nobody has asked for it. @param {string} name */
+export function loopNow(name) {
+  const loop = loops.get(name);
+  return loop ? { gain: loop.gain, pan: loop.pan, cutoff: loop.cutoff, sounding: !!loop.nodes } : null;
 }
 
 /* ---------------- recorded lines ---------------- */
