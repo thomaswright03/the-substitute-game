@@ -67,7 +67,7 @@ are named here anyway.
 - `laughBig.mp3`: "Medium Group Laughing" (freesound.org/s/653919), uploader IENBA. Cut to its
   first nine seconds, made louder, and faded out.
 
-Five more, added on 2026-11-24, are the end-of-period breakdown. They
+Eight more, added on 2026-11-24, are the end-of-period breakdown and the protest outside. They
 come from Freesound too, each checked on its own page as released into the public domain
 (Creative Commons 0), and each cut from the page's high-quality MP3 preview; the uploaders are
 named here anyway.
@@ -80,6 +80,11 @@ named here anyway.
   mono.
 - `sadTrombone.mp3`: "wah wah sad trombone" (freesound.org/s/175409), uploader kirbydx. Trimmed
   to the tune, made a little louder and saved in mono.
+- `crowd.mp3`: "Crowd Shouting" (freesound.org/s/101871), uploader DickBlox. Twenty-eight
+  seconds from the middle of it, saved in mono; the game fades its end into its beginning so
+  that it loops.
+- `windowOpen.mp3` and `windowShut.mp3`: "Old window open & close" (freesound.org/s/757653),
+  uploader xkeril. The opening and the closing, each cut out, made louder and saved in mono.
 
 ## Removed: expressive face model (`assets/face.glb`) — licence unknown
 

@@ -217,3 +217,45 @@ export function setupVoices() {
   onAudioPrefsChange((prefs) => { if (prefs.muted || !prefs.voices) silenceVoices(); });
   onClipsChange(() => decoded.clear());
 }
+
+/* ---------------- the crowd outside ---------------- */
+
+// The men at the protest who read their signs out (crowd.js). There are no recordings of them
+// yet: the browser's speech voice stands in, as three men who sound nothing like each other.
+/** @type {{pitch: number, rate: number}[]} */
+const CROWD = [{ pitch: 0.55, rate: 0.92 }, { pitch: 1.0, rate: 1.14 }, { pitch: 1.5, rate: 1.02 }];
+export const CROWD_VOICES = CROWD.length;
+
+/**
+ * A man in the crowd shouts something through an open window. He never talks over a student:
+ * if anybody in the room is speaking, he keeps it to himself.
+ * @param {string} text
+ * @param {number} which of the CROWD_VOICES
+ * @param {import('./audio.js').Place} from where outside he is
+ * @param {number} loud how much louder than talking
+ */
+export function heckle(text, which, from, loud) {
+  spokenLines.push({ id: 'crowd', text, source: 'speech' });
+  if (spokenLines.length > 50) spokenLines.shift();
+  const s = synth();
+  const prefs = audioPrefs();
+  if (!s || prefs.muted || !prefs.voices || prefs.volume <= 0) return false;
+  if ((current && current.playing()) || s.speaking || s.pending) return false;
+  const lang = currentLanguage();
+  const profile = CROWD[which % CROWD.length];
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = LOCALES[lang] || lang;
+  const all = s.getVoices().filter((v) => v.lang.toLowerCase().startsWith(lang));
+  const men = all.filter((v) => MALE.test(v.name) && !FEMALE.test(v.name));
+  const voices = men.length ? men : all;
+  if (voices.length) utter.voice = voices[which % voices.length];
+  utter.pitch = profile.pitch;
+  utter.rate = profile.rate;
+  utter.volume = Math.max(0, Math.min(1, prefs.volume * heard(from, null).gain * loud));
+  /** @type {Utterance} */
+  const line = { priority: 0, playing: () => s.speaking, stop() { /* speech is cancelled by stopCurrent */ } };
+  utter.onend = utter.onerror = () => { if (current === line) current = null; };
+  current = line;
+  s.speak(utter);
+  return true;
+}

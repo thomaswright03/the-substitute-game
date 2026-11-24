@@ -10,6 +10,9 @@
     "statLand": ["statLand.mp3"],
     "drumroll": ["drumroll.mp3"],
     "reveal": ["reveal.mp3"],
-    "sadTrombone": ["sadTrombone.mp3"]
+    "sadTrombone": ["sadTrombone.mp3"],
+    "crowd": ["crowd.mp3"],
+    "windowOpen": ["windowOpen.mp3"],
+    "windowShut": ["windowShut.mp3"]
   }
 }

@@ -11,6 +11,7 @@ import { pickSeat } from './seating.js';
 import { openDiscipline } from './discipline.js';
 import { alarmState, alarmThings, openKeypad, pressAlarm } from './alarm.js';
 import { deskAction, deskContext, deskThings } from './deskside.js';
+import { toggleWindow, windowThings } from './crowd.js';
 
 const INTERACT_RANGE = 3.3;
 const INTERACT_COS = 0.82;
@@ -35,14 +36,20 @@ function nearestStudent() {
   return best;
 }
 
-// The note, the panel or the teacher's chair, when the teacher is close and looking straight at it.
+// The note, the panel, the teacher's chair or a window, when the teacher is close and looking straight at it.
+let aimedWindow = -1; // which window, when it is one
 function nearestThing() {
   let best = null, bestScore = THING_COS;
-  for (const thing of [...alarmThings(), ...deskThings()]) {
+  aimedWindow = -1;
+  for (const thing of [...alarmThings(), ...deskThings(), ...windowThings()]) {
     const d = tmpV.copy(thing.position).sub(camera.position);
     if (d.length() > THING_RANGE) continue;
     const dot = d.normalize().dot(camForward);
-    if (dot > bestScore) { bestScore = dot; best = thing.id; }
+    if (dot > bestScore) {
+      bestScore = dot;
+      best = thing.id;
+      aimedWindow = 'index' in thing ? thing.index : -1;
+    }
   }
   return best;
 }
@@ -72,7 +79,7 @@ export function updateAim() {
 
 // What E / F would act on right now, or null. The same object is reused on every call (this
 // runs every frame), so read it straight away.
-/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'seated' | 'coming' | 'visitor'} ContextKind */
+/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'window' | 'seated' | 'coming' | 'visitor'} ContextKind */
 /** @type {{kind: ContextKind, id: string}} */
 const context = { kind: 'calm', id: '' };
 /**
@@ -94,7 +101,8 @@ export function currentContext() {
   const desk = deskContext();
   // (except to read the sheet lying on it)
   if (desk && !S.seatChartOpen && S.aim.thing !== 'note') return ctx(desk.kind, desk.id);
-  if (S.aim.thing) return ctx(S.aim.thing, '');
+  // (a window's id is which one it is, counting from the board)
+  if (S.aim.thing) return ctx(S.aim.thing, S.aim.thing === 'window' ? String(aimedWindow) : '');
   if (!id) return null;
   const st = game.students[id];
   if (st.active && R.canMisbehave(game, id)) return ctx('help', id);
@@ -115,6 +123,7 @@ export function primaryAction() {
       else openKeypad();
       break;
     case 'chair': case 'seated': case 'coming': case 'visitor': deskAction(ctx.kind); break;
+    case 'window': toggleWindow(Number(ctx.id)); break;
     default: break;
   }
   emit('rulesChanged');

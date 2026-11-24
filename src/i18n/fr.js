@@ -289,6 +289,8 @@ export default {
     ],
   },
   prompt: {
+    windowOpen: 'Ouvrir la fenêtre',
+    windowShut: 'Fermer la fenêtre',
     sit: 'S’asseoir à votre bureau',
     standUp: 'Se lever',
     callUpVoice: 'Maintenez-la et dites un nom pour l’appeler à votre bureau',
@@ -318,6 +320,8 @@ export default {
     friendNear: 'avec {name} qui l’encourage',
   },
   actions: {
+    windowOpen: 'Ouvrir la fenêtre',
+    windowShut: 'Fermer la fenêtre',
     sit: 'S’asseoir',
     standUp: 'Se lever',
     sendBack: 'À sa place',
@@ -511,6 +515,9 @@ export default {
     intercomDodged: 'Personne de ce nom ici. Bien essayé, le secrétariat.',
     noteReadOut: 'Vous lisez chaque mot à voix haute. La classe est ravie.',
     noteMumbled: 'Vous marmonnez. Lisez-le avec conviction !',
+    windowOpened: 'Vous remontez la fenêtre. La manifestation entre avec l’air.',
+    windowShut: 'Vous rabaissez la fenêtre.',
+    crowdReads: 'Dehors, un homme lit sa pancarte : « {sign} »',
     alarmUnlocked: 'Le capot s’ouvre avec un clic. Le bouton brille.',
     alarmDenied: 'Le panneau bourdonne. Mauvais code.',
     alarmPressed: 'Vous appuyez sur le bouton d’urgence.',

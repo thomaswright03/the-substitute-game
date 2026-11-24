@@ -29,7 +29,12 @@ student who loses it and leaves: `glass` (a window breaking), `slam` (a door), `
 
 The end-of-period breakdown has `statLand` (the stamp on each number: it is played a little
 higher for each line), `drumroll` (about three and a half seconds: the last line waits for it
-to end), `reveal` (the cymbal the roll ends on) and `sadTrombone`.
+to end), `reveal` (the cymbal the roll ends on) and `sadTrombone`. The teacher opening and
+closing a window: `windowOpen` and `windowShut`.
+
+One name is a loop, not a single sound: `crowd`, the protest outside the windows, which plays
+for the whole period. Any recording of a steady crowd will do (twenty seconds or more): the
+game fades the end of it into the beginning, so the file itself need not loop cleanly.
 
 Only use recordings you have the right to ship: your own, ones generated for you, or ones under
 a licence that allows it (and add the credit to `THIRD_PARTY_NOTICES.md` where the licence asks

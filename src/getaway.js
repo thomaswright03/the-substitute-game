@@ -164,6 +164,7 @@ function shatter(index) {
   const left = new THREE.Mesh(pane.geometry, new THREE.MeshBasicMaterial({ map: jagged, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
   left.position.copy(pane.position);
   left.quaternion.copy(pane.quaternion);
+  left.scale.copy(pane.scale); // (an open window has less glass in it to break: crowd.js)
   left.raycast = () => {};
   left.userData.noAO = true;
   scene.add(left);
@@ -267,6 +268,11 @@ export function resetGetaways() {
   shards.length = 0;
   if (shardMesh) shardMesh.count = 0;
   seen.clear();
+}
+
+/** Whether a window has had somebody through it this period. @param {number} index */
+export function windowBroken(index) {
+  return broken.has(index);
 }
 
 /** What has been broken and opened (for the tests). */

@@ -18,6 +18,7 @@ import { clearFloor, clearHandsOn, clearProjectile } from './effects.js';
 import { clearLightning } from './lightning.js';
 import { clearTripleT } from './triplet.js';
 import { resetGetaways } from './getaway.js';
+import { resetCrowd } from './crowd.js';
 import { clearAliens } from './aliens.js';
 import { resetAlarm } from './alarm.js';
 import { resetDeskside } from './deskside.js';
@@ -118,6 +119,7 @@ function resetVisuals() {
   clearLightning();
   clearTripleT();
   resetGetaways();
+  resetCrowd();
   clearAliens();
   resetAlarm();
   resetDeskside();

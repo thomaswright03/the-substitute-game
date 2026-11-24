@@ -306,6 +306,8 @@ const EN = {
     ],
   },
   prompt: {
+    windowOpen: 'Open the window',
+    windowShut: 'Close the window',
     sit: 'Sit at your desk',
     standUp: 'Stand up',
     callUpVoice: 'Hold it and say a name to call them up to your desk',
@@ -335,6 +337,8 @@ const EN = {
     friendNear: 'egged on by {name}',
   },
   actions: {
+    windowOpen: 'Open window',
+    windowShut: 'Close window',
     sit: 'Sit',
     standUp: 'Stand up',
     sendBack: 'Send back',
@@ -532,6 +536,9 @@ const EN = {
     intercomDodged: 'Nobody here by that name. Nice try, office.',
     noteReadOut: 'You read every word out loud. The class is delighted.',
     noteMumbled: 'You mumble. Read it like you mean it!',
+    windowOpened: 'You push the window up. The protest comes in with the air.',
+    windowShut: 'You pull the window down.',
+    crowdReads: 'A man outside reads his sign: “{sign}”',
     alarmUnlocked: 'The cover clicks open. The button is glowing.',
     alarmDenied: 'The panel buzzes. Wrong code.',
     alarmPressed: 'You press the emergency button.',

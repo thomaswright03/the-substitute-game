@@ -289,6 +289,8 @@ export default {
     ],
   },
   prompt: {
+    windowOpen: 'Abrir la ventana',
+    windowShut: 'Cerrar la ventana',
     sit: 'Sentarte en tu mesa',
     standUp: 'Levantarte',
     callUpVoice: 'Mantenla pulsada y di un nombre para llamarlo a tu mesa',
@@ -318,6 +320,8 @@ export default {
     friendNear: 'con {name} dándole cuerda',
   },
   actions: {
+    windowOpen: 'Abrir ventana',
+    windowShut: 'Cerrar ventana',
     sit: 'Sentarse',
     standUp: 'Levantarse',
     sendBack: 'A su sitio',
@@ -511,6 +515,9 @@ export default {
     intercomDodged: 'Aquí no hay nadie con ese nombre. Buen intento, secretaría.',
     noteReadOut: 'Lees cada palabra en voz alta. La clase está encantada.',
     noteMumbled: 'Farfullas. ¡Léela con ganas!',
+    windowOpened: 'Subes la ventana. La protesta entra con el aire.',
+    windowShut: 'Bajas la ventana.',
+    crowdReads: 'Un hombre de fuera lee su pancarta: «{sign}»',
     alarmUnlocked: 'La tapa se abre con un clic. El botón brilla.',
     alarmDenied: 'El panel zumba. Código incorrecto.',
     alarmPressed: 'Pulsas el botón de emergencia.',
