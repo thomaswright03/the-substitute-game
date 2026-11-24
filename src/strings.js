@@ -276,6 +276,8 @@ const EN = {
     buttonVoice: 'Hold to call a name',
     buttonShout: 'Hold to shout a name',
     buttonShoutAt: 'Shout at {name}',
+    buttonCallUp: 'Hold to call someone up',
+    buttonTalk: 'Talk to {name}',
     lines: [
       'Present and accounted for!',
       'Alive and unfortunately awake.',
@@ -288,6 +290,14 @@ const EN = {
     ],
   },
   prompt: {
+    sit: 'Sit at your desk',
+    standUp: 'Stand up',
+    callUpVoice: 'Hold it and say a name to call them up to your desk',
+    callUpKey: 'Call up the student you’re looking at',
+    coming: '{name} is on the way up',
+    talkVoice: 'Hold it and talk to {name}',
+    talkType: 'Type what you say to {name}',
+    sendBack: 'Send {name} back',
     noteCode: 'A sticky note: “Alarm code {code}”',
     panelLocked: 'Emergency panel. Enter the code',
     panelOpen: 'Press the emergency button',
@@ -309,6 +319,9 @@ const EN = {
     friendNear: 'egged on by {name}',
   },
   actions: {
+    sit: 'Sit',
+    standUp: 'Stand up',
+    sendBack: 'Send back',
     keypad: 'Enter code',
     alarm: 'Press it',
     slap: 'Slap',
@@ -365,6 +378,16 @@ const EN = {
   // interruptions the teacher answers out loud: a question with a catch in it, and the office
   // on the intercom asking for someone who may not exist (asides.js). The answers are what the
   // microphone might make of the reply the class is fishing for.
+  desk: {
+    typeHere: 'Type what you say, then Enter',
+    typeLabel: 'Say something to the student at your desk',
+    arrive: ['You wanted to see me?', 'Am I in trouble?', 'What did I do?'],
+    leave: ['Finally.', 'Okay.', 'That’s it?'],
+    // what a student says when there is nobody to write their answer (see deskside.js)
+    stock: ['I don’t know.', 'It wasn’t me.', 'Can I go back to my seat now?', 'Huh?', 'If you say so.'],
+    // said to the student at the desk, any of these sends them back
+    dismissals: ['go sit down', 'sit down', 'sit back down', 'back to your seat', 'you can go', 'you may go', 'that’s all', 'that is all', 'dismissed'],
+  },
   asides: {
     asksKicker: '{name} has a question',
     intercomKicker: 'Office intercom',
@@ -498,6 +521,9 @@ const EN = {
     calledBusy: '{name} is too busy acting up to hear their name. Settle them first.',
     calledUnheard: '{name} can’t hear you over the noise. Go closer, or quieten the class.',
     calledAlready: '{name} is already marked present.',
+    summoned: 'You call {name} up to your desk.',
+    dismissed: '{name} goes back to their seat.',
+    deskSaid: 'You, to {name}: “{heard}”',
     calledNobody: 'Nobody answers to “{heard}”.',
     shoutStopped: '“{name}!” {name} freezes mid-throw. Caught!',
     shoutFroze: '“{name}!” {name} stops dead.',

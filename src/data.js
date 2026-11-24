@@ -78,6 +78,14 @@ export const ROOM = {
   doorX: -2.6,
 };
 
+// The teacher's desk: in the front corner by the door-side wall, clear of the chalkboard, and
+// facing the class. Its footprint (half sizes, metres) is also what the teacher bumps into.
+export const TEACHER_DESK = { x: -3.15, z: ROOM.frontZ + 1.45, halfWidth: 0.75, halfDepth: 0.38 };
+// ...the chair behind it, where the teacher can sit (deskside.js), and the spot in front of it
+// where a student called up for a word stands.
+export const TEACHER_CHAIR = { x: TEACHER_DESK.x, z: TEACHER_DESK.z - TEACHER_DESK.halfDepth - 0.34 };
+export const DESK_SPOT = { x: TEACHER_DESK.x, z: TEACHER_DESK.z + TEACHER_DESK.halfDepth + 0.6 };
+
 // The teacher walks at this speed (m/s) and starts each period at the back of the room.
 export const TEACHER = { speed: 3.1, startZ: ROOM.backZ - 1.7 };
 

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import './three-setup.js';
 import { onLanguageChange, t } from './strings.js';
-import { ROOM } from './data.js';
+import { ROOM, TEACHER_DESK } from './data.js';
 import { canvasTexture, ceilingTexture, drawSlate, floorTextures, redrawTexture, wallTexture } from './textures.js';
 import { RAIL_Y, WINDOWS, box, buildDecor, mergeStatic, shadows } from './decor.js';
 import { buildProtest } from './protest.js';
@@ -368,9 +368,6 @@ export function buildRoom(scene) {
   scene.add(mergeStatic(teacherDesk));
 }
 
-// The teacher's desk: in the front corner by the door-side wall, clear of the chalkboard, and
-// facing the class. Its footprint (half sizes, metres) is also what the teacher bumps into.
-export const TEACHER_DESK = { x: -3.15, z: ROOM.frontZ + 1.45, halfWidth: 0.75, halfDepth: 0.38 };
 
 const teacherWood = new THREE.MeshStandardMaterial({ color: 0x6e4526, roughness: 0.6 });
 const teacherWoodDark = new THREE.MeshStandardMaterial({ color: 0x54331b, roughness: 0.65 });

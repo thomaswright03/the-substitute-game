@@ -77,6 +77,8 @@ function handleEvent(e) {
         if (e.result === 'stoppedThrow') clearProjectile();
       }
       break;
+    case 'summoned': pushLog(t('log.summoned', { name: n })); break;
+    case 'dismissed': pushLog(t('log.dismissed', { name: n })); break;
     case 'markedByOffice':
       pushLog(t('log.markedByOffice', { name: n }));
       break;

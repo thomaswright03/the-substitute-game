@@ -6,7 +6,7 @@ import './three-setup.js';
 import { ROOM } from './data.js';
 import { S } from './session.js';
 import { scene } from './world.js';
-import { TEACHER_DESK } from './scene.js';
+import { TEACHER_DESK } from './data.js';
 import { canvasTexture, redrawTexture } from './textures.js';
 import { $, el } from './dom.js';
 import { openDialog, closeDialog } from './dialogs.js';

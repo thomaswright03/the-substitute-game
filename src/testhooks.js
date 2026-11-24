@@ -12,6 +12,7 @@ import { applyExpression, faceMeasure, faceOffsetFromHead, faceReport } from './
 import { currentContext } from './aim.js';
 import { drainEvents } from './events.js';
 import { renderControlsLists } from './input.js';
+import { deskNow, tellVisitor } from './deskside.js';
 import { audioStarted, heard, playedCues } from './audio.js';
 import { playedClips, spokenLines } from './voice.js';
 import { currentShout } from './shout.js';
@@ -91,6 +92,8 @@ export function exposeTestHooks() {
     storms: stormsNow,
     tripleT: tripleTNow,
     getaways: getawaysNow,
+    desk: deskNow,
+    tellVisitor,
     aliens: aliensNow,
     alarm: alarmState,
     aside: asideNow,

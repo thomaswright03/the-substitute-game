@@ -32,5 +32,8 @@
     "knip": "6.38.0",
     "three": "0.186.0",
     "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.13.0"
   }
 }

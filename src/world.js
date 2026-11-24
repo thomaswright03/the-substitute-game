@@ -8,11 +8,11 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { STUDENTS } from './data.js';
+import { STUDENTS, TEACHER_DESK } from './data.js';
 import * as R from './rules.js';
 import { el } from './dom.js';
 import { S } from './session.js';
-import { TEACHER_DESK, buildDesks, buildRoom, deskPosition, seatPosition, setSunShadows } from './scene.js';
+import { buildDesks, buildRoom, deskPosition, seatPosition, setSunShadows } from './scene.js';
 import { setAtmosphere, updateAtmosphere } from './atmosphere.js';
 import { updateProtest } from './protest.js';
 import { DECOR_COLLIDERS, setDoorOpen } from './decor.js';
@@ -429,6 +429,7 @@ function backWithOwner(items, owner) {
  * @param {StudentState} st
  */
 function roamWant(s, st) {
+  if (st.atDesk && !st.removed) return 'desk';
   if (!st.active || st.detained || st.removed) return 'seat';
   if (s.fail === 'LEAVE' && st.warnedHigh) return 'escape';
   return st.up && st.escalation >= S.game.tuning.upAt - 15 ? 'wander' : 'seat';

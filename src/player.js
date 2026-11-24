@@ -1,11 +1,13 @@
 // The teacher: position, view direction and walking, with collisions against the desks and walls.
 import * as THREE from 'three';
-import { ROOM, TEACHER } from './data.js';
+import { ROOM, TEACHER, TEACHER_CHAIR } from './data.js';
 import { S } from './session.js';
 import { BINDINGS } from './keys.js';
 import { world } from './world.js';
 
 export const EYE_HEIGHT = 1.62;
+const SEATED_EYE = 1.2; // sitting in the chair behind the teacher's desk
+const SIT_RATE = 9; // how briskly the view sinks into the chair and rises out of it
 const PLAYER_RADIUS = 0.35;
 const DESK_RADIUS = 0.85;
 const MOVE_SPEED = TEACHER.speed;
@@ -16,7 +18,8 @@ const EDGE_ASSIST_RATE_YAW = 1.1;
 const EDGE_ASSIST_RATE_PITCH = 0.85;
 const MOVE_STEP = 1 / 30; // movement is integrated in steps no longer than this
 
-const START = { x: 0, z: TEACHER.startZ, yaw: 0, pitch: -0.05 };
+// (`seated`: in the chair behind their desk, see deskside.js; `eye` is how high their eyes are now)
+const START = { x: 0, z: TEACHER.startZ, yaw: 0, pitch: -0.05, seated: false, eye: EYE_HEIGHT };
 export const player = { ...START };
 
 // Held keys by physical position (KeyboardEvent.code, see keys.js), the on-screen stick, and the mouse's hover-look state (set by input.js).
@@ -66,6 +69,14 @@ function movePlayer(dt) {
   if (keys.PageUp || (lookMode && keys.ArrowUp)) player.pitch += PITCH_SPEED * dt;
   if (keys.PageDown || (lookMode && keys.ArrowDown)) player.pitch -= PITCH_SPEED * dt;
   clampPitch();
+
+  player.eye += ((player.seated ? SEATED_EYE : EYE_HEIGHT) - player.eye) * Math.min(1, SIT_RATE * dt);
+  if (player.seated) {
+    // sitting down: they can look about, and that is all
+    player.x = TEACHER_CHAIR.x;
+    player.z = TEACHER_CHAIR.z;
+    return;
+  }
 
   const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
   const rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
@@ -125,9 +136,15 @@ export function stepPlayer(dt) {
   }
 }
 
+/** Whether the player is pushing a key or the stick to walk. */
+export function wantsToWalk() {
+  return !!(keys[BINDINGS.forward] || keys[BINDINGS.back] || keys[BINDINGS.left] || keys[BINDINGS.right]
+    || ((keys.ArrowUp || keys.ArrowDown) && !keys.ShiftLeft && !keys.ShiftRight) || Math.hypot(joy.x, joy.y) > 0.35);
+}
+
 /** @param {THREE.Camera} camera */
 export function syncCamera(camera) {
-  camera.position.set(player.x, EYE_HEIGHT, player.z);
+  camera.position.set(player.x, player.eye, player.z);
   camera.rotation.set(player.pitch, player.yaw, 0);
   camera.updateMatrixWorld(true);
   camera.getWorldDirection(camForward);

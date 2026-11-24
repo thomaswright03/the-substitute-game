@@ -42,6 +42,10 @@ const queue = [];
 const phraseListeners = [];
 /** @type {(() => boolean)[]} */
 const keyListeners = [];
+/** @type {((id: string) => boolean)[]} */
+const nameListeners = [];
+/** @type {((heard: string) => boolean)[]} */
+const spokenListeners = [];
 let phraseTaken = false;
 
 function changed() {
@@ -65,6 +69,25 @@ export function onPhrase(fn) {
  */
 export function onCallKey(fn) {
   keyListeners.push(fn);
+}
+
+/**
+ * Listens for everything the teacher says in one breath. `fn(heard)` is called when the call key
+ * comes up, with all that was made out while it was down; returning true means "that was said
+ * to me", and nothing more is made of it.
+ * @param {(heard: string) => boolean} fn
+ */
+export function onSpoken(fn) {
+  spokenListeners.push(fn);
+}
+
+/**
+ * Listens for names. `fn(id)` is asked, each time a student's name is said, whether that was
+ * for it to deal with (the teacher calling someone up to their desk) and not a shout.
+ * @param {(id: string) => boolean} fn
+ */
+export function onName(fn) {
+  nameListeners.push(fn);
 }
 
 /** Whether the player has chosen to speak with their voice (and the browser can listen). */
@@ -101,6 +124,10 @@ function distanceTo(id) {
 function say(id) {
   const game = S.game;
   const toMark = game.phase === 'attendance' && game.attendance.remaining.includes(id);
+  if (!toMark && nameListeners.some((fn) => fn(id))) {
+    emit('rulesChanged');
+    return;
+  }
   const result = toMark ? R.callName(game, id, distanceTo(id)) : R.shoutAt(game, id, distanceTo(id));
   if (result !== null) emit('rulesChanged');
 }
@@ -178,7 +205,7 @@ export function stopCalling() {
   const heard = calling.heard;
   if (heard && S.running && !frozen()) {
     // a last chance for whoever listens in to make something of it
-    const taken = phraseTaken || phraseListeners.some((fn) => fn(heard, true));
+    const taken = spokenListeners.some((fn) => fn(heard)) || phraseTaken || phraseListeners.some((fn) => fn(heard, true));
     // something was said, but it was nobody's name: the student it sounded most like objects
     if (!taken && !namedThisHold.size) {
       pushLog(t('log.calledNobody', { heard }));

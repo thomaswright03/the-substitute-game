@@ -20,6 +20,7 @@ import { clearTripleT } from './triplet.js';
 import { resetGetaways } from './getaway.js';
 import { clearAliens } from './aliens.js';
 import { resetAlarm } from './alarm.js';
+import { resetDeskside } from './deskside.js';
 import { releaseLook, requestLook, stopHoverLook } from './pointer.js';
 import { on } from './bus.js';
 import { play } from './audio.js';
@@ -117,6 +118,7 @@ function resetVisuals() {
   resetGetaways();
   clearAliens();
   resetAlarm();
+  resetDeskside();
   clearSpeech();
   clearShout();
   clearAsides();

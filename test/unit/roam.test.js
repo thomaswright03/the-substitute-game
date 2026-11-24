@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { PORTALS, beginExit, doorPushed, getaways, isLeaving, isRoaming, resetRoam, stepRoam, wayBetween } from '../../src/roam.js';
-import { ROOM } from '../../src/data.js';
+import { PORTALS, beginExit, doorPushed, getaways, isLeaving, isRoaming, reachedDesk, resetRoam, stepRoam, wayBetween } from '../../src/roam.js';
+import { DESK_SPOT, ROOM, TEACHER_DESK } from '../../src/data.js';
 
 const chair = { x: ROOM.colsX[1], z: ROOM.rowsZ[0] + 0.5 };
 const rnd = () => 0.5;
@@ -129,6 +129,30 @@ describe('leaving for good', () => {
     let steps = 0, at = ready;
     while (isLeaving('e') && !at.out && steps++ < 200) at = stepRoam('e', 'seat', chair, 1 / 30, 0, rnd);
     assert.ok(steps < 40, `took ${steps} frames to go through`);
+    resetRoam();
+  });
+});
+
+describe('called up to the teacher’s desk', () => {
+  test('a student walks up the aisles, stands in front of the desk facing the teacher, and walks back when sent', () => {
+    resetRoam();
+    assert.equal(reachedDesk('v'), false);
+    const up = walk('v', 'desk', 12);
+    assert.ok(reachedDesk('v'));
+    assert.ok(Math.hypot(up.last.x - DESK_SPOT.x, up.last.z - DESK_SPOT.z) < 0.01);
+    assert.ok(Math.abs(Math.abs(up.last.yaw) - Math.PI) < 1e-9, 'facing the board, where the teacher sits');
+    assert.equal(up.last.moving, false);
+    // in front of the desk, not in it, and nobody walked through a desk to get there
+    assert.ok(DESK_SPOT.z > TEACHER_DESK.z + TEACHER_DESK.halfDepth + 0.3);
+    for (const at of up.visited) {
+      // (the first steps are sideways out of their own chair)
+      if (Math.abs(at.z - chair.z) < 1e-6) continue;
+      for (const d of DESKS) assert.ok(!(at.x > d.minX && at.x < d.maxX && at.z > d.minZ && at.z < d.maxZ), `through a desk at ${at.x.toFixed(2)}, ${at.z.toFixed(2)}`);
+    }
+    const back = walk('v', 'seat', 12);
+    assert.equal(back.last, null, 'sitting down again');
+    assert.equal(isRoaming('v'), false);
+    assert.equal(reachedDesk('v'), false);
     resetRoam();
   });
 });

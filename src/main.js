@@ -31,6 +31,7 @@ import { buildHands, updateHands } from './hands.js';
 import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
 import { updateGetaways } from './getaway.js';
 import { buildAlarm, setupAlarm } from './alarm.js';
+import { buildChair, setupDeskside, updateDeskside } from './deskside.js';
 import { aliensCamera, updateAliens } from './aliens.js';
 import { updatePrincipal } from './principal.js';
 import { refreshButtonLabels, setupRound, showBest, updateCountdown } from './round.js';
@@ -117,6 +118,7 @@ function step(now) {
   updateGetaways(S.paused || S.disciplineTarget !== null ? 0 : realDt);
   updateAim();
   updateCalling();
+  updateDeskside();
   updateProjectile();
   if (S.running && !frozen()) {
     updateHandsOn(realDt);
@@ -197,9 +199,11 @@ async function init() {
   }
   buildHands();
   buildAlarm();
+  buildChair();
   setupAlarm();
   setupTripleT();
   setupAsides();
+  setupDeskside();
   setupDialogs();
   setupEvents();
   setupInput();

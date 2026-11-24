@@ -6,7 +6,7 @@
 //
 // This is where they are and how they got there; the rules only know how worked up they are
 // (rules.js), and world.js stands the characters where this says.
-import { ROOM } from './data.js';
+import { DESK_SPOT, ROOM } from './data.js';
 import { WINDOWS } from './decor.js';
 
 const WALK = 1.15; // metres a second, wandering
@@ -27,7 +27,7 @@ const ACROSS = [-4.0, -1.72, 0.9, 3.6];
 /**
  * Where a student is, off their seat.
  * @typedef {object} Roaming
- * @property {'wander' | 'escape' | 'return' | 'gone'} mode ('gone': they have lost it, and are leaving for good)
+ * @property {'wander' | 'escape' | 'return' | 'gone' | 'called'} mode ('gone': they have lost it, and are leaving for good; 'called': up to the teacher's desk)
  * @property {Point} pos
  * @property {number} yaw the way they face
  * @property {Point[]} path the points still to walk to
@@ -247,7 +247,7 @@ export function getaways() {
 /**
  * Moves one student for this frame.
  * @param {string} id
- * @param {'seat' | 'wander' | 'escape'} want what the rules say they are up to
+ * @param {'seat' | 'wander' | 'escape' | 'desk'} want what the rules say they are up to ('desk': called up to the teacher's)
  * @param {Point} chair where their chair is
  * @param {number} dt seconds
  * @param {number} leaving how far through leaving for good they are, 0 to 1 (drives the climb out)
@@ -285,6 +285,9 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
     r.mode = 'escape';
     if (!r.exit) r.exit = chooseExit(id, r.pos, rnd);
     r.path = wayBetween(r.pos, r.exit.at);
+  } else if (want === 'desk' && r.mode !== 'called') {
+    r.mode = 'called';
+    r.path = wayBetween(r.pos, DESK_SPOT);
   } else if (want === 'wander' && r.mode !== 'wander') {
     r.mode = 'wander';
     r.exit = null;
@@ -312,6 +315,8 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
       roaming.delete(id);
       return null;
     }
+    // in front of the desk, facing the teacher behind it
+    if (r.mode === 'called') r.yaw = Math.PI;
     if (r.mode === 'wander') {
       // stand about for a moment, then somewhere else
       r.wait -= dt;
@@ -341,6 +346,12 @@ export function doorPushed() {
     open = Math.max(open, mine);
   }
   return open;
+}
+
+/** Whether a student who was called up has got to the teacher's desk. @param {string} id */
+export function reachedDesk(id) {
+  const r = roaming.get(id);
+  return !!r && r.mode === 'called' && !r.path.length;
 }
 
 /** Whether a student is off their seat (and so not at their desk). @param {string} id */

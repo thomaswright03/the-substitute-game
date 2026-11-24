@@ -222,7 +222,7 @@ export function updatePromptAndActions() {
   const ctx = S.running && !frozen() ? currentContext() : null;
   // the teacher can speak for the whole period: names off the sheet first, shouts after
   const voice = callsByVoice();
-  const canAsk = S.running && !frozen() && (game.phase === 'attendance' || voice || touchable(ctx) || asideWaiting());
+  const canAsk = S.running && !frozen() && (game.phase === 'attendance' || voice || touchable(ctx) || asideWaiting() || (!!ctx && (ctx.kind === 'seated' || ctx.kind === 'visitor')));
   // once the sheet is put away, a pill shows what the microphone is making of the teacher's words
   const listening = calling.held && voice && S.running && game.phase !== 'attendance';
   if (el.heardPill.hidden === listening) el.heardPill.hidden = !listening;
@@ -260,6 +260,26 @@ export function updatePromptAndActions() {
         parts.push({ key: keyLabel('help'), text: t(alarmState().unlocked ? 'prompt.panelOpen' : 'prompt.panelLocked') });
         primary = t(alarmState().unlocked ? 'actions.alarm' : 'actions.keypad');
         break;
+      case 'chair':
+        parts.push({ key: keyLabel('help'), text: t('prompt.sit') });
+        primary = t('actions.sit');
+        break;
+      case 'seated':
+        parts.push({ key: keyLabel('rollCall'), text: t(voice ? 'prompt.callUpVoice' : 'prompt.callUpKey') });
+        parts.push({ key: keyLabel('help'), text: t('prompt.standUp') });
+        primary = t('actions.standUp');
+        break;
+      case 'coming':
+        parts.push({ key: null, text: t('prompt.coming', { name: n }) });
+        parts.push({ key: keyLabel('help'), text: t('prompt.sendBack', { name: n }) });
+        primary = t('actions.sendBack');
+        break;
+      case 'visitor':
+        if (voice) parts.push({ key: keyLabel('rollCall'), text: t('prompt.talkVoice', { name: n }) });
+        parts.push({ key: 'Enter', text: t('prompt.talkType', { name: n }) });
+        parts.push({ key: keyLabel('help'), text: t('prompt.sendBack', { name: n }) });
+        primary = t('actions.sendBack');
+        break;
       default:
         parts.push({ key: null, text: t('prompt.calmStudent', { name: n }) });
     }
@@ -282,7 +302,8 @@ export function updatePromptAndActions() {
   if (canThrowNow) setButton(el.actPelt, keyLabel('pelt'), t('actions.pelt') + ' ' + t('items.' + thrown));
   el.actRollCall.hidden = !canAsk;
   if (canAsk) {
-    const label = game.phase === 'attendance' ? t(voice ? 'rollCall.buttonVoice' : 'rollCall.button')
+    const label = ctx && ctx.kind === 'seated' ? t('rollCall.buttonCallUp') : ctx && ctx.kind === 'visitor' ? t('rollCall.buttonTalk', { name: name(ctx.id) })
+      : game.phase === 'attendance' ? t(voice ? 'rollCall.buttonVoice' : 'rollCall.button')
       : voice ? t('rollCall.buttonShout') : t('rollCall.buttonShoutAt', { name: ctx ? name(ctx.id) : '' });
     setButton(el.actRollCall, keyLabel('rollCall'), label);
   }
