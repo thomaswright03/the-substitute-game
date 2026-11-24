@@ -23,7 +23,7 @@ export default [
     languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.serviceworker } },
   },
   {
-    files: ['scripts/**/*.mjs', 'test/**/*.js', 'playwright.config.js', 'eslint.config.js'],
+    files: ['scripts/**/*.mjs', 'api/**/*.js', 'test/**/*.js', 'playwright.config.js', 'eslint.config.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',

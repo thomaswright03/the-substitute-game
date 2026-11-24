@@ -80,6 +80,13 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      confiscated, or ones that hit you (walk over them to pick them up; you carry three). It
      calms an acting-up student (−40%) for a few report points, but annoys one who was behaving.
 
+**A word at your desk.** Look at the chair behind the teacher's desk and press E to sit down.
+From the chair, hold Q and say a student's name (or, without a microphone, look at a student
+and press Q) and they walk up to the front. Once they are standing at your desk you can talk to
+them: hold Q and say anything, or press Enter and type it, and they answer in character. "Go
+sit down" (or E) sends them back; E again, or walking off, gets you up. A student at your desk
+is no trouble, but the rest of the class carries on behind them.
+
 Reach the bell and you get a report card (A to D). Points come off for hits taken, heavy
 discipline and close calls.
 
@@ -118,6 +125,15 @@ runs the full test suite, builds the site and deploys it. Nothing else deploys.
 the game at <https://thomaswright03.github.io/the-substitute-game/> (the pattern is
 `https://<owner>.github.io/<repository>/`). The deploy job's summary in the *Actions* tab
 shows the URL too.
+
+**The one piece that needs a real host.** What a student says at the teacher's desk is written
+by `api/talk.js`, a function that runs on the host and calls Anthropic's Claude API
+(`claude-haiku-5-5`). It is deployed with the site on Vercel, and reads its key from the
+`ANTHROPIC_API_KEY` environment variable of the Vercel project; the key is never in the
+repository or in the page. It answers only the game's own page, a dozen lines a minute per
+player, and each request is capped at a short reply; set a spend limit on the key as well. On a
+host that only serves files (GitHub Pages, `npm start`) there is no such function, and students
+fall back to a few stock answers.
 
 **What gets published.** `npm run build` writes `_site/`: `index.html`, `css/`, `src/`, `lib/`
 and `assets/` copied as they are, a `.nojekyll` marker, and `sw.js`, a service worker listing
@@ -212,6 +228,8 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/world.js`, `src/quality.js`, `src/player.js` | The three.js renderer and classroom, the students' poses each frame; the graphics levels and the automatic step-down; the teacher's movement |
 | `src/input.js`, `src/keys.js`, `src/aim.js` | Keyboard, mouse, touch and stick input; the key bindings and the names of the player's keys; what the teacher is aiming at and what E / F do |
 | `src/call.js`, `src/listen.js`, `src/hearing.js` | Taking attendance out loud: the call key and the sheet's next name; the browser's speech recognition; working out which student a phrase names |
+| `src/deskside.js`, `api/talk.js` | A word at the teacher's desk: the chair, calling a student up, the conversation; and the host's side of it, a function that asks Claude for the student's reply (see [Hosting](#hosting)) |
+| `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
 | `src/hands.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the storm cloud, the bolt, the skeleton flash and the soot |
 | `src/hud.js`, `src/dialogs.js`, `src/sheets.js`, `src/rollcall.js` | HUD, log, prompts and buttons; modal dialogs and focus; the sheets that open over the start and pause screens (how to play, settings, Voice studio); roll-call bubble and arrow |
 | `src/seating.js`, `src/discipline.js`, `src/principal.js`, `src/effects.js` | Seating chart, discipline menu, the principal's visit, hit / zap / throw effects |
@@ -389,9 +407,16 @@ gzip-compressed. If you host the game somewhere else, turn on gzip or Brotli com
 
 ## Privacy and data
 
-- **No personal data is collected or sent anywhere.** There are no accounts, forms, analytics,
-  ads, cookies or third-party requests. The page loads only its own files by relative path
-  (scripts, models, fonts), from whichever server you load it from.
+- **No personal data is collected.** There are no accounts, forms, analytics, ads, cookies or
+  third-party requests from the page. It loads only its own files by relative path (scripts,
+  models, fonts), from whichever server you load it from.
+- **What you say to a student at your desk is sent to the host**, as text, so that the student
+  can answer: the words (as your browser's speech recognition heard them, or as you typed
+  them), which student they were said to, and the last few lines of that conversation. The
+  host passes them to Anthropic's Claude API, which writes the reply, and keeps nothing itself.
+  Nothing else you say in the game is sent anywhere by the game. Where the game is served
+  without this piece (GitHub Pages, your own machine) nothing is sent and students give stock
+  answers.
 - **The microphone is only used if you allow it**, only while you hold the call key, and only
   to hear which name you said. The game keeps no recording and sends nothing itself. Turning
   speech into text is done by your browser's built-in speech recognition, and some browsers

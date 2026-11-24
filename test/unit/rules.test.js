@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   adjacentFriend, argueReady, callName, canCall, chaos, classReacts, collectItem, discipline, disciplineEligibility, disciplineMenu,
-  escalationRate, escapedStudents, help, interventions, nextName, pelt, removedStudents, report, shoutAt, slap, swapSeats, tick,
+  atTheDesk, dismiss, escalationRate, escapedStudents, help, interventions, nextName, pelt, removedStudents, report, shoutAt, slap, summon, swapSeats, tick,
   timeUntilArgueReady,
 } from '../../src/rules.js';
 import { STUDENTS, TUNING } from '../../src/data.js';
@@ -340,6 +340,55 @@ describe('shouting a name', () => {
     assert.equal(game.throw, null);
     assert.equal(disciplineEligibility(game, 'steve').ok, true);
     assert.equal(game.students.steve.items.length, 3, 'nothing left the desk');
+  });
+});
+
+describe('a word at the teacher’s desk', () => {
+  test('calling a student up stops whatever they were doing, and they are no trouble while they are there', () => {
+    const game = newGame();
+    finishAttendance(game);
+    noSpawns(game);
+    activateNow(game, 'steve', 60);
+    assert.equal(summon(game, 'steve'), true);
+    assert.equal(atTheDesk(game), 'steve');
+    assert.deepEqual(eventsOf(game, 'summoned').map((e) => e.id), ['steve']);
+    assert.equal(game.students.steve.active, false);
+    assert.equal(game.students.steve.escalation, 0);
+    run(game, 20);
+    assert.equal(game.students.steve.active, false, 'he does not start up again at the desk');
+    assert.equal(shoutAt(game, 'steve', 1), null, 'and there is no shouting at someone standing in front of you');
+    // back he goes, and then he is fair game again
+    assert.equal(dismiss(game, 'steve'), true);
+    assert.equal(atTheDesk(game), null);
+    assert.deepEqual(eventsOf(game, 'dismissed').map((e) => e.id), ['steve']);
+    assert.equal(dismiss(game, 'steve'), false);
+    game.attendance.callReadyAt = 0;
+    assert.equal(shoutAt(game, 'steve', 1), 'startled');
+  });
+
+  test('one at a time, and only someone who has answered the roll and is still there', () => {
+    const game = newGame();
+    assert.equal(summon(game, 'steve'), false, 'not before he has been marked present');
+    finishAttendance(game);
+    noSpawns(game);
+    assert.equal(summon(game, 'nobody'), false);
+    assert.equal(summon(game, 'steve'), true);
+    assert.equal(summon(game, 'benDover'), false, 'the desk is taken');
+    dismiss(game, 'steve');
+    game.students.benDover.detained = true;
+    assert.equal(summon(game, 'benDover'), false);
+    game.students.moeLester.removed = true;
+    assert.equal(summon(game, 'moeLester'), false);
+    assert.equal(atTheDesk(game), null);
+  });
+
+  test('a student called up while winding up a throw drops it', () => {
+    const game = newGame();
+    finishAttendance(game);
+    noSpawns(game);
+    game.throw = { id: 'steve', item: game.kit[0], phase: 'windup', at: game.elapsed };
+    assert.equal(summon(game, 'steve'), true);
+    assert.equal(game.throw, null);
   });
 });
 

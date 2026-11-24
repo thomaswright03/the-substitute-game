@@ -52,6 +52,13 @@ function buildId() {
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
 for (const item of INCLUDE) await cp(join(ROOT, item), join(OUT, item), { recursive: true });
+// the host's side of the game (a Vercel function: api/talk.js writes what a student says at the
+// teacher's desk), with the one package it needs installed. A host that only serves files, like
+// GitHub Pages, ignores both, and the game does without.
+const HOST_ONLY = ['api', 'package.json'];
+await cp(join(ROOT, 'api'), join(OUT, 'api'), { recursive: true });
+const pkg = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8'));
+await writeFile(join(OUT, 'package.json'), JSON.stringify({ name: pkg.name, private: true, type: 'module', engines: pkg.engines, dependencies: pkg.dependencies }, null, 2) + '\n');
 
 const id = buildId();
 // mark the page as a deployed build, which turns on the service worker (src/offline.js)
@@ -68,6 +75,8 @@ await writeFile(join(OUT, '404.html'), notFound.replaceAll('{{BASE}}', BASE));
 const files = {};
 for (const file of (await listFiles(OUT)).sort()) {
   const path = relative(OUT, file).split('\\').join('/');
+  // (not part of the page: the service worker has no business caching them)
+  if (HOST_ONLY.some((item) => path === item || path.startsWith(item + '/'))) continue;
   files[path] = createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 16);
 }
 const sw = await readFile(join(ROOT, 'scripts/service-worker.js'), 'utf8');

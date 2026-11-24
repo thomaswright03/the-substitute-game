@@ -55,6 +55,7 @@ const REACTIONS = {
  * @property {number} line which line of that list
  * @property {number} at game time it was said
  * @property {number} priority
+ * @property {string} [text] the words themselves, for a line that isn't one of the game's own (a reply at the teacher's desk)
  * @property {number} [bw] the bubble's size, measured the first frame it shows
  * @property {number} [bh]
  * @property {number} [x]
@@ -76,7 +77,7 @@ function lines(key) {
 function writeShout(s) {
   el.shoutBubble.dataset.who = String(studentNumber(s.id));
   el.shoutName.textContent = name(s.id);
-  el.shoutText.textContent = lines(s.key)[s.line] || '';
+  el.shoutText.textContent = s.text ?? (lines(s.key)[s.line] || '');
   delete s.bw;
   delete s.bh;
 }
@@ -135,6 +136,20 @@ export function studentSays(id, key, line, { priority = 3, yell = false } = {}) 
   shout = { id, key, line, at: S.game.elapsed, priority };
   writeShout(shout);
   speak(id, text, { priority, yell, from: world.students[id].position });
+}
+
+/**
+ * A student says words that aren't one of the game's own lines (what they answer at the
+ * teacher's desk), in a bubble over their head and in the placeholder voice.
+ * @param {string} id
+ * @param {string} text
+ * @param {{silent?: boolean}} [options] `silent`: shown, not said (a pause for thought)
+ */
+export function studentSaysText(id, text, { silent = false } = {}) {
+  if (!text || !world.students[id]) return;
+  shout = { id, key: '', line: 0, text, at: S.game.elapsed, priority: 3 };
+  writeShout(shout);
+  if (!silent) speak(id, text, { priority: 3, from: world.students[id].position });
 }
 
 export function clearShout() {

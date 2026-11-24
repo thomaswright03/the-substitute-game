@@ -10,6 +10,7 @@ import { emit } from './bus.js';
 import { pickSeat } from './seating.js';
 import { openDiscipline } from './discipline.js';
 import { alarmState, alarmThings, openKeypad, pressAlarm } from './alarm.js';
+import { deskAction, deskContext, deskThings } from './deskside.js';
 
 const INTERACT_RANGE = 3.3;
 const INTERACT_COS = 0.82;
@@ -34,10 +35,10 @@ function nearestStudent() {
   return best;
 }
 
-// The note or the panel, when the teacher is close and looking straight at it.
+// The note, the panel or the teacher's chair, when the teacher is close and looking straight at it.
 function nearestThing() {
   let best = null, bestScore = THING_COS;
-  for (const thing of alarmThings()) {
+  for (const thing of [...alarmThings(), ...deskThings()]) {
     const d = tmpV.copy(thing.position).sub(camera.position);
     if (d.length() > THING_RANGE) continue;
     const dot = d.normalize().dot(camForward);
@@ -71,7 +72,7 @@ export function updateAim() {
 
 // What E / F would act on right now, or null. The same object is reused on every call (this
 // runs every frame), so read it straight away.
-/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel'} ContextKind */
+/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'seated' | 'coming' | 'visitor'} ContextKind */
 /** @type {{kind: ContextKind, id: string}} */
 const context = { kind: 'calm', id: '' };
 /**
@@ -89,6 +90,9 @@ export function currentContext() {
   if (!S.running || game.phase === 'over') return null;
   const id = S.aim.studentId;
   if (S.seatChartOpen && id) return ctx('swap', id);
+  // sitting at their desk, the teacher has the desk's business to mind and nothing else
+  const desk = deskContext();
+  if (desk && !S.seatChartOpen) return ctx(desk.kind, desk.id);
   if (S.aim.thing) return ctx(S.aim.thing, '');
   if (!id) return null;
   const st = game.students[id];
@@ -109,6 +113,7 @@ export function primaryAction() {
       if (alarmState().unlocked) pressAlarm();
       else openKeypad();
       break;
+    case 'chair': case 'seated': case 'coming': case 'visitor': deskAction(ctx.kind); break;
     default: break;
   }
   emit('rulesChanged');

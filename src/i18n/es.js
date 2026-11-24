@@ -260,6 +260,8 @@ export default {
     buttonVoice: 'Mantén para llamar',
     buttonShout: 'Mantén para gritar un nombre',
     buttonShoutAt: 'Gritar a {name}',
+    buttonCallUp: 'Mantén para llamar a alguien',
+    buttonTalk: 'Hablar con {name}',
     lines: [
       '¡Presente y a la orden!',
       'Con vida y, por desgracia, sin dormir.',
@@ -272,6 +274,14 @@ export default {
     ],
   },
   prompt: {
+    sit: 'Sentarte en tu mesa',
+    standUp: 'Levantarte',
+    callUpVoice: 'Mantenla pulsada y di un nombre para llamarlo a tu mesa',
+    callUpKey: 'Llamar al alumno al que miras',
+    coming: '{name} viene hacia aquí',
+    talkVoice: 'Mantenla pulsada y habla con {name}',
+    talkType: 'Escribe lo que le dices a {name}',
+    sendBack: 'Mandar a {name} a su sitio',
     noteCode: 'Una nota adhesiva: «Código de la alarma {code}»',
     panelLocked: 'Panel de emergencia. Introduce el código',
     panelOpen: 'Pulsa el botón de emergencia',
@@ -293,6 +303,9 @@ export default {
     friendNear: 'con {name} dándole cuerda',
   },
   actions: {
+    sit: 'Sentarse',
+    standUp: 'Levantarse',
+    sendBack: 'A su sitio',
     keypad: 'Código',
     alarm: 'Pulsar',
     slap: 'Bofetada',
@@ -348,6 +361,14 @@ export default {
   // interruptions the teacher answers out loud: a question with a catch in it, and the office
   // on the intercom asking for someone who may not exist (asides.js). The answers are what the
   // microphone might make of the reply the class is fishing for.
+  desk: {
+    typeHere: 'Escribe lo que dices y pulsa Intro',
+    typeLabel: 'Dile algo al alumno que está en tu mesa',
+    arrive: ['¿Quería verme?', '¿Estoy en un lío?', '¿Qué he hecho?'],
+    leave: ['Por fin.', 'Vale.', '¿Ya está?'],
+    stock: ['No sé.', 'Yo no he sido.', '¿Puedo volver a mi sitio?', '¿Eh?', 'Si usted lo dice.'],
+    dismissals: ['siéntate', 've a sentarte', 'vuelve a tu sitio', 'a tu sitio', 'puedes irte', 'ya puedes irte', 'eso es todo', 'nada más', 'puedes retirarte'],
+  },
   asides: {
     asksKicker: '{name} tiene una pregunta',
     intercomKicker: 'Megafonía de secretaría',
@@ -480,6 +501,9 @@ export default {
     calledBusy: '{name} está demasiado ocupado portándose mal para oír su nombre. Cálmalo primero.',
     calledUnheard: '{name} no te oye con tanto ruido. Acércate o calma a la clase.',
     calledAlready: '{name} ya está marcado como presente.',
+    summoned: 'Llamas a {name} a tu mesa.',
+    dismissed: '{name} vuelve a su sitio.',
+    deskSaid: 'Tú, a {name}: «{heard}»',
     calledNobody: 'Nadie responde a «{heard}».',
     shoutStopped: '«¡{name}!» {name} se queda a medio lanzar. ¡Pillado!',
     shoutFroze: '«¡{name}!» {name} se queda de piedra.',

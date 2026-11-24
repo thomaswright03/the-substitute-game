@@ -21,6 +21,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {boolean} detained
  * @property {boolean} removed gone from the room: marched out by the principal, or out by themselves
  * @property {boolean} escaped lost it and left: out of a window, out of the door, or through the wall
+ * @property {boolean} atDesk called up to the teacher's desk (on their way there, or standing at it)
  * @property {number} activatedAt game time they started acting up
  * @property {number} warnedUntil the phone warning lasts until this game time
  * @property {boolean} warnedHigh the "about to lose it" warning was given
@@ -50,7 +51,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
 /**
  * What the rules report to the UI, which turns each one into log lines, sounds and effects.
  * @typedef {{type: 'activate' | 'nearlyLost' | 'markedByOffice' | 'gotUp'
- *     | 'principal' | 'escaped' | 'throwWindup' | 'throwCancelled', id: string}
+ *     | 'principal' | 'escaped' | 'throwWindup' | 'throwCancelled' | 'summoned' | 'dismissed', id: string}
  *   | {type: 'called', id: string, result: CallResult}
  *   | {type: 'shouted', id: string, result: ShoutResult}
  *   | {type: 'throwLaunched' | 'caught', id: string, item: import('./data.js').ItemId}
@@ -145,6 +146,7 @@ export function createGame(options = {}) {
       detained: false,
       removed: false,
       escaped: false,
+      atDesk: false,
       activatedAt: 0,
       warnedUntil: -1,
       warnedHigh: false,
@@ -191,7 +193,7 @@ export function studentConfig(game, id) {
  */
 export function canMisbehave(game, id) {
   const st = game.students[id];
-  return !!st && !st.removed && !st.detained;
+  return !!st && !st.removed && !st.detained && !st.atDesk;
 }
 
 /**
@@ -624,6 +626,42 @@ export function shoutAt(game, id, distance) {
 export function classReacts(game, delta) {
   if (game.phase === 'over') return;
   bumpOthers(game, '', delta);
+}
+
+/** The student who has been called up to the teacher's desk, if there is one. @param {Game} game */
+export function atTheDesk(game) {
+  const s = game.roster.find((r) => game.students[r.id].atDesk);
+  return s ? s.id : null;
+}
+
+// The teacher, sitting at their desk, calls a student up for a word. One at a time, and only
+// one who has answered the roll and is still in the room. Whatever they were up to, they stop
+// it to come (it is the long walk to the front); while they are up there they are no trouble.
+/**
+ * @param {Game} game
+ * @param {string} id
+ */
+export function summon(game, id) {
+  const st = game.students[id];
+  if (game.phase === 'over' || !st || st.removed || st.detained || atTheDesk(game) || game.attendance.remaining.includes(id)) return false;
+  if (game.throw && game.throw.id === id) game.throw = null;
+  calm(game, id);
+  st.atDesk = true;
+  emit(game, { type: 'summoned', id });
+  return true;
+}
+
+// ...and sends them back to their seat.
+/**
+ * @param {Game} game
+ * @param {string} id
+ */
+export function dismiss(game, id) {
+  const st = game.students[id];
+  if (!st || !st.atDesk) return false;
+  st.atDesk = false;
+  emit(game, { type: 'dismissed', id });
+  return true;
 }
 
 // The next name down the sheet after the one called last: what calling "the next name" calls.
