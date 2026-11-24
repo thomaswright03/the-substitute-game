@@ -539,17 +539,6 @@ export function sendOut(id) {
   return beginExit(id, seatPosition(S.game.seats[id]));
 }
 
-// Where a sound from `worldPos` sits in the stereo field for the camera: -1 left to 1 right.
-const _fwd = new THREE.Vector3();
-/** @param {THREE.Vector3} worldPos */
-export function stereoPan(worldPos) {
-  camera.getWorldDirection(_fwd);
-  const dx = worldPos.x - camera.position.x, dz = worldPos.z - camera.position.z;
-  const len = Math.hypot(dx, dz) || 1;
-  // the camera's right is (-forward.z, 0, forward.x)
-  return (dx * -_fwd.z + dz * _fwd.x) / len / (Math.hypot(_fwd.x, _fwd.z) || 1);
-}
-
 // Screen position of a world point, in stage pixels. Returns one shared object, overwritten by
 // the next call, since it runs for every student every frame.
 const tmpV = new THREE.Vector3();

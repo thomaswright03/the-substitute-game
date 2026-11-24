@@ -56,6 +56,17 @@ effects library (which needs no credit); the uploaders are named here anyway.
   (`ribhavagrawal-heavy-breathing-sound-effect-type-01-294190.mp3`), uploader ribhavagrawal.
   Cut to its first five seconds, made louder, and faded out.
 
+Three more, chosen by the repository owner on 2026-11-24, are the class laughing. They come
+from Freesound, where each is released into the public domain (Creative Commons 0), so no credit is needed; the uploaders
+are named here anyway.
+
+- `laugh.mp3`: "Laugh_male_quiet" (freesound.org/s/166141), from an account since deleted. Cut
+  to the second of laughter and made much louder.
+- `laughClass.mp3`: "Crowd laugh" (freesound.org/s/324894), from the same account. Cut to the
+  two seconds of laughter and made louder.
+- `laughBig.mp3`: "Medium Group Laughing" (freesound.org/s/653919), uploader IENBA. Cut to its
+  first nine seconds, made louder, and faded out.
+
 ## Removed: expressive face model (`assets/face.glb`) — licence unknown
 
 An earlier version of this repository (root commit `43e1b65`, still in git history) contained

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { lookup } from './strings.js';
 import { el } from './dom.js';
 import { S, name, studentNumber } from './session.js';
-import { project, stereoPan, world } from './world.js';
+import { project, world } from './world.js';
 import { characterData } from './characters.js';
 import { freeArea, placeBubble } from './rollcall.js';
 import { play } from './audio.js';
@@ -15,6 +15,8 @@ import { slotOf } from './clips.js';
 const SHOUT_SECONDS = 3.5; // of play
 // a newer, less important line doesn't replace one this young
 const PROTECT_SECONDS = 1.6;
+// the pitch (Hz) of the voice in the recorded grunts and laughs: a student's own is this, sped up or slowed
+const VOICED_AT = 150;
 
 /**
  * What a student can react to: the sound they make first, how long after it they speak, how
@@ -40,6 +42,8 @@ const REACTIONS = {
   wrongStudent: { sounds: ['grunt'], gap: 0.35, priority: 1 },
   called: { priority: 1 },
   shouted: { sounds: ['gasp'], gap: 0.3, priority: 2 },
+  // their name, said when they are doing nothing wrong: they just answer
+  answer: { priority: 2 },
   nearlyLost: { sounds: ['groan'], gap: 0.7, priority: 2, yell: true },
 };
 
@@ -102,15 +106,15 @@ export function studentReacts(id, kind, behaviour) {
     writeShout(mine);
   }
 
-  const pan = stereoPan(world.students[id].position);
+  const from = world.students[id].position;
   const pitch = voicePitch(id);
   let delay = 0;
   for (const sound of reaction.sounds || []) {
-    play(sound, { pan, pitch, delay });
+    play(sound, { from, who: id, pitch, delay, rate: Math.max(0.8, Math.min(1.4, pitch / VOICED_AT)) });
     delay += 0.55;
   }
   const text = lines(key)[line];
-  const say = () => speak(id, text, { priority: reaction.priority, yell: reaction.yell, slot: slotOf(key, line), pan });
+  const say = () => speak(id, text, { priority: reaction.priority, yell: reaction.yell, slot: slotOf(key, line), from });
   const wait = reaction.sounds ? (reaction.gap || 0) + delay - 0.55 : 0;
   // the line follows the sound, unless something newer was said or the game stopped meanwhile
   if (wait > 0) setTimeout(() => { if ((reaction.hidden || shout === mine) && S.running && !S.paused) say(); }, wait * 1000);
@@ -130,7 +134,7 @@ export function studentSays(id, key, line, { priority = 3, yell = false } = {}) 
   if (!text || !world.students[id]) return;
   shout = { id, key, line, at: S.game.elapsed, priority };
   writeShout(shout);
-  speak(id, text, { priority, yell, pan: stereoPan(world.students[id].position) });
+  speak(id, text, { priority, yell, from: world.students[id].position });
 }
 
 export function clearShout() {

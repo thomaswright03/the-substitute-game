@@ -1,7 +1,7 @@
 // Turns the rules' events into log lines, poses and effects.
 import { lookup, t } from './strings.js';
 import { S, name } from './session.js';
-import { flashPose, sendOut, stereoPan, world } from './world.js';
+import { flashPose, sendOut, world } from './world.js';
 import { pushLog } from './log.js';
 import { showRollCallAnswer } from './rollcall.js';
 import { onSwap, renderSeatChart } from './seating.js';
@@ -69,7 +69,8 @@ function handleEvent(e) {
       if (e.result === 'unheard') pushLog(t('log.calledUnheard', { name: n }));
       else {
         pushLog(t({ stoppedThrow: 'log.shoutStopped', froze: 'log.shoutFroze', ignored: 'log.shoutIgnored', startled: 'log.shoutStartled' }[e.result], { name: n }));
-        if (e.result !== 'ignored') {
+        if (e.result === 'startled') studentReacts(e.id, 'answer');
+        else if (e.result !== 'ignored') {
           flashPose(e.id, 'shake', 0.5);
           studentReacts(e.id, 'shouted');
         }
@@ -136,7 +137,7 @@ function handleEvent(e) {
     }
     case 'swap': onSwap(e); break;
     case 'throwWindup':
-      play('windup', { pan: stereoPan(world.students[e.id].position) });
+      play('windup', { from: world.students[e.id].position, who: e.id });
       pushLog(t('log.throwWindup'));
       break;
     case 'throwLaunched': launchProjectile(e.id, e.item); break;

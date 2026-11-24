@@ -27,6 +27,7 @@ export const ITEMS_PER_DESK = 3;
  * @property {number} row the seat they start in
  * @property {number} col
  * @property {string | null} friend the id of the friend who eggs them on, if any
+ * @property {boolean} [loud] the one who is far too loud (see ears.js)
  */
 
 /** @type {StudentConfig[]} */
@@ -49,7 +50,7 @@ export const STUDENTS = [
   },
   {
     id: 'hughJass', name: 'Hugh Jass', pronoun: 'he',
-    type: 'argue', rate: 4.6, fail: 'LEAVE', row: 1, col: 0, friend: null,
+    type: 'argue', rate: 4.6, fail: 'LEAVE', row: 1, col: 0, friend: null, loud: true,
   },
   {
     id: 'mikeHunt', name: 'Mike Hunt', pronoun: 'she',

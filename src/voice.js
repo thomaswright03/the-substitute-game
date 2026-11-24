@@ -4,7 +4,7 @@
 // (their own voice where the device has several, and always their own pitch and speed). The mute
 // switch silences all of it, and the "Student voices" setting turns off just the speaking.
 import { STUDENTS } from './data.js';
-import { audioPrefs, audioStarted, decodeAudio, onAudioPrefsChange, playBuffer } from './audio.js';
+import { audioPrefs, audioStarted, decodeAudio, heard, onAudioPrefsChange, playBuffer } from './audio.js';
 import { clipData, findClip, onClipsChange } from './clips.js';
 import { currentLanguage } from './strings.js';
 
@@ -109,8 +109,9 @@ function stopCurrent() {
  * @param {string} text
  * @param {number} priority
  * @param {boolean} yell
+ * @param {import('./audio.js').Place | null} from where in the room they are
  */
-function speakAloud(id, text, priority, yell) {
+function speakAloud(id, text, priority, yell, from) {
   const s = synth();
   if (!s) return false;
   const prefs = audioPrefs();
@@ -119,9 +120,12 @@ function speakAloud(id, text, priority, yell) {
   utter.lang = LOCALES[currentLanguage()] || currentLanguage();
   const voice = castVoices().get(id);
   if (voice) utter.voice = voice;
-  utter.pitch = Math.min(2, profile.pitch * (yell ? 1.12 : 1));
+  // the speech voice can't be moved about the room or given more bass: how loud it starts is
+  // how loud it stays, and the loud kid is deeper instead
+  const reach = heard(from, id);
+  utter.pitch = Math.min(2, profile.pitch * (yell ? 1.12 : 1) * (reach.loud ? 0.72 : 1));
   utter.rate = profile.rate * (yell ? 1.12 : 1);
-  utter.volume = prefs.volume;
+  utter.volume = Math.max(0, Math.min(1, prefs.volume * reach.gain));
   /** @type {Utterance} */
   const line = { priority, playing: () => s.speaking, stop() { /* speech is cancelled by stopCurrent */ } };
   utter.onend = utter.onerror = () => { if (current === line) current = null; };
@@ -138,9 +142,9 @@ function speakAloud(id, text, priority, yell) {
  * @param {string} id
  * @param {string} text
  * @param {import('./clips.js').Clip} clip
- * @param {{priority: number, yell: boolean, pan: number}} how
+ * @param {{priority: number, yell: boolean, from: import('./audio.js').Place | null}} how
  */
-function playRecording(id, text, clip, { priority, yell, pan }) {
+function playRecording(id, text, clip, { priority, yell, from }) {
   let ended = false;
   /** @type {AudioBufferSourceNode | null} */
   let source = null;
@@ -162,10 +166,10 @@ function playRecording(id, text, clip, { priority, yell, pan }) {
     if (current !== line || ended) return;
     if (!buffer) {
       current = null;
-      speakAloud(id, text, priority, yell);
+      speakAloud(id, text, priority, yell, from);
       return;
     }
-    source = playBuffer(buffer, { pan, onEnd: () => { ended = true; if (current === line) current = null; } });
+    source = playBuffer(buffer, { from, who: id, onEnd: () => { ended = true; if (current === line) current = null; } });
     if (!source) { ended = true; current = null; return; }
     playedClips.push(clip.key);
     if (playedClips.length > 50) playedClips.shift();
@@ -178,11 +182,13 @@ function playRecording(id, text, clip, { priority, yell, pan }) {
  * said (roll-call answers matter most); otherwise the newest line replaces the one in progress,
  * so the voices keep up with the class. With a `slot` (see clips.js) the student's recording of
  * that line plays if there is one; otherwise, or with `placeholder`, the speech voice reads it.
+ * `from` is where in the room the speaker is (see ears.js); without it the line is as loud as
+ * the teacher's own voice.
  * @param {string} id the student
  * @param {string} text
- * @param {{priority?: number, yell?: boolean, slot?: string | null, pan?: number, placeholder?: boolean}} [options]
+ * @param {{priority?: number, yell?: boolean, slot?: string | null, from?: import('./audio.js').Place | null, placeholder?: boolean}} [options]
  */
-export function speak(id, text, { priority = 1, yell = false, slot = null, pan = 0, placeholder = false } = {}) {
+export function speak(id, text, { priority = 1, yell = false, slot = null, from = null, placeholder = false } = {}) {
   if (!text) return false;
   const clip = slot && !placeholder && audioStarted() ? findClip(currentLanguage(), id, slot) : null;
   spokenLines.push({ id, text, source: clip ? clip.source : 'speech' });
@@ -190,8 +196,8 @@ export function speak(id, text, { priority = 1, yell = false, slot = null, pan =
   const prefs = audioPrefs();
   if (prefs.muted || !prefs.voices || prefs.volume <= 0) return false;
   if (current && current.priority > priority && current.playing()) return false;
-  if (clip) return playRecording(id, text, clip, { priority, yell, pan });
-  return speakAloud(id, text, priority, yell);
+  if (clip) return playRecording(id, text, clip, { priority, yell, from });
+  return speakAloud(id, text, priority, yell, from);
 }
 
 /** Stops whatever is being said (pause, the end of a period, muting). */

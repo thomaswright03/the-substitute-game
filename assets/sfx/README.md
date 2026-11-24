@@ -21,7 +21,8 @@ Names worth replacing first (the Triple T visit): `batDrag` (about two seconds o
 the bat), `footstep` (one step), `breathing` (five
 seconds of it), `generator` (about three seconds of something winding down), `heartbeat` (one
 beat), `tungFar` and `tung` (three drum beats), `crash` (the door), `stinger` (the scare),
-`drone`, `flicker`, `powerDown`. Elsewhere: `bonk`, `hit`, `slap`, `laugh`, `gasp`, `bell`,
+`drone`, `flicker`, `powerDown`. Elsewhere: `bonk`, `hit`, `slap`, `laugh` (one student), `laughClass` (a couple of seconds of the class)
+and `laughBig` (all of them, up to nine seconds), `gasp`, `bell`,
 `alarm`, `rumble`, `ufo`, `beam`, `intercom`, `buzz`, `knock`, `zap`, `zapCharge`; and for a
 student who loses it and leaves: `glass` (a window breaking), `slam` (a door), `portalOpen` and
 `portalShut` (under a second each).

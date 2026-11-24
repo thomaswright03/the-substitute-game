@@ -12,7 +12,7 @@ import { applyExpression, faceMeasure, faceOffsetFromHead, faceReport } from './
 import { currentContext } from './aim.js';
 import { drainEvents } from './events.js';
 import { renderControlsLists } from './input.js';
-import { audioStarted, playedCues } from './audio.js';
+import { audioStarted, heard, playedCues } from './audio.js';
 import { playedClips, spokenLines } from './voice.js';
 import { currentShout } from './shout.js';
 import { stormsNow } from './lightning.js';
@@ -85,7 +85,7 @@ export function exposeTestHooks() {
     camera,
     get scene() { return scene; },
     context: currentContext,
-    audio: { started: audioStarted, cues: () => [...playedCues] },
+    audio: { started: audioStarted, cues: () => [...playedCues], hears: (/** @type {string} */ id) => heard(world.students[id].position, id) },
     voice: { lines: () => spokenLines.map((l) => ({ ...l })), clips: () => [...playedClips] },
     shout: currentShout,
     storms: stormsNow,
