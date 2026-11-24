@@ -24,6 +24,8 @@ import { resetAlarm } from './alarm.js';
 import { resetPrincipal } from './principal.js';
 import { resetSolo } from './solo.js';
 import { resetDeskside } from './deskside.js';
+import { resetConverse } from './converse.js';
+import { updateCalling } from './call.js';
 import { releaseLook, requestLook, stopHoverLook } from './pointer.js';
 import { on } from './bus.js';
 import { play } from './audio.js';
@@ -108,6 +110,8 @@ export function setPaused(p) {
     closeDialog(el.pauseOverlay);
     requestLook();
   }
+  // (the microphone shuts while the game is paused, and opens again with it)
+  updateCalling();
 }
 
 /* ---------------- start and end ---------------- */
@@ -129,6 +133,7 @@ function resetVisuals() {
   clearAliens();
   resetAlarm();
   resetDeskside();
+  resetConverse();
   clearSpeech();
   clearShout();
   clearAsides();
@@ -154,6 +159,9 @@ function startRound() {
   play('bell');
   lastTick = null;
   requestLook();
+  // the class hears the teacher from the first bell (the browser asks for the microphone here,
+  // on the click that started the period)
+  updateCalling();
 }
 
 // A tick for each of the last ten seconds before the bell.

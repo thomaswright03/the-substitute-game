@@ -129,6 +129,8 @@ export async function fakeSpeech(page) {
 }
 
 // A stand-in for the browser's speech recognition: the test says what the microphone "hears".
+// `__mic.say(...)` is a whole sentence (each argument one of the recogniser's readings of it,
+// likeliest first); `__mic.hear(...)` is a sentence as far as it has got, with more to come.
 export function fakeMicrophone(page, { refuses = false } = {}) {
   return page.addInitScript((refuses) => {
     localStorage.setItem('substitute.callByVoice', '1');
@@ -141,7 +143,9 @@ export function fakeMicrophone(page, { refuses = false } = {}) {
           return;
         }
         window.__mic.listening = true;
-        window.__mic.hear = (...readings) => this.onresult({ results: [readings.map((transcript) => ({ transcript }))] });
+        const send = (readings, isFinal) => this.onresult({ resultIndex: 0, results: [Object.assign(readings.map((transcript) => ({ transcript })), { isFinal })] });
+        window.__mic.hear = (...readings) => send(readings, false);
+        window.__mic.say = (...readings) => send(readings, true);
       }
 
       stop() {

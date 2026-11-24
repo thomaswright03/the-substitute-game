@@ -33,6 +33,7 @@ import { updateGetaways } from './getaway.js';
 import { updateCrowd } from './crowd.js';
 import { buildAlarm, setupAlarm } from './alarm.js';
 import { buildChair, buildDeskItems, setupDeskside, updateDeskside } from './deskside.js';
+import { setupConverse, updateConverse } from './converse.js';
 import { setupSolo, updateSolo } from './solo.js';
 import { aliensCamera, updateAliens } from './aliens.js';
 import { updatePrincipal } from './principal.js';
@@ -123,6 +124,7 @@ function step(now) {
   updateCrowd(realDt);
   updateAim();
   updateCalling();
+  updateConverse();
   updateDeskside();
   updateProjectile();
   if (S.running && !frozen()) {
@@ -214,6 +216,7 @@ async function init() {
   setupAsides();
   setupSolo();
   setupDeskside();
+  setupConverse();
   setupDialogs();
   setupEvents();
   setupInput();

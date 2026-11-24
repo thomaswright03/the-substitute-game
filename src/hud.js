@@ -10,6 +10,7 @@ import { project, world } from './world.js';
 import { characterData } from './characters.js';
 import { currentContext, disciplineAction, inSlapRange, peltAction, primaryAction, slapAction } from './aim.js';
 import { calling, callsByVoice, startCalling, stopCalling } from './call.js';
+import { talkingTo } from './converse.js';
 import { toggleSeatChart } from './seating.js';
 import { alarmState } from './alarm.js';
 import { windowOpen } from './crowd.js';
@@ -223,13 +224,20 @@ function samePromptInputs(ctx, game, canAsk) {
 export function updatePromptAndActions() {
   const game = S.game;
   const ctx = S.running && !frozen() ? currentContext() : null;
-  // the teacher can speak for the whole period: names off the sheet first, shouts after
+  // the teacher can speak for the whole period. With a microphone the class hears all of it, and
+  // the button (like its key) is held to mute; without one, the button does the talking
   const voice = callsByVoice();
-  const canAsk = S.running && !frozen() && (game.phase === 'attendance' || voice || touchable(ctx) || asideWaiting() || (!!ctx && (ctx.kind === 'seated' || ctx.kind === 'visitor')));
-  // once the sheet is put away, a pill shows what the microphone is making of the teacher's words
-  const listening = calling.held && voice && S.running && game.phase !== 'attendance';
-  if (el.heardPill.hidden === listening) el.heardPill.hidden = !listening;
-  if (listening) setText(el.heardPill, calling.heard ? t('attendance.heard', { heard: calling.heard }) : t('attendance.listeningAny'));
+  const canAsk = S.running && (voice || (!frozen() && (game.phase === 'attendance' || touchable(ctx) || asideWaiting() || (!!ctx && (ctx.kind === 'seated' || ctx.kind === 'visitor')))));
+  // a pill shows what the microphone is making of the teacher's words, who they are being said
+  // to, and when it is muted (during the roll the attendance panel shows all that)
+  const to = talkingTo();
+  const pill = !S.running || !voice ? ''
+    : calling.muted ? (game.phase === 'attendance' ? '' : t('attendance.muted'))
+    : to ? (calling.heard ? t('attendance.talkingHeard', { name: name(to), heard: calling.heard }) : t('attendance.talkingTo', { name: name(to) }))
+    : calling.heard && game.phase !== 'attendance' ? t('attendance.heard', { heard: calling.heard }) : '';
+  if (el.heardPill.hidden === !!pill) el.heardPill.hidden = !pill;
+  if (pill) setText(el.heardPill, pill);
+  el.heardPill.classList.toggle('muted', !!pill && calling.muted);
   if (samePromptInputs(ctx, game, canAsk)) return;
   /** @type {{key: string | null, text: string}[]} */
   const parts = [];
@@ -283,7 +291,7 @@ export function updatePromptAndActions() {
         break;
       }
       case 'seated':
-        parts.push({ key: keyLabel('rollCall'), text: t(voice ? 'prompt.callUpVoice' : 'prompt.callUpKey') });
+        parts.push(voice ? { key: null, text: t('prompt.callUpVoice') } : { key: keyLabel('rollCall'), text: t('prompt.callUpKey') });
         parts.push({ key: keyLabel('help'), text: t('prompt.standUp') });
         primary = t('actions.standUp');
         break;
@@ -293,7 +301,7 @@ export function updatePromptAndActions() {
         primary = t('actions.sendBack');
         break;
       case 'visitor':
-        if (voice) parts.push({ key: keyLabel('rollCall'), text: t('prompt.talkVoice', { name: n }) });
+        if (voice) parts.push({ key: null, text: t('prompt.talkVoice', { name: n }) });
         parts.push({ key: 'Enter', text: t('prompt.talkType', { name: n }) });
         parts.push({ key: keyLabel('help'), text: t('prompt.sendBack', { name: n }) });
         primary = t('actions.sendBack');
@@ -320,9 +328,9 @@ export function updatePromptAndActions() {
   if (canThrowNow) setButton(el.actPelt, keyLabel('pelt'), t('actions.pelt') + ' ' + t('items.' + thrown));
   el.actRollCall.hidden = !canAsk;
   if (canAsk) {
-    const label = ctx && ctx.kind === 'seated' ? t('rollCall.buttonCallUp') : ctx && ctx.kind === 'visitor' ? t('rollCall.buttonTalk', { name: name(ctx.id) })
-      : game.phase === 'attendance' ? t(voice ? 'rollCall.buttonVoice' : 'rollCall.button')
-      : voice ? t('rollCall.buttonShout') : t('rollCall.buttonShoutAt', { name: ctx ? name(ctx.id) : '' });
+    const label = voice ? t('rollCall.buttonVoice')
+      : ctx && ctx.kind === 'seated' ? t('rollCall.buttonCallUp') : ctx && ctx.kind === 'visitor' ? t('rollCall.buttonTalk', { name: name(ctx.id) })
+      : game.phase === 'attendance' ? t('rollCall.button') : t('rollCall.buttonShoutAt', { name: ctx ? name(ctx.id) : '' });
     setButton(el.actRollCall, keyLabel('rollCall'), label);
   }
   el.actSeats.hidden = !S.running;
@@ -343,7 +351,7 @@ export function setupActionButtons() {
     btn.addEventListener('click', fn);
     btn.addEventListener('pointerdown', (e) => e.stopPropagation());
   }
-  // the call button is held down while a name is said, like its key
+  // the call button is held down like its key: to mute the microphone, or (without one) to speak
   el.actRollCall.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
     startCalling();
@@ -401,10 +409,11 @@ export function updateAttendancePanel() {
   setText(el.attQuestion, t('attendance.namesLeft', { count: n, names: plural(n, 'attendance.name', 'attendance.names') }));
   const voice = callsByVoice();
   const next = R.nextName(game);
-  if (calling.held && voice) setText(el.attHint, calling.heard ? t('attendance.heard', { heard: calling.heard }) : t('attendance.listening'));
+  if (voice && calling.muted) setText(el.attHint, t('attendance.muted'));
+  else if (voice && calling.heard) setText(el.attHint, t('attendance.heard', { heard: calling.heard }));
   else if (voice) setText(el.attHint, t(S.isTouch ? 'attendance.sayNameTouch' : 'attendance.sayName'));
   else setText(el.attHint, t(S.isTouch ? 'attendance.callNextTouch' : 'attendance.callNext', { name: next ? name(next) : '' }));
-  el.attPanel.classList.toggle('listening', calling.held && voice);
+  el.attPanel.classList.toggle('listening', voice && calling.open);
   const answer = speech && speech.answer ? speech.answer : '';
   el.attAnswer.hidden = !answer;
   setText(el.attAnswer, answer);

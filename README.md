@@ -31,17 +31,20 @@ explains this and shows the command above.
 
 A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real time on Standard, four on Relaxed.
 
-1. **Take attendance first, out loud.** You hold the attendance sheet in your left hand. Hold
-   **Q** and read a name off it into your microphone: the student who hears their name puts a
-   hand up, answers, and is ticked off the sheet. Everyone must be marked before the bell.
-   Otherwise the period doesn't count and you lose.
+1. **Take attendance first, out loud.** You hold the attendance sheet in your left hand. Read
+   a name off it into your microphone: the student who hears their name puts a hand up,
+   answers, and is ticked off the sheet. Everyone must be marked before the bell. Otherwise the
+   period doesn't count and you lose.
+   - **The class hears everything you say**, for as long as a period is running: there is no
+     key to hold to talk. Hold **Q** to mute your microphone when you'd rather they didn't
+     hear (pausing mutes it too).
    - Your voice only carries so far: across a quiet room, but only to the nearest desks when
      the class is in uproar. If nobody answers, go closer or calm the class.
    - A student who is acting up is too busy to hear their name. Settle them first.
    - The game listens with your browser's own speech recognition, and knows what the names
-     tend to be heard as. No microphone, or no wish to use one? Turn off **Call names by voice**
-     in Settings (or just refuse the microphone), and each press of Q reads out the next name
-     on the sheet for you.
+     tend to be heard as. No microphone, or no wish to use one? Turn off **Talk to the class by
+     voice** in Settings (or just refuse the microphone), and each press of Q reads out the next
+     name on the sheet for you.
 2. **The class won't wait.** Students start acting up during attendance too (a little more
    gently than later on). Each one has a physical tell and a ring that fills as they
    escalate. Walk over and **help** (E). Anyone who reaches 100% leaves: they dive out of a window
@@ -80,12 +83,20 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      confiscated, or ones that hit you (walk over them to pick them up; you carry three). It
      calms an acting-up student (−40%) for a few report points, but annoys one who was behaving.
 
+**Talking to a student.** Say a student's name, any time after they have answered the roll,
+and they answer: "Yes?" (one who was acting up stops in their tracks instead). For a little
+while after that, whatever you say is said to them, and they answer in character; a sentence
+that starts with a name ("Ben Dover, put that phone away") goes straight to that student.
+"Never mind", another student's name, or a few seconds of silence ends it. Without a
+microphone, look at a student and press Q, then press Enter and type. Be careful what else you
+say out loud: the sheet on your desk has a name on it that should never be mentioned.
+
 **A word at your desk.** Look at the chair behind the teacher's desk and press E to sit down.
-From the chair, hold Q and say a student's name (or, without a microphone, look at a student
-and press Q) and they walk up to the front. Once they are standing at your desk you can talk to
-them: hold Q and say anything, or press Enter and type it, and they answer in character. "Go
-sit down" (or E) sends them back; E again, or walking off, gets you up. A student at your desk
-is no trouble, but the rest of the class carries on behind them.
+From the chair, say a student's name (or, without a microphone, look at a student and press Q)
+and they walk up to the front. Once they are standing at your desk you can talk to them: say
+anything, or press Enter and type it, and they answer in character. "Go sit down" (or E) sends
+them back; E again, or walking off, gets you up. A student at your desk is no trouble, but the
+rest of the class carries on behind them.
 
 Reach the bell and you get a report card (A to D). Points come off for hits taken, heavy
 discipline and close calls.
@@ -101,7 +112,7 @@ discipline and close calls.
 | Discipline | F, then 1–5 | Discipline button |
 | Slap / throw | G (close) / T | Slap / Throw buttons |
 | Seating chart | R (Tab / Enter to pick seats) | Seats button |
-| Call a name | hold Q and say it (or press Q for the next name) | hold the Call button |
+| Talk to the class | just say it; hold Q to mute your microphone (without one: press Q for the next name) | hold the button to mute |
 | Pause | Esc or P | pause button |
 | Sound on / off | M, or the speaker button | speaker button (on a narrow phone, the start and pause screens) |
 
@@ -228,7 +239,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/main.js` | Start-up and the frame loop |
 | `src/world.js`, `src/quality.js`, `src/player.js` | The three.js renderer and classroom, the students' poses each frame; the graphics levels and the automatic step-down; the teacher's movement |
 | `src/input.js`, `src/keys.js`, `src/aim.js` | Keyboard, mouse, touch and stick input; the key bindings and the names of the player's keys; what the teacher is aiming at and what E / F do |
-| `src/call.js`, `src/listen.js`, `src/hearing.js` | Taking attendance out loud: the call key and the sheet's next name; the browser's speech recognition; working out which student a phrase names |
+| `src/call.js`, `src/listen.js`, `src/hearing.js`, `src/converse.js` | The teacher's voice: the always-open microphone, the mute key and what each sentence is taken for; the browser's speech recognition; working out which student a phrase names; talking to a student where they sit |
 | `src/deskside.js`, `api/talk.js` | A word at the teacher's desk: the chair, calling a student up, the conversation; and the host's side of it, a function that asks Claude for the student's reply (see [Hosting](#hosting)) |
 | `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
 | `src/hands.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the storm cloud, the bolt, the skeleton flash and the soot |
@@ -342,8 +353,8 @@ note out (`note.0`, `note.1`...).
 voices from your ElevenLabs account and files them in `assets/voices/`, so they ship with the
 game like any other recording (nothing calls ElevenLabs while the game is played, and the key
 never goes near the browser). It needs an API key in the `ELEVENLABS_API_KEY` environment
-variable, or in a line `ELEVENLABS_API_KEY=...` in a file named `.env` in the project folder
-(which git ignores).
+variable, and reads it from nowhere else: in this project the key is a GitHub repository
+secret and the recording is run from the workflow described below.
 
 ```bash
 npm run voices:generate -- --dry-run
@@ -356,7 +367,11 @@ to record lines again, and `--list-voices` to see the voices your account has. T
 casts the class (a different voice for each student, matched by gender, the younger the
 better) and writes the choice to `assets/voices/cast.json`; put another voice's name there and
 run again with `--force --who <student>` to recast someone. The model is
-`eleven_multilingual_v2` unless `cast.json` or `--model` says otherwise.
+`eleven_multilingual_v2` unless `cast.json` or `--model` says otherwise. With `--directed` each
+line is sent with a one-word direction in square brackets in front of it (`[annoyed] Ugh.
+Fine.`): what is happening when the line is said, or else how that student always sounds. That
+needs a model that acts such tags instead of reading them out (`--model eleven_v3` or
+`eleven_v4`); the script refuses to send them to any other.
 
 The same script runs on GitHub without the key ever being on your machine: save the key as the
 repository secret `ELEVENLABS_API_KEY` (Settings > Secrets and variables > Actions), then run
@@ -411,21 +426,23 @@ gzip-compressed. If you host the game somewhere else, turn on gzip or Brotli com
 - **No personal data is collected.** There are no accounts, forms, analytics, ads, cookies or
   third-party requests from the page. It loads only its own files by relative path (scripts,
   models, fonts), from whichever server you load it from.
-- **What you say to a student at your desk is sent to the host**, as text, so that the student
-  can answer: the words (as your browser's speech recognition heard them, or as you typed
-  them), which student they were said to, and the last few lines of that conversation. The
-  host passes them to Anthropic's Claude API, which writes the reply, and keeps nothing itself.
-  Nothing else you say in the game is sent anywhere by the game. Where the game is served
-  without this piece (GitHub Pages, your own machine) nothing is sent and students give stock
-  answers.
-- **The microphone is only used if you allow it**, only while you hold the call key, and only
-  to hear which name you said. The game keeps no recording and sends nothing itself. Turning
-  speech into text is done by your browser's built-in speech recognition, and some browsers
-  (Chrome among them) send the audio to their maker's servers to do it; that is between you and
-  your browser. If you would rather not, turn off "Call names by voice" in Settings or refuse
-  the microphone, and names are called with a key instead.
+- **What you say to a student is sent to the host**, as text, so that the student can answer:
+  the sentences you say while a student is listening to you (after you have said their name,
+  or while they stand at your desk), as your browser's speech recognition heard them or as you
+  typed them, with which student they were said to and the last few lines of that
+  conversation. The host passes them to Anthropic's Claude API, which writes the reply, and
+  keeps nothing itself. Nothing else you say in the game is sent anywhere by the game. Where
+  the game is served without this piece (GitHub Pages, your own machine) nothing is sent and
+  students give stock answers.
+- **The microphone is only used if you allow it, and then it is open for the whole of a
+  period**: from the bell until the period ends, except while the game is paused, the page is
+  hidden, or you hold the mute key (Q). The game keeps no recording. Turning speech into text
+  is done by your browser's built-in speech recognition, and some browsers (Chrome among them)
+  send the audio to their maker's servers to do it; that is between you and your browser. If
+  you would rather not, turn off "Talk to the class by voice" in Settings or refuse the
+  microphone, and you play with the keyboard instead.
 - **Settings are stored on your device only**, in the browser's `localStorage`: language,
-  difficulty, graphics quality, sound on/off and volume, whether names are called by voice, and your best report-card grade per
+  difficulty, graphics quality, sound on/off and volume, whether you talk to the class by voice, and your best report-card grade per
   difficulty. None of it leaves your browser; clear this site's data in your browser to remove it.
 - **Offline cache:** on the published site a service worker (`sw.js`) keeps the game's own files
   in your browser's cache so repeat visits load faster. It never caches other sites.

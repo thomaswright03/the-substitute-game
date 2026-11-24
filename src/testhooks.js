@@ -24,6 +24,7 @@ import { aliensNow } from './aliens.js';
 import { alarmState } from './alarm.js';
 import { asideNow, startAside } from './asides.js';
 import { calling, callsByVoice } from './call.js';
+import { chatNow } from './converse.js';
 import { updatePrincipal } from './principal.js';
 import { breakdownNow } from './breakdown.js';
 import { crowdNow } from './crowd.js';
@@ -115,6 +116,7 @@ export function exposeTestHooks() {
     crowd: crowdNow,
     startAside,
     calling: () => ({ ...calling, byVoice: callsByVoice() }),
+    chat: () => chatNow(),
     // run the rules forward as if `seconds` of unpaused play had passed
     /**
      * @param {number} seconds

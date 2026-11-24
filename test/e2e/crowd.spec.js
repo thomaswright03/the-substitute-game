@@ -210,10 +210,8 @@ test('when the crowd turns into Triple T it stops chanting, open window or not',
   expect(before.open[2]).toBe(true);
   expect(before.gain).toBeGreaterThan(0.2);
 
-  await page.keyboard.down('q');
   await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
-  await page.evaluate(() => window.__mic.hear('triple tea is in the house'));
-  await page.keyboard.up('q');
+  await page.evaluate(() => window.__mic.say('triple tea is in the house'));
   expect(await hooks(page, (s) => s.tripleT().act)).toBe('knock');
   await hooks(page, async (s) => {
     for (let i = 0; i < 60 && s.scene.getObjectByName('protest').userData.turned < 3; i++) await s.advance(250);

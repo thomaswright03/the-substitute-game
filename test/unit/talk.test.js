@@ -35,6 +35,12 @@ describe('what a student is asked', () => {
     assert.match(requestFor({ student: 'hughJass', heard: 'Hola', language: 'es' }).system, /Answer in Spanish\./);
   });
 
+  test('a student knows whether they are up at the desk or in their own seat', () => {
+    assert.match(requestFor({ student: 'steve', heard: 'Hi' }).system, /called you up to the teacher's desk/);
+    assert.match(requestFor({ student: 'steve', heard: 'Hi', where: 'seat' }).system, /across the room/);
+    assert.match(requestFor({ student: 'steve', heard: 'Hi', where: 'the moon' }).system, /called you up to the teacher's desk/);
+  });
+
   test('anything the game could not have sent is turned away', () => {
     const bad = [
       null, 'steve', {}, { student: 'principal', heard: 'Hi' }, { student: 'steve' }, { student: 'steve', heard: '   ' },

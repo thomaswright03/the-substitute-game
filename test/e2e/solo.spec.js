@@ -20,13 +20,11 @@ test('Steve is called up, plays, is laughed at, pelted with tomatoes and told wh
     }
     s.game.attendance.callReadyAt = 0;
   });
-  await expect(page.locator('#showPill')).toContainText('Steve’s flute solo. Hold Q and say “Steve, come on up”.');
+  await expect(page.locator('#showPill')).toContainText('Steve’s flute solo. Say “Steve, come on up”.');
   expect(await hooks(page, (s) => s.solo().stage)).toBe('offer');
 
-  await page.keyboard.down('q');
   await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
-  await page.evaluate(() => window.__mic.hear('Steve come on up'));
-  await page.keyboard.up('q');
+  await page.evaluate(() => window.__mic.say('Steve come on up'));
   await expect(page.locator('#log')).toContainText('Steve picks up his flute and comes to the front.');
   await expect(page.locator('#log')).not.toContainText('up to your desk');
   await expect(page.locator('#showPill')).toContainText('Sit down at your desk so he can begin');

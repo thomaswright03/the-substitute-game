@@ -24,10 +24,8 @@ async function sitDown(page) {
 }
 
 async function say(page, words) {
-  await page.keyboard.down('q');
   await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
-  await page.evaluate((heard) => window.__mic.hear(heard), words);
-  await page.keyboard.up('q');
+  await page.evaluate((heard) => window.__mic.say(heard), words);
 }
 
 test('the teacher sits down, calls a student up by name, and the two of them talk', async ({ page }) => {
@@ -45,7 +43,7 @@ test('the teacher sits down, calls a student up by name, and the two of them tal
   await freezeRandomness(page);
   await quietLesson(page);
   await sitDown(page);
-  await expect(page.locator('#prompt')).toContainText('say a name to call them up to your desk');
+  await expect(page.locator('#prompt')).toContainText('Say a name to call them up to your desk');
   // sitting down, looking at the class from lower down
   expect(await hooks(page, (s) => s.camera.position.y)).toBeLessThan(1.3);
 
@@ -57,14 +55,14 @@ test('the teacher sits down, calls a student up by name, and the two of them tal
   const at = await hooks(page, (s) => ({ x: s.world.students.steve.position.x, z: s.world.students.steve.position.z }));
   expect(Math.hypot(at.x - -3.15, at.z - -3.77)).toBeLessThan(0.1);
   expect(['You wanted to see me?', 'Am I in trouble?', 'What did I do?']).toContain((await hooks(page, (s) => s.shout())).text);
-  await expect(page.locator('#prompt')).toContainText('talk to Steve');
+  await expect(page.locator('#prompt')).toContainText('Just talk: Steve is listening');
   await expect(page.locator('#deskSayBox')).toBeVisible();
   // being up here, he is no trouble, and nobody else's name is taken for a shout
   expect(await hooks(page, (s) => s.game.students.steve.atDesk)).toBe(true);
 
   await say(page, 'Why were you late Ben Dover says you missed the bus');
   await expect.poll(() => hooks(page, (s) => s.shout()?.text)).toBe('Because of my flute lesson.');
-  expect(asked[0]).toEqual({ student: 'steve', heard: 'Why were you late Ben Dover says you missed the bus', history: [], language: 'en' });
+  expect(asked[0]).toEqual({ student: 'steve', heard: 'Why were you late Ben Dover says you missed the bus', history: [], where: 'desk', language: 'en' });
   await expect(page.locator('#log')).toContainText('You, to Steve: “Why were you late Ben Dover says you missed the bus”');
   await expect(page.locator('#log')).not.toContainText('Ben Dover looks up');
   expect(await hooks(page, (s) => s.voice.lines().at(-1))).toMatchObject({ id: 'steve', text: 'Because of my flute lesson.' });

@@ -87,19 +87,40 @@ const SURE = 0.74;
 const NEARLY = 0.55;
 
 /**
- * Who a phrase names.
+ * Text as it is written, with nothing but its letters: lower case, a word for a word. (Its words
+ * line up one for one with those of soundOf().)
+ * @param {string} text
+ */
+function plainOf(text) {
+  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z*\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Who a phrase names. During the roll, with the sheet in the teacher's hand, anything that sounds
+ * like a name is taken for one. The rest of the time the class overhears everything the teacher
+ * says, so `strict` asks for more: a name of one word ("Ben", "Steve") has to be that very word
+ * ("been" and "gave" call nobody), though a full name may still be heard as the words it sounds like.
  * @param {string} heard what the recogniser wrote down
  * @param {{id: string, name: string}[]} roster
- * @returns {{ids: string[], nearly: string | null}} the students named clearly, in the order
- * they were said; and when there are none, the one it sounded most like an attempt at (if any)
+ * @param {{strict?: boolean}} [options]
+ * @returns {{ids: string[], nearly: string | null, at: number[]}} the students named clearly, in
+ * the order they were said, and how many words in each one's name starts (`at`); and when there
+ * are none, the one it sounded most like an attempt at (if any)
  */
-export function whoWasCalled(heard, roster) {
+export function whoWasCalled(heard, roster, { strict = false } = {}) {
   const words = soundOf(heard).split(' ').filter(Boolean);
-  if (!words.length) return { ids: [], nearly: null };
+  if (!words.length) return { ids: [], nearly: null, at: [] };
+  const written = plainOf(heard).split(' ').filter(Boolean);
   const fits = roster.map((s) => {
     let best = { score: 0, at: 0 };
-    for (const name of [s.name, ...(HEARD_AS[s.id] || [])].map(soundOf)) {
-      const run = bestRun(words, name);
+    for (const name of [s.name, ...(HEARD_AS[s.id] || [])]) {
+      const sound = soundOf(name);
+      /** @type {{score: number, at: number}} */
+      let run;
+      if (strict && !sound.includes(' ')) {
+        const at = written.indexOf(plainOf(name));
+        run = { score: at >= 0 ? 1 : 0, at: Math.max(0, at) };
+      } else run = bestRun(words, sound);
       if (run.score > best.score) best = run;
     }
     return { id: s.id, ...best };
@@ -108,9 +129,9 @@ export function whoWasCalled(heard, roster) {
     // two students fit the same words about as well ("Mike"): neither was named
     .filter((f) => !fits.some((o) => o !== f && o.at === f.at && o.score >= SURE && Math.abs(o.score - f.score) < 0.04))
     .sort((a, b) => a.at - b.at);
-  if (sure.length) return { ids: sure.map((f) => f.id), nearly: null };
+  if (sure.length) return { ids: sure.map((f) => f.id), nearly: null, at: sure.map((f) => f.at) };
   const closest = fits.reduce((a, b) => (b.score > a.score ? b : a));
-  return { ids: [], nearly: closest.score >= NEARLY ? closest.id : null };
+  return { ids: [], nearly: closest.score >= NEARLY ? closest.id : null, at: [] };
 }
 
 // The words that bring a certain visitor through the door: his name. "Triple T" is enough,
@@ -153,4 +174,39 @@ export function shareSaid(heard, text) {
 export function saidAnyOf(heard, phrases) {
   const said = ' ' + soundOf(heard) + ' ';
   return phrases.some((p) => soundOf(p) !== '' && said.includes(' ' + soundOf(p) + ' '));
+}
+
+/**
+ * Whether what the microphone picked up is the game's own voice coming back out of the speakers:
+ * every word of it (or all but one, of a longer one) is in a line the game has just said.
+ * @param {string} heard
+ * @param {string[]} lines what the game has said in the last few seconds
+ */
+export function soundsLikeEcho(heard, lines) {
+  const said = soundOf(heard).split(' ').filter(Boolean);
+  if (!said.length) return false;
+  return lines.some((line) => {
+    const theirs = soundOf(line).split(' ').filter(Boolean);
+    const shared = said.filter((word) => theirs.some((w) => w === word || (word.length > 3 && distance(w, word) <= 1))).length;
+    return shared === said.length || (said.length >= 5 && shared >= said.length - 1);
+  });
+}
+
+/** How many words there are in something heard. @param {string} heard */
+export function wordsIn(heard) {
+  return plainOf(heard).split(' ').filter(Boolean).length;
+}
+
+// the little words a sentence said to somebody may start with, before their name
+const OPENERS = new Set(['hey', 'ok', 'okay', 'so', 'and', 'now', 'oh', 'um', 'uh', 'well', 'yo', 'oye', 'eh', 'bueno', 'y', 'pues', 'he', 'alors', 'bon', 'dis', 'et']);
+
+/**
+ * Whether a sentence starts with the name found `at` words into it ("Steve, what is that?",
+ * "Hey Steve"): it is said to them, not just about them.
+ * @param {string} heard
+ * @param {number} at
+ */
+export function startsWithName(heard, at) {
+  if (at === 0) return true;
+  return at === 1 && OPENERS.has(plainOf(heard).split(' ')[0]);
 }

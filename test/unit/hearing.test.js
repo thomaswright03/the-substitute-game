@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { saidTripleT, whoWasCalled } from '../../src/hearing.js';
+import { saidTripleT, soundsLikeEcho, startsWithName, whoWasCalled, wordsIn } from '../../src/hearing.js';
 import { STUDENTS } from '../../src/data.js';
 
 const called = (heard) => whoWasCalled(heard, STUDENTS);
@@ -48,6 +48,55 @@ describe('working out who was called from what the microphone heard', () => {
     assert.deepEqual(miss.ids, []);
     assert.equal(miss.nearly, 'gabeIches');
     assert.equal(called('rhinoceros').nearly, null);
+  });
+});
+
+describe('names the class overhears, outside the roll', () => {
+  const overheard = (heard) => whoWasCalled(heard, STUDENTS, { strict: true });
+
+  test('a first name is that very word, not one that sounds like it', () => {
+    for (const heard of ['I have been thinking', 'who gave you more time', 'that is a huge game', 'no more of that']) {
+      assert.deepEqual(overheard(heard).ids, [], heard);
+    }
+    assert.deepEqual(overheard('Ben, put that away').ids, ['benDover']);
+    assert.deepEqual(overheard('what is Gabe eating').ids, ['gabeIches']);
+    assert.deepEqual(overheard('Steven').ids, ['steve']);
+  });
+
+  test('a full name may still be heard as the words it sounds like', () => {
+    assert.deepEqual(overheard('bend over').ids, ['benDover']);
+    assert.deepEqual(overheard('okay Mike ox long sit still').ids, ['mikeOxlong']);
+  });
+
+  test('where in the sentence each name starts is known', () => {
+    const said = overheard('Steve, is Ben Dover your friend');
+    assert.deepEqual(said.ids, ['steve', 'benDover']);
+    assert.deepEqual(said.at, [0, 2]);
+    assert.equal(wordsIn('Steve, is Ben Dover your friend?'), 6);
+  });
+
+  test('a sentence that starts with a name is said to them; one with the name further in is about them', () => {
+    assert.equal(startsWithName('Steve, what is that', 0), true);
+    assert.equal(startsWithName('hey Steve what is that', 1), true);
+    assert.equal(startsWithName('does Ben Dover know about this', 1), false);
+    assert.equal(startsWithName('I think Steve is up to something', 2), false);
+  });
+});
+
+describe('the game’s own voices, heard back through the microphone', () => {
+  test('a line the game has just said is an echo, in whole or in part', () => {
+    const lines = ['Steve. You are a loser.', 'What’s up, Teach?'];
+    assert.equal(soundsLikeEcho('Steve you are a loser', lines), true);
+    assert.equal(soundsLikeEcho('you are a loser', lines), true);
+    assert.equal(soundsLikeEcho('whats up teach', lines), true);
+  });
+
+  test('what the teacher says is not', () => {
+    const lines = ['Steve. You are a loser.'];
+    assert.equal(soundsLikeEcho('Steve come on up', lines), false);
+    assert.equal(soundsLikeEcho('Ben Dover', lines), false);
+    assert.equal(soundsLikeEcho('Steve', []), false);
+    assert.equal(soundsLikeEcho('', lines), false);
   });
 });
 

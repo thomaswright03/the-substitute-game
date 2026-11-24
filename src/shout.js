@@ -20,8 +20,9 @@ const VOICED_AT = 150;
 
 /**
  * What a student can react to: the sound they make first, how long after it they speak, how
- * important the line is (a more important line isn't cut off), and whether it is yelled.
- * @typedef {{sounds?: string[], gap?: number, priority: number, yell?: boolean, hidden?: boolean}} Reaction
+ * important the line is (a more important line isn't cut off), whether it is yelled, and
+ * (`line`) the one line of its list that is always the one said.
+ * @typedef {{sounds?: string[], gap?: number, priority: number, yell?: boolean, hidden?: boolean, line?: number}} Reaction
  */
 /** @type {Record<string, Reaction>} */
 const REACTIONS = {
@@ -42,8 +43,8 @@ const REACTIONS = {
   wrongStudent: { sounds: ['grunt'], gap: 0.35, priority: 1 },
   called: { priority: 1 },
   shouted: { sounds: ['gasp'], gap: 0.3, priority: 2 },
-  // their name, said when they are doing nothing wrong: they just answer
-  answer: { priority: 2 },
+  // their name, said when they are doing nothing wrong: they just answer ("Yes?", the second of the list)
+  answer: { priority: 2, line: 1 },
   nearlyLost: { sounds: ['groan'], gap: 0.7, priority: 2, yell: true },
 };
 
@@ -99,7 +100,8 @@ export function studentReacts(id, kind, behaviour) {
   const count = lines(key).length;
   if (!count) return;
   let line = Math.floor(Math.random() * count);
-  if (count > 1 && line === lastLine[key]) line = (line + 1) % count;
+  if (reaction.line !== undefined && reaction.line < count) line = reaction.line;
+  else if (count > 1 && line === lastLine[key]) line = (line + 1) % count;
   lastLine[key] = line;
   const mine = { id, key, line, at: now, priority: reaction.priority };
   // a hidden reaction is only heard: no bubble, nothing that names the speaker

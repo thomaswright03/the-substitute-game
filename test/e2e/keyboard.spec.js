@@ -33,9 +33,9 @@ test.describe('on a French AZERTY keyboard', () => {
     await openGame(page);
     const controls = page.locator('#helpOverlay .controls');
     await expect(controls).toContainText('ZQSD / ↑↓');
-    await expect(controls.locator('div', { hasText: 'dire un nom' }).locator('dt')).toHaveText('A');
+    await expect(controls.locator('div', { hasText: 'maintenir pour couper le micro' }).locator('dt')).toHaveText('A');
     await expect(page.locator('#hint')).toContainText('ZQSD se déplacer');
-    await expect(page.locator('#hint')).toContainText('A appeler un élève');
+    await expect(page.locator('#hint')).toContainText('A couper le micro');
     await startRound(page);
     await freezeRandomness(page);
     await expect(page.locator('#actRollCall kbd')).toHaveText('A');

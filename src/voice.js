@@ -40,6 +40,26 @@ const MALE = /\bmale\b|\bman\b|daniel|david|alex|fred|george|james|mark|thomas|j
 /** @type {{id: string, text: string, source: LineSource}[]} every line asked for, newest last (for tests and diagnostics) */
 export const spokenLines = [];
 
+/** @type {{text: string, until: number}[]} what the game has just said aloud, and until when the microphone might still be picking it up */
+const lately = [];
+
+/** @param {string} text */
+function noteSaid(text) {
+  const now = performance.now();
+  // (a line takes about as long to say as it has words, and the microphone is a moment behind)
+  lately.push({ text, until: now + 3000 + 420 * text.split(/\s+/).length });
+  while (lately.length > 12 || (lately.length && lately[0].until < now)) lately.shift();
+}
+
+/**
+ * The lines the game has said aloud in the last few seconds: what an open microphone next to a
+ * loudspeaker may be about to hear back (call.js doesn't take them for the teacher's words).
+ */
+export function saidLately() {
+  const now = performance.now();
+  return lately.filter((line) => line.until >= now).map((line) => line.text);
+}
+
 /** @type {string[]} the keys of the recordings played so far, newest last (for tests and diagnostics) */
 export const playedClips = [];
 
@@ -198,6 +218,7 @@ export function speak(id, text, { priority = 1, yell = false, slot = null, from 
   const prefs = audioPrefs();
   if (prefs.muted || !prefs.voices || prefs.volume <= 0) return false;
   if (current && current.priority > priority && current.playing()) return false;
+  noteSaid(text);
   if (clip) return playRecording(id, text, clip, { priority, yell, from });
   return speakAloud(id, text, priority, yell, from);
 }
@@ -243,6 +264,7 @@ export function heckle(text, which, from, loud) {
   const prefs = audioPrefs();
   if (!s || prefs.muted || !prefs.voices || prefs.volume <= 0) return false;
   if ((current && current.playing()) || s.speaking || s.pending) return false;
+  noteSaid(text);
   const lang = currentLanguage();
   const profile = CROWD[which % CROWD.length];
   const utter = new SpeechSynthesisUtterance(text);

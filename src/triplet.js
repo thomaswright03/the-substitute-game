@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import './three-setup.js';
 import * as R from './rules.js';
 import { ROOM, STUDENTS } from './data.js';
-import { S, name } from './session.js';
+import { S, frozen, name } from './session.js';
 import { camera, flashPose, scene, world } from './world.js';
 import { EYE_HEIGHT, player } from './player.js';
 import { doorObject } from './decor.js';
@@ -75,6 +75,8 @@ const reducedMotion = typeof window !== 'undefined' && window.matchMedia ? windo
  */
 /** @type {Visit | null} */
 let visit = null;
+// his name has been said, and he hasn't come yet
+let owed = false;
 
 /** @param {number} colour @param {number} [roughness] */
 const mat = (colour, roughness = 0.7) => new THREE.MeshStandardMaterial({ color: colour, roughness });
@@ -141,6 +143,7 @@ function build() {
 
 /** He is on his way: the words were said (or, with no microphone, his name was drummed out on the keys). */
 export function summonTripleT() {
+  owed = false;
   if (visit || !S.running || S.cutscene) return;
   const made = build();
   made.body.position.set(ROOM.doorX, 0, ROOM.backZ + 1.2);
@@ -322,6 +325,11 @@ export function tripleTCamera() {
 
 /** @param {number} dt seconds of play since the last frame */
 export function updateTripleT(dt) {
+  // (his name was said while something else had the room: he comes the moment it is over)
+  if (owed && !visit && S.running && !frozen()) {
+    owed = false;
+    summonTripleT();
+  }
   const v = visit;
   if (!v || S.paused) return;
   v.was = v.t;
@@ -430,6 +438,7 @@ export function updateTripleT(dt) {
 
 /** Sends him home and hangs the door back up (a new period). */
 export function clearTripleT() {
+  owed = false;
   if (visit) scene.remove(visit.body);
   visit = null;
   S.cutscene = S.cutscene === 'tripleT' ? null : S.cutscene;
@@ -458,11 +467,15 @@ export function setupTripleT() {
   // remember where the door hangs, for putting it back
   const leaf = doorObject();
   if (leaf) leaf.userData.hung = { position: leaf.position.clone() };
+  // his name, whenever it is said: the class hears everything, and so does he. While something
+  // else has the room (a menu, the principal, a show, the sheet held up to read) he waits for it
+  // to be over.
   onPhrase((heard) => {
-    if (!saidTripleT(heard) || visit) return false;
-    summonTripleT();
+    if (!saidTripleT(heard) || visit || !S.running) return false;
+    if (frozen()) owed = true;
+    else summonTripleT();
     return true;
-  });
+  }, { always: true });
 }
 
 /** Whether he is in the building (for the tests). */

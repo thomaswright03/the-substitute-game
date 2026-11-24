@@ -121,7 +121,7 @@
     <div class="prompt" id="prompt"></div>
     <div class="heardPill" id="heardPill" role="status" hidden></div>
     <div class="showPill" id="showPill" role="status" hidden></div>
-    <div class="deskSayBox" id="deskSayBox" hidden><input class="deskSay" id="deskSay" type="text" maxlength="240" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Type what you say, then Enter" aria-label="Say something to the student at your desk" data-i18n-attr="placeholder:desk.typeHere;aria-label:desk.typeLabel"></div>
+    <div class="deskSayBox" id="deskSayBox" hidden><input class="deskSay" id="deskSay" type="text" maxlength="240" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Type what you say, then Enter" aria-label="Say something to the student you’re talking to" data-i18n-attr="placeholder:desk.typeHere;aria-label:desk.typeLabel"></div>
     <div class="threatCue" id="threatCue" hidden data-i18n="prompt.throwCue">Something’s coming. Turn around!</div>
     <div class="speechBubble" id="speechBubble" hidden><div class="bubbleText" id="bubbleText"></div></div>
     <div class="speechBubble shout" id="shoutBubble" hidden><div class="bubbleText"><span class="bubbleName" id="shoutName"></span> <span id="shoutText"></span></div></div>
@@ -217,7 +217,7 @@
             <label class="toggle settingsRow"><span data-i18n="settings.sound">Sound</span> <input type="checkbox" data-sound checked></label>
             <label class="toggle settingsRow"><span><span data-i18n="settings.voices">Student voices</span><small data-i18n="settings.voicesNote">Students say their lines out loud</small></span> <input type="checkbox" data-voices checked></label>
             <label class="field settingsRow"><span data-i18n="settings.volume">Volume</span> <input type="range" min="0" max="100" step="5" value="70" data-volume></label>
-            <label class="toggle settingsRow"><span><span data-i18n="settings.voiceCalls">Call names by voice</span><small data-i18n="settings.voiceCallsNote">Read the names out loud to take attendance. Your browser turns speech into text, and some browsers (Chrome) send it to their own servers to do that.</small></span> <input type="checkbox" data-voicecalls checked></label>
+            <label class="toggle settingsRow"><span><span data-i18n="settings.voiceCalls">Talk to the class by voice</span><small data-i18n="settings.voiceCallsNote">While a period is running the microphone stays open, and the class hears everything you say: hold the mute key when you’d rather they didn’t. Your browser turns speech into text (Chrome sends it to its own servers to do that), and what you say to a student goes to the game’s server, where an AI model writes their answer. Without this, you play with the keyboard.</small></span> <input type="checkbox" data-voicecalls checked></label>
           </div>
           <h3 data-i18n="settings.gameGroup">Game</h3>
           <div class="group">

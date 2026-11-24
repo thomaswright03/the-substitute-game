@@ -32,7 +32,7 @@ test('the language switcher changes the page, is remembered, and sets lang', asy
   await page.locator('#startOverlay [data-language]').selectOption('es');
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   await expect(page.locator('#startTitle')).toHaveText('El Sustituto');
-  await expect(page.locator('#helpOverlay .controls')).toContainText('decir un nombre');
+  await expect(page.locator('#helpOverlay .controls')).toContainText('mantener para silenciar el micrófono');
 
   await openGame(page);
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');

@@ -65,18 +65,22 @@ test('with a microphone, the teacher reads a confiscated note out word for word'
   await page.keyboard.press('5');
   await expect(page.locator('#noteCard')).toBeVisible();
   await expect(page.locator('#noteKicker')).toHaveText('The note says');
-  await expect(page.locator('#noteHint')).toHaveText('Hold Q and read it out, word for word.');
+  await expect(page.locator('#noteHint')).toHaveText('Read it out, word for word. Or N to put it away unread.');
   // nobody reads it for them
   expect(await hooks(page, (s) => s.voice.lines().filter((l) => l.id === 'teacher').length)).toBe(0);
 
   const note = await page.locator('#noteText').textContent();
   const words = note.split(' ');
-  await page.keyboard.down('q');
   await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
-  await page.evaluate((half) => window.__mic.hear(half), words.slice(0, Math.floor(words.length / 2)).join(' '));
+  // a name called across the room meanwhile is not the note
+  await page.evaluate(() => window.__mic.say('Ben Dover'));
+  await expect(page.locator('#noteHint')).toHaveText('Read it out, word for word. Or N to put it away unread.');
+  // the note takes two breaths: what has been read of it so far adds up
+  const half = Math.floor(words.length / 3);
+  await page.evaluate((first) => window.__mic.say(first), words.slice(0, half).join(' '));
   await expect(page.locator('#noteHint')).toContainText('Keep going…');
-  await page.evaluate((all) => window.__mic.hear(all), note);
-  await page.keyboard.up('q');
+  await expect(page.locator('#noteCard')).toBeVisible();
+  await page.evaluate((rest) => window.__mic.say(rest), words.slice(half).join(' '));
   await expect(lastLog(page)).toHaveText('You read every word out loud. The class is delighted.');
   await expect(page.locator('#noteHint')).toBeHidden();
   expect(await hooks(page, (s) => s.shout().id)).toBe('dixieNormous');
