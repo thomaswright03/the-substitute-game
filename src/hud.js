@@ -276,6 +276,14 @@ export function updatePromptAndActions() {
         parts.push({ key: keyLabel('help'), text: t('prompt.sit') });
         primary = t('actions.sit');
         break;
+      case 'board':
+        parts.push({ key: keyLabel('help'), text: t('prompt.drawBoard') });
+        primary = t('actions.drawBoard');
+        break;
+      case 'guess':
+        parts.push({ key: keyLabel('help'), text: t('prompt.callOn', { name: n }) });
+        primary = t('actions.callOn') + ' ' + n;
+        break;
       case 'window': {
         const open = windowOpen(Number(ctx.id));
         parts.push({ key: keyLabel('help'), text: t(open ? 'prompt.windowShut' : 'prompt.windowOpen') });

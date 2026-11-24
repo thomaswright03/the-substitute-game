@@ -12,6 +12,7 @@ import { openDiscipline } from './discipline.js';
 import { alarmState, alarmThings, openInstructions, openKeypad, pressAlarm } from './alarm.js';
 import { deskAction, deskContext, deskThings } from './deskside.js';
 import { toggleWindow, windowThings } from './crowd.js';
+import { boardThings, callOn, drawItUp, handUp } from './hangman.js';
 
 const INTERACT_RANGE = 3.3;
 const INTERACT_COS = 0.82;
@@ -44,7 +45,7 @@ function nearestThing() {
   // looked at squarely counts, or the desk would never stop offering)
   let best = null, bestScore = player.seated ? SEATED_COS : THING_COS;
   aimedWindow = -1;
-  for (const thing of [...alarmThings(), ...deskThings(), ...windowThings()]) {
+  for (const thing of [...alarmThings(), ...deskThings(), ...windowThings(), ...boardThings()]) {
     const d = tmpV.copy(thing.position).sub(camera.position);
     if (d.length() > THING_RANGE) continue;
     const dot = d.normalize().dot(camForward);
@@ -96,7 +97,7 @@ export function updateAim() {
 
 // What E / F would act on right now, or null. The same object is reused on every call (this
 // runs every frame), so read it straight away.
-/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'window' | 'seated' | 'coming' | 'visitor' | 'take' | 'show'} ContextKind */
+/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'window' | 'board' | 'guess' | 'seated' | 'coming' | 'visitor' | 'take' | 'show'} ContextKind */
 /** @type {{kind: ContextKind, id: string}} */
 const context = { kind: 'calm', id: '' };
 /**
@@ -123,8 +124,10 @@ export function currentContext() {
   if (desk && !S.seatChartOpen && thing !== 'note') return ctx(desk.kind, desk.id);
   // (a window's id is which one it is, counting from the board)
   if (thing === 'window') return ctx('window', String(aimedWindow));
-  if (thing === 'note' || thing === 'panel' || thing === 'chair') return ctx(thing, '');
+  if (thing === 'note' || thing === 'panel' || thing === 'chair' || thing === 'board') return ctx(thing, '');
   if (!id) return null;
+  // a hand up in a game of hangman: they have a guess, and are waiting to be called on
+  if (handUp(id)) return ctx('guess', id);
   const st = game.students[id];
   if (st.active && R.canMisbehave(game, id)) return ctx('help', id);
   if (R.disciplineEligibility(game, id).ok) return ctx('caught', id);
@@ -146,6 +149,8 @@ export function primaryAction() {
     case 'note': openInstructions(); break;
     case 'chair': case 'seated': case 'coming': case 'visitor': case 'take': case 'show': deskAction(ctx.kind, ctx.id); break;
     case 'window': toggleWindow(Number(ctx.id)); break;
+    case 'board': drawItUp(); break;
+    case 'guess': callOn(ctx.id); break;
     default: break;
   }
   emit('rulesChanged');

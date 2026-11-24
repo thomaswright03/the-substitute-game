@@ -691,6 +691,28 @@ const CUES = {
   tick(a, dest, at) {
     tone(a, dest, at, { type: 'square', freq: 1250, dur: 0.05, peak: 0.08 });
   },
+  // chalk on the board (hangman.js): one stroke, dry and scratchy, with the tap of the stick landing
+  chalk(a, dest, at) {
+    noise(a, dest, at, { dur: 0.03, peak: 0.3, filter: 'highpass', freq: 3000, q: 0.6 });
+    noise(a, dest, at + 0.02, { dur: 0.32, peak: 0.16, freq: 4200, to: 3100, q: 2.2, attack: 0.04, hold: 0.18 });
+  },
+  // ...and a whole drawing of it: a couple of seconds of strokes, one after another
+  chalkDraw(a, dest, at) {
+    for (let i = 0; i < 7; i++) CUES.chalk(a, dest, at + i * 0.29, {});
+  },
+  // the class getting it right: everybody at once, going up
+  cheer(a, dest, at) {
+    [225, 128, 245, 138, 200, 262].forEach((pitch, i) => {
+      voiced(a, dest, at + i * 0.07, { pitch, contour: [1, 1.5, 1.7, 1.4], dur: 1.3, vowel: [760, 1250], peak: 0.3, attack: 0.08, breath: 0.3 });
+    });
+    noise(a, dest, at, { dur: 1.6, peak: 0.12, freq: 2200, q: 0.6, attack: 0.2, hold: 0.8 });
+  },
+  // ...and the class watching the man get his last leg: a falling "aww"
+  aww(a, dest, at) {
+    [210, 128, 245, 116].forEach((pitch, i) => {
+      voiced(a, dest, at + i * 0.05, { pitch, contour: [1.2, 1.1, 0.8], dur: 1.2, vowel: [600, 950], peak: 0.3, attack: 0.1, breath: 0.2 });
+    });
+  },
   // a sash window pushed up (crowd.js): the catch, and wood sliding in wood
   windowOpen(a, dest, at) {
     noise(a, dest, at, { dur: 0.04, peak: 0.3, filter: 'highpass', freq: 2600, q: 0.6 });

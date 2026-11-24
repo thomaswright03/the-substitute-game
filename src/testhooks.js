@@ -27,6 +27,7 @@ import { calling, callsByVoice } from './call.js';
 import { updatePrincipal } from './principal.js';
 import { breakdownNow } from './breakdown.js';
 import { crowdNow } from './crowd.js';
+import { hangmanLuck, hangmanNow } from './hangman.js';
 
 /** @type {{position: THREE.Vector3, target: THREE.Vector3} | null} look at the scene from anywhere */
 let cameraOverride = null;
@@ -113,6 +114,8 @@ export function exposeTestHooks() {
     aside: asideNow,
     breakdown: breakdownNow,
     crowd: crowdNow,
+    hangman: hangmanNow,
+    hangmanLuck,
     startAside,
     calling: () => ({ ...calling, byVoice: callsByVoice() }),
     // run the rules forward as if `seconds` of unpaused play had passed

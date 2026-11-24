@@ -16,6 +16,10 @@
     "sadTrombone": ["sadTrombone.mp3"],
     "crowd": ["crowd.mp3"],
     "windowOpen": ["windowOpen.mp3"],
-    "windowShut": ["windowShut.mp3"]
+    "windowShut": ["windowShut.mp3"],
+    "chalk": ["chalk-1.mp3", "chalk-2.mp3", "chalk-3.mp3", "chalk-4.mp3"],
+    "chalkDraw": ["chalkDraw.mp3"],
+    "cheer": ["cheer.mp3"],
+    "aww": ["aww.mp3"]
   }
 }

@@ -19,6 +19,7 @@ import { clearLightning } from './lightning.js';
 import { clearTripleT } from './triplet.js';
 import { resetGetaways } from './getaway.js';
 import { resetCrowd } from './crowd.js';
+import { resetHangman } from './hangman.js';
 import { clearAliens } from './aliens.js';
 import { resetAlarm } from './alarm.js';
 import { resetPrincipal } from './principal.js';
@@ -125,6 +126,7 @@ function resetVisuals() {
   resetGetaways();
   resetPrincipal();
   resetSolo();
+  resetHangman();
   resetCrowd();
   clearAliens();
   resetAlarm();
