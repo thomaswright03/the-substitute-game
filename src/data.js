@@ -193,6 +193,9 @@ export const TUNING = {
   // gone, the period is over this many seconds later.
   escapeClassBump: 6,
   emptyRoomDelay: 4,
+  // What walking out is worth when the breakdown names the biggest nuisance: this many seconds
+  // of acting up, on top of the time they really spent at it.
+  escapeTrouble: 30,
 
   // Attendance: the teacher calls names, and a student who hears theirs answers. The voice
   // carries hearQuiet metres over a quiet class, down to hearLoud when chaos reaches 100%.

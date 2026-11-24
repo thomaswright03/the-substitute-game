@@ -24,6 +24,7 @@ import { resetDeskside } from './deskside.js';
 import { releaseLook, requestLook, stopHoverLook } from './pointer.js';
 import { on } from './bus.js';
 import { play } from './audio.js';
+import { cancelBreakdown, setupBreakdown, showBreakdown } from './breakdown.js';
 import { difficulty, onDifficultyChange } from './settings.js';
 
 /** @typedef {import('./data.js').Difficulty} Difficulty */
@@ -109,6 +110,7 @@ export function setPaused(p) {
 /* ---------------- start and end ---------------- */
 
 function resetVisuals() {
+  cancelBreakdown();
   resetStudentVisuals();
   clearProjectile();
   clearFloor();
@@ -162,13 +164,8 @@ export function updateCountdown() {
 
 /** @param {Game} game */
 function fillStats(game) {
-  const c = game.counters;
   $('statInterventions').textContent = String(R.interventions(game));
   $('statChaos').textContent = formatPercent(Math.round(game.maxChaos));
-  $('statHits').textContent = String(c.hits);
-  $('statDetentions').textContent = String(c.detentions);
-  $('statPrincipal').textContent = String(c.principalCalls);
-  $('statZaps').textContent = String(c.zaps);
 }
 
 /**
@@ -270,7 +267,10 @@ export function endRound(outcome) {
   }
   showBest();
   el.endNewBest.hidden = !newBest;
-  openDialog(el.endOverlay, el.restartBtn);
+  // (while the breakdown is being read out the focus is on it, so that a key skips the reading
+  // and doesn't start another period; the buttons take it once the reading is over)
+  openDialog(el.endOverlay, $('breakdown'));
+  showBreakdown(game);
 }
 
 /* ---------------- the menu, and leaving a period ---------------- */
@@ -331,6 +331,7 @@ function restartPeriod() {
 /* ---------------- buttons, fullscreen and a hidden tab ---------------- */
 
 export function setupRound() {
+  setupBreakdown();
   el.startBtn.addEventListener('click', startRound);
   onDifficultyChange(showBest);
   el.restartBtn.addEventListener('click', startRound);

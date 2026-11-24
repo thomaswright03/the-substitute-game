@@ -212,8 +212,9 @@ async function findRecordedSounds() {
  * @param {Where} where
  * @param {number} at
  * @param {CueOptions} opts
+ * @param {GainNode} cut what it plays through (see play)
  */
-function playRecorded(a, name, where, at, opts) {
+function playRecorded(a, name, where, at, opts, cut) {
   const ready = (recorded.get(name) || []).filter((take) => take.buffer);
   if (!ready.length) return false;
   const source = a.ctx.createBufferSource();
@@ -232,7 +233,7 @@ function playRecorded(a, name, where, at, opts) {
     gain.gain.setValueAtTime(gain.gain.value, at + length - FADE);
     gain.gain.linearRampToValueAtTime(0, at + length);
   }
-  source.connect(gain).connect(output(a, where, at + length));
+  source.connect(gain).connect(cut).connect(output(a, where, at + length));
   source.start(at);
   if (length < buffer.duration / rate) source.stop(at + length);
   return true;
@@ -643,6 +644,32 @@ const CUES = {
   tick(a, dest, at) {
     tone(a, dest, at, { type: 'square', freq: 1250, dur: 0.05, peak: 0.08 });
   },
+  // the breakdown at the end of a period (breakdown.js): a rubber stamp coming down on each number
+  statLand(a, dest, at, { rate = 1 }) {
+    tone(a, dest, at, { freq: 170 * rate, to: 70 * rate, dur: 0.16, peak: 0.6, attack: 0.003 });
+    noise(a, dest, at, { dur: 0.06, peak: 0.35, filter: 'lowpass', freq: 1400 * rate, attack: 0.002 });
+  },
+  // ...a roll on the snare while everybody waits for the last of them, louder as it goes
+  drumroll(a, dest, at) {
+    const dur = 3.4, strokes = Math.floor(dur * 26);
+    for (let i = 0; i < strokes; i++) {
+      const k = i / strokes;
+      noise(a, dest, at + (i / 26), { dur: 0.05, peak: 0.1 + 0.3 * k, freq: 1900, q: 0.8, attack: 0.002 });
+    }
+    tone(a, dest, at, { type: 'triangle', freq: 180, dur, peak: 0.05, attack: dur * 0.8, hold: dur * 0.15 });
+  },
+  // ...the cymbal it ends on
+  reveal(a, dest, at) {
+    noise(a, dest, at, { dur: 1.8, peak: 0.5, filter: 'highpass', freq: 3800, q: 0.4, attack: 0.004, hold: 0.05 });
+    noise(a, dest, at, { dur: 0.5, peak: 0.3, freq: 900, q: 0.8, attack: 0.003 });
+    tone(a, dest, at, { freq: 160, to: 60, dur: 0.3, peak: 0.5, attack: 0.004 });
+  },
+  // ...and what a trombone thinks of the answer: four notes, each lower, the last one sliding off
+  sadTrombone(a, dest, at) {
+    [[0, 233, 0.5], [0.95, 220, 0.5], [1.9, 208, 0.5], [2.85, 196, 1.4]].forEach(([when, pitch, dur], i) => {
+      voiced(a, dest, at + when, { pitch, contour: i === 3 ? [1, 0.97, 0.9, 0.78] : [1, 0.96], dur, vowel: [520, 900], peak: 0.4, attack: 0.04, breath: 0.03 });
+    });
+  },
 };
 
 // Plays a cue. Before the first gesture, or when muted, this does nothing audible, but the cue
@@ -653,17 +680,23 @@ const CUES = {
  * of the student who makes a vocal sound; `delay` starts it that many seconds later; `loud`
  * (0 to 1) is how near a sound that is coming closer has got. For a recording, `rate` plays it
  * faster or slower (1 as recorded) and `dur` cuts it off, faded, after that many seconds.
+ * Returns a function that cuts the sound short (a drum roll nobody is waiting for any more).
  * @param {string} name
  * @param {Where & CueOptions} [options]
+ * @returns {() => void}
  */
 export function play(name, { pan = 0, from = null, who = null, ...opts } = {}) {
   playedCues.push(name);
   if (playedCues.length > 50) playedCues.shift();
   const a = engine;
-  if (!a || a.ctx.state !== 'running' || prefs.muted || !CUES[name]) return;
+  if (!a || a.ctx.state !== 'running' || prefs.muted || !CUES[name]) return () => {};
   const at = a.ctx.currentTime + 0.01 + (opts.delay || 0);
-  if (playRecorded(a, name, { pan, from, who }, at, opts)) return;
-  CUES[name](a, output(a, { pan, from, who }, at + 8), at, opts);
+  const cut = a.ctx.createGain();
+  if (!playRecorded(a, name, { pan, from, who }, at, opts, cut)) {
+    cut.connect(output(a, { pan, from, who }, at + 8));
+    CUES[name](a, cut, at, opts);
+  }
+  return () => cut.gain.setTargetAtTime(0, a.ctx.currentTime, 0.03);
 }
 
 /* ---------------- recorded lines ---------------- */

@@ -27,6 +27,10 @@ and `laughBig` (all of them, up to nine seconds), `gasp`, `bell`,
 student who loses it and leaves: `glass` (a window breaking), `slam` (a door), `portalOpen` and
 `portalShut` (under a second each).
 
+The end-of-period breakdown has `statLand` (the stamp on each number: it is played a little
+higher for each line), `drumroll` (about three and a half seconds: the last line waits for it
+to end), `reveal` (the cymbal the roll ends on) and `sadTrombone`.
+
 Only use recordings you have the right to ship: your own, ones generated for you, or ones under
 a licence that allows it (and add the credit to `THIRD_PARTY_NOTICES.md` where the licence asks
 for one).

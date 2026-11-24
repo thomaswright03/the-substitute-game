@@ -207,6 +207,7 @@ function roofParts() {
 /** The button has been pressed. */
 export function startAbduction() {
   if (show || !S.running) return;
+  R.noteVisitor(S.game, 'aliens'); // (the breakdown at the end of the period counts them)
   if (!saucer) {
     saucer = buildSaucer();
     beam = buildBeam();

@@ -67,6 +67,20 @@ are named here anyway.
 - `laughBig.mp3`: "Medium Group Laughing" (freesound.org/s/653919), uploader IENBA. Cut to its
   first nine seconds, made louder, and faded out.
 
+Five more, added on 2026-11-24, are the end-of-period breakdown. They
+come from Freesound too, each checked on its own page as released into the public domain
+(Creative Commons 0), and each cut from the page's high-quality MP3 preview; the uploaders are
+named here anyway.
+
+- `statLand.mp3`: "traditional stamp" (freesound.org/s/470710), uploader I.fekry. Cut to the
+  one blow of the stamp and saved in mono.
+- `drumroll.mp3` and `reveal.mp3`: "Drum Roll, Please!" (freesound.org/s/424927), uploader
+  HoBoTrails. The roll is its last three and a half seconds before the cymbal, made to grow
+  louder as it goes; the reveal is the cymbal itself, faded out. Both made louder and saved in
+  mono.
+- `sadTrombone.mp3`: "wah wah sad trombone" (freesound.org/s/175409), uploader kirbydx. Trimmed
+  to the tune, made a little louder and saved in mono.
+
 ## Removed: expressive face model (`assets/face.glb`) — licence unknown
 
 An earlier version of this repository (root commit `43e1b65`, still in git history) contained
