@@ -52,7 +52,10 @@ test('a teacher who goes straight to the names is not held up by the sheet', asy
   await openGame(page);
   await startRound(page);
   await freezeRandomness(page);
-  await hooks(page, (s) => s.unreadInstructions());
+  await hooks(page, (s) => {
+    s.unreadInstructions();
+    s.game.tuning.hearQuiet = 30; // (heard from the back of the room, where the teacher starts)
+  });
   await expect(page.locator('#attKicker')).toHaveText('First things first');
   await page.keyboard.down('q');
   await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
