@@ -86,7 +86,7 @@ export function updateAim() {
 
 // What E / F would act on right now, or null. The same object is reused on every call (this
 // runs every frame), so read it straight away.
-/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'seated' | 'coming' | 'visitor'} ContextKind */
+/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'seated' | 'coming' | 'visitor' | 'take'} ContextKind */
 /** @type {{kind: ContextKind, id: string}} */
 const context = { kind: 'calm', id: '' };
 /**
@@ -106,9 +106,12 @@ export function currentContext() {
   if (S.seatChartOpen && id) return ctx('swap', id);
   // sitting at their desk, the teacher has the desk's business to mind and nothing else
   const desk = deskContext();
+  const thing = S.aim.thing;
+  // something on the teacher's desk, there for the taking ('take' and its place on the desk)
+  if (thing && thing.startsWith('take')) return ctx('take', thing.slice(4));
   // (except to read the sheet lying on it)
-  if (desk && !S.seatChartOpen && S.aim.thing !== 'note') return ctx(desk.kind, desk.id);
-  if (S.aim.thing) return ctx(S.aim.thing, '');
+  if (desk && !S.seatChartOpen && thing !== 'note') return ctx(desk.kind, desk.id);
+  if (thing === 'note' || thing === 'panel' || thing === 'chair') return ctx(thing, '');
   if (!id) return null;
   const st = game.students[id];
   if (st.active && R.canMisbehave(game, id)) return ctx('help', id);
@@ -128,7 +131,7 @@ export function primaryAction() {
       if (alarmState().unlocked) pressAlarm();
       else openKeypad();
       break;
-    case 'chair': case 'seated': case 'coming': case 'visitor': deskAction(ctx.kind); break;
+    case 'chair': case 'seated': case 'coming': case 'visitor': case 'take': deskAction(ctx.kind, ctx.id); break;
     default: break;
   }
   emit('rulesChanged');

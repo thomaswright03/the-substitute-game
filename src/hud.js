@@ -188,6 +188,7 @@ function handsKey(ctx, game) {
   // (the call button's label goes by the phase of the period and by whether the microphone is in use)
   const speaking = game.phase + (callsByVoice() ? 'v' : 'k') + '|';
   if (ctx && (ctx.kind === 'note' || ctx.kind === 'panel')) return speaking + alarmState().code + alarmState().unlocked;
+  if (ctx && ctx.kind === 'take') return speaking + game.stash.length + game.desk.join(',');
   if (!touchable(ctx)) return speaking;
   const slap = inSlapRange() && R.canSlap(game, ctx ? ctx.id : '') ? 's' : '';
   return speaking + slap + game.stash.join(',');
@@ -260,6 +261,14 @@ export function updatePromptAndActions() {
         parts.push({ key: keyLabel('help'), text: t(alarmState().unlocked ? 'prompt.panelOpen' : 'prompt.panelLocked') });
         primary = t(alarmState().unlocked ? 'actions.alarm' : 'actions.keypad');
         break;
+      case 'take': {
+        const item = game.desk[Number(ctx.id)];
+        const full = game.stash.length >= game.tuning.stashMax;
+        if (!item) break;
+        parts.push(full ? { key: null, text: t('prompt.handsFull') } : { key: keyLabel('help'), text: t('prompt.take', { item: t('items.' + item) }) });
+        if (!full) primary = t('actions.take');
+        break;
+      }
       case 'chair':
         parts.push({ key: keyLabel('help'), text: t('prompt.sit') });
         primary = t('actions.sit');

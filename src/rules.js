@@ -4,7 +4,7 @@
 // the unpaused real time that passed, plus the player's action functions (callName, help,
 // discipline, ...). The rules never produce text: they push semantic events onto
 // game.events, which the UI drains and turns into log lines, sounds and effects.
-import { DIFFICULTY, ITEMS, ITEMS_PER_DESK, STUDENTS, TUNING, isDifficulty } from './data.js';
+import { DESK_ITEMS, DIFFICULTY, ITEMS, ITEMS_PER_DESK, STUDENTS, TUNING, isDifficulty } from './data.js';
 
 /** @typedef {import('./data.js').StudentConfig} StudentConfig */
 /** @typedef {import('./data.js').Tuning} Tuning */
@@ -95,6 +95,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {import('./data.js').ItemId[]} kit the things on every desk this period
  * @property {{id: string, item: import('./data.js').ItemId}[]} floor what has hit the teacher, and who threw it
  * @property {import('./data.js').ItemId[]} stash what the teacher is carrying, ready to throw back
+ * @property {(import('./data.js').ItemId | null)[]} desk what is still on the teacher's own desk, place by place (null: taken)
  * @property {number} slapReadyAt
  * @property {number} maxChaos the highest chaos this period
  * @property {number | null} emptyAt game time the period ends because the last student has left (null: someone is still here)
@@ -138,6 +139,7 @@ export function createGame(options = {}) {
     kit: pickKit(options.rng || Math.random),
     floor: [],
     stash: [],
+    desk: [...DESK_ITEMS],
     slapReadyAt: 0,
     maxChaos: 0,
     emptyAt: null,
@@ -988,6 +990,19 @@ export function collectItem(game, item) {
   const at = game.floor.findIndex((f) => f.item === item);
   if (at < 0 || game.stash.length >= game.tuning.stashMax) return false;
   game.floor.splice(at, 1);
+  game.stash.push(item);
+  return true;
+}
+
+/**
+ * Takes something off the teacher's own desk, to throw. `place` is its place on the desk.
+ * @param {Game} game
+ * @param {number} place
+ */
+export function takeFromDesk(game, place) {
+  const item = game.desk[place];
+  if (game.phase === 'over' || !item || game.stash.length >= game.tuning.stashMax) return false;
+  game.desk[place] = null;
   game.stash.push(item);
   return true;
 }

@@ -63,6 +63,25 @@ const BUILDERS = {
     m.rotation.y = 0.15;
     return m;
   },
+  // (the two below are the teacher's own: they are on the teacher's desk, not the students')
+  book: () => {
+    const g = new THREE.Group();
+    const cover = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.036, 0.15), mat(0x2f6a93, 0.7));
+    const pages = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.028, 0.152), mat(0xf1ead8, 0.9));
+    pages.position.x = 0.008;
+    g.add(cover, pages);
+    g.position.y = 0.018;
+    return g;
+  },
+  mug: () => {
+    const g = new THREE.Group();
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.032, 0.08, 14), mat(0xf2b93b, 0.5));
+    cup.position.y = 0.04;
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 6, 12), mat(0xf2b93b, 0.5));
+    handle.position.set(0.04, 0.04, 0);
+    g.add(cup, handle);
+    return g;
+  },
 };
 
 /**

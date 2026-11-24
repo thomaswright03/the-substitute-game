@@ -389,29 +389,7 @@ function buildTeacherDesk() {
     g.add(box(pedW - 0.06, 0.18, 0.015, teacherWood, hw - pedW / 2 - 0.02, y, -hd + 0.01));
     g.add(box(0.12, 0.02, 0.02, handleMat, hw - pedW / 2 - 0.02, y + 0.04, -hd - 0.005));
   }
-  // what's on it: a stack of books, a mug of pens and an apple for the teacher
-  const bookColours = [0x2f6a93, 0xc8341f, 0x3f8f44];
-  bookColours.forEach((c, i) => {
-    const book = box(0.26 - i * 0.02, 0.045, 0.19, new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }), -hw + 0.3, topY + 0.023 + i * 0.045, -0.02);
-    book.rotation.y = (i - 1) * 0.12;
-    g.add(book);
-  });
-  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.1, 14), new THREE.MeshStandardMaterial({ color: 0xf2b93b, roughness: 0.5 }));
-  mug.position.set(0.3, topY + 0.05, -0.12);
-  g.add(mug);
-  for (const [dx, c] of [[-0.012, 0x141c16], [0.014, 0xc8341f]]) {
-    const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.14, 6), new THREE.MeshStandardMaterial({ color: c }));
-    pen.position.set(0.3 + dx, topY + 0.1, -0.12);
-    pen.rotation.z = dx * 8;
-    g.add(pen);
-  }
-  const apple = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), new THREE.MeshStandardMaterial({ color: 0xc8341f, roughness: 0.4 }));
-  apple.scale.y = 0.9;
-  apple.position.set(0.5, topY + 0.042, 0.2);
-  g.add(apple);
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.03, 5), new THREE.MeshStandardMaterial({ color: 0x4e2f18 }));
-  stem.position.set(0.5, topY + 0.095, 0.2);
-  g.add(stem);
+  // (what is on it, the teacher can pick up: deskside.js puts those there)
   g.name = 'teacherDesk';
   return shadows(g);
 }

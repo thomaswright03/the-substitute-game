@@ -11,7 +11,9 @@
 /** Things a student keeps on the desk, and may throw. Each class period uses ITEMS_PER_DESK of them, the same on every desk. */
 export const ITEMS = /** @type {const} */ (['eraser', 'pencil', 'paperBall', 'apple', 'marker', 'ruler']);
 export const ITEMS_PER_DESK = 3;
-/** @typedef {typeof ITEMS[number]} ItemId */
+/** What is on the teacher's own desk when the period starts: theirs to pick up and throw (deskside.js). */
+export const DESK_ITEMS = /** @type {const} */ (['book', 'book', 'book', 'mug', 'apple']);
+/** @typedef {typeof ITEMS[number] | typeof DESK_ITEMS[number]} ItemId */
 
 /** @typedef {'notes' | 'phone' | 'plane' | 'tip' | 'argue' | 'sleep' | 'snack' | 'spin'} Behaviour */
 

@@ -2,10 +2,10 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   adjacentFriend, argueReady, callName, canCall, chaos, classReacts, collectItem, discipline, disciplineEligibility, disciplineMenu,
-  atTheDesk, dismiss, escalationRate, escapedStudents, help, interventions, nextName, pelt, removedStudents, report, shoutAt, slap, summon, swapSeats, tick,
+  atTheDesk, dismiss, escalationRate, escapedStudents, help, interventions, nextName, pelt, removedStudents, report, shoutAt, slap, summon, swapSeats, takeFromDesk, tick,
   timeUntilArgueReady,
 } from '../../src/rules.js';
-import { STUDENTS, TUNING } from '../../src/data.js';
+import { DESK_ITEMS, STUDENTS, TUNING } from '../../src/data.js';
 import { callFrom, eventsOf, finishAttendance, newGame, run } from './helpers.js';
 
 function activateNow(game, id, escalation = 0) {
@@ -857,6 +857,35 @@ describe('hands-on teaching: slaps and thrown things', () => {
     for (let i = 0; i < 5; i++) collectItem(game, 'pencil');
     assert.equal(game.stash.length, TUNING.stashMax);
     assert.equal(game.floor.length, 5 - TUNING.stashMax);
+  });
+});
+
+describe('the things on the teacher’s own desk', () => {
+  test('they can be picked up, each once, and thrown like anything else the teacher carries', () => {
+    const game = newGame();
+    finishAttendance(game);
+    noSpawns(game);
+    assert.deepEqual(game.desk, [...DESK_ITEMS]);
+    const mug = DESK_ITEMS.indexOf('mug');
+    assert.equal(takeFromDesk(game, mug), true);
+    assert.deepEqual(game.stash, ['mug']);
+    assert.equal(game.desk[mug], null);
+    assert.equal(takeFromDesk(game, mug), false, 'it is not there to take twice');
+    assert.equal(takeFromDesk(game, 99), false);
+    activateNow(game, 'steve', 60);
+    assert.equal(pelt(game, 'steve'), true);
+    assert.deepEqual(game.stash, []);
+    assert.equal(eventsOf(game, 'teacherHit')[0].item, 'mug');
+  });
+
+  test('full hands take nothing more, and nothing is taken once the period is over', () => {
+    const game = newGame();
+    for (let place = 0; place < TUNING.stashMax; place++) assert.equal(takeFromDesk(game, place), true);
+    assert.equal(takeFromDesk(game, TUNING.stashMax), false);
+    assert.equal(game.desk[TUNING.stashMax], DESK_ITEMS[TUNING.stashMax]);
+    const over = newGame();
+    over.phase = 'over';
+    assert.equal(takeFromDesk(over, 0), false);
   });
 });
 

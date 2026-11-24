@@ -291,6 +291,8 @@ const EN = {
     ],
   },
   prompt: {
+    take: 'Pick up {item}',
+    handsFull: 'Your hands are full',
     sit: 'Sit at your desk',
     standUp: 'Stand up',
     callUpVoice: 'Hold it and say a name to call them up to your desk',
@@ -321,6 +323,7 @@ const EN = {
     friendNear: 'egged on by {name}',
   },
   actions: {
+    take: 'Pick up',
     sit: 'Sit',
     standUp: 'Stand up',
     sendBack: 'Send back',
@@ -368,6 +371,8 @@ const EN = {
   },
   // what students keep on their desks (and throw), with the article, for "On the floor: an apple"
   items: {
+    book: 'a book',
+    mug: 'a mug',
     eraser: 'an eraser',
     pencil: 'a pencil',
     paperBall: 'a paper ball',

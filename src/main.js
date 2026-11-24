@@ -31,7 +31,7 @@ import { buildHands, updateHands } from './hands.js';
 import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
 import { updateGetaways } from './getaway.js';
 import { buildAlarm, setupAlarm } from './alarm.js';
-import { buildChair, setupDeskside, updateDeskside } from './deskside.js';
+import { buildChair, buildDeskItems, setupDeskside, updateDeskside } from './deskside.js';
 import { aliensCamera, updateAliens } from './aliens.js';
 import { updatePrincipal } from './principal.js';
 import { refreshButtonLabels, setupRound, showBest, updateCountdown } from './round.js';
@@ -202,6 +202,7 @@ async function init() {
   buildHands();
   buildAlarm();
   buildChair();
+  buildDeskItems();
   setupAlarm();
   setupTripleT();
   setupAsides();

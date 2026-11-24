@@ -275,6 +275,8 @@ export default {
     ],
   },
   prompt: {
+    take: 'Coger {item}',
+    handsFull: 'Tienes las manos llenas',
     sit: 'Sentarte en tu mesa',
     standUp: 'Levantarte',
     callUpVoice: 'Mantenla pulsada y di un nombre para llamarlo a tu mesa',
@@ -305,6 +307,7 @@ export default {
     friendNear: 'con {name} dándole cuerda',
   },
   actions: {
+    take: 'Coger',
     sit: 'Sentarse',
     standUp: 'Levantarse',
     sendBack: 'A su sitio',
@@ -351,6 +354,8 @@ export default {
     enter: 'Entrar',
   },
   items: {
+    book: 'un libro',
+    mug: 'una taza',
     eraser: 'una goma',
     pencil: 'un lápiz',
     paperBall: 'una bola de papel',
