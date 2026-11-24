@@ -223,6 +223,8 @@ test('the teacher can slap a student up close, and throw back what they carry', 
   await freezeRandomness(page);
   // (acting up, but not so far gone that he gets out of his seat and wanders off)
   await activate(page, 'steve', 30);
+  // (he tips his chair back as he starts: stand in front of where that leaves his head)
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await faceStudent(page, 'steve');
   // nothing to throw yet; the slap is offered
   await expect(page.locator('#prompt')).toContainText('Slap Steve');
