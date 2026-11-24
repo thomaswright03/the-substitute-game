@@ -1,8 +1,11 @@
 name: Deploy to GitHub Pages
 
 # Publishes the game to https://thomaswright03.github.io/the-substitute-game/ on every push to
-# main, after the full test suite passes. Pages must be switched on once in the repository's
-# settings (Settings > Pages > Build and deployment > Source: GitHub Actions); see README.md.
+# main, after the quick checks pass (lint, types and the unit tests: about a minute). The browser
+# tests are not run here: under software rendering on a runner they take longer than a job may,
+# and held every deploy up; they run in ci.yml. Pages must be switched on once in the
+# repository's settings (Settings > Pages > Build and deployment > Source: GitHub Actions); see
+# README.md.
 on:
   push:
     branches: [main]
@@ -19,10 +22,8 @@ concurrency:
 
 jobs:
   build:
-    # pinned: the Playwright version in package.json installs its browser on this release (a newer
-    # ubuntu-latest broke the install), and the browser tests take about half an hour on a runner
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,8 +31,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm test
+      - run: npm run lint
+      - run: npm run test:unit
       - id: pages
         uses: actions/configure-pages@v5
       # the site's path on Pages (/the-substitute-game), which the 404 page links back to
