@@ -305,10 +305,9 @@ function windowWall(mat, depth) {
   const pos = geo.attributes.position, uv = geo.attributes.uv;
   for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - ROOM.frontZ) / depth, pos.getY(i) / ROOM.height);
   const wall = new THREE.Mesh(geo, mat);
+  // turned to face into the room, the shape's x runs along +z: each opening is where its window is
   wall.rotation.y = -Math.PI / 2;
   wall.position.x = ROOM.halfWidth;
-  // rotated, the shape's x runs along -z: turn it to run along +z
-  wall.scale.x = -1;
   return wall;
 }
 
@@ -408,10 +407,10 @@ function buildTeacherDesk() {
   }
   const apple = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), new THREE.MeshStandardMaterial({ color: 0xc8341f, roughness: 0.4 }));
   apple.scale.y = 0.9;
-  apple.position.set(-0.05, topY + 0.042, 0.14);
+  apple.position.set(0.5, topY + 0.042, 0.2);
   g.add(apple);
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.03, 5), new THREE.MeshStandardMaterial({ color: 0x4e2f18 }));
-  stem.position.set(-0.05, topY + 0.095, 0.14);
+  stem.position.set(0.5, topY + 0.095, 0.2);
   g.add(stem);
   g.name = 'teacherDesk';
   return shadows(g);

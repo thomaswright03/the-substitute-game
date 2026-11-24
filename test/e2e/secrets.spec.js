@@ -16,10 +16,10 @@ test('the code on the desk opens the emergency panel, and the button ends the pe
   await startRound(page);
   await freezeRandomness(page);
 
-  // the sticky note on the teacher's desk has this period's code on it
+  // the sheet of instructions on the teacher's desk has this period's code on it
   await hooks(page, async (s) => {
     s.holdTime();
-    s.lookAt(-2.83, 0.765, -4.63, -2.83, -3.7);
+    s.lookAt(-3.13, 0.765, -4.65, -3.13, -3.7);
     await s.advance(100);
   });
   const code = await hooks(page, (s) => s.alarm().code);

@@ -9,7 +9,6 @@ export const EYE_HEIGHT = 1.62;
 const SEATED_EYE = 1.2; // sitting in the chair behind the teacher's desk
 const SIT_RATE = 9; // how briskly the view sinks into the chair and rises out of it
 const PLAYER_RADIUS = 0.35;
-const DESK_RADIUS = 0.85;
 const MOVE_SPEED = TEACHER.speed;
 const TURN_SPEED = 2.4; // radians per second for keyboard turning
 const PITCH_SPEED = 1.2; // radians per second for looking up and down from the keyboard
@@ -92,16 +91,7 @@ function movePlayer(dt) {
   player.x += mx * MOVE_SPEED * dt;
   player.z += mz * MOVE_SPEED * dt;
 
-  const minDist = DESK_RADIUS * 0.7 + PLAYER_RADIUS;
-  for (const d of world.deskColliders) {
-    const dx = player.x - d.x, dz = player.z - d.z;
-    const dist = Math.hypot(dx, dz);
-    if (dist < minDist && dist > 0.0001) {
-      player.x += (dx / dist) * (minDist - dist);
-      player.z += (dz / dist) * (minDist - dist);
-    }
-  }
-  // rectangular furniture (the teacher's desk): push out along the shallowest side
+  // furniture (the students' desks, the teacher's, the shelves): push out along the shallowest side
   for (const b of world.boxColliders) {
     const cx = Math.max(b.minX, Math.min(b.maxX, player.x)), cz = Math.max(b.minZ, Math.min(b.maxZ, player.z));
     const dx = player.x - cx, dz = player.z - cz;
@@ -118,8 +108,9 @@ function movePlayer(dt) {
       player.z += exits[0][1];
     }
   }
-  const margin = PLAYER_RADIUS + 0.3;
-  player.x = Math.max(-ROOM.halfWidth + margin, Math.min(ROOM.halfWidth - margin, player.x));
+  // (the side walls can be walked right up to: the aisle beside the outer desks is along them)
+  const margin = PLAYER_RADIUS + 0.3, side = PLAYER_RADIUS + 0.1;
+  player.x = Math.max(-ROOM.halfWidth + side, Math.min(ROOM.halfWidth - side, player.x));
   player.z = Math.max(ROOM.frontZ + margin, Math.min(ROOM.backZ - margin, player.z));
 }
 
