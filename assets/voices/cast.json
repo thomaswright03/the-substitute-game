@@ -3,40 +3,44 @@
   "format": "mp3_44100_64",
   "voices": {
     "dixieNormous": {
-      "name": "Jessica",
+      "name": "Jessica - Playful, Bright, Warm",
       "id": "cgSgspJ2msm6clMCkdW9"
     },
     "benDover": {
-      "name": "Chris",
+      "name": "Chris - Charming, Down-to-Earth",
       "id": "iP95p4xoKVk53GoZ742B"
     },
     "moeLester": {
-      "name": "Harry",
+      "name": "Harry - Fierce Warrior",
       "id": "SOYHLrjzK2X1ezoPC6cr"
     },
     "steve": {
-      "name": "Roger",
+      "name": "Roger - Laid-Back, Casual, Resonant",
       "id": "CwhRBWXzGAHq8TQ4Fs17"
     },
     "hughJass": {
-      "name": "Charlie",
+      "name": "Charlie - Deep, Confident, Energetic",
       "id": "IKne3meq5aSn9XLyUdCD"
     },
     "mikeHunt": {
-      "name": "Lily",
+      "name": "Lily - Velvety Actress",
       "id": "pFZP5JQG7iQjIQuC4Bku"
     },
     "gabeIches": {
-      "name": "Bella",
+      "name": "Bella - Professional, Bright, Warm",
       "id": "hpp4J3VqNfWAUOO0d1Us"
     },
     "mikeOxlong": {
-      "name": "Laura",
+      "name": "Laura - Enthusiast, Quirky Attitude",
       "id": "FGY2WhTYpPnrIDTdsKH5"
     },
     "principal": {
-      "name": "Bill",
+      "name": "Bill - Wise, Mature, Balanced",
       "id": "pqHfZKP75CvOlQylNhV4"
+    },
+    "teacher": {
+      "name": "Adam - Dominant, Firm",
+      "id": "pNInz6obpgDQGcFmaJgB"
     }
   }
 }
