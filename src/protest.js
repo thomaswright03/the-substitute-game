@@ -5,6 +5,10 @@
 // The crowd is drawn cheaply: a handful of meshes drawn once for each man (instancing), the
 // signs all cut from one sheet of slogans, and the whole lot bobbing in three groups, so that
 // nothing has to be moved one figure at a time.
+//
+// And when Triple T is in the house (triplet.js), he is out here as well. Every man of them
+// becomes him: the signs are gone, the chanting stops, there is a bat in every hand, and every
+// pair of eyes is on the teacher.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import './three-setup.js';
@@ -28,11 +32,37 @@ const HAIR = [0x2a1d14, 0x4a3221, 0x6b4a2b, 0x111111, 0x9a9a9a, 0xb5892f, 0xd9d9
 
 /** Everything out there that is drawn in flat colour, and how bright each was made. @type {{material: THREE.MeshBasicMaterial, colour: THREE.Color}[]} */
 const paints = [];
-/** @type {{group: THREE.Group, signs: THREE.Object3D, phase: number}[]} */
+/**
+ * @typedef {{x: number, z: number, tall: number, group: number, sign: boolean, fist: boolean, beard: boolean, bald: boolean, cap: boolean}} Man
+ * @typedef {object} Band one of the groups the crowd moves in
+ * @property {THREE.Group} group
+ * @property {THREE.Group} people the men, and their signs
+ * @property {THREE.Object3D} signs
+ * @property {THREE.Group} logs what they turn into
+ * @property {THREE.InstancedMesh[]} logMeshes
+ * @property {Man[]} men
+ * @property {number} phase
+ * @property {{x: number, z: number} | null} faced where the logs were last turned to look
+ */
+/** @type {Band[]} */
 const groups = [];
+/** @type {THREE.Group | null} */
+let root = null;
 /** @type {THREE.Mesh | null} */
 let banner = null;
 let time = 0;
+let light = 1;
+
+// Triple T, out here: what the crowd is made of once it has turned.
+const WOODS = [0x9a6a3c, 0x8a5c33, 0xa87646, 0x7d532e];
+const EMBER = new THREE.Color(0.1, 0.02, 0.016); // all the light there is on them in the dark: their own eyes
+const DAY = new THREE.Color(1, 1, 1);
+const wooden = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const coals = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+/** How many of the groups have turned, how brightly their eyes burn, and who they are looking at. */
+const haunting = { turned: 0, eyes: 1, x: 0, z: 0 };
+const dummy = new THREE.Object3D();
+const colour = new THREE.Color();
 
 /** A flat colour that the dark can still put out (see setProtestLight). @param {THREE.MeshBasicMaterialParameters} options */
 function paint(options) {
@@ -137,6 +167,48 @@ function signGeometry(which, x, y, z, tilt) {
   return card.applyMatrix4(place);
 }
 
+// A log on legs, the same as the one who comes through the door (triplet.js), with the bat up.
+function logParts() {
+  const sides = [-1, 1];
+  return {
+    wood: mergeGeometries([
+      new THREE.CylinderGeometry(0.2, 0.23, 0.95, 14).translate(0, 1.0, 0),
+      new THREE.SphereGeometry(0.2, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.475, 0),
+    ]),
+    face: new THREE.SphereGeometry(0.17, 14, 10).scale(1, 1.25, 0.6).translate(0, 1.2, 0.09),
+    eyes: mergeGeometries(sides.map((side) => new THREE.SphereGeometry(0.052, 10, 8).translate(side * 0.07, 1.27, 0.19))),
+    limbs: mergeGeometries([
+      ...sides.map((side) => new THREE.CapsuleGeometry(0.03, 0.46, 4, 6).translate(side * 0.09, 0.3, 0)),
+      ...sides.map((side) => new THREE.CapsuleGeometry(0.045, 0.1, 4, 6).rotateX(Math.PI / 2).translate(side * 0.09, 0.03, 0.04)),
+      ...sides.map((side) => new THREE.SphereGeometry(0.024, 8, 6).translate(side * 0.07, 1.27, 0.235)),
+      new THREE.BoxGeometry(0.07, 0.014, 0.02).translate(0, 1.12, 0.2),
+      new THREE.CapsuleGeometry(0.026, 0.42, 4, 6).translate(0, -0.22, 0).rotateZ(-0.25).translate(-0.22, 1.2, 0),
+      new THREE.CapsuleGeometry(0.026, 0.42, 4, 6).translate(0, 0.22, 0).rotateZ(-0.2).translate(0.22, 1.2, 0),
+    ]),
+    bat: new THREE.CylinderGeometry(0.055, 0.022, 0.8, 10).translate(0, 0.36, 0).rotateX(-0.35).translate(0.31, 1.65, 0),
+  };
+}
+
+/** Turns a group's logs to face whoever they are watching. @param {Band} g */
+function faceLogs(g) {
+  g.men.forEach((m, i) => {
+    dummy.position.set(m.x, 0, m.z);
+    dummy.rotation.set(0, Math.atan2(haunting.x - m.x, haunting.z - m.z), 0);
+    dummy.scale.setScalar(m.tall * 1.06);
+    dummy.updateMatrix();
+    for (const mesh of g.logMeshes) mesh.setMatrixAt(i, dummy.matrix);
+  });
+  for (const mesh of g.logMeshes) mesh.instanceMatrix.needsUpdate = true;
+  g.faced = { x: haunting.x, z: haunting.z };
+}
+
+// What the dark leaves of them: the men go out with the daylight, the logs are lit by their eyes.
+function repaint() {
+  for (const { material, colour: was } of paints) material.color.copy(was).multiplyScalar(light);
+  wooden.color.copy(EMBER).multiplyScalar(haunting.eyes).lerp(DAY, light);
+  coals.color.setRGB(haunting.eyes, 0, 0);
+}
+
 /**
  * Builds the protest outside the windows.
  * @param {THREE.Scene} scene
@@ -145,8 +217,9 @@ export function buildProtest(scene) {
   const rnd = seeded(204);
   /** @param {number[]} from */
   const pick = (from) => from[Math.floor(rnd() * from.length)];
-  const root = new THREE.Group();
+  root = new THREE.Group();
   root.name = 'protest';
+  const logs = logParts();
 
   // the ground they are standing on (the painted view starts well behind them)
   const grass = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 40), paint({ color: 0x6fae4f }));
@@ -155,7 +228,6 @@ export function buildProtest(scene) {
   root.add(grass);
 
   // who is here: rows of men along the wall, as far back as the eye can make out
-  /** @typedef {{x: number, z: number, tall: number, group: number, sign: boolean, fist: boolean, beard: boolean, bald: boolean, cap: boolean}} Man */
   /** @type {Man[]} */
   const men = [];
   for (let row = 0; row < ROWS; row++) {
@@ -188,12 +260,11 @@ export function buildProtest(scene) {
   const sheet = sheetTexture();
   const cards = paint({ map: sheet, side: THREE.FrontSide });
   const backs = paint({ color: 0xf2ead8, side: THREE.BackSide });
-  const dummy = new THREE.Object3D();
-  const colour = new THREE.Color();
 
   for (let g = 0; g < GROUPS; g++) {
     const mine = men.filter((m) => m.group === g);
     const group = new THREE.Group();
+    const people = new THREE.Group();
     /**
      * One mesh drawn for each of `who`.
      * @param {THREE.BufferGeometry} geometry
@@ -216,7 +287,7 @@ export function buildProtest(scene) {
       mesh.frustumCulled = false;
       mesh.raycast = () => {};
       mesh.userData.noAO = true;
-      group.add(mesh);
+      people.add(mesh);
     };
     /** @type {Map<Man, {skin: number, shirt: number, hair: number, trousers: number}>} */
     const looks = new Map(mine.map((m) => [m, { skin: pick(SKIN), shirt: pick(SHIRTS), hair: pick(HAIR), trousers: pick(TROUSERS) }]));
@@ -250,9 +321,32 @@ export function buildProtest(scene) {
         signs.add(mesh);
       }
     }
-    group.add(signs);
+    people.add(signs);
+
+    // ...and what each of them is going to be, kept out of sight until it is wanted
+    const turned = new THREE.Group();
+    turned.visible = false;
+    /** @type {[THREE.BufferGeometry, THREE.Material, ((m: Man) => number) | null][]} */
+    const made = [
+      [logs.wood, wooden, () => pick(WOODS)], [logs.face, wooden, () => 0xd9b07a], [logs.limbs, wooden, () => 0x3a2416],
+      [logs.bat, wooden, () => 0xe2c08a], [logs.eyes, coals, null],
+    ];
+    const logMeshes = made.map(([geometry, material, tint]) => {
+      const mesh = new THREE.InstancedMesh(geometry, material, Math.max(1, mine.length));
+      mesh.count = mine.length;
+      if (tint) mine.forEach((m, i) => mesh.setColorAt(i, colour.setHex(tint(m))));
+      mesh.frustumCulled = false;
+      mesh.raycast = () => {};
+      mesh.userData.noAO = true;
+      turned.add(mesh);
+      return mesh;
+    });
+    group.add(people, turned);
     root.add(group);
-    groups.push({ group, signs, phase: g * 2.1 });
+    /** @type {Band} */
+    const band = { group, people, signs, logs: turned, logMeshes, men: mine, phase: g * 2.1, faced: null };
+    faceLogs(band);
+    groups.push(band);
   }
 
   // and across the front of it all, so that nobody inside can be in any doubt
@@ -284,6 +378,7 @@ export function buildProtest(scene) {
 export function updateProtest(dt) {
   time += dt;
   for (const g of groups) {
+    if (g.logs.visible) continue; // (those ones have stopped chanting)
     const beat = Math.abs(Math.sin(time * 3.1 + g.phase));
     g.group.position.y = beat * 0.07;
     g.signs.position.y = Math.max(0, Math.sin(time * 3.1 + g.phase)) * 0.16;
@@ -297,5 +392,31 @@ export function updateProtest(dt) {
  * @param {number} k
  */
 export function setProtestLight(k) {
-  for (const { material, colour } of paints) material.color.copy(colour).multiplyScalar(k);
+  light = k;
+  repaint();
+}
+
+/**
+ * Triple T is in the house, and so the crowd turns into him. Called every frame he is about.
+ * @param {number} share how much of the crowd has turned, 0 (nobody) to 1 (every one of them)
+ * @param {number} eyes how brightly their eyes burn, 0 to 1 (they go out when his do)
+ * @param {number} x who they are all looking at
+ * @param {number} z
+ */
+export function hauntProtest(share, eyes, x, z) {
+  haunting.turned = Math.round(Math.max(0, Math.min(1, share)) * GROUPS);
+  haunting.eyes = eyes;
+  haunting.x = x;
+  haunting.z = z;
+  groups.forEach((g, i) => {
+    const turned = i < haunting.turned;
+    if (g.logs.visible !== turned) {
+      g.logs.visible = turned;
+      g.people.visible = !turned;
+      g.group.position.y = 0; // they stand quite still
+    }
+    if (turned && (!g.faced || Math.hypot(g.faced.x - x, g.faced.z - z) > 0.04)) faceLogs(g);
+  });
+  if (root) root.userData.turned = haunting.turned;
+  repaint();
 }

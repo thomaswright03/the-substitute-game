@@ -14,6 +14,7 @@ import { EYE_HEIGHT, player } from './player.js';
 import { doorObject } from './decor.js';
 import { setBoardScrawl } from './scene.js';
 import { darken } from './dark.js';
+import { hauntProtest } from './protest.js';
 import { onPhrase } from './call.js';
 import { saidTripleT } from './hearing.js';
 import { pushLog } from './log.js';
@@ -44,6 +45,7 @@ const REACH = 0.85;
 // the build-up, in seconds from the words being said
 const LIGHTS_OUT = 1.7; // the lights stop stuttering and stay off
 const BLINKS = [0.0, 0.14, 0.5, 0.62, 1.0, 1.1, 1.45, 1.55]; // off, on, off, on... (slow enough to be safe to watch)
+const TURNS = [0.5, 1.0, 1.45]; // each time the lights drop, more of the crowd outside has become him
 const DRUMS = [[3.6, 0.2], [4.8, 0.55], [6.0, 1]]; // when his drum is heard, and how near it sounds
 const BAT_DRAGS = 6.7; // after the last drum: a bat, dragged along the corridor floor to the door
 const DOOR_GOES = 9;
@@ -323,6 +325,9 @@ export function updateTripleT(dt) {
   if (!v || S.paused) return;
   v.was = v.t;
   v.t += dt;
+  // he is outside as well: the protest at the windows is all him now, bats up, watching the
+  // teacher, and their eyes go out and come back when his do
+  hauntProtest(v.act === 'knock' ? TURNS.filter((at) => at <= v.t).length / TURNS.length : 1, v.eyes.emissiveIntensity / EYES, player.x, player.z);
   if (v.act === 'knock') {
     omen(v, dt);
     return;
@@ -432,6 +437,7 @@ export function clearTripleT() {
   S.threat = null;
   S.floored = new Set();
   camera.rotation.z = 0;
+  hauntProtest(0, 1, 0, 0);
   darken(0);
   setBoardScrawl(false);
   el.hitVignette.classList.remove('dread');
