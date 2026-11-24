@@ -133,7 +133,8 @@ function step(now) {
     updateHandsOn(realDt);
     updateLightning(realDt);
   }
-  if (S.running && S.cutscene === 'tripleT') updateTripleT(realDt);
+  // (every frame of a period: he may be owed a visit, his name having been said at a bad moment)
+  if (S.running) updateTripleT(realDt);
   if (S.cutscene === 'aliens') updateAliens(Math.min(realDt, CUTSCENE_MAX_DT));
   updateTags();
   updatePromptAndActions();

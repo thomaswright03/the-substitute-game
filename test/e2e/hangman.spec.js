@@ -167,7 +167,7 @@ test('with no solo to wait for, the plan asks for a word; the teacher draws it u
   await play(page, 6);
   expect(await hangman(page)).toMatchObject({ stage: 'wiped', marks: 0 });
   await expect(pill).toHaveText('The board is wiped clean. Back to the lesson.');
-  await expect(lastLog(page)).toHaveText('You wipe the board.');
+  await expect(page.locator('#log')).toContainText('You wipe the board.');
   await play(page, 6);
   expect((await hangman(page)).stage).toBe('done');
   await expect(pill).toBeHidden();

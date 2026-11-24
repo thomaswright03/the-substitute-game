@@ -159,3 +159,10 @@ export function fakeMicrophone(page, { refuses = false } = {}) {
     window.webkitSpeechRecognition = FakeRecognition;
   }, refuses);
 }
+
+// The game as it is before anybody has recorded a line: none of the recordings that ship in
+// assets/voices are found, so every line is the placeholder voice's (the tests of the Voice
+// studio, and of the speech voices, start from there).
+export function noShippedVoices(page) {
+  return page.route('**/assets/voices/manifest.json', (route) => route.fulfill({ json: { version: 1, clips: {} } }));
+}
