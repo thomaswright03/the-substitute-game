@@ -233,16 +233,25 @@ function playRecorded(a, name, where, at, opts) {
   // (a recording of a voice is played faster or slower to suit whose it is)
   const rate = opts.rate || 1;
   source.playbackRate.value = rate;
-  let length = buffer.duration / rate;
-  if (opts.dur && opts.dur < length) {
-    // cut short: it fades over its last moments
-    length = opts.dur;
-    gain.gain.setValueAtTime(gain.gain.value, at + length - FADE);
+  const whole = buffer.duration / rate, level = gain.gain.value;
+  // (played round and round, it lasts as long as it is asked to)
+  source.loop = !!opts.loop;
+  let length = opts.loop && opts.dur ? opts.dur : whole;
+  const cut = !!opts.dur && (opts.loop || opts.dur < whole);
+  if (cut) length = /** @type {number} */ (opts.dur);
+  if (opts.fadeIn) {
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(level, at + opts.fadeIn);
+  }
+  if (cut || opts.fadeOut) {
+    // cut short (or asked to): it fades over its last moments
+    const fade = Math.min(length, opts.fadeOut || FADE);
+    gain.gain.setValueAtTime(level, at + length - fade);
     gain.gain.linearRampToValueAtTime(0, at + length);
   }
   source.connect(gain).connect(output(a, where, at + length));
   source.start(at);
-  if (length < buffer.duration / rate) source.stop(at + length);
+  if (cut) source.stop(at + length);
   return true;
 }
 
@@ -388,7 +397,7 @@ function voiced(a, dest, at, { pitch, contour, dur, vowel = [640, 1190], peak = 
 
 /* ---------------- the cues ---------------- */
 
-/** @typedef {{long?: boolean, pitch?: number, delay?: number, loud?: number, rate?: number, dur?: number}} CueOptions */
+/** @typedef {{long?: boolean, pitch?: number, delay?: number, loud?: number, rate?: number, dur?: number, loop?: boolean, fadeIn?: number, fadeOut?: number}} CueOptions */
 /** @typedef {(a: Engine, dest: AudioNode, at: number, options: CueOptions) => void} Cue */
 /** @type {Record<string, Cue>} */
 const CUES = {
@@ -457,6 +466,20 @@ const CUES = {
     noise(a, dest, at, { dur: 3.4, peak: 0.7, filter: 'lowpass', freq: 140, to: 320, attack: 0.5, hold: 2.2 });
     tone(a, dest, at, { type: 'sine', freq: 38, to: 60, dur: 3.2, peak: 0.5, attack: 0.4, hold: 2.2 });
     for (const when of [0.5, 1.1, 1.5, 2.2, 2.6]) noise(a, dest, at + when, { dur: 0.09, peak: 0.45, filter: 'highpass', freq: 1800, q: 0.6 });
+  },
+  // a flute, played by someone who has had three lessons: a tune that wanders
+  flute(a, dest, at, { dur = 8 }) {
+    const notes = [784, 880, 698, 784, 932, 880, 659, 784, 587, 698, 880, 784];
+    for (let i = 0; i * 0.42 < dur; i++) {
+      const freq = notes[i % notes.length] * (i % 5 === 3 ? 1.04 : 1);
+      tone(a, dest, at + i * 0.42, { type: 'sine', freq, to: freq * 1.01, dur: 0.4, peak: 0.16, attack: 0.05, hold: 0.22 });
+      noise(a, dest, at + i * 0.42, { dur: 0.12, peak: 0.03, filter: 'bandpass', freq: 3000, q: 1.5, attack: 0.01 });
+    }
+  },
+  // something soft and rotten, landing
+  splat(a, dest, at) {
+    noise(a, dest, at, { dur: 0.22, peak: 0.5, filter: 'lowpass', freq: 900, to: 220, q: 0.8, attack: 0.004 });
+    tone(a, dest, at, { type: 'sine', freq: 140, to: 60, dur: 0.14, peak: 0.3, attack: 0.004 });
   },
   // a spell being cast: a shimmer that climbs, with sparkles on it
   spell(a, dest, at) {
@@ -674,7 +697,9 @@ const CUES = {
  * places it from -1 (left) to 1 (right); `long` is the end-of-period bell; `pitch` is the voice
  * of the student who makes a vocal sound; `delay` starts it that many seconds later; `loud`
  * (0 to 1) is how near a sound that is coming closer has got. For a recording, `rate` plays it
- * faster or slower (1 as recorded) and `dur` cuts it off, faded, after that many seconds.
+ * faster or slower (1 as recorded), `dur` cuts it off, faded, after that many seconds, `loop`
+ * plays it round and round for `dur` seconds, and `fadeIn` / `fadeOut` are how long it takes to
+ * come up and to die away.
  * @param {string} name
  * @param {Where & CueOptions} [options]
  */

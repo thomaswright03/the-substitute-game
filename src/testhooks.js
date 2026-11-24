@@ -13,6 +13,7 @@ import { currentContext } from './aim.js';
 import { drainEvents } from './events.js';
 import { renderControlsLists } from './input.js';
 import { deskNow, tellVisitor } from './deskside.js';
+import { soloNow, updateSolo } from './solo.js';
 import { audioStarted, heard, playedCues } from './audio.js';
 import { playedClips, spokenLines } from './voice.js';
 import { currentShout } from './shout.js';
@@ -93,6 +94,14 @@ export function exposeTestHooks() {
     tripleT: tripleTNow,
     getaways: getawaysNow,
     desk: deskNow,
+    solo: soloNow,
+    // Plays Steve's solo on, by its own clock and without waiting for frames, until it reaches
+    // `stage`, or for `seconds` of it at most.
+    /** @param {string} stage @param {number} [seconds] */
+    runSolo(stage, seconds = 300) {
+      for (let i = 0; i < seconds * 10 && soloNow().stage !== stage; i++) updateSolo(0.1);
+      return soloNow();
+    },
     tellVisitor,
     aliens: aliensNow,
     alarm: alarmState,

@@ -21,6 +21,7 @@ import { currentLanguage, lookup, t } from './strings.js';
 import { emit } from './bus.js';
 import { el } from './dom.js';
 import { buildItem } from './items.js';
+import { soloCall } from './solo.js';
 
 const MAX_SAID = 240; // characters of one thing the teacher says
 const REMEMBERED = 8; // lines of the conversation the student is reminded of
@@ -137,7 +138,7 @@ function sitDown() {
 }
 
 function standUp() {
-  if (!player.seated) return;
+  if (!player.seated || S.chairLocked) return;
   player.seated = false;
   // out of the chair on the side away from the wall
   player.x = TEACHER_CHAIR.x + STAND_ASIDE;
@@ -169,6 +170,8 @@ function visitBy(id) {
 
 /** @param {string} id */
 function callUp(id) {
+  // (Steve, when his solo is due, is called to the front instead)
+  if (soloCall(id)) return true;
   if (!R.summon(S.game, id)) return false;
   visit = visitBy(id);
   return true;
@@ -269,17 +272,18 @@ function showBox() {
 
 /**
  * What E does now, as far as the desk goes, or null when the desk has no say in it.
- * @returns {{kind: 'seated' | 'coming' | 'visitor', id: string} | null}
+ * @returns {{kind: 'seated' | 'coming' | 'visitor' | 'show', id: string} | null}
  */
 export function deskContext() {
   if (!player.seated) return null;
+  if (S.show) return { kind: 'show', id: '' };
   if (!visit) return { kind: 'seated', id: '' };
   return { kind: visit.here ? 'visitor' : 'coming', id: visit.id };
 }
 
 /**
  * The main action, looked at the chair or something on the desk, or sitting down.
- * @param {'chair' | 'seated' | 'coming' | 'visitor' | 'take'} kind
+ * @param {'chair' | 'seated' | 'coming' | 'visitor' | 'take' | 'show'} kind
  * @param {string} id for 'take': the place on the desk
  */
 export function deskAction(kind, id) {
@@ -287,6 +291,7 @@ export function deskAction(kind, id) {
     const item = S.game.desk[Number(id)];
     if (item && R.takeFromDesk(S.game, Number(id))) pushLog(t('log.pickedUp', { item: t('items.' + item) }));
   } else if (kind === 'chair') sitDown();
+  else if (kind === 'show') return;
   else if (visit) sendBack();
   else standUp();
 }
@@ -322,9 +327,11 @@ export function updateDeskside() {
     player.seated = false;
     sendBack();
   }
-  if (player.seated && !frozen() && wantsToWalk() && document.activeElement !== el.deskSay) standUp();
+  if (player.seated && !S.chairLocked && !frozen() && wantsToWalk() && document.activeElement !== el.deskSay) standUp();
   // (the rules may have sent them off without asking: the period ending, say)
-  const called = R.atTheDesk(game);
+  // (whoever has been called to the front of the class is not here for a word at the desk)
+  const up = R.atTheDesk(game);
+  const called = up && up !== S.onStage ? up : null;
   if (visit && called !== visit.id) visit = null;
   if (!visit && called) visit = visitBy(called);
   if (visit && !visit.here && reachedDesk(visit.id)) {

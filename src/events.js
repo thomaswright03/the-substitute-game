@@ -16,6 +16,7 @@ import { on } from './bus.js';
 import { studentReacts } from './shout.js';
 import { readNote } from './asides.js';
 import { STUDENTS } from './data.js';
+import { offerSolo, soloLeaving } from './solo.js';
 
 // how often a student who starts acting up says so out loud
 const BLURTS = 0.25;
@@ -81,12 +82,13 @@ function handleEvent(e) {
         if (e.result === 'stoppedThrow') clearProjectile();
       }
       break;
-    case 'summoned': pushLog(t('log.summoned', { name: n })); break;
-    case 'dismissed': pushLog(t('log.dismissed', { name: n })); break;
+    // (called to the front for a solo is its own story: solo.js tells it)
+    case 'summoned': if (S.onStage !== e.id) pushLog(t('log.summoned', { name: n })); break;
+    case 'dismissed': pushLog(soloLeaving(e.id) ? t('log.soloOver') : t('log.dismissed', { name: n })); break;
     case 'markedByOffice':
       pushLog(t('log.markedByOffice', { name: n }));
       break;
-    case 'attendanceComplete': pushLog(t('log.attendanceComplete')); break;
+    case 'attendanceComplete': pushLog(t('log.attendanceComplete')); offerSolo(); break;
     case 'help':
       handAction('help');
       if (e.result === 'warned') {

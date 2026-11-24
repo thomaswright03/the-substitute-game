@@ -73,6 +73,18 @@ One more, supplied by the repository owner on 2026-11-24, is the school bell.
   (youtube.com/watch?v=w0MIJnSlRyo), which offers it as free to use. Cut to the ring itself,
   made a little louder and saved in mono.
 
+Four more belong to Steve's flute solo. The flute was supplied by the repository owner on
+2026-11-24 (going by its file name it comes from Pixabay's library, which needs no credit); the
+splats come from Freesound, where each is released into the public domain (Creative Commons 0).
+
+- `flute.mp3`: "Teasing funny" (`wings_of_freedom-teasing-funny-403860.mp3`), uploader
+  wings_of_freedom. Made quieter and saved in mono; the game plays it round for eight seconds,
+  fading in and out.
+- `splat-1.mp3`, `splat-2.mp3`: "Wet Splat 1" and "Wet Splat 2" (freesound.org/s/495118 and
+  /s/495117), uploader nebulasnails. Made a little louder and saved in mono.
+- `splat-3.mp3`: "Mud Splat" (freesound.org/s/445109), uploader Breviceps. Made a little louder
+  and saved in mono.
+
 ## Removed: expressive face model (`assets/face.glb`) — licence unknown
 
 An earlier version of this repository (root commit `43e1b65`, still in git history) contained

@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { PORTALS, beginExit, doorPushed, getaways, isLeaving, isRoaming, keepApart, onTheirFeet, reachedDesk, resetRoam, shove, stepRoam, wayBetween } from '../../src/roam.js';
-import { DESK_SPOT, ROOM, TEACHER_DESK } from '../../src/data.js';
+import { PORTALS, beginExit, doorPushed, getaways, isLeaving, isRoaming, keepApart, onTheirFeet, reachedDesk, reachedStage, resetRoam, shove, stepRoam, wayBetween } from '../../src/roam.js';
+import { DESK_SPOT, ROOM, STAGE, TEACHER_DESK } from '../../src/data.js';
 
 const chair = { x: ROOM.colsX[1], z: ROOM.rowsZ[0] + 0.5 };
 const rnd = () => 0.5;
@@ -153,6 +153,22 @@ describe('called up to the teacher’s desk', () => {
     assert.equal(back.last, null, 'sitting down again');
     assert.equal(isRoaming('v'), false);
     assert.equal(reachedDesk('v'), false);
+    resetRoam();
+  });
+});
+
+describe('called to the front of the class', () => {
+  test('a student walks out in front of the front row and turns to face the class', () => {
+    resetRoam();
+    assert.equal(reachedStage('p'), false);
+    const up = walk('p', 'stage', 12);
+    assert.ok(reachedStage('p'));
+    assert.ok(Math.hypot(up.last.x - STAGE.x, up.last.z - STAGE.z) < 0.01);
+    assert.equal(up.last.yaw, 0, 'facing the back of the room, where the class is');
+    assert.ok(STAGE.z < ROOM.rowsZ[0] - 1, 'clear of the front desks');
+    assert.equal(reachedDesk('p'), false);
+    walk('p', 'seat', 12);
+    assert.equal(isRoaming('p'), false);
     resetRoam();
   });
 });

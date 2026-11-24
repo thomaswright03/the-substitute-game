@@ -391,6 +391,13 @@ const EN = {
   // interruptions the teacher answers out loud: a question with a catch in it, and the office
   // on the intercom asking for someone who may not exist (asides.js). The answers are what the
   // microphone might make of the reply the class is fishing for.
+  solo: {
+    offerVoice: 'Next on the lesson plan: Steve’s flute solo. Hold {rollCallKey} and say “Steve, come on up”.',
+    offerKey: 'Next on the lesson plan: Steve’s flute solo. Look at Steve and press {rollCallKey}.',
+    sit: 'Steve is ready. Sit down at your desk so he can begin ({helpKey} at your chair).',
+    bag: 'ROTTEN TOMATOES',
+    verdict: 'Steve. You are a loser.',
+  },
   desk: {
     typeHere: 'Type what you say, then Enter',
     typeLabel: 'Say something to the student at your desk',
@@ -534,6 +541,10 @@ const EN = {
     calledBusy: '{name} is too busy acting up to hear their name. Settle them first.',
     calledUnheard: '{name} can’t hear you over the noise. Go closer, or quieten the class.',
     calledAlready: '{name} is already marked present.',
+    soloCalled: 'Steve picks up his flute and comes to the front.',
+    soloBags: '*knock knock*: the principal, with a bag for everybody.',
+    soloVerdict: 'The principal stops at the door. “Steve. You are a loser.”',
+    soloOver: 'Steve goes back to his seat. He does not wipe anything off.',
     summoned: 'You call {name} up to your desk.',
     dismissed: '{name} goes back to their seat.',
     deskSaid: 'You, to {name}: “{heard}”',
