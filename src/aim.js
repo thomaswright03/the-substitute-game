@@ -4,7 +4,7 @@ import { STUDENTS } from './data.js';
 import * as R from './rules.js';
 import { S, frozen } from './session.js';
 import { camera, world } from './world.js';
-import { camForward } from './player.js';
+import { camForward, player } from './player.js';
 import { characterData } from './characters.js';
 import { emit } from './bus.js';
 import { pickSeat } from './seating.js';
@@ -16,6 +16,7 @@ const INTERACT_RANGE = 3.3;
 const INTERACT_COS = 0.82;
 const THING_RANGE = 2.3; // the note on the desk and the panel on the wall are used from close by
 const THING_COS = 0.9;
+const SEATED_COS = 0.985;
 const tmpV = new THREE.Vector3();
 
 let aimedDistance = Infinity;
@@ -37,7 +38,9 @@ function nearestStudent() {
 
 // The note, the panel or the teacher's chair, when the teacher is close and looking straight at it.
 function nearestThing() {
-  let best = null, bestScore = THING_COS;
+  // (sitting behind the desk, everything on it is close and in front: from there only what is
+  // looked at squarely counts, or the desk would never stop offering)
+  let best = null, bestScore = player.seated ? SEATED_COS : THING_COS;
   for (const thing of [...alarmThings(), ...deskThings()]) {
     const d = tmpV.copy(thing.position).sub(camera.position);
     if (d.length() > THING_RANGE) continue;

@@ -21,7 +21,7 @@ function walk(id, want, seconds, leaving = 0) {
 
 describe('students out of their seats', () => {
   test('a path keeps to the aisles: no step of it crosses a desk', () => {
-    const points = [{ x: -2.6, z: -2.5 }, { x: 2.6, z: -0.25 }, { x: ROOM.doorX, z: ROOM.backZ - 0.5 }, { x: ROOM.halfWidth - 0.4, z: -1.7 }, { x: 0, z: 3.6 }];
+    const points = [{ x: ROOM.colsX[0], z: ROOM.rowsZ[0] + 0.5 }, { x: ROOM.colsX[3], z: ROOM.rowsZ[1] + 0.5 }, { x: ROOM.doorX, z: ROOM.backZ - 0.5 }, { x: ROOM.halfWidth - 0.4, z: -1.7 }, { x: 0, z: 3.6 }];
     for (const from of points) {
       for (const to of points) {
         const path = [from, ...wayBetween(from, to)];
