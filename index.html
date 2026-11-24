@@ -98,7 +98,7 @@
 
     <div class="topStack">
       <section class="attendancePanel" id="attendancePanel" hidden>
-        <div class="attKicker" data-i18n="attendance.kicker">Taking Attendance</div>
+        <div class="attKicker" id="attKicker">Taking Attendance</div>
         <div class="attQuestion" id="attQuestion"></div>
         <div class="attHint" id="attHint"></div>
         <div class="attAnswer" id="attAnswer" hidden></div>
@@ -155,9 +155,9 @@
           <p class="lead" data-i18n="start.intro">Keep Room 204 in one piece until the bell at 9:50.</p>
         </div>
         <ol class="steps">
-          <li data-i18n="start.step1">Hand out every name card</li>
-          <li data-i18n="start.step2">Calm the class before it boils over</li>
-          <li data-i18n="start.step3">Make it to the bell</li>
+          <li data-i18n="start.step1">Check your desk for the class instructions</li>
+          <li data-i18n="start.step2">Call every name on your sheet</li>
+          <li data-i18n="start.step3">Keep the peace until the bell</li>
         </ol>
         <div class="difficulty" role="radiogroup" aria-labelledby="difficultyLabel">
           <div class="difficultyHead">
@@ -277,10 +277,25 @@
         <div class="stats">
           <div><span data-i18n="end.statInterventions">Interventions</span><strong id="statInterventions">0</strong></div>
           <div><span data-i18n="end.statChaos">Closest Call</span><strong id="statChaos">0%</strong></div>
-          <div><span data-i18n="end.statHits">Hits Taken</span><strong id="statHits">0</strong></div>
-          <div><span data-i18n="end.statDetentions">Detentions</span><strong id="statDetentions">0</strong></div>
-          <div><span data-i18n="end.statPrincipal">Principal</span><strong id="statPrincipal">0</strong></div>
-          <div><span data-i18n="end.statZaps">Zaps</span><strong id="statZaps">0</strong></div>
+        </div>
+        <!-- the period by the numbers, read out one line at a time (breakdown.js) -->
+        <div class="breakdown" id="breakdown" tabindex="-1" role="group" aria-labelledby="breakdownTitle">
+          <h2 id="breakdownTitle" data-i18n="end.breakdown">The period, by the numbers</h2>
+          <ol id="breakdownList">
+            <li data-stat="slaps"><span data-i18n="end.stat.slaps">Students slapped</span><strong id="statSlaps">0</strong></li>
+            <li data-stat="sacrificed"><span data-i18n="end.stat.sacrificed">Students sacrificed by the principal</span><strong id="statPrincipal">0</strong></li>
+            <li data-stat="aliens"><span data-i18n="end.stat.aliens">Alien invasions</span><strong id="statAliens">0</strong></li>
+            <li data-stat="tripleT"><span data-i18n="end.stat.tripleT">Triple T encounters</span><strong id="statTripleT">0</strong></li>
+            <li data-stat="hits"><span data-i18n="end.stat.hits">Objects you were hit by</span><strong id="statHits">0</strong></li>
+            <li data-stat="pelts"><span data-i18n="end.stat.pelts">Objects thrown</span><strong id="statPelts">0</strong></li>
+            <li data-stat="escapes"><span data-i18n="end.stat.escapes">Students who escaped</span><strong id="statEscapes">0</strong></li>
+            <li data-stat="summons"><span data-i18n="end.stat.summons">Students called to your desk</span><strong id="statSummons">0</strong></li>
+            <li data-stat="zaps"><span data-i18n="end.stat.zaps">Lightning strikes</span><strong id="statZaps">0</strong></li>
+            <li data-stat="detentions"><span data-i18n="end.stat.detentions">Detentions</span><strong id="statDetentions">0</strong></li>
+            <li class="named" data-stat="nuisance"><span data-i18n="end.stat.nuisance">Biggest nuisance</span><strong id="statNuisance"></strong></li>
+            <li class="named finale" data-stat="loser"><span data-i18n="end.stat.loser">Biggest loser</span><strong id="statLoser"></strong></li>
+          </ol>
+          <p class="skipHint" id="breakdownSkip" data-i18n="end.breakdownSkip" hidden>Tap or press any key to skip</p>
         </div>
         <p class="bestLine" id="endBest"><span id="endBestLabel"></span> <strong id="endBestGrade">—</strong> <span class="newBest" id="endNewBest" data-i18n="end.newBest" hidden>New personal best!</span></p>
         <div class="btnStack panelFooter">
@@ -338,6 +353,16 @@
     </div>
 
     <!-- the keypad on the emergency panel -->
+    <div class="overlay" id="sheetOverlay" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+      <div class="paperSheet">
+        <h2 id="sheetTitle"></h2>
+        <ul class="sheetList" id="sheetList"></ul>
+        <p class="sheetNever" id="sheetNever"></p>
+        <p class="sheetLoud" id="sheetLoud"></p>
+        <button class="sheetClose" id="sheetClose" type="button"></button>
+      </div>
+    </div>
+
     <div class="overlay" id="keypadOverlay" role="dialog" aria-modal="true" aria-labelledby="keypadTitle" hidden>
       <div class="discPanel keypadPanel">
         <div class="kicker" data-i18n="alarm.kicker">Emergency Use Only</div>

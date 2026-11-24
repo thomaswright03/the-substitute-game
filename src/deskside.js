@@ -170,9 +170,16 @@ function visitBy(id) {
 
 /** @param {string} id */
 function callUp(id) {
+  const game = S.game;
+  // someone whose name is still on the attendance sheet answers to it first (if they can hear
+  // it), and then comes
+  if (game.phase === 'attendance' && game.attendance.remaining.includes(id) && R.canCall(game)) {
+    const g = world.students[id];
+    R.callName(game, id, Math.hypot(g.position.x - player.x, g.position.z - player.z));
+  }
   // (Steve, when his solo is due, is called to the front instead)
   if (soloCall(id)) return true;
-  if (!R.summon(S.game, id)) return false;
+  if (!R.summon(game, id)) return false;
   visit = visitBy(id);
   return true;
 }
@@ -346,8 +353,9 @@ export function setupDeskside() {
   // a name, said from the chair, calls that student up (when nobody is up already)
   onName((id) => {
     if (!player.seated) return false;
-    if (visit) return true;
-    return callUp(id);
+    // (from the chair a name is always the desk's business: it is never a shout across the room)
+    if (!visit) callUp(id);
+    return true;
   });
   // while someone is at the desk, what the teacher says is said to them: nobody's name in it is
   // a shout, and the whole of it is theirs once the call key comes up

@@ -1,0 +1,229 @@
+import { test, expect } from '@playwright/test';
+import { fakeMicrophone, fakeSpeech, freezeRandomness, hooks, lastLog, openGame, startRound } from './helpers.js';
+
+// The protest outside can be heard: louder toward the windows, much louder (and clearer) through
+// an open one, where every few seconds somebody reads his sign out.
+
+const SIGNS = ['STOP PERIOD CRAMPS', 'MEN AGAINST CRAMPS', 'CRAMPS: NOT ON OUR WATCH', 'DADS FOR HEATING PADS', 'HONK IF YOU HATE CRAMPS', 'WE DON’T GET IT BUT WE’RE MAD',
+  'MY WIFE SENT ME', 'END THE CRAMPS NOW', 'BROS BEFORE CRAMPS', 'HOT WATER BOTTLES FOR ALL', 'WHAT DO WE WANT? NO CRAMPS!', 'I’M JUST HERE FOR THE SNACKS'];
+
+// Stands the teacher at (x, z), looking at a point on the window wall, and plays a moment.
+function standAt(page, x, z, lookZ = z, lookY = 1.5) {
+  return hooks(page, async (s, a) => {
+    s.lookAt(4.76, a.lookY, a.lookZ, a.x, a.z);
+    await s.advance(100);
+    await s.advance(100);
+    return s.crowd();
+  }, { x, z, lookZ, lookY });
+}
+
+// Lets `seconds` of play pass, half a second to a frame (frames are slow to draw in the tests).
+function play(page, seconds) {
+  return hooks(page, async (s, n) => {
+    for (let i = 0; i < n; i++) await s.advance(500);
+  }, Math.round(seconds * 2));
+}
+
+test.beforeEach(async ({ page }) => {
+  await fakeSpeech(page);
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await hooks(page, (s) => s.holdTime());
+});
+
+test('the crowd outside is a murmur from across the room and louder with every step toward the windows', async ({ page }) => {
+  // (the third window, at z = 1: the aisle beside it is clear of desks)
+  const far = await standAt(page, -4.2, 1);
+  const middle = await standAt(page, 0, 1);
+  const near = await standAt(page, 3.6, 1);
+  expect(far.gain).toBeGreaterThan(0);
+  expect(middle.gain).toBeGreaterThan(far.gain * 1.3);
+  expect(near.gain).toBeGreaterThan(middle.gain * 1.5);
+  expect(near.gain).toBeGreaterThan(far.gain * 4);
+  // through shut windows it is muffled, wherever it is heard from
+  for (const heard of [far, middle, near]) expect(heard.cutoff).toBeLessThan(800);
+  expect(near.open).toEqual([false, false, false, false]);
+  // it is a sound that goes round: asked for all period, and sounding once sound has started
+  expect(near.loop).toMatchObject({ sounding: true });
+  expect(near.loop.gain).toBeCloseTo(near.gain, 5);
+
+  // it comes from the side the windows are on: with the board ahead, that is the teacher's right
+  const board = await hooks(page, async (s) => {
+    s.lookAt(0, 1.6, -6.2, 0, 1);
+    await s.advance(100);
+    return s.crowd();
+  });
+  expect(board.pan).toBeGreaterThan(0.3);
+  // ...and with their back to it they hear less of it than facing it
+  const away = await hooks(page, async (s) => {
+    s.lookAt(-4.6, 1.6, 1, 3.6, 1);
+    await s.advance(100);
+    return s.crowd();
+  });
+  expect(away.gain).toBeLessThan(near.gain * 0.7);
+
+  // a pause silences it, and it comes back; the end of the period stops it
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pauseOverlay')).toBeVisible();
+  await hooks(page, (s) => s.advance(100));
+  expect((await hooks(page, (s) => s.crowd())).gain).toBe(0);
+  await page.locator('#resumeBtn').click();
+  await hooks(page, (s) => s.advance(100));
+  expect((await hooks(page, (s) => s.crowd())).gain).toBeGreaterThan(0);
+  await hooks(page, (s) => s.fastForward(s.game.tuning.period + 5));
+  await expect(page.locator('#endOverlay')).toBeVisible();
+  await hooks(page, (s) => s.advance(100));
+  expect(await hooks(page, (s) => s.crowd())).toMatchObject({ gain: 0, loop: null });
+});
+
+test('a window can be opened: the crowd comes in, and every few seconds somebody reads his sign out', async ({ page }) => {
+  test.slow();
+  // from across the room there is nothing to open
+  await standAt(page, 0, 1);
+  expect(await hooks(page, (s) => s.context()?.kind)).not.toBe('window');
+  // up close, looking at the sash, there is
+  const shut = await standAt(page, 3.5, 1);
+  expect(await hooks(page, (s) => ({ ...s.context() }))).toEqual({ kind: 'window', id: '2' });
+  await expect(page.locator('#prompt')).toHaveText('EOpen the window');
+  await expect(page.locator('#actPrimary')).toHaveText('EOpen window');
+
+  await page.keyboard.press('e');
+  await play(page, 1);
+  const open = await hooks(page, (s) => s.crowd());
+  expect(open.open).toEqual([false, false, true, false]);
+  expect(open.lift[2]).toBe(1);
+  expect(open.gain).toBeGreaterThan(shut.gain * 2);
+  expect(open.cutoff).toBeGreaterThan(5000);
+  expect(await hooks(page, (s) => s.audio.cues())).toContain('windowOpen');
+  await expect(page.locator('#log')).toContainText('You push the window up.');
+  await expect(page.locator('#prompt')).toHaveText('EClose the window');
+  // nobody has read anything yet; a few seconds on, somebody has
+  expect(open.readings).toEqual([]);
+  await play(page, 4);
+  const first = await hooks(page, (s) => s.crowd().readings);
+  expect(first).toHaveLength(1);
+  expect(SIGNS).toContain(first[0].text);
+  expect(first[0].window).toBe(2);
+  await expect(page.locator('#log')).toContainText(`A man outside reads his sign: “${first[0].text}”`);
+  // ...out loud, in a voice of his own, not in capitals
+  const said = await page.evaluate(() => window.__said);
+  expect(said).toHaveLength(1);
+  expect(said[0].text.toUpperCase()).toBe(first[0].text);
+  expect(said[0].text).not.toBe(first[0].text);
+  expect(await hooks(page, (s) => s.voice.lines().at(-1))).toMatchObject({ id: 'crowd', source: 'speech' });
+
+  // and they keep at it: another sign, another man
+  await play(page, 13);
+  const more = await hooks(page, (s) => s.crowd().readings);
+  expect(more.length).toBeGreaterThanOrEqual(2);
+  expect(more.length).toBeLessThanOrEqual(3);
+  expect(more[1].text).not.toBe(more[0].text);
+  expect(more[1].voice).not.toBe(more[0].voice);
+  const voices = await page.evaluate(() => window.__said.map((u) => u.pitch));
+  expect(voices[1]).not.toBe(voices[0]);
+
+  // from the far side of the room the open window is still heard, but less
+  const across = await standAt(page, -4.2, 1);
+  expect(across.gain).toBeLessThan(open.gain * 0.5);
+  expect(across.cutoff).toBeGreaterThan(5000);
+
+  // shut again: the murmur is back, and nobody else is heard reading
+  await standAt(page, 3.5, 1);
+  await page.keyboard.press('e');
+  await play(page, 1);
+  const again = await hooks(page, (s) => s.crowd());
+  expect(again.open).toEqual([false, false, false, false]);
+  expect(again.lift[2]).toBe(0);
+  expect(again.cutoff).toBeLessThan(800);
+  expect(again.gain).toBeCloseTo(shut.gain, 2);
+  expect(await hooks(page, (s) => s.audio.cues())).toContain('windowShut');
+  await expect(lastLog(page)).toHaveText('You pull the window down.');
+  const count = again.readings.length;
+  await play(page, 15);
+  expect((await hooks(page, (s) => s.crowd().readings)).length).toBe(count);
+  expect(await page.evaluate(() => window.__said.length)).toBe(count);
+});
+
+test('a new period starts with every window shut, and a window somebody went through lets the crowd in', async ({ page }) => {
+  await standAt(page, 3.5, -1.7);
+  expect(await hooks(page, (s) => ({ ...s.context() }))).toEqual({ kind: 'window', id: '1' });
+  await page.keyboard.press('e');
+  await play(page, 1);
+  expect((await hooks(page, (s) => s.crowd())).open).toEqual([false, true, false, false]);
+
+  // the next period
+  await page.keyboard.press('Escape');
+  await page.locator('#restartFromPause').click();
+  await page.locator('#confirmYes').click();
+  await page.waitForFunction(() => window.__substitute.running && !window.__substitute.paused);
+  await freezeRandomness(page);
+  const fresh = await standAt(page, 3.5, -1.7);
+  expect(fresh.open).toEqual([false, false, false, false]);
+  expect(fresh.lift).toEqual([0, 0, 0, 0]);
+  expect(fresh.readings).toEqual([]);
+  expect(fresh.cutoff).toBeLessThan(800);
+  await expect(page.locator('#prompt')).toHaveText('EOpen the window');
+
+  // Steve loses it and goes out through the glass (a roll under 0.4 is a window: getaway.spec.js)
+  await hooks(page, async (s) => {
+    const random = Math.random;
+    Math.random = () => 0.1;
+    const st = s.game.students.steve;
+    st.active = true;
+    st.escalation = 100;
+    st.activatedAt = s.game.elapsed;
+    await s.advance(50);
+    Math.random = random;
+    for (let i = 0; i < 400 && s.getaways().leaving.some((g) => g.id === 'steve'); i++) await s.advance(50);
+  });
+  const broken = await hooks(page, (s) => s.getaways().brokenWindows);
+  expect(broken).toHaveLength(1);
+  // that window is open now, whatever its sash says: the crowd comes through it clearly
+  const z = [-4.4, -1.7, 1.0, 3.7][broken[0]];
+  const through = await standAt(page, 3.5, z);
+  expect(through.open).toEqual([false, false, false, false]);
+  expect(through.cutoff).toBeGreaterThan(5000);
+  expect(through.gain).toBeGreaterThan(fresh.gain * 1.5);
+  // ...and it is past opening and shutting
+  expect(await hooks(page, (s) => s.context()?.kind)).not.toBe('window');
+  // somebody out there has something to read to the class
+  await play(page, 5);
+  const readings = await hooks(page, (s) => s.crowd().readings);
+  expect(readings.length).toBeGreaterThanOrEqual(1);
+  expect(readings[0].window).toBe(broken[0]);
+});
+
+test('when the crowd turns into Triple T it stops chanting, open window or not', async ({ page }) => {
+  test.slow();
+  // (the words are said into a microphone: the page is opened again with one)
+  await fakeMicrophone(page);
+  await page.reload();
+  await expect(page.locator('#startOverlay')).toBeVisible({ timeout: 90_000 });
+  await startRound(page);
+  await freezeRandomness(page);
+  await hooks(page, (s) => s.holdTime());
+  await standAt(page, 3.5, 1);
+  await page.keyboard.press('e');
+  await play(page, 1);
+  const before = await hooks(page, (s) => s.crowd());
+  expect(before.open[2]).toBe(true);
+  expect(before.gain).toBeGreaterThan(0.2);
+
+  await page.keyboard.down('q');
+  await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  await page.evaluate(() => window.__mic.hear('triple tea is in the house'));
+  await page.keyboard.up('q');
+  expect(await hooks(page, (s) => s.tripleT().act)).toBe('knock');
+  await hooks(page, async (s) => {
+    for (let i = 0; i < 60 && s.scene.getObjectByName('protest').userData.turned < 3; i++) await s.advance(250);
+    await s.advance(100);
+  });
+  expect(await hooks(page, (s) => s.scene.getObjectByName('protest').userData.turned)).toBe(3);
+  const turned = await hooks(page, (s) => s.crowd());
+  expect(turned.gain).toBe(0);
+  // ...and nobody out there reads anything to anybody
+  const count = turned.readings.length;
+  await play(page, 14);
+  expect((await hooks(page, (s) => s.crowd().readings)).length).toBe(count);
+});

@@ -9,8 +9,9 @@ import { characterData } from './characters.js';
 import { emit } from './bus.js';
 import { pickSeat } from './seating.js';
 import { openDiscipline } from './discipline.js';
-import { alarmState, alarmThings, openKeypad, pressAlarm } from './alarm.js';
+import { alarmState, alarmThings, openInstructions, openKeypad, pressAlarm } from './alarm.js';
 import { deskAction, deskContext, deskThings } from './deskside.js';
+import { toggleWindow, windowThings } from './crowd.js';
 
 const INTERACT_RANGE = 3.3;
 const INTERACT_COS = 0.82;
@@ -36,16 +37,22 @@ function nearestStudent() {
   return best;
 }
 
-// The note, the panel or the teacher's chair, when the teacher is close and looking straight at it.
+// The note, the panel, the teacher's chair or a window, when the teacher is close and looking straight at it.
+let aimedWindow = -1; // which window, when it is one
 function nearestThing() {
   // (sitting behind the desk, everything on it is close and in front: from there only what is
   // looked at squarely counts, or the desk would never stop offering)
   let best = null, bestScore = player.seated ? SEATED_COS : THING_COS;
-  for (const thing of [...alarmThings(), ...deskThings()]) {
+  aimedWindow = -1;
+  for (const thing of [...alarmThings(), ...deskThings(), ...windowThings()]) {
     const d = tmpV.copy(thing.position).sub(camera.position);
     if (d.length() > THING_RANGE) continue;
     const dot = d.normalize().dot(camForward);
-    if (dot > bestScore) { bestScore = dot; best = thing.id; }
+    if (dot > bestScore) {
+      bestScore = dot;
+      best = thing.id;
+      aimedWindow = 'index' in thing && typeof thing.index === 'number' ? thing.index : -1;
+    }
   }
   return best;
 }
@@ -89,7 +96,7 @@ export function updateAim() {
 
 // What E / F would act on right now, or null. The same object is reused on every call (this
 // runs every frame), so read it straight away.
-/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'seated' | 'coming' | 'visitor' | 'take' | 'show'} ContextKind */
+/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'window' | 'seated' | 'coming' | 'visitor' | 'take' | 'show'} ContextKind */
 /** @type {{kind: ContextKind, id: string}} */
 const context = { kind: 'calm', id: '' };
 /**
@@ -114,6 +121,8 @@ export function currentContext() {
   if (thing && thing.startsWith('take')) return ctx('take', thing.slice(4));
   // (except to read the sheet lying on it)
   if (desk && !S.seatChartOpen && thing !== 'note') return ctx(desk.kind, desk.id);
+  // (a window's id is which one it is, counting from the board)
+  if (thing === 'window') return ctx('window', String(aimedWindow));
   if (thing === 'note' || thing === 'panel' || thing === 'chair') return ctx(thing, '');
   if (!id) return null;
   const st = game.students[id];
@@ -134,7 +143,9 @@ export function primaryAction() {
       if (alarmState().unlocked) pressAlarm();
       else openKeypad();
       break;
+    case 'note': openInstructions(); break;
     case 'chair': case 'seated': case 'coming': case 'visitor': case 'take': case 'show': deskAction(ctx.kind, ctx.id); break;
+    case 'window': toggleWindow(Number(ctx.id)); break;
     default: break;
   }
   emit('rulesChanged');

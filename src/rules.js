@@ -89,6 +89,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {Record<string, StudentState>} students
  * @property {{remaining: string[], delivered: number, callReadyAt: number, lastCalled: string | null}} attendance who is still to be marked present, and when the teacher can next call a name
  * @property {{helps: number, talks: number, detentions: number, principalCalls: number, zaps: number, hits: number, catches: number, slaps: number, pelts: number, escapes: number}} counters
+ * @property {{tripleT: number, aliens: number, summons: number, trouble: Record<string, number>}} tally what the end-of-period breakdown counts and the report card doesn't: the visitors, the students called up to the desk, and how many seconds each student has spent acting up
  * @property {number} zapReadyAt
  * @property {{id: string, at: number} | null} zapStrike a bolt on its way: who it is for, and the game time it lands
  * @property {Throw | null} throw
@@ -133,6 +134,7 @@ export function createGame(options = {}) {
     counters: {
       helps: 0, talks: 0, detentions: 0, principalCalls: 0, zaps: 0, hits: 0, catches: 0, slaps: 0, pelts: 0, escapes: 0,
     },
+    tally: { tripleT: 0, aliens: 0, summons: 0, trouble: {} },
     zapReadyAt: 0,
     zapStrike: null,
     throw: null,
@@ -493,6 +495,7 @@ export function tick(game, dt, view = {}) {
   for (const s of game.roster) {
     const st = game.students[s.id];
     if (!st.active || !canMisbehave(game, s.id)) continue;
+    game.tally.trouble[s.id] = (game.tally.trouble[s.id] || 0) + dt; // (the breakdown names whoever has the most)
     const friend = adjacentFriend(game, s.id);
     if (friend && !st.eggedOnNoted) {
       st.eggedOnNoted = true;
@@ -658,6 +661,7 @@ export function summon(game, id) {
   if (game.throw && game.throw.id === id) game.throw = null;
   calm(game, id);
   st.atDesk = true;
+  game.tally.summons++;
   emit(game, { type: 'summoned', id });
   return true;
 }
@@ -1127,4 +1131,43 @@ export function escapedStudents(game) {
 /** @param {Game} game */
 export function detainedStudents(game) {
   return game.roster.filter((s) => game.students[s.id].detained).map((s) => s.id);
+}
+
+/* ---------------- the breakdown ---------------- */
+
+// Somebody came to the period that the school has no form for. It is counted all the same.
+/**
+ * @param {Game} game
+ * @param {'tripleT' | 'aliens'} who
+ */
+export function noteVisitor(game, who) {
+  game.tally[who]++;
+}
+
+/**
+ * The student who gave the most trouble this period: the one who spent longest acting up, with
+ * walking out counted as a good while more of it. Null when nobody was any trouble at all.
+ * @param {Game} game
+ */
+export function biggestNuisance(game) {
+  let worst = null, most = 0;
+  for (const s of game.roster) {
+    const trouble = (game.tally.trouble[s.id] || 0) + (game.students[s.id].escaped ? game.tuning.escapeTrouble : 0);
+    if (trouble > most) { most = trouble; worst = s.id; }
+  }
+  return worst;
+}
+
+/** What the breakdown counts, in the order it is read out. */
+const BREAKDOWN = /** @type {const} */ (['slaps', 'sacrificed', 'aliens', 'tripleT', 'hits', 'pelts', 'escapes', 'summons', 'zaps', 'detentions']);
+
+/**
+ * The period by the numbers, for the end screen: each count in the order it is read out, and
+ * the biggest nuisance (a student's id, or null).
+ * @param {Game} game
+ */
+export function breakdown(game) {
+  const c = game.counters;
+  const n = { ...c, ...game.tally, sacrificed: c.principalCalls };
+  return { counts: BREAKDOWN.map((kind) => ({ kind, count: n[kind] })), nuisance: biggestNuisance(game) };
 }

@@ -30,6 +30,7 @@ import { updateLightning } from './lightning.js';
 import { buildHands, updateHands } from './hands.js';
 import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
 import { updateGetaways } from './getaway.js';
+import { updateCrowd } from './crowd.js';
 import { buildAlarm, setupAlarm } from './alarm.js';
 import { buildChair, buildDeskItems, setupDeskside, updateDeskside } from './deskside.js';
 import { setupSolo, updateSolo } from './solo.js';
@@ -119,6 +120,7 @@ function step(now) {
   updateGetaways(S.paused || S.disciplineTarget !== null ? 0 : realDt);
   // (after the students are posed: a show poses some of them its own way)
   updateSolo(S.paused || S.disciplineTarget !== null ? 0 : Math.min(realDt, CUTSCENE_MAX_DT));
+  updateCrowd(realDt);
   updateAim();
   updateCalling();
   updateDeskside();

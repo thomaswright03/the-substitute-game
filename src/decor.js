@@ -142,10 +142,17 @@ function addTrim(g) {
 
 /** @type {THREE.Mesh[]} each window's pane, in the order of WINDOWS */
 const panes = [];
+/** @type {THREE.Mesh[]} ...and its lower sash, the part that slides up when the window is opened */
+const sashes = [];
 
 /** A window's glass (for whoever means to go through it: getaway.js). @param {number} index */
 export function windowPane(index) {
   return panes[index] || null;
+}
+
+/** A window's lower sash, which stands at y = 0 when the window is shut (crowd.js lifts it). @param {number} index */
+export function windowSash(index) {
+  return sashes[index] || null;
 }
 
 const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xdff1ff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.1, envMapIntensity: 2.5 });
@@ -171,11 +178,24 @@ function addWindows(g) {
     g.add(box(0.04, 0.09, wide + 0.2, trimMat, W - 0.02, o.y1 + 0.045, zMid));
     g.add(box(0.04, tall, 0.09, trimMat, W - 0.02, yMid, o.z0 - 0.045), box(0.04, tall, 0.09, trimMat, W - 0.02, yMid, o.z1 + 0.045));
     g.add(box(0.2, 0.05, wide + 0.24, trimMat, W - 0.08, o.y0 - 0.025, zMid));
-    // the sash: a frame, a mullion and a transom, which throw their cross onto the floor
-    const sx = W + 0.2;
-    g.add(box(0.05, 0.06, wide, trimMat, sx, o.y1 - 0.03, zMid), box(0.05, 0.06, wide, trimMat, sx, o.y0 + 0.03, zMid));
+    // the frame, and the upper sash fixed in it: a mullion and a transom, which throw their cross onto the floor
+    const sx = W + 0.2, split = tall * 0.62;
+    g.add(box(0.05, 0.06, wide, trimMat, sx, o.y1 - 0.03, zMid));
     g.add(box(0.05, tall, 0.06, trimMat, sx, yMid, o.z0 + 0.03), box(0.05, tall, 0.06, trimMat, sx, yMid, o.z1 - 0.03));
-    g.add(box(0.045, tall, 0.045, trimMat, sx, yMid, zMid), box(0.045, 0.045, wide, trimMat, sx, o.y0 + tall * 0.62, zMid));
+    g.add(box(0.045, tall - split, 0.045, trimMat, sx, o.y0 + (tall + split) / 2, zMid), box(0.045, 0.045, wide, trimMat, sx, o.y0 + split, zMid));
+    // the lower sash, a step nearer the room: it slides up behind the upper one (one piece, so it moves as one)
+    const lx = sx - 0.045;
+    const lower = new THREE.Mesh(mergeGeometries([
+      new THREE.BoxGeometry(0.04, 0.06, wide - 0.12).translate(lx, o.y0 + 0.03, zMid),
+      new THREE.BoxGeometry(0.04, 0.05, wide - 0.12).translate(lx, o.y0 + split - 0.03, zMid),
+      new THREE.BoxGeometry(0.04, split, 0.05).translate(lx, o.y0 + split / 2, o.z0 + 0.085),
+      new THREE.BoxGeometry(0.04, split, 0.05).translate(lx, o.y0 + split / 2, o.z1 - 0.085),
+      new THREE.BoxGeometry(0.04, split, 0.045).translate(lx, o.y0 + split / 2, zMid),
+    ]), trimMat);
+    lower.userData.keep = true;
+    lower.raycast = () => {};
+    sashes.push(lower);
+    g.add(lower);
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(wide, tall), glassMat);
     glass.rotation.y = -Math.PI / 2;
     glass.position.set(sx, yMid, zMid);

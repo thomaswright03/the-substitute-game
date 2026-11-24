@@ -397,6 +397,11 @@ export function setProtestLight(k) {
   repaint();
 }
 
+/** How much of the crowd is still a protest, and still chanting: 1 all of it, 0 none (crowd.js is the sound of them). */
+export function chanting() {
+  return 1 - haunting.turned / GROUPS;
+}
+
 /**
  * Triple T is in the house, and so the crowd turns into him. Called every frame he is about.
  * @param {number} share how much of the crowd has turned, 0 (nobody) to 1 (every one of them)

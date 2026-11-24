@@ -12,6 +12,7 @@ import { currentContext, disciplineAction, inSlapRange, peltAction, primaryActio
 import { calling, callsByVoice, startCalling, stopCalling } from './call.js';
 import { toggleSeatChart } from './seating.js';
 import { alarmState } from './alarm.js';
+import { windowOpen } from './crowd.js';
 import { asideWaiting } from './asides.js';
 import { keyLabel, keyLabelsVersion } from './keys.js';
 
@@ -189,6 +190,7 @@ function handsKey(ctx, game) {
   const speaking = game.phase + (callsByVoice() ? 'v' : 'k') + '|';
   if (ctx && (ctx.kind === 'note' || ctx.kind === 'panel')) return speaking + alarmState().code + alarmState().unlocked;
   if (ctx && ctx.kind === 'take') return speaking + game.stash.length + game.desk.join(',');
+  if (ctx && ctx.kind === 'window') return speaking + windowOpen(Number(ctx.id));
   if (!touchable(ctx)) return speaking;
   const slap = inSlapRange() && R.canSlap(game, ctx ? ctx.id : '') ? 's' : '';
   return speaking + slap + game.stash.join(',');
@@ -255,7 +257,8 @@ export function updatePromptAndActions() {
         parts.push({ key: null, text: t('prompt.detainedStudent', { name: n }) });
         break;
       case 'note':
-        parts.push({ key: null, text: t('prompt.noteCode', { code: alarmState().code }) });
+        parts.push({ key: keyLabel('seats'), text: t('prompt.readSheet') });
+        primary = t('actions.read');
         break;
       case 'panel':
         parts.push({ key: keyLabel('help'), text: t(alarmState().unlocked ? 'prompt.panelOpen' : 'prompt.panelLocked') });
@@ -273,6 +276,12 @@ export function updatePromptAndActions() {
         parts.push({ key: keyLabel('help'), text: t('prompt.sit') });
         primary = t('actions.sit');
         break;
+      case 'window': {
+        const open = windowOpen(Number(ctx.id));
+        parts.push({ key: keyLabel('help'), text: t(open ? 'prompt.windowShut' : 'prompt.windowOpen') });
+        primary = t(open ? 'actions.windowShut' : 'actions.windowOpen');
+        break;
+      }
       case 'seated':
         parts.push({ key: keyLabel('rollCall'), text: t(voice ? 'prompt.callUpVoice' : 'prompt.callUpKey') });
         parts.push({ key: keyLabel('help'), text: t('prompt.standUp') });
@@ -345,7 +354,8 @@ export function setupActionButtons() {
 /* ---------------- attendance panel ---------------- */
 
 /** @type {{valid: boolean, remaining: number, answer: string | null, pips: string, calling: number, language: string | null}} */
-const attShown = { valid: false, remaining: -1, answer: null, pips: '', calling: -1, language: null };
+/** @type {{valid: boolean, remaining: number, answer: string | null, pips: string, calling: number, language: string | null, first: boolean | null, touch: boolean}} */
+const attShown = { valid: false, remaining: -1, answer: null, pips: '', calling: -1, language: null, first: null, touch: false };
 export function invalidateAttendancePanel() {
   attShown.valid = false;
 }
@@ -355,6 +365,25 @@ export function updateAttendancePanel() {
   const a = S.running && game.phase === 'attendance' && !S.seatChartOpen ? game.attendance : null;
   el.attPanel.hidden = !a;
   if (!a) return;
+  // first things first: the regular teacher left instructions on the desk. Until they have been
+  // read (or the teacher has gone ahead and started on the names), that is the job in hand
+  const first = !S.instructionsRead && a.delivered === 0;
+  if (attShown.first !== first || (first && attShown.language !== currentLanguage())) {
+    attShown.first = first;
+    attShown.valid = false;
+    el.attPanel.classList.toggle('firstTask', first);
+    setText(el.attKicker, t(first ? 'attendance.firstKicker' : 'attendance.kicker'));
+  }
+  if (first) {
+    if (attShown.valid && attShown.language === currentLanguage() && attShown.touch === S.isTouch) return;
+    Object.assign(attShown, { valid: true, language: currentLanguage(), touch: S.isTouch, remaining: -1 });
+    el.attPips.textContent = '';
+    el.attAnswer.hidden = true;
+    el.attPanel.classList.remove('listening');
+    setText(el.attQuestion, t('attendance.firstTask'));
+    setText(el.attHint, t(S.isTouch ? 'attendance.firstHintTouch' : 'attendance.firstHint', { seatsKey: keyLabel('seats') }));
+    return;
+  }
   const speech = S.speech;
   const answerNow = speech ? speech.answer : null;
   // one pip for each name on the sheet: marked present, or still to call

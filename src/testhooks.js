@@ -25,6 +25,8 @@ import { alarmState } from './alarm.js';
 import { asideNow, startAside } from './asides.js';
 import { calling, callsByVoice } from './call.js';
 import { updatePrincipal } from './principal.js';
+import { breakdownNow } from './breakdown.js';
+import { crowdNow } from './crowd.js';
 
 /** @type {{position: THREE.Vector3, target: THREE.Vector3} | null} look at the scene from anywhere */
 let cameraOverride = null;
@@ -94,6 +96,9 @@ export function exposeTestHooks() {
     tripleT: tripleTNow,
     getaways: getawaysNow,
     desk: deskNow,
+    // The sheet on the teacher's desk is still to be read (a real period starts that way; the tests
+    // start with it read, so that attendance is the first thing they see).
+    unreadInstructions() { S.instructionsRead = false; },
     solo: soloNow,
     // Plays Steve's solo on, by its own clock and without waiting for frames, until it reaches
     // `stage`, or for `seconds` of it at most.
@@ -106,6 +111,8 @@ export function exposeTestHooks() {
     aliens: aliensNow,
     alarm: alarmState,
     aside: asideNow,
+    breakdown: breakdownNow,
+    crowd: crowdNow,
     startAside,
     calling: () => ({ ...calling, byVoice: callsByVoice() }),
     // run the rules forward as if `seconds` of unpaused play had passed

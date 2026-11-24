@@ -123,11 +123,12 @@ function distanceTo(id) {
 /** @param {string} id */
 function say(id) {
   const game = S.game;
-  const toMark = game.phase === 'attendance' && game.attendance.remaining.includes(id);
-  if (!toMark && nameListeners.some((fn) => fn(id))) {
+  // (somebody else may have a use for a name: the teacher at their desk, calling a student up)
+  if (nameListeners.some((fn) => fn(id))) {
     emit('rulesChanged');
     return;
   }
+  const toMark = game.phase === 'attendance' && game.attendance.remaining.includes(id);
   const result = toMark ? R.callName(game, id, distanceTo(id)) : R.shoutAt(game, id, distanceTo(id));
   if (result !== null) emit('rulesChanged');
 }

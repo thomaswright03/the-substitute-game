@@ -5,11 +5,11 @@ import { S, teacherFree } from './session.js';
 import { applyLookDelta, joy, keys, look, releaseKeys } from './player.js';
 import { topDialog } from './dialogs.js';
 import { justPausedByEsc, requestLook, setupPointerLock, stopHoverLook, takeSkipNextMove } from './pointer.js';
-import { disciplineAction, peltAction, primaryAction, slapAction } from './aim.js';
+import { currentContext, disciplineAction, peltAction, primaryAction, slapAction } from './aim.js';
 import { startCalling, stopCalling } from './call.js';
 import { setSeatChart, toggleSeatChart } from './seating.js';
 import { chooseDiscipline, closeDiscipline } from './discipline.js';
-import { closeKeypad, keypadKey } from './alarm.js';
+import { closeInstructions, closeKeypad, keypadKey, openInstructions } from './alarm.js';
 import { summonTripleT } from './triplet.js';
 import { cancelConfirm, refreshButtonLabels, setPaused } from './round.js';
 import { closeSheet, isSheet } from './sheets.js';
@@ -179,6 +179,11 @@ function onKeyDown(e) {
     else if (code === 'Escape') { e.preventDefault(); closeKeypad(); }
     return;
   }
+  if (top === el.sheetOverlay) {
+    // the sheet of instructions, held up: the key that picked it up puts it down, and so do Esc and E
+    if (code === 'Escape' || action === 'seats' || action === 'help') { e.preventDefault(); closeInstructions(); }
+    return;
+  }
   if (top === el.confirmOverlay) {
     if (code === 'Escape') { e.preventDefault(); cancelConfirm(); }
     return;
@@ -214,7 +219,13 @@ function onKeyDown(e) {
     case 'discipline': disciplineAction(); break;
     case 'slap': slapAction(); break;
     case 'pelt': peltAction(); break;
-    case 'seats': toggleSeatChart(true); break; // keyboard users land on the chart's first seat
+    case 'seats': {
+      // (looking at the sheet on the teacher's desk, the same key picks it up to read)
+      const ctx = currentContext();
+      if (ctx && ctx.kind === 'note') openInstructions();
+      else toggleSeatChart(true); // keyboard users land on the chart's first seat
+      break;
+    }
     case 'rollCall': startCalling(); break; // held while the name is said: see keyup
     case 'pause': setPaused(true); break;
     case 'mute': setMuted(!audioPrefs().muted); break;
