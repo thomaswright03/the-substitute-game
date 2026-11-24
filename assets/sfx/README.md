@@ -22,7 +22,9 @@ the bat), `footstep` (one step), `breathing` (five
 seconds of it), `generator` (about three seconds of something winding down), `heartbeat` (one
 beat), `tungFar` and `tung` (three drum beats), `crash` (the door), `stinger` (the scare),
 `drone`, `flicker`, `powerDown`. Elsewhere: `bonk`, `hit`, `slap`, `laugh`, `gasp`, `bell`,
-`alarm`, `rumble`, `ufo`, `beam`, `intercom`, `buzz`, `knock`, `zap`, `zapCharge`.
+`alarm`, `rumble`, `ufo`, `beam`, `intercom`, `buzz`, `knock`, `zap`, `zapCharge`; and for a
+student who loses it and leaves: `glass` (a window breaking), `slam` (a door), `portalOpen` and
+`portalShut` (under a second each).
 
 Only use recordings you have the right to ship: your own, ones generated for you, or ones under
 a licence that allows it (and add the credit to `THIRD_PARTY_NOTICES.md` where the licence asks

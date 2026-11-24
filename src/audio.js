@@ -442,6 +442,32 @@ const CUES = {
       noise(a, dest, at + when, { dur: 0.03, peak: 0.25, freq: 900, q: 2 });
     }
   },
+  // a window going: the crack of it, and then the pieces finding the ground
+  glass(a, dest, at) {
+    noise(a, dest, at, { dur: 0.09, peak: 0.75, filter: 'highpass', freq: 2400, q: 0.7 });
+    noise(a, dest, at + 0.03, { dur: 0.55, peak: 0.3, freq: 6500, to: 3200, q: 1.4, attack: 0.01 });
+    for (let i = 0; i < 10; i++) {
+      tone(a, dest, at + 0.06 + i * 0.05 + Math.random() * 0.03, { type: 'triangle', freq: 2200 + Math.random() * 3800, dur: 0.1 + Math.random() * 0.16, peak: 0.06 });
+    }
+  },
+  // a door shut behind somebody who is not coming back
+  slam(a, dest, at) {
+    noise(a, dest, at, { dur: 0.16, peak: 0.8, filter: 'lowpass', freq: 520, attack: 0.002 });
+    tone(a, dest, at, { freq: 95, to: 42, dur: 0.26, peak: 0.6 });
+    noise(a, dest, at + 0.02, { dur: 0.05, peak: 0.25, filter: 'highpass', freq: 3000, q: 0.6 });
+  },
+  // a hole opening in a wall: something winding up, and the air going into it
+  portalOpen(a, dest, at) {
+    tone(a, dest, at, { type: 'sine', freq: 110, to: 880, dur: 0.7, peak: 0.16, attack: 0.08, hold: 0.3 });
+    tone(a, dest, at, { type: 'triangle', freq: 165, to: 1320, dur: 0.7, peak: 0.07, attack: 0.1, hold: 0.3 });
+    noise(a, dest, at, { dur: 0.75, peak: 0.16, freq: 350, to: 2800, q: 2.2, attack: 0.25, hold: 0.2 });
+  },
+  // ...and closing: the same thing run backwards, with a pop at the end of it
+  portalShut(a, dest, at) {
+    tone(a, dest, at, { type: 'sine', freq: 900, to: 70, dur: 0.38, peak: 0.18, attack: 0.01, hold: 0.1 });
+    noise(a, dest, at, { dur: 0.36, peak: 0.14, freq: 2600, to: 300, q: 2.2, attack: 0.02 });
+    tone(a, dest, at + 0.38, { freq: 180, to: 60, dur: 0.1, peak: 0.5 });
+  },
   // a door leaving its frame
   crash(a, dest, at) {
     noise(a, dest, at, { dur: 0.5, peak: 0.9, filter: 'lowpass', freq: 2400, to: 200, attack: 0.003, hold: 0.08 });

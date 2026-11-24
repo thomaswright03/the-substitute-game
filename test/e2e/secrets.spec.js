@@ -125,6 +125,11 @@ test('saying the words brings Triple T through the door, and nobody is left stan
   expect(await hooks(page, (s) => s.scene.environmentIntensity)).toBeLessThan(light * 0.2);
   expect(await hooks(page, (s) => s.audio.cues())).toEqual(expect.arrayContaining(['flicker', 'powerDown', 'heartbeat', 'tungFar']));
   await expect(page.locator('#log')).toContainText('The lights go out.');
+  // ...and outside the windows it is not a protest any more: every one of them is him
+  expect(await hooks(page, (s) => {
+    const protest = s.scene.getObjectByName('protest');
+    return { turned: protest.userData.turned, men: protest.children.filter((c) => c.children.length === 2).map((c) => c.children.map((part) => part.visible)) };
+  })).toEqual({ turned: 3, men: [[false, true], [false, true], [false, true]] });
   await hooks(page, async (s) => {
     for (let i = 0; i < 40 && s.tripleT().act === 'knock'; i++) await s.advance(250);
   });
@@ -164,6 +169,7 @@ test('saying the words brings Triple T through the door, and nobody is left stan
   await page.locator('#restartBtn').click();
   await page.waitForFunction(() => window.__substitute.running);
   expect(await hooks(page, (s) => s.tripleT())).toBe(null);
+  expect(await hooks(page, (s) => s.scene.getObjectByName('protest').userData.turned)).toBe(0);
   expect(await hooks(page, (s) => s.scene.environmentIntensity)).toBe(light);
   await expect(page.locator('#stage')).not.toHaveClass(/blackout|cutscene/);
   await expect(page.locator('#hud')).toBeVisible();

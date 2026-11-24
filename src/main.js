@@ -29,6 +29,7 @@ import { updateHandsOn, updateProjectile } from './effects.js';
 import { updateLightning } from './lightning.js';
 import { buildHands, updateHands } from './hands.js';
 import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
+import { updateGetaways } from './getaway.js';
 import { buildAlarm, setupAlarm } from './alarm.js';
 import { aliensCamera, updateAliens } from './aliens.js';
 import { updatePrincipal } from './principal.js';
@@ -109,6 +110,7 @@ function step(now) {
   updatePrincipal(Math.min(realDt, CUTSCENE_MAX_DT));
   // the students hold still while the game is paused or a menu is open over the class
   updateStudents(S.paused || S.disciplineTarget !== null ? 0 : realDt);
+  updateGetaways(S.paused || S.disciplineTarget !== null ? 0 : realDt);
   updateAim();
   updateCalling();
   updateProjectile();

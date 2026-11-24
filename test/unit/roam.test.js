@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { isRoaming, resetRoam, stepRoam, wayBetween } from '../../src/roam.js';
+import { PORTALS, beginExit, doorPushed, getaways, isLeaving, isRoaming, resetRoam, stepRoam, wayBetween } from '../../src/roam.js';
 import { ROOM } from '../../src/data.js';
 
 const chair = { x: ROOM.colsX[1], z: ROOM.rowsZ[0] + 0.5 };
@@ -56,17 +56,80 @@ describe('students out of their seats', () => {
     assert.equal(isRoaming('b'), false);
   });
 
-  test('one making a break for it reaches an exit and climbs out as far as they have got', () => {
+  test('one making a break for it reaches a way out and gets as ready to take it as they have got', () => {
     resetRoam();
     walk('c', 'wander', 2);
     const half = walk('c', 'escape', 20, 0.5).last;
-    assert.ok(half.exit === 'door' || half.exit === 'window');
+    assert.ok(['door', 'window', 'portal'].includes(half.exit));
     assert.ok(half.climbing > 0.45 && half.climbing <= 0.5);
-    const gone = walk('c', 'escape', 1, 1).last;
-    assert.equal(gone.climbing, 1);
-    assert.ok(Math.abs(gone.x) > ROOM.halfWidth || gone.z > ROOM.backZ, 'outside the room');
-    // stopped in time, they come back in and go to their seat
+    const ready = walk('c', 'escape', 1, 1).last;
+    assert.equal(ready.climbing, 1);
+    assert.equal(ready.out, false);
+    assert.ok(Math.abs(ready.x) < ROOM.halfWidth && ready.z < ROOM.backZ, 'still in the room: nothing is broken yet');
+    // stopped in time, they come back and go to their seat, and their way out shuts
     assert.equal(walk('c', 'seat', 30).last, null);
+    assert.deepEqual(getaways(), []);
+  });
+});
+
+describe('leaving for good', () => {
+  // which way a student goes depends on the roll: under 0.4 a window, under 0.7 the door, else the wall
+  const leaves = (id, roll) => {
+    resetRoam();
+    const kind = beginExit(id, chair, () => roll);
+    assert.equal(isLeaving(id), true);
+    const seen = [];
+    let last = null;
+    for (let t = 0; t < 12 && isLeaving(id); t += 1 / 30) {
+      last = stepRoam(id, 'seat', chair, 1 / 30, 0, rnd);
+      seen.push({ ...last, door: doorPushed(), ways: getaways() });
+    }
+    return { kind, seen, last };
+  };
+
+  test('out of a window: a run, a leap at the glass, and down the other side', () => {
+    const { kind, seen, last } = leaves('w', 0.1);
+    assert.equal(kind, 'window');
+    const through = seen.filter((s) => !s.out && s.x > ROOM.halfWidth);
+    assert.ok(through.length > 0, 'seen on the far side of the wall');
+    assert.ok(Math.max(...seen.map((s) => s.y)) > 0.9, 'over the sill');
+    assert.ok(Math.max(...seen.map((s) => s.lean)) > 1.3, 'head first');
+    assert.equal(last.out, true);
+    assert.equal(isRoaming('w'), false, 'and then they are nobody\u2019s concern');
+  });
+
+  test('out of the door: it is flung open, they are gone down the corridor, and it slams', () => {
+    const { kind, seen, last } = leaves('d', 0.5);
+    assert.equal(kind, 'door');
+    assert.ok(Math.max(...seen.map((s) => s.door)) > 0.95, 'the door opens for them');
+    assert.ok(seen.some((s) => !s.out && s.z > ROOM.backZ), 'seen in the corridor');
+    assert.equal(last.out, true);
+    assert.equal(doorPushed(), 0, 'shut behind them');
+  });
+
+  test('through the wall: a hole opens, they walk into it, and it closes', () => {
+    const { kind, seen, last } = leaves('p', 0.9);
+    assert.equal(kind, 'portal');
+    const hole = (s) => s.ways.find((w) => w.id === 'p');
+    assert.ok(PORTALS.some((z) => Math.abs(seen.find((s) => s.out).z - z) < 0.01), 'at one of the spots on the left wall');
+    const arrived = seen.findIndex((s) => hole(s).through > 0);
+    assert.ok(hole(seen[arrived]).open > 0.99, 'wide open by the time they reach it');
+    assert.ok(seen.some((s) => !s.out && s.x < -ROOM.halfWidth), 'into the wall');
+    assert.equal(last.out, true);
+    assert.ok(hole(seen[seen.length - 2]).open < 0.01, 'closed after them');
+    assert.deepEqual(getaways(), []);
+  });
+
+  test('one who was already at their way out goes straight through it', () => {
+    resetRoam();
+    walk('e', 'wander', 1);
+    const ready = walk('e', 'escape', 25, 1).last;
+    assert.equal(ready.climbing, 1);
+    assert.equal(beginExit('e', chair, rnd), ready.exit);
+    let steps = 0, at = ready;
+    while (isLeaving('e') && !at.out && steps++ < 200) at = stepRoam('e', 'seat', chair, 1 / 30, 0, rnd);
+    assert.ok(steps < 40, `took ${steps} frames to go through`);
+    resetRoam();
   });
 });
 

@@ -84,7 +84,7 @@ const EN = {
       },
       {
         lead: 'The class won’t wait.',
-        body: 'Students start acting up during attendance too. Walk over and help before their ring fills up. If anyone reaches 100%, you lose.',
+        body: 'Students start acting up during attendance too. Walk over and help before their ring fills up. Anyone who reaches 100% leaves: out of a window, out of the door, or through a hole in the wall. It costs you on the report card, and if the whole class goes, so does the period.',
       },
       {
         lead: 'Watch your back.',
@@ -184,10 +184,9 @@ const EN = {
   end: {
     wonKicker: 'Bell Rings · 9:50',
     wonTitle: 'You Made It',
-    lostHurtKicker: 'Incident Report',
-    lostHurtTitle: 'Someone Got Hurt',
-    lostLeftKicker: 'Student Missing',
-    lostLeftTitle: 'A Student Left',
+    emptyKicker: 'Rm 204 · Empty',
+    emptyTitle: 'Nobody Left to Teach',
+    emptyText: 'The last of the class has gone: out of the windows, out of the door, and through holes in the wall that are no longer there. The period carries on without them.',
     tripleTKicker: 'You Said the Words',
     tripleTTitle: 'Triple T Was in the House',
     tripleTText: 'The door never stood a chance, and neither did anyone else. Another classroom falls to Tung, tung, tung Sahur.',
@@ -201,6 +200,7 @@ const EN = {
     students: 'students',
     wonAllStayed: 'Every kid stayed in their seat and in one piece for the whole period.',
     wonRemoved: '{names} spent the rest of the period in the principal’s office. Everyone else made it through in one piece.',
+    wonEscaped: '{names} left early: by a window, by the door or by a hole in the wall.',
     wonDetainedOne: '{name} served detention at {possessive} desk.',
     wonDetainedMany: '{names} served detention at their desks.',
     wonHits: 'You took {count} {hits} to the back of the head.',
@@ -216,6 +216,7 @@ const EN = {
       zaps: 'zaps ×{count}: −{points}',
       slaps: 'slaps ×{count}: −{points}',
       pelts: 'things thrown at students ×{count}: −{points}',
+      escapes: 'students who got away ×{count}: −{points}',
       closeCall: 'too close a call: −{points}',
     },
     statInterventions: 'Interventions',
@@ -515,6 +516,11 @@ const EN = {
     nearlyLost: '{name} is about to lose it!',
     gotUp: '{name} is out of their seat and wandering the room.',
     escaping: '{name} is making a break for it! Stop them before they get out.',
+    escaped: {
+      window: '{name} dives out of the window! So much for the glass.',
+      door: '{name} races out of the door and is gone!',
+      portal: '{name} opens a portal in the wall and walks through it. It closes behind them.',
+    },
     eggedOn: '{name} and {friend} are egging each other on. Swap seats ({seatsKey}) to split them up.',
     eggedOnTouch: '{name} and {friend} are egging each other on. Swap seats (Seats) to split them up.',
     swap: '{a} and {b} swap seats.',
@@ -578,43 +584,35 @@ const EN = {
     dixieNormous: {
       active: 'Dixie Normous starts scribbling a secret note…',
       calm: 'You catch Dixie Normous mid-fold. She puts the note away.',
-      fail: 'Dixie Normous bursts into tears over the note and bolts for the bathroom.',
     },
     benDover: {
       active: 'Ben Dover’s phone lights up under the desk.',
       warn: '“Phone away, Ben Dover.” He hesitates, thumb still on the screen.',
       calm: 'Ben Dover finally pockets the phone.',
-      fail: 'Ben Dover slips out to take the call in the hallway.',
     },
     moeLester: {
       active: 'Moe Lester folds a suspiciously aerodynamic paper triangle.',
       calm: 'You confiscate Moe Lester’s plane before liftoff.',
-      fail: 'Moe Lester’s paper airplane hits a classmate right in the eye!',
     },
     steve: {
       active: 'Steve leans back on two chair legs, grinning at the class.',
       calm: '“Four legs, please.” Steve settles his chair down.',
-      fail: 'Steve tips too far back and cracks his head on the floor!',
     },
     hughJass: {
       active: 'Hugh Jass raises a hand: “Actually, that’s not even right—”',
       calm: 'Hugh Jass actually hears you out. Progress.',
-      fail: 'Hugh Jass slams his book shut (“I don’t need this class!”) and storms out.',
     },
     mikeHunt: {
       active: 'Mike Hunt’s eyelids are getting heavy…',
       calm: 'A gentle nudge, and Mike Hunt snaps back awake.',
-      fail: 'Mike Hunt sleepwalks straight out the door, looking for the nurse’s office.',
     },
     gabeIches: {
       active: 'Gabe Iches unwraps something suspiciously crinkly.',
       calm: 'Gabe Iches’s wrapper disappears into her desk.',
-      fail: 'Gabe Iches makes a break for the vending machine before you can stop her.',
     },
     mikeOxlong: {
       active: 'Mike Oxlong gives her chair a slow, testing spin.',
       calm: 'Mike Oxlong stops spinning and plants her feet on the floor.',
-      fail: 'Mike Oxlong spins one too many times and crashes into the bookshelf!',
     },
   },
 };

@@ -19,7 +19,8 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {number} escalation percent, 0 to TUNING.failAt
  * @property {boolean} active acting up
  * @property {boolean} detained
- * @property {boolean} removed marched out by the principal
+ * @property {boolean} removed gone from the room: marched out by the principal, or out by themselves
+ * @property {boolean} escaped lost it and left: out of a window, out of the door, or through the wall
  * @property {number} activatedAt game time they started acting up
  * @property {number} warnedUntil the phone warning lasts until this game time
  * @property {boolean} warnedHigh the "about to lose it" warning was given
@@ -39,7 +40,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @typedef {{won: true, reason: 'bell'}
  *   | {won: false, reason: 'attendance', unmarked: number}
  *   | {won: false, reason: 'tripleT' | 'abducted'}
- *   | {won: false, reason: 'student', culpritId: string}} Outcome
+ *   | {won: false, reason: 'empty', lastId: string}} Outcome
  */
 
 /** @typedef {{id: string, phase: 'windup' | 'flight', t: number, item: import('./data.js').ItemId}} Throw */
@@ -49,7 +50,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
 /**
  * What the rules report to the UI, which turns each one into log lines, sounds and effects.
  * @typedef {{type: 'activate' | 'nearlyLost' | 'markedByOffice' | 'gotUp'
- *     | 'principal' | 'throwWindup' | 'throwCancelled', id: string}
+ *     | 'principal' | 'escaped' | 'throwWindup' | 'throwCancelled', id: string}
  *   | {type: 'called', id: string, result: CallResult}
  *   | {type: 'shouted', id: string, result: ShoutResult}
  *   | {type: 'throwLaunched' | 'caught', id: string, item: import('./data.js').ItemId}
@@ -81,7 +82,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {Record<string, Seat>} seats
  * @property {Record<string, StudentState>} students
  * @property {{remaining: string[], delivered: number, callReadyAt: number, lastCalled: string | null}} attendance who is still to be marked present, and when the teacher can next call a name
- * @property {{helps: number, talks: number, detentions: number, principalCalls: number, zaps: number, hits: number, catches: number, slaps: number, pelts: number}} counters
+ * @property {{helps: number, talks: number, detentions: number, principalCalls: number, zaps: number, hits: number, catches: number, slaps: number, pelts: number, escapes: number}} counters
  * @property {number} zapReadyAt
  * @property {{id: string, at: number} | null} zapStrike a bolt on its way: who it is for, and the game time it lands
  * @property {Throw | null} throw
@@ -90,6 +91,8 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {import('./data.js').ItemId[]} stash what the teacher is carrying, ready to throw back
  * @property {number} slapReadyAt
  * @property {number} maxChaos the highest chaos this period
+ * @property {number | null} emptyAt game time the period ends because the last student has left (null: someone is still here)
+ * @property {string} [lastOut] the last one out
  * @property {GameEvent[]} events
  */
 
@@ -121,7 +124,7 @@ export function createGame(options = {}) {
       lastCalled: null,
     },
     counters: {
-      helps: 0, talks: 0, detentions: 0, principalCalls: 0, zaps: 0, hits: 0, catches: 0, slaps: 0, pelts: 0,
+      helps: 0, talks: 0, detentions: 0, principalCalls: 0, zaps: 0, hits: 0, catches: 0, slaps: 0, pelts: 0, escapes: 0,
     },
     zapReadyAt: 0,
     zapStrike: null,
@@ -131,6 +134,7 @@ export function createGame(options = {}) {
     stash: [],
     slapReadyAt: 0,
     maxChaos: 0,
+    emptyAt: null,
     events: [],
   };
   for (const s of roster) {
@@ -140,6 +144,7 @@ export function createGame(options = {}) {
       active: false,
       detained: false,
       removed: false,
+      escaped: false,
       activatedAt: 0,
       warnedUntil: -1,
       warnedHigh: false,
@@ -368,9 +373,31 @@ function checkFail(game, id) {
     st.warnedHigh = true;
     emit(game, { type: 'nearlyLost', id });
   }
-  if (st.escalation >= game.tuning.failAt) {
-    st.escalation = game.tuning.failAt;
-    finish(game, { won: false, reason: 'student', culpritId: id });
+  if (st.escalation >= game.tuning.failAt) leave(game, id);
+}
+
+// A student who loses it doesn't end the period any more: they end their own. Out of a window,
+// out of the door, or through a hole in the wall that wasn't there a moment ago (world.js and
+// roam.js see to how). The class enjoys it, the report card doesn't, and when the last of them
+// has gone there is nobody left to teach.
+/**
+ * @param {Game} game
+ * @param {string} id
+ */
+function leave(game, id) {
+  const st = game.students[id];
+  const t = game.tuning;
+  game.maxChaos = Math.max(game.maxChaos, t.failAt); // (it doesn't get closer than this)
+  calm(game, id);
+  st.removed = true;
+  st.escaped = true;
+  game.counters.escapes++;
+  emit(game, { type: 'escaped', id });
+  bumpOthers(game, id, t.escapeClassBump);
+  resolveAttendanceForRemoved(game, id);
+  if (game.emptyAt === null && game.roster.every((s) => game.students[s.id].removed)) {
+    game.emptyAt = game.elapsed + t.emptyRoomDelay;
+    game.lastOut = id;
   }
 }
 
@@ -467,6 +494,12 @@ export function tick(game, dt, view = {}) {
     if (isOver(game)) return;
   }
 
+  // the last of them has gone, and has had time to be seen going
+  if (game.emptyAt !== null && game.elapsed >= game.emptyAt) {
+    finish(game, { won: false, reason: 'empty', lastId: game.lastOut || '' });
+    return;
+  }
+
   // the bolt lands: the commotion sets someone else off
   if (game.zapStrike && game.elapsed >= game.zapStrike.at) {
     const { id } = game.zapStrike;
@@ -483,7 +516,10 @@ export function tick(game, dt, view = {}) {
   game.maxChaos = Math.max(game.maxChaos, chaos(game));
 
   if (game.elapsed >= t.period) {
-    if (game.phase === 'attendance') {
+    // (an empty room at the bell is still an empty room, whatever the office marked on the sheet)
+    if (game.emptyAt !== null) {
+      finish(game, { won: false, reason: 'empty', lastId: game.lastOut || '' });
+    } else if (game.phase === 'attendance') {
       finish(game, { won: false, reason: 'attendance', unmarked: game.roster.length - game.attendance.delivered });
     } else {
       finish(game, { won: true, reason: 'bell' });
@@ -996,6 +1032,7 @@ export function report(game) {
   if (c.zaps) deductions.push({ kind: 'zaps', count: c.zaps, points: c.zaps * p.zap });
   if (c.slaps) deductions.push({ kind: 'slaps', count: c.slaps, points: c.slaps * p.slap });
   if (c.pelts) deductions.push({ kind: 'pelts', count: c.pelts, points: c.pelts * p.pelt });
+  if (c.escapes) deductions.push({ kind: 'escapes', count: c.escapes, points: c.escapes * p.escape });
   if (game.maxChaos >= p.veryCloseCallAt) deductions.push({ kind: 'closeCall', count: 1, points: p.veryCloseCall });
   else if (game.maxChaos >= p.closeCallAt) deductions.push({ kind: 'closeCall', count: 1, points: p.closeCall });
   const score = Math.max(0, 100 - deductions.reduce((sum, d) => sum + d.points, 0));
@@ -1006,7 +1043,12 @@ export function report(game) {
 
 /** @param {Game} game */
 export function removedStudents(game) {
-  return game.roster.filter((s) => game.students[s.id].removed).map((s) => s.id);
+  return game.roster.filter((s) => game.students[s.id].removed && !game.students[s.id].escaped).map((s) => s.id);
+}
+
+/** Who lost it and left, by a window, the door or the wall. @param {Game} game */
+export function escapedStudents(game) {
+  return game.roster.filter((s) => game.students[s.id].escaped).map((s) => s.id);
 }
 
 /** @param {Game} game */

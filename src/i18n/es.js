@@ -71,7 +71,7 @@ export default {
       },
       {
         lead: 'La clase no espera.',
-        body: 'Los alumnos también empiezan a portarse mal mientras pasas lista. Acércate y ayúdalos antes de que se llene su anillo. Si alguien llega al 100 %, pierdes.',
+        body: 'Los alumnos también empiezan a portarse mal mientras pasas lista. Acércate y ayúdalos antes de que se llene su anillo. Quien llega al 100 % se va: por una ventana, por la puerta o por un agujero en la pared. Te baja la nota, y si se va toda la clase, se acabó.',
       },
       {
         lead: 'Cuidado con la espalda.',
@@ -169,10 +169,9 @@ export default {
   end: {
     wonKicker: 'Suena el timbre · 9:50',
     wonTitle: 'Lo has conseguido',
-    lostHurtKicker: 'Parte de incidencias',
-    lostHurtTitle: 'Alguien se ha hecho daño',
-    lostLeftKicker: 'Alumno ausente',
-    lostLeftTitle: 'Un alumno se ha ido',
+    emptyKicker: 'Aula 204 · Vacía',
+    emptyTitle: 'No queda nadie a quien dar clase',
+    emptyText: 'El último de la clase se ha ido: por las ventanas, por la puerta y por agujeros en la pared que ya no están. La clase sigue sin ellos.',
     tripleTKicker: 'Has dicho las palabras',
     tripleTTitle: 'Triple T estaba en la casa',
     tripleTText: 'La puerta no tuvo ninguna oportunidad, y nadie más tampoco. Otra clase cae ante Tung, tung, tung Sahur.',
@@ -186,6 +185,7 @@ export default {
     students: 'alumnos',
     wonAllStayed: 'Todos los alumnos se quedaron en su sitio y sanos y salvos durante toda la clase.',
     wonRemoved: '{names} pasó el resto de la clase en el despacho del director. Todos los demás acabaron sanos y salvos.',
+    wonEscaped: '{names} se fue antes de tiempo: por una ventana, por la puerta o por un agujero en la pared.',
     wonDetainedOne: '{name} cumplió el castigo en {possessive} pupitre.',
     wonDetainedMany: '{names} cumplieron el castigo en sus pupitres.',
     wonHits: 'Te llevaste {count} {hits} en la nuca.',
@@ -201,6 +201,7 @@ export default {
       zaps: 'rayos ×{count}: −{points}',
       slaps: 'bofetadas ×{count}: −{points}',
       pelts: 'cosas lanzadas a alumnos ×{count}: −{points}',
+      escapes: 'alumnos que se escaparon ×{count}: −{points}',
       closeCall: 'por los pelos: −{points}',
     },
     statInterventions: 'Intervenciones',
@@ -497,6 +498,11 @@ export default {
     nearlyLost: '¡{name} está a punto de estallar!',
     gotUp: '{name} se ha levantado y anda dando vueltas por el aula.',
     escaping: '¡{name} intenta escaparse! Deténlo antes de que salga.',
+    escaped: {
+      window: '¡{name} se tira por la ventana! Adiós al cristal.',
+      door: '¡{name} sale corriendo por la puerta y desaparece!',
+      portal: '{name} abre un portal en la pared y lo cruza. El portal se cierra detrás.',
+    },
     eggedOn: '{name} y {friend} se están animando. Cámbialos de sitio ({seatsKey}) para separarlos.',
     eggedOnTouch: '{name} y {friend} se están animando. Cámbialos de sitio (Asientos) para separarlos.',
     swap: '{a} y {b} se cambian de sitio.',
@@ -559,43 +565,35 @@ export default {
     dixieNormous: {
       active: 'Dixie Normous empieza a garabatear una nota secreta…',
       calm: 'Pillas a Dixie Normous doblando la nota. La guarda.',
-      fail: 'Dixie Normous rompe a llorar por la nota y sale corriendo al baño.',
     },
     benDover: {
       active: 'El móvil de Ben Dover se ilumina bajo el pupitre.',
       warn: '«Guarda el móvil, Ben Dover». Duda, con el pulgar aún en la pantalla.',
       calm: 'Ben Dover por fin se guarda el móvil.',
-      fail: 'Ben Dover se escabulle al pasillo para contestar la llamada.',
     },
     moeLester: {
       active: 'Moe Lester dobla un triángulo de papel sospechosamente aerodinámico.',
       calm: 'Le requisas el avión a Moe Lester antes del despegue.',
-      fail: '¡El avión de papel de Moe Lester le da a un compañero en el ojo!',
     },
     steve: {
       active: 'Steve se echa hacia atrás sobre dos patas de la silla, sonriendo a la clase.',
       calm: '«Las cuatro patas, por favor». Steve apoya la silla.',
-      fail: '¡Steve se inclina demasiado y se da un golpe en la cabeza contra el suelo!',
     },
     hughJass: {
       active: 'Hugh Jass levanta la mano: «En realidad, eso ni siquiera es así…»',
       calm: 'Hugh Jass te escucha de verdad. Todo un avance.',
-      fail: 'Hugh Jass cierra el libro de golpe («¡No necesito esta clase!») y se marcha.',
     },
     mikeHunt: {
       active: 'A Mike Hunt se le cierran los ojos…',
       calm: 'Un empujoncito, y Mike Hunt se despierta de golpe.',
-      fail: 'Mike Hunt sale sonámbula por la puerta, buscando la enfermería.',
     },
     gabeIches: {
       active: 'Gabe Iches desenvuelve algo que cruje sospechosamente.',
       calm: 'El envoltorio de Gabe Iches desaparece en su pupitre.',
-      fail: 'Gabe Iches se escapa a la máquina expendedora antes de que puedas detenerla.',
     },
     mikeOxlong: {
       active: 'Mike Oxlong da un giro lento, de prueba, con su silla.',
       calm: 'Mike Oxlong deja de girar y apoya los pies en el suelo.',
-      fail: '¡Mike Oxlong gira una vez de más y se estrella contra la estantería!',
     },
   },
 };

@@ -157,7 +157,11 @@ export function updateShout() {
     return;
   }
   const head = characterData(world.students[shout.id]).headWorld;
-  if (!head) return;
+  if (!head) {
+    // (they have left the room, and taken the last word with them)
+    el.shoutBubble.hidden = true;
+    return;
+  }
   const pos = project(anchor.copy(head).setY(head.y + 0.3));
   // the roll-call answer, when the same student gives one, keeps its place above them
   const sameAsAnswer = S.speech && S.speech.id === shout.id && !el.speechBubble.hidden;

@@ -44,8 +44,9 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      on the sheet for you.
 2. **The class won't wait.** Students start acting up during attendance too (a little more
    gently than later on). Each one has a physical tell and a ring that fills as they
-   escalate. Walk over and **help** (E). If anyone reaches 100%, they get hurt or leave, and
-   you lose.
+   escalate. Walk over and **help** (E). Anyone who reaches 100% leaves: they dive out of a window
+   (the glass goes with them), race out of the door, or open a portal in the wall and step through
+   it. Each one costs points on the report card, and if the whole class goes the period is lost.
    - The phone takes two presses: a warning, then taking the phone.
    - The arguer can only be calmed while he pauses for breath (his ring glows green).
      Interrupting him makes it worse.
