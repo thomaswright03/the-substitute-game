@@ -36,7 +36,16 @@ The game of hangman: `chalk` (one stroke on the board, about half a second: seve
 worth having), `chalkDraw` (two seconds of it, for drawing the gallows up), `cheer` (the class
 getting the word) and `aww` (the class not getting it).
 
-One name is a loop, not a single sound: `crowd`, the protest outside the windows, which plays
+Yelling at a student: `yell` (a scream, about three seconds: the wind blows and the student
+stays on the floor for as long as it lasts, which is `YELL_SECONDS` in `src/knock.js`) and
+`whoosh` (the gust of wind that goes with it, quieter: it plays at the same moment, slowed down
+to last as long).
+
+Two names are loops, not single sounds. `cry` is a student in the timeout corner: a few
+seconds or more of somebody crying quietly to themselves, played from where they sit, never
+loud (the game turns it well down), one copy for each student who is there.
+
+The other is `crowd`, the protest outside the windows, which plays
 for the whole period. Any recording of a steady crowd will do (twenty seconds or more): the
 game fades the end of it into the beginning, so the file itself need not loop cleanly.
 

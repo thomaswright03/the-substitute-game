@@ -5,7 +5,8 @@ import { flashPose, sendOut, world } from './world.js';
 import { pushLog } from './log.js';
 import { showRollCallAnswer } from './rollcall.js';
 import { onSwap, renderSeatChart } from './seating.js';
-import { openDiscipline } from './discipline.js';
+import { markCulprit } from './culprit.js';
+import { yellAt } from './yell.js';
 import { clearProjectile, dropOnFloor, hitFlash, holdToThrow, launchProjectile, slapVisual, throwAtStudent } from './effects.js';
 import { gatherStorm, strike } from './lightning.js';
 import { handAction } from './hands.js';
@@ -100,8 +101,8 @@ function handleEvent(e) {
         studentReacts(e.id, 'calm');
       }
       break;
-    // a stern talking-to gets a grunt and a sigh
-    case 'talk': pushLog(t(e.stillActive ? 'log.talkPartial' : 'log.talk', { name: n })); studentReacts(e.id, 'talk'); break;
+    // yelled at: the yell, the wind, and out of their chair they go (yell.js); then a grunt, a sigh, and what they have to say about it
+    case 'talk': yellAt(e.id); pushLog(t(e.stillActive ? 'log.talkPartial' : 'log.talk', { name: n })); studentReacts(e.id, 'talk'); break;
     case 'detention': pushLog(t('log.detention', { name: n })); renderSeatChart(); studentReacts(e.id, 'detention'); break;
     case 'principal': play('knock'); startPrincipal(e.id); renderSeatChart(); studentReacts(e.id, 'principal'); break;
     case 'zap':
@@ -165,7 +166,8 @@ function handleEvent(e) {
       play('caught');
       pushLog(t(e.brazen ? 'log.caughtSeen' : 'log.caught', { name: n, item: t('items.' + e.item) }));
       studentReacts(e.id, 'caught');
-      openDiscipline(e.id);
+      // no menu: they are marked as the culprit, and what happens next is up to the teacher (F, from close by)
+      markCulprit(e.id);
       break;
     case 'over':
       // the bell only rings when time runs out; a student storming off ends the period early

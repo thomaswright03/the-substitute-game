@@ -12,7 +12,7 @@ import { STUDENTS, TEACHER_DESK } from './data.js';
 import * as R from './rules.js';
 import { el } from './dom.js';
 import { S } from './session.js';
-import { buildDesks, buildRoom, deskPosition, seatPosition, setSunShadows } from './scene.js';
+import { CHAIR, buildDesks, buildRoom, deskPosition, seatPosition, setSunShadows } from './scene.js';
 import { setAtmosphere, updateAtmosphere } from './atmosphere.js';
 import { updateProtest } from './protest.js';
 import { DECOR_COLLIDERS, setDoorOpen } from './decor.js';
@@ -437,6 +437,8 @@ function backWithOwner(items, owner) {
  */
 function roamWant(s, st) {
   if (st.atDesk && !st.removed) return S.onStage === s.id ? 'stage' : 'desk';
+  // given a timeout: to the corner by the door, and there they stay
+  if (st.detained && !st.removed) return 'timeout';
   if (!st.active || st.detained || st.removed) return 'seat';
   if (s.fail === 'LEAVE' && st.warnedHigh) return 'escape';
   return st.up && st.escalation >= S.game.tuning.upAt - 15 ? 'wander' : 'seat';
@@ -490,7 +492,12 @@ export function updateStudents(dt) {
         // what is on their desk stays on it
         if (items && items.parent === g) leaveOnDesk(items);
         delete data.seatAnim;
-        g.position.set(up.x, up.y, up.z);
+        if (up.sitting) {
+          // on a chair that is not their own (the timeout corner): hips on its seat as at their
+          // own desk, turned the way that chair faces
+          const o = data.seatOffset, turn = up.yaw - Math.PI, cos = Math.cos(turn), sin = Math.sin(turn);
+          g.position.set(up.x + o.x * cos + o.z * sin, CHAIR.seatTop + o.y, up.z - o.x * sin + o.z * cos);
+        } else g.position.set(up.x, up.y, up.z);
         g.rotation.y = up.yaw;
       } else {
         if (items && items.parent !== g) backWithOwner(items, g);
@@ -508,7 +515,7 @@ export function updateStudents(dt) {
         }
       }
       const state = poseStateFor(s, st, now);
-      state.standing = !!up;
+      state.standing = !!up && !up.sitting;
       state.moving = !!up && up.moving && !floored;
       state.lean = up ? up.lean : 0;
       if (floored) {
@@ -533,6 +540,8 @@ export function updateStudents(dt) {
         state.kind = 'dread';
       }
       poseCharacter(g, state, now, dt);
+      // (a seated student is posed facing the board: this one's chair faces the wall)
+      if (up && up.sitting && !lift) g.rotation.y = up.yaw;
     }
     g.updateMatrixWorld(true);
     const head = data.parts.headMark;

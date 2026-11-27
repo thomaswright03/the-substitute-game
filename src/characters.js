@@ -677,11 +677,18 @@ export function poseCharacter(group, state, t, dt) {
       applyExpression(face, { jawOpen: 0.25 + cough * 0.5, browInnerUp: 0.7, eyeWide_L: 0.6, eyeWide_R: 0.6 });
       return;
     }
-    case 'detained':
-      // head hung, sulking
-      p.head.rotation.x = p.headRest.x + 0.22;
-      applyExpression(face, { mouthFrown_L: 0.7, mouthFrown_R: 0.7, browInnerUp: 0.6, eyeLookDown_L: 0.6, eyeLookDown_R: 0.6 });
+    case 'detained': {
+      // in timeout, and crying about it: bent over, face in their hands, shoulders going with each sob
+      const sob = Math.max(0, Math.sin(t * 7.5 + group.id)) ** 2;
+      p.head.rotation.x = p.headRest.x + 0.38 + sob * 0.07;
+      p.joints.Spine.rotation.x = 0.2 + sob * 0.06;
+      for (const [side, way] of /** @type {[string, number][]} */ ([['L', 1], ['R', -1]])) {
+        p.joints['UpperArm' + side].rotation.set(-1.2 - sob * 0.05, 0, way * -0.42);
+        p.joints['LowerArm' + side].rotation.set(-2.05, 0, 0);
+      }
+      applyExpression(face, { mouthFrown_L: 0.9, mouthFrown_R: 0.9, browInnerUp: 0.9, eyeSquint_L: 0.8, eyeSquint_R: 0.8, eyeBlink_L: 0.7, eyeBlink_R: 0.7, jawOpen: 0.25 + sob * 0.25 });
       return;
+    }
     case 'active':
       break;
     default: {

@@ -26,7 +26,7 @@ test('the first thing to do is check the desk for the class instructions, and th
     'Try to keep the peace', 'Answer the students’ questions', 'Ignore the protesters outside',
     'Emergency code: ' + await hooks(page, (s) => s.alarm().code),
   ]);
-  await expect(page.locator('#sheetList ul li')).toHaveText(['the principal', 'lightning', 'a stern talking-to (preferred)', 'etc.']);
+  await expect(page.locator('#sheetList ul li')).toHaveText(['the principal', 'lightning', 'yell at them! (preferred)', 'etc.']);
   await expect(page.locator('#sheetLoud')).toHaveText('DO NOT MENTION TRIPLE T');
   await expect(page.locator('#sheetClose')).toBeFocused();
   // the class waits while the teacher reads

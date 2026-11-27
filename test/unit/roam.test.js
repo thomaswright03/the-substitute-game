@@ -1,7 +1,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { PORTALS, beginExit, doorPushed, getaways, isLeaving, isRoaming, keepApart, onTheirFeet, reachedDesk, reachedStage, resetRoam, shove, stepRoam, wayBetween } from '../../src/roam.js';
-import { DESK_SPOT, ROOM, STAGE, TEACHER_DESK } from '../../src/data.js';
+import { PORTALS, beginExit, doorPushed, getaways, inTimeout, isLeaving, isRoaming, keepApart, onTheirFeet, reachedDesk, reachedStage, resetRoam, shove, stepRoam, wayBetween } from '../../src/roam.js';
+import { DESK_SPOT, ROOM, STAGE, TEACHER_DESK, TIMEOUT } from '../../src/data.js';
+import { DECOR_COLLIDERS } from '../../src/decor.js';
 
 const chair = { x: ROOM.colsX[1], z: ROOM.rowsZ[0] + 0.5 };
 const rnd = () => 0.5;
@@ -273,5 +274,107 @@ describe('running from something', () => {
     for (let t = 0; t < 4; t += 1 / 30) at = stepRoam('runner', 'wander', chair, 1 / 30, 0, rnd, true, closer);
     assert.ok(Math.hypot(at.x - closer.x, at.z - closer.z) > 3.2, 'they are off again');
     resetRoam();
+  });
+});
+
+describe('the timeout corner', () => {
+  // (each test starts with nobody out of their seat and every chair in the corner free)
+  const fresh = () => resetRoam();
+
+  test('a student given a timeout walks to the corner by the door and sits facing the wall', () => {
+    fresh();
+    const { last, visited } = walk('a', 'timeout', 20);
+    assert.ok(visited.some((p) => p.moving && !p.sitting), 'they walk there');
+    assert.ok(last.sitting, 'and sit');
+    assert.equal(last.moving, false);
+    assert.ok(Math.abs(last.x - TIMEOUT.x) < 1e-9 && Math.abs(last.z - TIMEOUT.seats[0]) < 1e-9, 'on the chair right in the corner');
+    assert.equal(last.yaw, TIMEOUT.yaw);
+    assert.ok(Math.sin(last.yaw) < -0.99, 'facing the wall the chairs are against');
+    assert.equal(inTimeout('a'), true);
+    assert.equal(isRoaming('a'), true, 'not in their own seat');
+    // the corner is the one beside the door, against the left wall
+    assert.ok(last.x < ROOM.doorX - 0.6 && last.x > -ROOM.halfWidth && last.z > ROOM.backZ - 1);
+    // and there they stay
+    const later = walk('a', 'timeout', 30).last;
+    assert.deepEqual({ x: later.x, z: later.z, sitting: later.sitting }, { x: last.x, z: last.z, sitting: true });
+  });
+
+  test('on the way there they keep to the aisles, and are not sitting until they arrive', () => {
+    fresh();
+    const { visited } = walk('a', 'timeout', 20);
+    const walking = visited.filter((p) => !p.sitting);
+    assert.ok(walking.length > 10);
+    for (const p of walking) {
+      const desk = DESKS.find((d) => p.x > d.minX && p.x < d.maxX && p.z > d.minZ + 0.2 && p.z < d.maxZ - 0.5);
+      assert.ok(!desk, `through a desk at ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`);
+    }
+    assert.equal(inTimeout('nobody'), false);
+  });
+
+  test('each of them has a chair of their own, side by side, and nobody walks through one who is already sitting', () => {
+    fresh();
+    const first = walk('a', 'timeout', 20).last;
+    const { last: second, visited } = walk('b', 'timeout', 20);
+    assert.ok(first.sitting && second.sitting);
+    assert.equal(second.x, first.x);
+    assert.ok(Math.abs(second.z - first.z) > 0.45 && Math.abs(second.z - first.z) < 0.7, 'the next chair along');
+    assert.ok(Math.abs(second.z - TIMEOUT.seats[1]) < 1e-9);
+    for (const p of visited) {
+      if (p.sitting) continue;
+      assert.ok(Math.hypot(p.x - first.x, p.z - first.z) > 0.4, `walked into the one already sitting, at ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`);
+    }
+    const third = walk('c', 'timeout', 20).last;
+    assert.ok(Math.abs(third.z - TIMEOUT.seats[2]) < 1e-9);
+    assert.equal(new Set([first.z, second.z, third.z]).size, 3);
+    // (more of them than chairs is not something the rules allow, but nobody is left standing)
+    assert.ok(walk('d', 'timeout', 20).last.sitting);
+  });
+
+  test('somebody sitting in the corner is not on their feet: they are not walked into, shoved or stepped apart', () => {
+    fresh();
+    const a = walk('a', 'timeout', 20).last, b = walk('b', 'timeout', 20).last;
+    assert.deepEqual(onTheirFeet(), []);
+    shove('a', 1, 1);
+    keepApart();
+    const after = stepRoam('a', 'timeout', chair, 0.05, 0, rnd);
+    assert.deepEqual({ x: after.x, z: after.z }, { x: a.x, z: a.z });
+    assert.ok(stepRoam('b', 'timeout', chair, 0.05, 0, rnd).z === b.z);
+    // on the way there, they are
+    resetRoam();
+    walk('c', 'timeout', 1);
+    assert.deepEqual(onTheirFeet().map((s) => s.id), ['c']);
+  });
+
+  test('a new period empties the corner', () => {
+    fresh();
+    walk('a', 'timeout', 20);
+    walk('b', 'timeout', 20);
+    resetRoam();
+    assert.equal(inTimeout('a'), false);
+    assert.ok(Math.abs(walk('z', 'timeout', 20).last.z - TIMEOUT.seats[0]) < 1e-9, 'the first chair is free again');
+    resetRoam();
+  });
+});
+
+describe('what the teacher can’t walk through', () => {
+  const inside = (x, z) => DECOR_COLLIDERS.some((b) => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ);
+
+  test('the tall plant in the front corner by the windows', () => {
+    assert.ok(inside(ROOM.halfWidth - 0.45, ROOM.frontZ + 0.5));
+    assert.ok(!inside(ROOM.halfWidth - 1.6, ROOM.frontZ + 0.5), 'but not the floor beside it');
+  });
+
+  test('the chairs of the timeout corner, and the furniture that moved along to make room for them', () => {
+    for (const z of TIMEOUT.seats) assert.ok(inside(TIMEOUT.x, z), 'a timeout chair');
+    // the cubbies are further along the wall now, clear of the chairs
+    const cubbies = DECOR_COLLIDERS.find((b) => b.minX === -ROOM.halfWidth && b.maxZ < Math.min(...TIMEOUT.seats));
+    assert.ok(cubbies, 'the cubbies');
+    assert.ok(Math.min(...TIMEOUT.seats) - cubbies.maxZ > 0.25, 'room between them and the last chair');
+    // the way in to the corner is not blocked by any of it
+    assert.ok(!inside(TIMEOUT.gate.x, TIMEOUT.gate.z));
+    for (const z of TIMEOUT.seats) assert.ok(!inside(TIMEOUT.gate.x, z), 'the strip behind the chairs is clear');
+    // nor is the door, or the holes students open in the left wall
+    assert.ok(!inside(ROOM.doorX, ROOM.backZ - 0.5));
+    for (const z of PORTALS) assert.ok(!inside(-ROOM.halfWidth + 0.6, z), `the wall at ${z}`);
   });
 });

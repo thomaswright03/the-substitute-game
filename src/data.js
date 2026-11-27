@@ -89,6 +89,17 @@ export const TEACHER_DESK = { x: -3.15, z: ROOM.frontZ + 1.45, halfWidth: 0.75, 
 export const TEACHER_CHAIR = { x: TEACHER_DESK.x, z: TEACHER_DESK.z - TEACHER_DESK.halfDepth - 0.34 };
 export const DESK_SPOT = { x: TEACHER_DESK.x, z: TEACHER_DESK.z + TEACHER_DESK.halfDepth + 0.6 };
 
+// The timeout corner: beside the door, against the left wall. A student sent there sits on one
+// of these chairs, facing the wall (`yaw`: the way they face), for the rest of the period. They
+// walk in by the `gate`, clear of the chairs already taken. (`seats` are how far along the wall
+// each chair is, the first of them right in the corner.)
+export const TIMEOUT = {
+  x: -ROOM.halfWidth + 0.58,
+  seats: [ROOM.backZ - 0.38, ROOM.backZ - 0.9, ROOM.backZ - 1.42],
+  yaw: -Math.PI / 2,
+  gate: { x: -ROOM.halfWidth + 1.15, z: ROOM.backZ - 2.0 },
+};
+
 // Where a student stands to perform for the class (solo.js): out in front of the front row.
 export const STAGE = { x: 0.4, z: ROOM.rowsZ[0] - 1.55 };
 
