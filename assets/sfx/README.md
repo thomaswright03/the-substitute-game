@@ -36,8 +36,10 @@ The game of hangman: `chalk` (one stroke on the board, about half a second: seve
 worth having), `chalkDraw` (two seconds of it, for drawing the gallows up), `cheer` (the class
 getting the word) and `aww` (the class not getting it).
 
-Yelling at a student: `yell` (the teacher's own voice: a second of it, a shout with no words or
-one) and `whoosh` (the gust of wind that goes with it, quieter: it plays at the same moment).
+Yelling at a student: `yell` (a scream, about three seconds: the wind blows and the student
+stays on the floor for as long as it lasts, which is `YELL_SECONDS` in `src/knock.js`) and
+`whoosh` (the gust of wind that goes with it, quieter: it plays at the same moment, slowed down
+to last as long).
 
 Two names are loops, not single sounds. `cry` is a student in the timeout corner: a few
 seconds or more of somebody crying quietly to themselves, played from where they sit, never

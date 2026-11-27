@@ -693,16 +693,18 @@ const CUES = {
   tick(a, dest, at) {
     tone(a, dest, at, { type: 'square', freq: 1250, dur: 0.05, peak: 0.08 });
   },
-  // the teacher yelling at somebody (yell.js): a bark of a voice, all of it at once
+  // the teacher yelling at somebody (yell.js): a scream, about three seconds of it, that wavers and gives out
   yell(a, dest, at) {
-    voiced(a, dest, at, { pitch: 150, contour: [1.2, 1.55, 1.45, 1.0], dur: 0.7, vowel: [760, 1180], peak: 0.7, attack: 0.012, breath: 0.25 });
-    voiced(a, dest, at, { pitch: 151.5, contour: [1.2, 1.55, 1.45, 1.0], dur: 0.7, vowel: [640, 1500], peak: 0.35, attack: 0.012, breath: 0.1 });
-    noise(a, dest, at, { dur: 0.5, peak: 0.16, freq: 1900, q: 0.7, attack: 0.01, hold: 0.2 });
+    const dur = 2.9;
+    for (const [pitch, vowel, peak] of /** @type {[number, [number, number], number][]} */ ([[230, [820, 1250], 0.6], [233, [700, 1600], 0.3]])) {
+      voiced(a, dest, at, { pitch, contour: [1.1, 1.5, 1.55, 1.5, 1.56, 1.48, 1.5, 1.3, 0.9], dur, vowel, peak, attack: 0.03, breath: 0.25 });
+    }
+    noise(a, dest, at, { dur, peak: 0.14, freq: 2100, q: 0.7, attack: 0.05, hold: dur * 0.7 });
   },
-  // ...and the wind of it: a gust that arrives all at once and blows itself out
+  // ...and the wind of it: a gust that arrives all at once, keeps up as long as the yell does, and blows itself out
   whoosh(a, dest, at, { loud = 0.5 }) {
-    noise(a, dest, at, { dur: 1.1, peak: 0.2 + loud * 0.5, filter: 'bandpass', freq: 420, to: 1500, q: 0.8, attack: 0.07, hold: 0.25 });
-    noise(a, dest, at, { dur: 1.2, peak: 0.1 + loud * 0.25, filter: 'lowpass', freq: 240, to: 110, attack: 0.1, hold: 0.3 });
+    noise(a, dest, at, { dur: 2.9, peak: 0.2 + loud * 0.5, filter: 'bandpass', freq: 420, to: 1300, q: 0.8, attack: 0.1, hold: 1.9 });
+    noise(a, dest, at, { dur: 3.0, peak: 0.1 + loud * 0.25, filter: 'lowpass', freq: 240, to: 110, attack: 0.15, hold: 2.0 });
   },
   // chalk on the board (hangman.js): one stroke, dry and scratchy, with the tap of the stick landing
   chalk(a, dest, at) {

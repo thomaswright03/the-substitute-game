@@ -94,7 +94,7 @@ test('a timeout sends the student to the corner by the door, to sit facing the w
   expect(nearAway.gain).toBeGreaterThan(far.gain);
   expect(near.gain).toBeGreaterThan(nearAway.gain);
   expect(near.gain).toBeGreaterThan(farAway.gain * 4);
-  expect(near.gain).toBeLessThanOrEqual(0.26);
+  expect(near.gain).toBeLessThanOrEqual(0.22);
   // (talking, from the same chair, they would be several times louder, wherever it is heard from)
   for (const heard of [near, nearAway, far, farAway]) expect(heard.voice).toBeGreaterThan(heard.gain * 3);
   // a pause hushes it

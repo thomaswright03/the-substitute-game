@@ -116,14 +116,18 @@ its own page as Creative Commons 0 and cut from the page's high-quality MP3 prev
 - `slap.mp3`: supplied by the repository owner on 2026-11-27 ("Slap sound effect.mp3"; its
   source and licence are not recorded here). Cut to the slap itself and saved in mono.
 
-Three more, added on 2026-11-27, are the teacher yelling at a student. From Freesound, each
-checked on its own page as Creative Commons 0 and cut from the page's high-quality MP3 preview.
+Three more, added on 2026-11-27, are the teacher yelling at a student and a student crying in
+the timeout corner.
 
-- `yell-1.mp3` and `yell-2.mp3`: "Voice_Man_hey_calling_far_away_shout" (freesound.org/s/557375),
-  uploader ValentinPetiteau. Two of its shouts of "hey!", each cut out, made louder and saved in
-  mono.
-- `whoosh.mp3`: "Woosh" (freesound.org/s/683096), uploader florianreichelt. Trimmed, made
-  quieter (it plays under the yell) and saved in mono.
+- `yell.mp3`: supplied by the repository owner on 2026-11-27 ("Man Screaming - CEEDAY Sound
+  Effect (HD).mp3"; its source and licence are not recorded here). Cut to its first scream
+  (three seconds), made quieter, faded at the cut and saved in mono.
+- `cry.mp3`: supplied by the repository owner on 2026-11-27 ("Crying Sound Effect.mp3"; its
+  source and licence are not recorded here). The second and a half of near silence at its
+  start taken off, saved in mono; the game fades its end into its beginning so that it loops.
+- `whoosh.mp3`: "Woosh" (freesound.org/s/683096), uploader florianreichelt, from Freesound,
+  checked on its page as Creative Commons 0 and cut from the page's high-quality MP3 preview.
+  Trimmed, made quieter (it plays under the yell) and saved in mono.
 
 ## Removed: expressive face model (`assets/face.glb`) — licence unknown
 

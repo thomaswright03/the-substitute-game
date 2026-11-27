@@ -2,14 +2,14 @@
 // while, then up and back to where they were.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { KNOCK, KNOCK_SECONDS, knockedAt } from '../../src/knock.js';
+import { KNOCK, KNOCK_SECONDS, YELL_SECONDS, knockedAt } from '../../src/knock.js';
 
 describe('blown out of a chair', () => {
   test('before it hits, and once it is over, they are as they were', () => {
     assert.deepEqual(knockedAt(0), { back: 0, tilt: 0, lift: 0, home: 1, down: false, over: false });
     assert.deepEqual(knockedAt(KNOCK_SECONDS + 0.01), { back: 0, tilt: 0, lift: 0, home: 1, down: false, over: true });
     assert.equal(KNOCK_SECONDS, KNOCK.fly + KNOCK.lie + KNOCK.rise + KNOCK.back);
-    assert.ok(KNOCK_SECONDS > 3 && KNOCK_SECONDS < 5, 'a few seconds in all');
+    assert.ok(KNOCK_SECONDS > 3 && KNOCK_SECONDS < 5.5, 'a few seconds in all');
   });
 
   test('they go backwards through the air, and over as they go', () => {
@@ -34,6 +34,13 @@ describe('blown out of a chair', () => {
     assert.ok(start.tilt > 1.4, 'all the way over');
     assert.ok(start.lift > 0 && start.lift < 0.2, 'on the floor, not in it');
     assert.ok(KNOCK.lie >= 1.5);
+  });
+
+  test('they are off their feet for exactly as long as the yell lasts', () => {
+    assert.equal(KNOCK.fly + KNOCK.lie, YELL_SECONDS);
+    assert.ok(YELL_SECONDS > 2.5 && YELL_SECONDS < 3.5, 'the scream is about three seconds');
+    assert.equal(knockedAt(YELL_SECONDS - 0.01).down, true);
+    assert.equal(knockedAt(YELL_SECONDS + 0.01).down, false);
   });
 
   test('then they get up where they landed, and go back to where they were', () => {

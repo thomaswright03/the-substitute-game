@@ -13,8 +13,8 @@ import { inTimeout } from './roam.js';
 import { heard, loopNow, setLoop, stopLoop } from './audio.js';
 
 const CRY = 'cry';
-const QUIET = 0.15; // how much of the recording is let through, close to and not looked at
-const LOUDEST = 0.26; // ...and the most there ever is of it: well under a speaking voice
+const QUIET = 0.13; // how much of the recording is let through, close to and not looked at
+const LOUDEST = 0.22; // ...and the most there ever is of it, right beside them and looking: well under a speaking voice
 
 /** @type {Set<string>} whose crying is sounding */
 const crying = new Set();

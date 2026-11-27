@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { activate, faceStudent, fakeSpeech, freezeRandomness, hooks, lastLog, openGame, startRound } from './helpers.js';
 
-// "YELL AT THEM!" (what used to be a stern talking-to): the yell and a gust of wind at the same
-// moment, and the student blown backwards out of their chair, who then gets up and sits down again.
+// "YELL AT THEM!" (what used to be a stern talking-to): a scream and a gust of wind at the same
+// moment, and the student blown backwards out of their chair, down for as long as the scream
+// lasts, who then gets up and sits down again.
 
 test('yelling at a student blows them out of their chair with a gust of wind, and they get back up', async ({ page }) => {
   test.slow();
@@ -83,12 +84,19 @@ test('yelling at a student blows them out of their chair with a gust of wind, an
     return { lowest, onHim: g.children.some((c) => c.userData.home !== undefined && c.parent === g) };
   });
   expect(items.lowest).toBeGreaterThan(0.6);
-  await hooks(page, async (s) => { await s.advance(500); await s.advance(500); });
-  expect((await hooks(page, (s) => s.yell())).wind).toBe(null);
-  expect((await hooks(page, (s) => s.yell())).knocked[0].down).toBe(true);
+  // the wind blows, and he stays down, for as long as the yell lasts (three seconds of it)...
+  await hooks(page, async (s) => { await s.advance(500); await s.advance(500); await s.advance(500); });
+  const still = await hooks(page, (s) => s.yell());
+  expect(still.wind).toBeGreaterThan(2.4);
+  expect(still.knocked[0].down).toBe(true);
+  // ...and no longer
+  await hooks(page, (s) => s.advance(600));
+  const after = await hooks(page, (s) => s.yell());
+  expect(after.wind).toBe(null);
+  expect(after.knocked[0].down).toBe(false);
 
   // he picks himself up, and goes back and sits down
-  await hooks(page, async (s) => { for (let i = 0; i < 5; i++) await s.advance(500); });
+  await hooks(page, async (s) => { for (let i = 0; i < 4; i++) await s.advance(500); });
   expect(await hooks(page, (s) => s.yell())).toEqual({ wind: null, knocked: [] });
   const back = await hooks(page, (s) => ({ ...s.world.students.steve.position, head: s.world.students.steve.userData.headWorld.y }));
   expect(Math.hypot(back.x - seat.x, back.z - seat.z)).toBeLessThan(0.02);

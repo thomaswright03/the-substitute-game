@@ -1,8 +1,11 @@
 // Blown out of a chair by a yell: how far back the student has gone, how far over, and how high,
 // at each moment of it. Just the arithmetic (yell.js moves the student by it), so it can be tested.
 
-/** Seconds each part takes: through the air, lying there, getting up, and back to where they were. */
-export const KNOCK = { fly: 0.45, lie: 1.9, rise: 0.65, back: 0.6 };
+/** How long the yell lasts, in seconds (the recording: assets/sfx/yell.mp3). The wind blows, and the student is down, until it ends. */
+export const YELL_SECONDS = 2.95;
+const FLY = 0.45;
+/** Seconds each part takes: through the air, lying there (until the yell is over), getting up, and back to where they were. */
+export const KNOCK = { fly: FLY, lie: YELL_SECONDS - FLY, rise: 0.65, back: 0.6 };
 export const KNOCK_SECONDS = KNOCK.fly + KNOCK.lie + KNOCK.rise + KNOCK.back;
 const FAR = 1.05; // metres they are thrown
 const HIGH = 0.5; // ...and how high they go on the way

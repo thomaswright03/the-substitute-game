@@ -9,17 +9,19 @@ import { S } from './session.js';
 import { camera, scene, world } from './world.js';
 import { characterData, poseCharacter } from './characters.js';
 import { play } from './audio.js';
-import { knockedAt } from './knock.js';
+import { YELL_SECONDS, knockedAt } from './knock.js';
 
 const STREAKS = 46;
-const BLAST = 1.0; // seconds the wind lasts
+const BLAST = YELL_SECONDS; // the wind blows for as long as the yell lasts
+const DYING = 0.5; // ...and falls away over its last half second
 const PAST = 1.4; // metres past the student it carries on
+const WHOOSH_SECONDS = 1.5; // how long the gust's recording is, as recorded
 
 /** @type {Map<string, {t: number, dx: number, dz: number}>} who has been blown over: how long ago, and which way */
 const knocked = new Map();
 /** @type {{t: number, from: THREE.Vector3, along: THREE.Vector3, right: THREE.Vector3, up: THREE.Vector3, far: number} | null} the wind, while it blows */
 let blast = null;
-/** @type {{delay: number, speed: number, u: number, v: number, long: number}[]} */
+/** @type {{delay: number, speed: number, u: number, v: number, long: number}[]} each streak sets off after `delay`, and again when it has gone the distance */
 const streaks = [];
 /** @type {THREE.InstancedMesh | null} */
 let wind = null;
@@ -45,9 +47,9 @@ function buildWind() {
 export function yellAt(id) {
   const g = world.students[id];
   if (!g || !g.visible) return;
-  // the yell, and the wind under it (quieter)
+  // the yell, and the wind under it (quieter, and drawn out to last as long)
   play('yell');
-  play('whoosh', { loud: 0.4 });
+  play('whoosh', { loud: 0.4, rate: WHOOSH_SECONDS / YELL_SECONDS });
   const from = camera.position.clone();
   from.y -= 0.14;
   const head = characterData(g).headWorld;
@@ -81,9 +83,11 @@ function blow(dt) {
     return;
   }
   wind.visible = true;
-  /** @type {THREE.MeshBasicMaterial} */ (wind.material).opacity = 0.6 * (1 - (b.t / BLAST) ** 2);
+  /** @type {THREE.MeshBasicMaterial} */ (wind.material).opacity = 0.6 * Math.min(1, (BLAST - b.t) / DYING);
   streaks.forEach((s, i) => {
-    const gone = (b.t - s.delay) * s.speed;
+    // (one gust after another: a streak that has gone the distance sets off again from the teacher)
+    const since = b.t - s.delay;
+    const gone = since <= 0 ? 0 : (since * s.speed) % (b.far + 1.5);
     if (gone <= 0 || gone >= b.far) dummy.scale.setScalar(0);
     else {
       // a cone: tight at the teacher's mouth, a metre across by the time it reaches them
