@@ -228,7 +228,9 @@ function playRecorded(a, name, where, at, opts, cut) {
   const ready = (recorded.get(name) || []).filter((take) => take.buffer);
   if (!ready.length) return false;
   const source = a.ctx.createBufferSource();
-  const buffer = /** @type {AudioBuffer} */ (ready[Math.floor(Math.random() * ready.length)].buffer);
+  const take = /** @type {AudioBuffer} */ (ready[Math.floor(Math.random() * ready.length)].buffer);
+  // (one that goes round and round is joined to itself first, so that it has no seam)
+  const buffer = opts.loop ? seamless(a, take) : take;
   source.buffer = buffer;
   const gain = a.ctx.createGain();
   // (a sound that is coming closer starts quiet)
@@ -763,10 +765,11 @@ const CUES = {
  * faster or slower (1 as recorded), `dur` cuts it off, faded, after that many seconds, `loop`
  * plays it round and round for `dur` seconds, and `fadeIn` / `fadeOut` are how long it takes to
  * come up and to die away.
- * Returns a function that cuts the sound short (a drum roll nobody is waiting for any more).
+ * Returns a function that cuts the sound short (a drum roll nobody is waiting for any more):
+ * at once, or faded out over the seconds it is given.
  * @param {string} name
  * @param {Where & CueOptions} [options]
- * @returns {() => void}
+ * @returns {(fade?: number) => void}
  */
 export function play(name, { pan = 0, from = null, who = null, ...opts } = {}) {
   playedCues.push(name);
@@ -787,7 +790,7 @@ export function play(name, { pan = 0, from = null, who = null, ...opts } = {}) {
   if (pending.length && pending.length === (recorded.get(name) || []).length) {
     Promise.race([Promise.all(pending), new Promise((done) => setTimeout(done, RECORDING_WAIT))]).then(sound);
   } else sound();
-  return () => cut.gain.setTargetAtTime(0, a.ctx.currentTime, 0.03);
+  return (fade = 0) => cut.gain.setTargetAtTime(0, a.ctx.currentTime, Math.max(0.03, fade / 3));
 }
 
 /* ---------------- sounds that go on ---------------- */

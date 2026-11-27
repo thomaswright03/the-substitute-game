@@ -185,10 +185,57 @@ describe('students on their feet are solid', () => {
     assert.ok(Math.hypot(a.x - b.x, a.z - b.z) < 0.01, 'they start out on top of each other');
     keepApart();
     [a, b] = onTheirFeet();
-    assert.ok(Math.abs(Math.hypot(a.x - b.x, a.z - b.z) - 0.5) < 1e-9, 'half a metre apart');
+    assert.ok(Math.abs(Math.hypot(a.x - b.x, a.z - b.z) - 0.6) < 1e-9, 'a body\'s width apart');
     keepApart();
     const [a2, b2] = onTheirFeet();
     assert.deepEqual([a2, b2], [a, b], 'and once apart they are left alone');
+    resetRoam();
+  });
+
+  test('two who meet head on in an aisle go round each other and on their way', () => {
+    resetRoam();
+    const aisle = (ROOM.colsX[1] + ROOM.colsX[2]) / 2;
+    const top = { x: aisle, z: ROOM.rowsZ[0] - 1 }, bottom = { x: aisle, z: ROOM.rowsZ[1] + 1.35 };
+    // each sent to where the other started, straight down the same aisle (the same random numbers for both)
+    stepRoam('up', 'wander', bottom, 0, 0, rnd);
+    stepRoam('down', 'wander', top, 0, 0, rnd);
+    const starts = Object.fromEntries(onTheirFeet().map((o) => [o.id, { x: o.x, z: o.z }]));
+    let closest = Infinity, stuck = 0;
+    for (let t = 0; t < 8; t += 1 / 30) {
+      stepRoam('up', 'seat', top, 1 / 30, 0, rnd);
+      stepRoam('down', 'seat', bottom, 1 / 30, 0, rnd);
+      keepApart();
+      const [p, q] = onTheirFeet();
+      if (!p || !q) break;
+      const apart = Math.hypot(p.x - q.x, p.z - q.z);
+      closest = Math.min(closest, apart);
+      if (apart < 0.62) stuck += 1 / 30;
+    }
+    assert.ok(starts.up && starts.down);
+    assert.ok(closest > 0.55, 'never inside each other');
+    assert.ok(stuck < 1.5, `not left pushing at each other (${stuck.toFixed(1)} s together)`);
+    assert.deepEqual(onTheirFeet(), [], 'and both get where they were going, and sit down');
+    resetRoam();
+  });
+
+  test('students running from something each find a spot of their own', () => {
+    resetRoam();
+    const threat = { x: 0, z: -4 };
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+    let seed = 7;
+    const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let t = 0; t < 9; t += 1 / 30) {
+      ids.forEach((id, i) => stepRoam(id, 'wander', { x: ROOM.colsX[i % 4], z: ROOM.rowsZ[Math.floor(i / 4)] + 0.5 }, 1 / 30, 0, dice, true, threat));
+      keepApart();
+    }
+    const where = onTheirFeet();
+    assert.equal(where.length, ids.length);
+    for (let i = 0; i < where.length; i++) {
+      for (let j = i + 1; j < where.length; j++) {
+        const apart = Math.hypot(where[i].x - where[j].x, where[i].z - where[j].z);
+        assert.ok(apart > 0.7, `${where[i].id} and ${where[j].id} are ${apart.toFixed(2)} m apart`);
+      }
+    }
     resetRoam();
   });
 

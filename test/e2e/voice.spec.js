@@ -281,12 +281,13 @@ test('the lightning gathers, strikes and leaves its target scorched for a while'
   await openGame(page);
   await startRound(page);
   await freezeRandomness(page);
+  // the test keeps the clock from the start: she can't wander out of the crosshairs before the
+  // key is pressed, and a slow machine can't skip an act of the show
+  await hooks(page, (s) => s.holdTime());
   await activate(page, 'gabeIches', 50);
   await faceStudent(page, 'gabeIches');
   await page.keyboard.press('f');
   await expect(page.locator('#disciplineOverlay')).toBeVisible();
-  // from here the test keeps the clock, so a slow machine can't skip an act of the show
-  await hooks(page, (s) => s.holdTime());
   await page.keyboard.press('4');
   await page.evaluate(() => window.__substitute.advance(100));
   await expect(page.locator('#log')).toContainText('a storm cloud gathers over Gabe Iches');

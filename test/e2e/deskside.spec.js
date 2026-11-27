@@ -139,9 +139,25 @@ test('with no host to ask and no microphone, the call key calls up whoever is lo
   await expect.poll(() => hooks(page, (s) => s.desk().history.at(-1)?.who)).toBe('student');
   expect(stock).toContain(await hooks(page, (s) => s.desk().history.at(-1).text));
   expect(await hooks(page, (s) => s.desk().answered)).toBe(0);
-  // E sends her back, and E again gets the teacher up
+  // getting up would end the conversation, so the teacher is asked first: by E...
+  await expect(page.locator('#prompt')).toContainText('Get up (ends the conversation)');
   await page.keyboard.press('e');
+  const confirm = page.locator('#confirmOverlay');
+  await expect(confirm).toBeVisible();
+  await expect(page.locator('#confirmTitle')).toHaveText('Get up from your desk?');
+  await expect(page.locator('#confirmBody')).toHaveText('That ends your conversation with Gabe Iches, who goes back to their seat.');
+  await expect(page.locator('#confirmNo')).toBeFocused();
+  // "Keep talking" (or Escape) and nothing has changed
+  await page.keyboard.press('Escape');
+  await expect(confirm).toBeHidden();
+  expect(await hooks(page, (s) => ({ seated: s.desk().seated, here: s.desk().here }))).toEqual({ seated: true, here: true });
+  // ...and by walking off
+  await page.keyboard.down('w');
+  await expect(confirm).toBeVisible();
+  await page.keyboard.up('w');
+  expect(await hooks(page, (s) => s.desk().seated)).toBe(true);
+  await page.locator('#confirmYes').click();
+  await expect(confirm).toBeHidden();
   await expect(page.locator('#log')).toContainText('Gabe Iches goes back to their seat.');
-  await page.keyboard.press('e');
-  await expect.poll(() => hooks(page, (s) => s.desk().seated)).toBe(false);
+  expect(await hooks(page, (s) => ({ seated: s.desk().seated, visitor: s.desk().visitor }))).toEqual({ seated: false, visitor: null });
 });

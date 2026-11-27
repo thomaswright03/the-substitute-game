@@ -1,18 +1,21 @@
 // Steve's flute solo. It is on the regular teacher's sheet, so once attendance is done the game
 // asks for it: "Steve, come on up." He walks to the front, the teacher sits down at their desk
 // (and is not getting up again until it is over), and he plays. Then: silence. Then the class
-// laughs at him. Then the principal comes in with a bag of rotten tomatoes for every student, and
-// they all let him have it, the principal too, every tomato knocking Steve about according to
-// where it lands. The principal gathers the bags, stops at the door, tells Steve what he is, and
-// leaves. Steve goes back to his seat covered in sauce, and stays that way.
+// laughs at him, and goes on laughing. Then the principal comes in with a bag of rotten tomatoes
+// for every student, and they all let him have it, the principal too: Steve puts his arms up,
+// for all the good it does, and every tomato leaves its mark where it lands, on him or on the
+// floor. The principal gathers the bags, stops at the door, tells Steve what he is, and leaves.
+// Steve goes back to his seat splattered, and stays that way.
+// It doesn't start until everybody who is still in the room is in their seat and behaving: the
+// whole class is wanted for it.
 import * as THREE from 'three';
 import * as R from './rules.js';
 import { ROOM, STAGE, STUDENTS } from './data.js';
-import { S } from './session.js';
+import { S, name } from './session.js';
 import { ensurePrincipal, scene, world } from './world.js';
 import { deskPosition } from './scene.js';
 import { partsOf, setWalking } from './characters.js';
-import { reachedStage } from './roam.js';
+import { onTheirFeet, reachedStage } from './roam.js';
 import { walkAlong } from './principal.js';
 import { player } from './player.js';
 import { callsByVoice, onCallKey, onPhrase } from './call.js';
@@ -23,7 +26,7 @@ import { canvasTexture } from './textures.js';
 import { el, setText } from './dom.js';
 import { keyLabel } from './keys.js';
 import { pushLog } from './log.js';
-import { t } from './strings.js';
+import { listNames, t } from './strings.js';
 import { emit } from './bus.js';
 
 const WHO = 'steve';
@@ -35,14 +38,28 @@ const DESKS = { x: 0, z: (ROOM.rowsZ[0] + ROOM.rowsZ[1]) / 2 };
 const THROW_FROM = { x: 3.3, z: STAGE.z + 1.5 }; // where the principal plants himself to throw
 const VERDICT_AT = { x: DOOR.x + 0.2, z: ROOM.backZ - 1.6 };
 // about how long the principal takes to get the bags round (he walks it at 3.2 m/s)
-const BAGS_TAKE = (Math.hypot(DOOR.x + ROOM.halfWidth - 0.7, DOOR.z - BETWEEN_ROWS) + (ROOM.halfWidth - 0.7) * 2 + Math.hypot(ROOM.halfWidth - 0.7 - THROW_FROM.x, BETWEEN_ROWS - THROW_FROM.z)) / 3.2;
+// the class goes on laughing from the end of the silence until the principal has his say: this
+// is only how long the sound is asked for, in case that never comes
+const LAUGH_AT_MOST = 150;
 const TOMATOES = 30; // in the air at once, at most
-const BLOBS = 60; // splats that stay on him
+const MARKS = 48; // splash marks that stay on him
+const FLOOR_MARKS = 40; // ...and on the floor round him
+const MISSES = 0.24; // the share of tomatoes that go wide
 const SAUCE = new THREE.Color(0xb3160e);
 
 /** @typedef {'off' | 'offer' | 'coming' | 'play' | 'hush' | 'laugh' | 'bags' | 'pelt' | 'collect' | 'verdict' | 'leave' | 'done'} Stage */
 /** A tomato in the air. @typedef {{mesh: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3, t: number, dur: number, zone: Zone | null}} Flying */
 /** Where on him a tomato lands. @typedef {'head' | 'chest' | 'legs' | 'left' | 'right'} Zone */
+/** How he holds his arms up against them: how far forward and how far apart his upper arms are, how bent his elbows, how hunched he is. @typedef {{up: number, out: number, bend: number, hunch: number, side: number}} Guard */
+
+/** Where his arms go to cover each place he has just been hit (always a tomato too late). @type {Record<Zone, Guard>} */
+const GUARDS = {
+  head: { up: -2.35, out: 0.35, bend: -1.6, hunch: 0.05, side: 0 },
+  chest: { up: -1.9, out: 0.25, bend: -1.9, hunch: 0.14, side: 0 },
+  legs: { up: -1.4, out: 0.3, bend: -1.2, hunch: 0.3, side: 0 },
+  left: { up: -2.05, out: 0.45, bend: -1.5, hunch: 0.1, side: 0.55 },
+  right: { up: -2.05, out: 0.45, bend: -1.5, hunch: 0.1, side: -0.55 },
+};
 
 const show = {
   /** @type {Stage} */
@@ -59,15 +76,45 @@ const show = {
   flying: [],
   thrown: 0,
   hits: 0,
-  // Steve, on his feet under fire: how far he leans (forward +, sideways +), how fast that is
-  // changing, how far he has been driven back, and how long he has been down
-  lean: { x: 0, z: 0, vx: 0, vz: 0, back: 0, down: 0, fell: 0, side: 0 },
+  // Steve, on his feet under fire: where his arms are, where they are going (to cover the place
+  // the last one landed), and how hard he is flinching from it
+  guard: { ...GUARDS.head },
+  /** @type {Zone} */
+  covering: 'head',
+  flinch: 0,
+  /** @type {((fade?: number) => void) | null} stops the class laughing */
+  hush: null,
 };
 
 /* ---------------- the props ---------------- */
 
-/** @type {{flute: THREE.Object3D, tomatoes: THREE.Mesh[], bags: Map<string, THREE.Object3D>, blobs: THREE.Mesh[], blobMat: THREE.Material, tinted: Map<THREE.Mesh, {was: THREE.Material | THREE.Material[], own: THREE.MeshStandardMaterial, colour: THREE.Color}>} | null} */
+/** @type {{flute: THREE.Object3D, tomatoes: THREE.Mesh[], bags: Map<string, THREE.Object3D>, marks: THREE.Mesh[], floor: THREE.Mesh[], splashes: THREE.Material[], disc: THREE.BufferGeometry} | null} */
 let props = null;
+
+// A splash of sauce: a ragged blot with arms and drips flung out of it, a different one each time.
+function splashTexture() {
+  return canvasTexture((ctx, w, h) => {
+    ctx.fillStyle = '#fff';
+    const blot = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r) => {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    const cx = w / 2, cy = h / 2;
+    blot(cx, cy, w * 0.2);
+    // the lobes of the blot itself
+    for (let i = 0; i < 9; i++) {
+      const a = Math.random() * Math.PI * 2, d = w * (0.1 + Math.random() * 0.1);
+      blot(cx + Math.cos(a) * d, cy + Math.sin(a) * d, w * (0.07 + Math.random() * 0.08));
+    }
+    // arms thrown out of it, thinning as they go, and a drop or two beyond each
+    for (let i = 0; i < 8; i++) {
+      const a = Math.random() * Math.PI * 2, reach = w * (0.28 + Math.random() * 0.17);
+      for (let k = 0; k <= 1; k += 0.08) blot(cx + Math.cos(a) * reach * k, cy + Math.sin(a) * reach * k, w * 0.055 * (1 - k * 0.8));
+      if (Math.random() < 0.7) blot(cx + Math.cos(a) * reach * 1.08, cy + Math.sin(a) * reach * 1.08, w * 0.022);
+    }
+  }, 128, 128);
+}
 
 function bagLabel() {
   return canvasTexture((ctx, w, h) => {
@@ -116,8 +163,12 @@ function build() {
     scene.add(mesh);
     return mesh;
   });
-  const blobMat = new THREE.MeshStandardMaterial({ color: SAUCE, roughness: 0.3 });
-  return { flute, tomatoes, bags: new Map(), blobs: [], blobMat, tinted: new Map() };
+  // the marks they leave: flat splashes of sauce, on him and on the floor
+  const splashes = Array.from({ length: 4 }, () => new THREE.MeshStandardMaterial({
+    color: SAUCE, roughness: 0.35, map: splashTexture(), transparent: true, alphaTest: 0.4, depthWrite: false,
+    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+  }));
+  return { flute, tomatoes, bags: new Map(), marks: [], floor: [], splashes, disc: new THREE.CircleGeometry(1, 20) };
 }
 
 /** A paper bag of them, on a student's desk. @param {string} id */
@@ -144,63 +195,70 @@ function takeBag(id) {
   props.bags.delete(id);
 }
 
-// Sauce on him: a splat stuck where the tomato landed, and everything he has on a shade redder.
+/** A splash mark `size` metres across. @param {number} size */
+function splash(size) {
+  const p = /** @type {NonNullable<typeof props>} */ (props);
+  const mark = new THREE.Mesh(p.disc, p.splashes[Math.floor(Math.random() * p.splashes.length)]);
+  mark.scale.setScalar(size / 2);
+  mark.raycast = () => {};
+  mark.renderOrder = 2;
+  return mark;
+}
+
+const OUT = new THREE.Vector3();
+const FACING = new THREE.Vector3(0, 0, 1);
+
+// Sauce on him: a splash mark where the tomato landed, lying on whatever it hit.
 /** @param {Zone} zone */
 function splatOn(zone) {
-  if (!props) return;
-  const g = world.students[WHO];
-  const parts = partsOf(g);
-  if (props.blobs.length < BLOBS) {
-    const blob = new THREE.Mesh(new THREE.SphereGeometry(0.035 + Math.random() * 0.03, 8, 6), props.blobMat);
-    const J = parts.joints;
-    const side = Math.random() < 0.5 ? 'L' : 'R';
-    const r = () => Math.random() - 0.5;
-    if (zone === 'head') {
-      const ball = parts.headBall;
-      const a = r() * 2.2, up = r() * 1.2;
-      blob.position.set(Math.sin(a) * ball.radius * 0.95, ball.centreY + up * ball.radius * 0.8, Math.cos(a) * ball.radius * 0.95);
-      J.Head.add(blob);
-    } else if (zone === 'legs') {
-      blob.position.set(r() * 0.04, -0.08 - Math.random() * 0.25, 0.06);
-      J['UpperLeg' + side].add(blob);
-    } else {
-      const x = zone === 'left' ? 0.1 : zone === 'right' ? -0.1 : r() * 0.2;
-      blob.position.set(x, 0.08 + Math.random() * 0.24, 0.12);
-      J.Spine.add(blob);
-    }
-    blob.scale.set(1, 1, 0.45);
-    blob.raycast = () => {};
-    props.blobs.push(blob);
+  if (!props || props.marks.length >= MARKS) return;
+  const parts = partsOf(world.students[WHO]);
+  const J = parts.joints;
+  const r = () => Math.random() - 0.5;
+  const mark = splash(0.13 + Math.random() * 0.1);
+  if (zone === 'head') {
+    // somewhere on the front of his head, lying on the curve of it
+    const ball = parts.headBall;
+    const round = r() * 1.7, up = r() * 0.9;
+    OUT.set(Math.sin(round) * Math.cos(up), Math.sin(up), Math.cos(round) * Math.cos(up));
+    mark.position.copy(OUT).multiplyScalar(ball.radius * 1.015);
+    mark.position.y += ball.centreY;
+    mark.quaternion.setFromUnitVectors(FACING, OUT);
+    mark.scale.multiplyScalar(0.8);
+    J.Head.add(mark);
+  } else if (zone === 'legs') {
+    mark.position.set(r() * 0.05, -0.06 - Math.random() * 0.26, 0.075);
+    mark.scale.multiplyScalar(0.7);
+    J['UpperLeg' + (Math.random() < 0.5 ? 'L' : 'R')].add(mark);
+  } else {
+    const x = zone === 'left' ? 0.11 : zone === 'right' ? -0.11 : r() * 0.2;
+    mark.position.set(x, 0.06 + Math.random() * 0.26, 0.135);
+    J.Spine.add(mark);
   }
-  // everything he has on goes redder. The class shares its materials (everybody's eyes are one
-  // white), so he is given copies of his own to stain; and his eyes are left alone
-  const share = Math.min(1, show.hits / 45);
-  const eyes = new Set();
-  for (const eye of parts.face.eyes) eye.group.traverse((o) => eyes.add(o));
-  const stained = props.tinted;
-  g.traverse((o) => {
-    const mesh = /** @type {THREE.Mesh} */ (o);
-    const material = /** @type {THREE.MeshStandardMaterial} */ (mesh.material);
-    if (!mesh.isMesh || eyes.has(mesh) || !material || !material.isMeshStandardMaterial || material === props?.blobMat) return;
-    let mine = stained.get(mesh);
-    if (!mine) {
-      mine = { was: mesh.material, own: material.clone(), colour: material.color.clone() };
-      mesh.material = mine.own;
-      stained.set(mesh, mine);
-    }
-    mine.own.color.copy(mine.colour).lerp(SAUCE, share * 0.6);
-  });
+  mark.rotateZ(Math.random() * Math.PI * 2);
+  props.marks.push(mark);
+}
+
+// ...and one that missed him: a splash on the floor where it came down.
+/** @param {THREE.Vector3} at */
+function splatFloor(at) {
+  if (!props) return;
+  let mark = props.floor.length >= FLOOR_MARKS ? props.floor.shift() : null;
+  if (!mark) {
+    mark = splash(1);
+    scene.add(mark);
+  }
+  mark.scale.setScalar(0.16 + Math.random() * 0.16);
+  mark.position.set(at.x, 0.012 + props.floor.length * 0.0004, at.z);
+  mark.rotation.set(-Math.PI / 2, 0, Math.random() * Math.PI * 2);
+  props.floor.push(mark);
 }
 
 function cleanUp() {
   if (!props) return;
-  for (const [mesh, mine] of props.tinted) {
-    mesh.material = mine.was;
-    mine.own.dispose();
-  }
-  props.tinted.clear();
-  for (const blob of props.blobs) blob.removeFromParent();
-  props.blobs.length = 0;
+  for (const mark of [...props.marks, ...props.floor]) mark.removeFromParent();
+  props.marks.length = 0;
+  props.floor.length = 0;
   for (const id of [...props.bags.keys()]) takeBag(id);
   for (const mesh of props.tomatoes) mesh.visible = false;
   props.flute.removeFromParent();
@@ -220,28 +278,27 @@ function launch(hand, zone) {
   if (!mesh) return;
   const g = world.students[WHO];
   const from = hand.getWorldPosition(new THREE.Vector3());
-  const down = show.lean.down > 0;
-  // (when he is down, he is aimed at where he lies)
-  const height = down ? 0.25 : zone === 'head' ? 1.2 : zone === 'legs' ? 0.4 : 0.85;
+  const height = zone === 'head' ? 1.2 : zone === 'legs' ? 0.4 : 0.85;
   const to = new THREE.Vector3(g.position.x + (zone === 'left' ? 0.16 : zone === 'right' ? -0.16 : 0), height, g.position.z);
-  if (!zone) to.set(g.position.x + (Math.random() - 0.5) * 2.4, 0.03 + Math.random() * 1.6, STAGE.z - 1.3);
+  // (wide of him: it comes down on the floor, to one side of him or past him)
+  if (!zone) {
+    const round = Math.random() * Math.PI * 2, far = 0.45 + Math.random() * 1.1;
+    to.set(g.position.x + Math.cos(round) * far * 1.3, 0.02, Math.min(STAGE.z + 1.3, Math.max(STAGE.z - 1.0, g.position.z + Math.sin(round) * far)));
+  }
   mesh.visible = true;
   mesh.position.copy(from);
   show.flying.push({ mesh, from, to, t: 0, dur: 0.5 + from.distanceTo(to) * 0.07, zone });
   show.thrown++;
 }
 
-// A tomato lands on him: it knocks him the way it was going, by where it lands.
+// A tomato lands on him: it leaves its mark, he flinches, and his arms go to cover the place
+// (where the next one won't be).
 /** @param {Zone} zone */
 function struck(zone) {
-  const L = show.lean;
   show.hits++;
   splatOn(zone);
-  if (L.down > 0) return;
-  // (he faces the class, and the tomatoes come from there: backward is negative)
-  if (zone === 'head') L.vx -= 4.3; // snapped back: over he goes, onto his back
-  else if (zone === 'legs') L.vx += 4.6; // his feet go from under him: forward onto his face
-  else if (zone === 'chest') { L.vx -= 2.0; L.back = Math.min(1.1, L.back + 0.16); } else L.vz += zone === 'left' ? 4.2 : -4.2; // spun, and down on his side
+  show.covering = zone;
+  show.flinch = 1;
 }
 
 /** @param {number} dt */
@@ -257,42 +314,7 @@ function flyTomatoes(dt) {
     show.flying.splice(i, 1);
     play('splat', { from: f.to });
     if (f.zone) struck(f.zone);
-  }
-}
-
-// Steve, standing there taking it: a body on a spring. Each hit shoves it; past a point it goes
-// over, lies there a while, and gets up for more.
-/** @param {number} dt */
-function stagger(dt) {
-  // (in short steps, so he falls the same way however long a frame takes)
-  for (let left = dt; left > 1e-6; left -= 1 / 90) sway(Math.min(1 / 90, left));
-}
-
-/** @param {number} dt */
-function sway(dt) {
-  const L = show.lean;
-  if (L.down > 0) {
-    L.down -= dt;
-    // down flat (on his back, his face or his side), then up again over the last half second
-    const up = L.down < 0.5 ? 1 - Math.max(0, L.down) / 0.5 : 0;
-    const flat = 1.48 * (1 - up);
-    L.x += (L.fell * flat - L.x) * Math.min(1, dt * 14);
-    L.z += (L.side * flat - L.z) * Math.min(1, dt * 14);
-    L.vx = L.vz = 0;
-    return;
-  }
-  L.vx += (-24 * L.x - 4.2 * L.vx) * dt;
-  L.vz += (-24 * L.z - 4.2 * L.vz) * dt;
-  L.x += L.vx * dt;
-  L.z += L.vz * dt;
-  L.back = Math.max(0, L.back - dt * 0.25);
-  // past the point of no return, whichever way he was going
-  const over = Math.abs(L.x) > 0.55 ? 'x' : Math.abs(L.z) > 0.55 ? 'z' : null;
-  if (over) {
-    L.fell = over === 'x' ? Math.sign(L.x) : 0;
-    L.side = over === 'z' ? Math.sign(L.z) : 0;
-    L.down = 1.7;
-    play('bonk', { from: world.students[WHO].position });
+    else splatFloor(f.to);
   }
 }
 
@@ -310,6 +332,25 @@ function steveAround() {
   return !!st && !st.removed && !st.detained;
 }
 
+/**
+ * Who the show is waiting for: everybody still in the room who is acting up, out of their seat
+ * or up at the teacher's desk. (Those who have left, by whatever way, are not coming back for it.)
+ * @returns {string[]} their ids
+ */
+function unsettled() {
+  const up = new Set(onTheirFeet().map((o) => o.id));
+  return STUDENTS.filter((s) => {
+    const st = S.game.students[s.id];
+    return !st.removed && !st.detained && (st.active || st.atDesk || up.has(s.id));
+  }).map((s) => s.id);
+}
+
+/** The class laughing at him stops (over `fade` seconds, or at once). @param {number} [fade] */
+function stopLaughing(fade) {
+  if (show.hush) show.hush(fade);
+  show.hush = null;
+}
+
 /** Attendance is done: next on the sheet is the solo. */
 export function offerSolo() {
   if (show.stage !== 'off' || !steveAround() || !S.running) return;
@@ -320,8 +361,12 @@ export function offerSolo() {
 function callSteve() {
   const game = S.game;
   if (show.stage !== 'offer' || !steveAround() || S.cutscene) return false;
-  const busy = R.atTheDesk(game);
-  if (busy) R.dismiss(game, busy);
+  // (the whole class is wanted for it: he isn't called up while anybody is out of their seat or acting up)
+  const waiting = unsettled();
+  if (waiting.length) {
+    pushLog(t('log.soloNotYet', { names: listNames(waiting.map(name)) }));
+    return true;
+  }
   if (!R.summon(game, WHO)) return false;
   S.onStage = WHO;
   pushLog(t('log.soloCalled'));
@@ -351,7 +396,9 @@ function begin() {
   S.chairLocked = true;
   show.clock = 0;
   show.thrown = show.hits = 0;
-  Object.assign(show.lean, { x: 0, z: 0, vx: 0, vz: 0, back: 0, down: 0, fell: 0, side: 0 });
+  Object.assign(show.guard, GUARDS.head);
+  show.covering = 'head';
+  show.flinch = 0;
   const g = world.students[WHO];
   // at his lips: it hangs off his head, just under his mouth, and runs out to his right and a
   // little forward and down, the way a flute is held
@@ -365,6 +412,7 @@ function begin() {
 }
 
 function finish() {
+  stopLaughing();
   S.show = false;
   S.chairLocked = false;
   if (world.principal) {
@@ -436,8 +484,10 @@ export function updateSolo(dt) {
     const bow = Math.max(0, Math.sin(Math.min(1, Math.max(0, (show.t - 0.8) / 1.6)) * Math.PI));
     g.rotation.x = bow * 0.7;
     if (show.t >= SECONDS.hush) {
-      // (it goes on, round and round, while the principal comes in and the bags go out)
-      play('laughBig', { from: DESKS, loop: true, dur: SECONDS.laugh + BAGS_TAKE, fadeOut: 1.4 });
+      // (it goes on, one laugh running into the next, while the principal comes in, the bags go
+      // out and the tomatoes fly: until he has his say at the door)
+      stopLaughing();
+      show.hush = play('laughBig', { from: DESKS, loop: true, dur: LAUGH_AT_MOST, fadeIn: 0.5, fadeOut: 2 });
       go('laugh');
     }
   } else if (stage === 'laugh') {
@@ -477,6 +527,7 @@ export function updateSolo(dt) {
   } else if (stage === 'pelt' && p) {
     lookTo(g.position, dt);
     face(p, g.position);
+    laughAtHim();
     pelt(dt, p);
     if (show.t >= SECONDS.pelt && !show.flying.length) {
       setWalking(p, true);
@@ -493,6 +544,8 @@ export function updateSolo(dt) {
     if (there) {
       if (props) for (const id of [...props.bags.keys()]) takeBag(id);
       setWalking(p, false);
+      // (the room goes quiet for what he has to say)
+      stopLaughing(0.5);
       go('verdict');
     }
   } else if (stage === 'verdict' && p) {
@@ -531,7 +584,7 @@ function pelt(dt, p) {
       const thrower = id === 'principal' ? p : world.students[id];
       if (!thrower || (id !== 'principal' && S.game.students[id].removed)) continue;
       show.arms.set(id, 0);
-      launch(partsOf(thrower).hand, Math.random() < 0.14 ? null : zones[Math.floor(Math.random() * zones.length)]);
+      launch(partsOf(thrower).hand, Math.random() < MISSES ? null : zones[Math.floor(Math.random() * zones.length)]);
     }
   }
   // each thrower's arm: up and over as it goes, then back down
@@ -546,28 +599,36 @@ function pelt(dt, p) {
     show.arms.set(id, since + dt);
   }
   flyTomatoes(dt);
-  stagger(dt);
-  hold(g, 0);
+  hold(g, dt, false);
 }
 
-// Steve as the tomatoes have left him: leaning, driven back, or flat on the floor.
-/** @param {THREE.Object3D} g @param {number} dt */
-function hold(g, dt) {
-  if (dt > 0) {
-    flyTomatoes(dt);
-    stagger(dt);
-  }
-  const L = show.lean;
-  g.rotation.x = L.x;
-  g.rotation.z = L.z;
-  g.position.z = STAGE.z - L.back;
-  g.position.y = L.down > 0 ? Math.min(0.14, Math.max(Math.abs(L.x), Math.abs(L.z)) * 0.1) : 0;
-  const J = partsOf(g).joints;
-  // arms up in front of his face, for all the good it does
+// Steve under fire: on his feet, where he was put, with his arms up between him and the class.
+// They go to wherever the last tomato landed, which is never where the next one does, and he
+// ducks his head behind them and flinches at every one.
+/** @param {THREE.Object3D} g @param {number} dt @param {boolean} [flying] whether the tomatoes still in the air are flown on here */
+function hold(g, dt, flying = true) {
+  if (flying && dt > 0) flyTomatoes(dt);
+  const G = show.guard, want = GUARDS[show.covering];
+  const k = Math.min(1, dt * 7);
+  G.up += (want.up - G.up) * k;
+  G.out += (want.out - G.out) * k;
+  G.bend += (want.bend - G.bend) * k;
+  G.hunch += (want.hunch - G.hunch) * k;
+  G.side += (want.side - G.side) * k;
+  show.flinch = Math.max(0, show.flinch - dt * 3.5);
+  g.rotation.x = 0;
+  g.rotation.z = 0;
+  g.position.y = 0;
+  g.position.z = STAGE.z;
+  const parts = partsOf(g);
+  const J = parts.joints;
+  const shake = Math.sin(show.clock * 31) * 0.06 * show.flinch;
   for (const [side, way] of /** @type {[string, number][]} */ ([['L', 1], ['R', -1]])) {
-    J['UpperArm' + side].rotation.set(L.down > 0 ? -0.4 : -1.9 + Math.sin(show.clock * 12 + way) * 0.15, 0, way * -0.5);
-    J['LowerArm' + side].rotation.set(L.down > 0 ? -0.2 : -1.5, 0, 0);
+    J['UpperArm' + side].rotation.set(G.up + shake, 0, way * -G.out + G.side);
+    J['LowerArm' + side].rotation.set(G.bend - show.flinch * 0.25, 0, 0);
   }
+  J.Spine.rotation.x = G.hunch + show.flinch * 0.07;
+  parts.head.rotation.x = parts.headRest.x + 0.22 + show.flinch * 0.28;
 }
 
 // Playing: the flute up at his mouth, held out to one side, and swaying with it. `k` 1 is
@@ -616,7 +677,7 @@ function laughAtHim() {
 
 // For the rest of the period: he sits there, sauce and all, with his head down.
 function poseSauced() {
-  if (!props || !props.blobs.length || !S.running) return;
+  if (!props || !props.marks.length || !S.running) return;
   const g = world.students[WHO];
   if (!g.visible) return;
   const parts = partsOf(g);
@@ -638,7 +699,11 @@ function showPill() {
   /** @type {string | null} */
   let text = null;
   if (S.running && !S.paused && !S.cutscene && S.game.phase !== 'over') {
-    if (stage === 'offer') text = t(callsByVoice() ? 'solo.offerVoice' : 'solo.offerKey', { rollCallKey: keyLabel('rollCall') });
+    if (stage === 'offer') {
+      const waiting = unsettled();
+      text = waiting.length ? t('solo.settleFirst', { names: listNames(waiting.map(name)) })
+        : t(callsByVoice() ? 'solo.offerVoice' : 'solo.offerKey', { rollCallKey: keyLabel('rollCall') });
+    }
     else if (stage === 'coming' && !player.seated) text = t('solo.sit', { helpKey: keyLabel('help') });
     else if (stage === 'verdict' && show.next.has('said')) text = '“' + t('solo.verdict') + '”';
     else if (stage === 'off' || stage === 'done') text = planLine;
@@ -654,15 +719,18 @@ export function soloNow() {
     t: show.t,
     thrown: show.thrown,
     hits: show.hits,
-    down: show.lean.down > 0,
     bags: props ? props.bags.size : 0,
-    blobs: props ? props.blobs.length : 0,
+    marks: props ? props.marks.length : 0,
+    floor: props ? props.floor.length : 0,
+    waiting: unsettled(),
+    upright: Math.abs(world.students[WHO].rotation.x) < 0.01 && Math.abs(world.students[WHO].rotation.z) < 0.01,
     locked: !!S.chairLocked,
   };
 }
 
 /** A new period: he is clean, and the solo is still to come. */
 export function resetSolo() {
+  stopLaughing();
   cleanUp();
   show.stage = 'off';
   show.t = show.clock = 0;
@@ -671,7 +739,9 @@ export function resetSolo() {
   show.arms.clear();
   show.flying.length = 0;
   show.thrown = show.hits = 0;
-  Object.assign(show.lean, { x: 0, z: 0, vx: 0, vz: 0, back: 0, down: 0, fell: 0, side: 0 });
+  Object.assign(show.guard, GUARDS.head);
+  show.covering = 'head';
+  show.flinch = 0;
   S.show = false;
   S.chairLocked = false;
   S.onStage = null;
@@ -680,7 +750,7 @@ export function resetSolo() {
 
 export function setupSolo() {
   // (before the desk's own listeners: "Steve, come on up" is for the solo, not a word at the desk)
-  onPhrase((heard) => show.stage === 'offer' && askedUp(heard) && callSteve());
+  onPhrase((heard, done) => show.stage === 'offer' && askedUp(heard) && (unsettled().length ? done && callSteve() : callSteve()));
   // without a microphone: the call key, looking at Steve
   onCallKey(() => show.stage === 'offer' && S.aim.studentId === WHO && callSteve());
 }

@@ -16,6 +16,7 @@ import { setBoardScrawl } from './scene.js';
 import { darken } from './dark.js';
 import { hauntProtest } from './protest.js';
 import { onPhrase } from './call.js';
+import { closeInstructions } from './alarm.js';
 import { saidTripleT } from './hearing.js';
 import { pushLog } from './log.js';
 import { t } from './strings.js';
@@ -467,11 +468,12 @@ export function setupTripleT() {
   // remember where the door hangs, for putting it back
   const leaf = doorObject();
   if (leaf) leaf.userData.hung = { position: leaf.position.clone() };
-  // his name, whenever it is said: the class hears everything, and so does he. While something
-  // else has the room (a menu, the principal, a show, the sheet held up to read) he waits for it
-  // to be over.
+  // his name, whenever it is said: the class hears everything, and so does he. Said with the
+  // sheet held up to read (it has his name on it), the sheet is dropped and he is at the door.
+  // While something else has the room (a menu, the principal, a show) he waits for it to be over.
   onPhrase((heard) => {
     if (!saidTripleT(heard) || visit || !S.running) return false;
+    closeInstructions();
     if (frozen()) owed = true;
     else summonTripleT();
     return true;
