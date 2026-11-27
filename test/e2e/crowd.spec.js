@@ -97,7 +97,8 @@ test('a window can be opened: the crowd comes in, and every few seconds somebody
   expect(open.cutoff).toBeGreaterThan(5000);
   expect(await hooks(page, (s) => s.audio.cues())).toContain('windowOpen');
   await expect(page.locator('#log')).toContainText('You push the window up.');
-  await expect(page.locator('#prompt')).toHaveText('EClose the window');
+  // (and, with no microphone, the key that asks the man outside for what he is holding)
+  await expect(page.locator('#prompt')).toHaveText('EClose the windowQAsk for his gun');
   // nobody has read anything yet; a few seconds on, somebody has
   expect(open.readings).toEqual([]);
   await play(page, 4);
