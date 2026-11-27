@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import './three-setup.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ROOM } from './data.js';
+import { ROOM, TIMEOUT } from './data.js';
 import { canvasTexture, corkTexture, outsideTexture, posterTexture, rugTexture, seeded } from './textures.js';
 
 const W = ROOM.halfWidth, FRONT = ROOM.frontZ, BACK = ROOM.backZ, H = ROOM.height;
@@ -16,9 +16,17 @@ export const RAIL_Y = 0.95;
 export const WINDOWS = [-4.4, -1.7, 1.0, 3.7].map((z) => ({ x: W, z0: z - 1.0, z1: z + 1.0, y0: RAIL_Y, y1: 2.65 }));
 
 /** What the teacher can't walk through: {minX, maxX, minZ, maxZ} boxes, in metres. */
+/** Where the cubbies, the bin and the tall plant stand (the corner by the door is kept clear for the timeout chairs). */
+const CUBBIES_Z = 3.3, BIN = { x: -1.72, z: BACK - 0.35 }, PLANT = { x: W - 0.45, z: FRONT + 0.5 };
+
+/** What the teacher can't walk through: {minX, maxX, minZ, maxZ} boxes, in metres. */
 export const DECOR_COLLIDERS = [
   { minX: 0.95, maxX: 3.45, minZ: BACK - 0.42, maxZ: BACK }, // the bookshelf
-  { minX: -W, maxX: -W + 0.46, minZ: 3.25, maxZ: 5.55 }, // the cubbies
+  { minX: -W, maxX: -W + 0.46, minZ: CUBBIES_Z - 1.15, maxZ: CUBBIES_Z + 1.15 }, // the cubbies
+  { minX: PLANT.x - 0.4, maxX: PLANT.x + 0.4, minZ: PLANT.z - 0.4, maxZ: PLANT.z + 0.4 }, // the tall plant in its pot
+  { minX: BIN.x - 0.2, maxX: BIN.x + 0.2, minZ: BIN.z - 0.2, maxZ: BACK }, // the bin
+  // the timeout chairs, and whoever is sitting on them
+  { minX: -W, maxX: TIMEOUT.x + 0.27, minZ: Math.min(...TIMEOUT.seats) - 0.3, maxZ: BACK },
 ];
 
 const trimMat = new THREE.MeshStandardMaterial({ color: 0xf2ecdd, roughness: 0.55 });
@@ -407,7 +415,8 @@ function addCubbies(g) {
     cub.add(box(0.1, 0.02, 0.03, blackMat, -0.7 + i * 0.52, tall + 0.225, 0.02));
   });
   cub.rotation.y = Math.PI / 2;
-  cub.position.set(-W + deep / 2 + 0.02, 0, 4.4);
+  // (along the wall toward its middle: the corner by the door is for the timeout chairs)
+  cub.position.set(-W + deep / 2 + 0.02, 0, CUBBIES_Z);
   g.add(cub);
 }
 
@@ -523,18 +532,18 @@ function addFloorThings(g) {
   rug.position.set(1.4, 0.004, 3.7);
   rug.receiveShadow = true;
   g.add(rug);
-  // a bin by the door, with a few bad shots around it
+  // a bin by the door (on the side away from the timeout corner), with a few bad shots around it
   const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.36, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x4a5a66, roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide }));
-  bin.position.set(-3.75, 0.18, BACK - 0.35);
+  bin.position.set(BIN.x, 0.18, BIN.z);
   g.add(bin);
   const paper = new THREE.MeshStandardMaterial({ color: 0xf2efe4, roughness: 0.95, flatShading: true });
-  for (const [x, z, s] of [[-3.45, BACK - 0.5, 0.035], [-3.95, BACK - 0.62, 0.03], [-3.7, BACK - 0.78, 0.028]]) {
+  for (const [dx, dz, s] of [[0.3, -0.15, 0.035], [-0.2, -0.27, 0.03], [0.05, -0.43, 0.028]]) {
     const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), paper);
-    ball.position.set(x, s * 0.9, z);
+    ball.position.set(BIN.x + dx, s * 0.9, BIN.z + dz);
     g.add(ball);
   }
   // a tall plant in the front corner by the windows
-  g.add(plant(W - 0.45, 0, FRONT + 0.5, 2.1));
+  g.add(plant(PLANT.x, 0, PLANT.z, 2.1));
 }
 
 /**

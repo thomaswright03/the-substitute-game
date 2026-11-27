@@ -693,6 +693,19 @@ const CUES = {
   tick(a, dest, at) {
     tone(a, dest, at, { type: 'square', freq: 1250, dur: 0.05, peak: 0.08 });
   },
+  // the teacher yelling at somebody (yell.js): a scream, about three seconds of it, that wavers and gives out
+  yell(a, dest, at) {
+    const dur = 2.9;
+    for (const [pitch, vowel, peak] of /** @type {[number, [number, number], number][]} */ ([[230, [820, 1250], 0.6], [233, [700, 1600], 0.3]])) {
+      voiced(a, dest, at, { pitch, contour: [1.1, 1.5, 1.55, 1.5, 1.56, 1.48, 1.5, 1.3, 0.9], dur, vowel, peak, attack: 0.03, breath: 0.25 });
+    }
+    noise(a, dest, at, { dur, peak: 0.14, freq: 2100, q: 0.7, attack: 0.05, hold: dur * 0.7 });
+  },
+  // ...and the wind of it: a gust that arrives all at once, keeps up as long as the yell does, and blows itself out
+  whoosh(a, dest, at, { loud = 0.5 }) {
+    noise(a, dest, at, { dur: 2.9, peak: 0.2 + loud * 0.5, filter: 'bandpass', freq: 420, to: 1300, q: 0.8, attack: 0.1, hold: 1.9 });
+    noise(a, dest, at, { dur: 3.0, peak: 0.1 + loud * 0.25, filter: 'lowpass', freq: 240, to: 110, attack: 0.15, hold: 2.0 });
+  },
   // chalk on the board (hangman.js): one stroke, dry and scratchy, with the tap of the stick landing
   chalk(a, dest, at) {
     noise(a, dest, at, { dur: 0.03, peak: 0.3, filter: 'highpass', freq: 3000, q: 0.6 });
@@ -868,6 +881,42 @@ const LOOPS = {
     beat.start();
     return (at) => { for (const node of [beat, ...sources]) node.stop(at); };
   },
+  // somebody crying to themselves: a thin voice that catches, two or three sobs to a breath
+  cry(a, dest) {
+    const voice = a.ctx.createOscillator();
+    voice.type = 'sawtooth';
+    voice.frequency.value = 310 + Math.random() * 60;
+    // the pitch sags through each sob
+    const sag = a.ctx.createOscillator();
+    sag.type = 'sawtooth';
+    sag.frequency.value = 2.6;
+    const sagDepth = a.ctx.createGain();
+    sagDepth.gain.value = -28;
+    sag.connect(sagDepth).connect(voice.frequency);
+    const vowel = a.ctx.createBiquadFilter();
+    vowel.type = 'bandpass';
+    vowel.frequency.value = 760;
+    vowel.Q.value = 3;
+    // each sob swells and is cut off; every few of them there is a breath with nothing in it
+    const sob = a.ctx.createGain();
+    sob.gain.value = 0;
+    const pulse = a.ctx.createOscillator();
+    pulse.frequency.value = 2.6;
+    const pulseDepth = a.ctx.createGain();
+    pulseDepth.gain.value = 0.5;
+    pulse.connect(pulseDepth).connect(sob.gain);
+    const breath = a.ctx.createGain();
+    breath.gain.value = 0.55;
+    const breathe = a.ctx.createOscillator();
+    breathe.frequency.value = 0.37;
+    const breatheDepth = a.ctx.createGain();
+    breatheDepth.gain.value = 0.45;
+    breathe.connect(breatheDepth).connect(breath.gain);
+    voice.connect(vowel).connect(sob).connect(breath).connect(dest);
+    const nodes = [voice, sag, pulse, breathe];
+    for (const node of nodes) node.start();
+    return (at) => { for (const node of nodes) node.stop(at); };
+  },
 };
 
 /**
@@ -878,9 +927,11 @@ const LOOPS = {
  * @returns {LoopNodes | null}
  */
 function startLoop(a, name, mix) {
-  const takes = recorded.get(name);
+  // (several of the same sound can go round at once, each with its own mix: 'cry#steve')
+  const sound = name.split('#')[0];
+  const takes = recorded.get(sound);
   const buffer = takes ? takes.map((take) => take.buffer).find(Boolean) : null;
-  if (takes ? !buffer : !listed || !LOOPS[name]) return null;
+  if (takes ? !buffer : !listed || !LOOPS[sound]) return null;
   const muffle = a.ctx.createBiquadFilter();
   muffle.type = 'lowpass';
   muffle.frequency.value = mix.cutoff;
@@ -891,7 +942,7 @@ function startLoop(a, name, mix) {
     side.pan.value = mix.pan;
     muffle.connect(level).connect(side).connect(a.master);
   } else muffle.connect(level).connect(a.master);
-  if (!buffer) return { stop: LOOPS[name](a, muffle), level, side, muffle };
+  if (!buffer) return { stop: LOOPS[sound](a, muffle), level, side, muffle };
   const src = a.ctx.createBufferSource();
   src.buffer = seamless(a, buffer);
   src.loop = true;
@@ -903,7 +954,7 @@ function startLoop(a, name, mix) {
 /**
  * Says how a loop should be heard from now on, and starts it if it isn't going. Call it as
  * often as the mix changes (every frame will do).
- * @param {string} name a recording listed in assets/sfx/manifest.json, or one of the synthesized LOOPS
+ * @param {string} name a recording listed in assets/sfx/manifest.json, or one of the synthesized LOOPS; with '#' and anything after it, another copy of that sound with a mix of its own
  * @param {LoopMix} mix
  */
 export function setLoop(name, mix) {

@@ -29,6 +29,9 @@ import { updatePrincipal } from './principal.js';
 import { breakdownNow } from './breakdown.js';
 import { crowdNow } from './crowd.js';
 import { hangmanLuck, hangmanNow } from './hangman.js';
+import { timeoutNow } from './timeout.js';
+import { yellNow } from './yell.js';
+import { culpritNow } from './culprit.js';
 
 /** @type {{position: THREE.Vector3, target: THREE.Vector3} | null} look at the scene from anywhere */
 let cameraOverride = null;
@@ -117,6 +120,9 @@ export function exposeTestHooks() {
     breakdown: breakdownNow,
     crowd: crowdNow,
     hangman: hangmanNow,
+    timeout: timeoutNow,
+    yell: yellNow,
+    culprit: culpritNow,
     hangmanLuck,
     startAside,
     calling: () => ({ ...calling, byVoice: callsByVoice() }),
