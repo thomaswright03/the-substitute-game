@@ -24,6 +24,7 @@ const SPACING = 0.6;
 const GROUPS = 3; // the crowd bobs in this many groups, out of step with each other
 const SHEET = { cols: 2, rows: 6 }; // the sheet the signs are cut from
 const BANNER_Y = 2.42; // metres up: over their heads
+const ARMED_AT = 1.0; // how far along the wall the man with the pistol stands: in front of the third window from the board
 
 const SKIN = [0xf1c9a5, 0xe0ac7e, 0xc68642, 0x8d5524, 0x5c3a21, 0xf6d6bd];
 // (no pink and no purple out there: not on a shirt, a card or in the ink)
@@ -34,7 +35,7 @@ const HAIR = [0x2a1d14, 0x4a3221, 0x6b4a2b, 0x111111, 0x9a9a9a, 0xb5892f, 0xd9d9
 /** Everything out there that is drawn in flat colour, and how bright each was made. @type {{material: THREE.MeshBasicMaterial, colour: THREE.Color}[]} */
 const paints = [];
 /**
- * @typedef {{x: number, z: number, tall: number, group: number, sign: boolean, fist: boolean, beard: boolean, bald: boolean, cap: boolean}} Man
+ * @typedef {{x: number, z: number, tall: number, group: number, sign: boolean, fist: boolean, beard: boolean, bald: boolean, cap: boolean, armed?: boolean}} Man
  * @typedef {object} Band one of the groups the crowd moves in
  * @property {THREE.Group} group
  * @property {THREE.Group} people the men, and their signs
@@ -241,6 +242,11 @@ export function buildProtest(scene) {
     }
   }
 
+  // one of them, in the front row and in plain sight through a window, has a pistol in his raised
+  // hand where the others have a sign or a fist (gun.js puts it there, and has the teacher ask for it)
+  const armed = men.filter((m) => m.x < FIRST_ROW + ROW_GAP / 2).reduce((best, m) => (Math.abs(m.z - ARMED_AT) < Math.abs(best.z - ARMED_AT) ? m : best));
+  Object.assign(armed, { armed: true, sign: false, fist: true });
+
   const crowd = paint({ color: 0xffffff });
   const parts = {
     legs: new THREE.BoxGeometry(0.3, 0.8, 0.22).translate(0, 0.4, 0),
@@ -304,7 +310,8 @@ export function buildProtest(scene) {
     // an arm up: holding the stick of a sign, or just a fist
     each(parts.arm, mine.filter((m) => m.sign || m.fist), (m) => look(m).shirt, (m) => {
       dummy.position.z += 0.24;
-      dummy.rotation.x = m.sign ? 0 : 0.25;
+      // (a fist is shaken at the school; a sign, or a pistol, is held straight up)
+      dummy.rotation.x = m.sign || m.armed ? 0 : 0.25;
     });
     each(parts.stick, mine.filter((m) => m.sign), () => 0xb08a5c, () => { dummy.position.z += 0.24; });
 
@@ -344,6 +351,8 @@ export function buildProtest(scene) {
     });
     group.add(people, turned);
     root.add(group);
+    // (his hand: the top of that arm. What he holds moves with the men of his group, and goes when they turn)
+    if (mine.includes(armed)) armedHand = { parent: people, at: new THREE.Vector3(armed.x, 1.93 * armed.tall, armed.z + 0.24) };
     /** @type {Band} */
     const band = { group, people, signs, logs: turned, logMeshes, men: mine, phase: g * 2.1, faced: null };
     faceLogs(band);
@@ -395,6 +404,14 @@ export function updateProtest(dt) {
 export function setProtestLight(k) {
   light = k;
   repaint();
+}
+
+/** @type {{parent: THREE.Group, at: THREE.Vector3} | null} */
+let armedHand = null;
+
+/** The raised hand of the man with the pistol: the group of men it moves with, and where in that group it is. Null before the protest is built. */
+export function armedProtester() {
+  return armedHand;
 }
 
 /** How much of the crowd is still a protest, and still chanting: 1 all of it, 0 none (crowd.js is the sound of them). */

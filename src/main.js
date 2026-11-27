@@ -35,6 +35,7 @@ import { setupHangman, updateHangman } from './hangman.js';
 import { buildTimeoutCorner, updateTimeout } from './timeout.js';
 import { updateYell } from './yell.js';
 import { updateCulprit } from './culprit.js';
+import { buildGun, setupGun, updateGun } from './gun.js';
 import { buildAlarm, setupAlarm } from './alarm.js';
 import { buildChair, buildDeskItems, setupDeskside, updateDeskside } from './deskside.js';
 import { setupConverse, updateConverse } from './converse.js';
@@ -129,6 +130,7 @@ function step(now) {
   updateCrowd(realDt);
   updateHangman(realDt);
   updateTimeout();
+  updateGun(realDt);
   updateCulprit(realDt);
   updateAim();
   updateCalling();
@@ -219,6 +221,7 @@ async function init() {
   buildHands();
   buildAlarm();
   buildTimeoutCorner();
+  buildGun();
   buildChair();
   buildDeskItems();
   setupAlarm();
@@ -227,6 +230,7 @@ async function init() {
   setupSolo();
   // (before the desk's own listeners too: a name said to a hand in the air is not a call to the desk)
   setupHangman();
+  setupGun();
   setupDeskside();
   setupConverse();
   setupDialogs();

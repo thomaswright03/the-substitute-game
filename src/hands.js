@@ -81,7 +81,14 @@ const MOTIONS = {
     { at: 1.68, pose: pose({ x: 0.2, y: -0.35, z: -0.08, rx: -1.2, ry: -0.3, rz: 0.2 }) },
     { at: 2.2, pose: RIGHT_REST },
   ],
+  // the pistol going off (gun.js): kicked up and back, and brought down again
+  fire: [
+    { at: 0.05, pose: pose({ x: 0.46, y: -0.34, z: 0.045, rx: 0.55, ry: 0.42, rz: 0.1 }) },
+    { at: 0.32, pose: pose({ x: 0.44, y: -0.5, z: -0.01, rx: 0.06, ry: 0.42, rz: 0.08 }) },
+  ],
 };
+// holding something out in front, pointed where the teacher is looking (and turned a little, so its side shows)
+const AIMING = pose({ x: 0.44, y: -0.5, z: -0.01, rx: 0.06, ry: 0.42, rz: 0.08 });
 
 /** @type {Hand | null} */
 let right = null;
@@ -206,9 +213,33 @@ export function buildHands() {
   onLanguageChange(() => { sheetShown = ''; });
 }
 
+/** @type {THREE.Object3D | null} something the right hand holds for good (the pistol: gun.js), in place of what it would throw next */
+let kept = null;
+
+/**
+ * Puts something in the right hand to keep (held out in front, pointing where the teacher
+ * looks), or, with null, takes it out again. Built life-size with its grip at the origin,
+ * pointing down its own -z.
+ * @param {THREE.Object3D | null} thing
+ */
+export function holdInRightHand(thing) {
+  if (!right) return;
+  if (kept) right.group.remove(kept);
+  kept = thing;
+  right.rest = thing ? AIMING : RIGHT_REST;
+  // a fist round the grip: the fingers and thumb are not drawn while it is held
+  right.group.children.forEach((part, i) => { if (i >= 3 && part !== thing) part.visible = !thing; });
+  if (thing) {
+    // (its grip down across the palm, the rest of it standing clear above the fist)
+    thing.position.set(0, 0.1, -0.012);
+    thing.traverse((o) => { o.frustumCulled = false; o.castShadow = false; o.raycast = () => {}; });
+    right.group.add(thing);
+  }
+}
+
 /**
  * Starts one of the right hand's moves.
- * @param {'slap' | 'throw' | 'help' | 'zap'} move
+ * @param {'slap' | 'throw' | 'help' | 'zap' | 'fire'} move
  */
 export function handAction(move) {
   if (!right) return;
@@ -289,6 +320,8 @@ export function updateHands(dt) {
       right.group.add(held);
     }
   }
+  // (a hand with a pistol in it has no room for an apple: what would be thrown next stays out of sight)
+  if (held) held.visible = !kept;
 
   // the left hand: the sheet while attendance lasts, lifted to read while a name is called
   const sheet = game.phase === 'attendance' && S.sheetInHand;

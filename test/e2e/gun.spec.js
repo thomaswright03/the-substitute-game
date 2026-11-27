@@ -1,0 +1,257 @@
+import { test, expect } from '@playwright/test';
+import { faceStudent, fakeMicrophone, fakeSpeech, freezeRandomness, hooks, lastLog, openGame, startRound } from './helpers.js';
+
+// One of the men at the protest has a pistol. Open a window and ask for it ("Can I have that?")
+// and he hands it in; after that the fire key fires it. A student who is hit goes down and
+// stays down for the period: a cartoon, with nothing more to see than that.
+
+const gun = (page) => hooks(page, (s) => s.gun());
+
+// Lets `seconds` of play pass, a quarter of a second to a frame.
+function play(page, seconds) {
+  return hooks(page, async (s, n) => {
+    for (let i = 0; i < n; i++) await s.advance(250);
+  }, Math.round(seconds * 4));
+}
+
+// Every name called, nobody acting up, the clock held: a quiet class to try things on.
+async function quietClass(page) {
+  await freezeRandomness(page);
+  await hooks(page, (s) => {
+    s.holdTime();
+    for (const id of [...s.game.attendance.remaining]) {
+      s.game.attendance.callReadyAt = 0;
+      s.rules.callName(s.game, id, 1);
+    }
+    s.game.attendance.callReadyAt = 0;
+    s.fastForward(0);
+  });
+}
+
+// Stands the teacher close to the third window, looking at its sash.
+async function atTheWindow(page) {
+  await hooks(page, async (s) => { s.lookAt(4.76, 1.5, 1, 3.4, 1); await s.advance(100); await s.advance(100); });
+  expect(await hooks(page, (s) => ({ ...s.context() }))).toEqual({ kind: 'window', id: '2' });
+}
+
+// Looks at a student from well across the room, with nobody else in the line of fire: the front
+// row from the board, the back row from the back wall.
+async function lookAcrossAt(page, id) {
+  await hooks(page, async (s, who) => {
+    const head = s.world.students[who].userData.headWorld;
+    const front = s.game.seats[who].row === 0;
+    s.lookAt(head.x, head.y, head.z, head.x * 0.6, front ? -5.2 : 4.4);
+    await s.advance(100);
+    await s.advance(100);
+  }, id);
+}
+
+const pips = (page) => page.locator('#ammoPill').evaluate((pill) => ({ hidden: pill.hidden, all: pill.children.length, spent: pill.querySelectorAll('.spent').length, label: pill.getAttribute('aria-label') }));
+
+test('asked for at an open window, the protester hands his pistol in; it fires six times, and whoever is hit is out for the period', async ({ page }) => {
+  test.slow();
+  await fakeSpeech(page);
+  await openGame(page);
+  await startRound(page);
+  await quietClass(page);
+
+  // he is out there with it: in the front row, in plain sight through the third window
+  const first = await gun(page);
+  expect(first).toMatchObject({ where: 'outside', held: false, rounds: 0, outside: true, inHand: false, canAsk: false });
+  expect(first.at[0]).toBeGreaterThan(4.6 + 1);
+  expect(first.at[0]).toBeLessThan(4.6 + 2.6);
+  expect(first.at[1]).toBeGreaterThan(1.7);
+  expect(first.at[1]).toBeLessThan(2.6);
+  expect(first.at[2]).toBeGreaterThan(0);
+  expect(first.at[2]).toBeLessThan(2);
+  expect((await pips(page)).hidden).toBe(true);
+  await expect(page.locator('#actFire')).toBeHidden();
+  // (the fire key is nothing without it)
+  await lookAcrossAt(page, 'steve');
+  await page.keyboard.press('x');
+  expect(await hooks(page, (s) => ({ shot: s.game.students.steve.shot, cues: s.audio.cues().includes('gunshot') }))).toEqual({ shot: false, cues: false });
+
+  // through a shut window there is no asking
+  await atTheWindow(page);
+  await expect(page.locator('#prompt')).toHaveText('EOpen the window');
+  await page.keyboard.press('q');
+  await play(page, 0.5);
+  expect((await gun(page)).where).toBe('outside');
+
+  // open, there is: on the call key, for want of a microphone
+  await page.keyboard.press('e');
+  await play(page, 1);
+  expect((await gun(page)).canAsk).toBe(true);
+  await expect(page.locator('#prompt')).toHaveText('EClose the windowQAsk for his gun');
+  await expect(page.locator('#actRollCall')).toHaveText('QAsk for his gun');
+  await page.keyboard.press('q');
+  expect(await gun(page)).toMatchObject({ where: 'asked', canAsk: false, held: false });
+  // he says something as he hands it over
+  const line = (await page.evaluate(() => window.__said)).at(-1).text;
+  expect(['Sure. I wasn’t using it.', 'Knock yourself out.', 'It’s for the cramps. But okay.']).toContain(line);
+  await expect(lastLog(page)).toHaveText(`You ask the man at the window for his pistol. “${line}”`);
+  // in over the sill and into the teacher's hand: six rounds
+  await play(page, 2.5);
+  expect(await gun(page)).toMatchObject({ where: 'held', held: true, rounds: 6, outside: false, inHand: true, canAsk: false });
+  await expect(page.locator('#log')).toContainText('He hands it in through the window. You have a pistol: 6 rounds.');
+  expect(await pips(page)).toEqual({ hidden: false, all: 6, spent: 0, label: 'Pistol: 6 rounds left' });
+  await expect(page.locator('#actFire')).toHaveText('XFire');
+  // there was only the one: asking again gets nothing
+  await expect(page.locator('#prompt')).toHaveText('EClose the window');
+  await page.keyboard.press('q');
+  await play(page, 0.5);
+  expect((await gun(page)).where).toBe('held');
+
+  // across the room, at whoever is in the crosshairs: a bang, a flash, and down they go
+  await lookAcrossAt(page, 'gabeIches');
+  expect(await hooks(page, (s) => Math.hypot(s.camera.position.x - s.world.students.gabeIches.position.x, s.camera.position.z - s.world.students.gabeIches.position.z))).toBeGreaterThan(3.5);
+  const cuesBefore = (await hooks(page, (s) => s.audio.cues())).length;
+  await page.keyboard.press('x');
+  await hooks(page, (s) => s.advance(30));
+  const cues = (await hooks(page, (s) => s.audio.cues())).slice(cuesBefore);
+  expect(cues[0]).toBe('gunshot');
+  expect(cues.filter((c) => c === 'gasp').length).toBeGreaterThanOrEqual(2);
+  expect((await gun(page)).flash).toBe(true);
+  await expect(lastLog(page)).toHaveText('BANG. Gabe Iches goes down, and is out for the period.');
+  expect(await hooks(page, (s) => ({ ...s.game.students.gabeIches }))).toMatchObject({ removed: true, shot: true, active: false, escaped: false });
+  expect(await pips(page)).toMatchObject({ all: 6, spent: 1, label: 'Pistol: 5 rounds left' });
+  await play(page, 1);
+  expect((await gun(page)).flash).toBe(false);
+  // flat on the floor where she was, and still there to be seen
+  const down = await hooks(page, (s) => ({ lying: s.yell().knocked.find((k) => k.id === 'gabeIches'), seen: s.world.students.gabeIches.visible, head: s.world.students.gabeIches.userData.headWorld.y }));
+  expect(down.lying).toMatchObject({ stay: true, down: true });
+  expect(down.lying.tilt).toBeGreaterThan(1.4);
+  expect(down.seen).toBe(true);
+  expect(down.head).toBeLessThan(0.6);
+  // gone from the class as far as everything else goes
+  expect(await hooks(page, (s) => ({ can: s.rules.canMisbehave(s.game, 'gabeIches'), desk: s.rules.summon(s.game, 'gabeIches'), slap: s.rules.canSlap(s.game, 'gabeIches') }))).toEqual({ can: false, desk: false, slap: false });
+  await lookAcrossAt(page, 'mikeOxlong');
+  await hooks(page, async (s) => { const h = s.world.students.gabeIches.userData.headWorld; s.lookAt(h.x, h.y, h.z, h.x, h.z - 1.5); await s.advance(100); await s.advance(100); });
+  expect(await hooks(page, (s) => s.context()?.id)).not.toBe('gabeIches');
+  // and she does not get up
+  await play(page, 8);
+  expect(await hooks(page, (s) => ({ down: s.yell().knocked.find((k) => k.id === 'gabeIches').down, head: s.world.students.gabeIches.userData.headWorld.y }))).toMatchObject({ down: true });
+
+  // at nobody: it goes off all the same, and the round is gone
+  await hooks(page, async (s) => { s.lookAt(0, 3.1, 0, 0, -4.5); await s.advance(100); await s.advance(100); });
+  expect(await hooks(page, (s) => s.context())).toBe(null);
+  await page.keyboard.press('x');
+  await hooks(page, (s) => s.advance(30));
+  await expect(lastLog(page)).toHaveText('BANG. Nobody is hit. There is a new hole in the ceiling.');
+  expect(await hooks(page, (s) => ({ rounds: s.game.gun.rounds, shot: s.game.tally.shot, fired: s.game.tally.gunshots }))).toEqual({ rounds: 4, shot: 1, fired: 2 });
+
+  // up close the prompt says who, and the button does what the key does
+  await faceStudent(page, 'benDover');
+  await expect(page.locator('#prompt')).toContainText('XShoot Ben Dover');
+  await page.locator('#actFire').click();
+  await hooks(page, (s) => s.advance(30));
+  expect(await hooks(page, (s) => s.game.students.benDover.shot)).toBe(true);
+  expect(await pips(page)).toMatchObject({ spent: 3 });
+
+  // three more into the ceiling, and then it only clicks
+  await hooks(page, async (s) => { s.lookAt(0, 3.1, 0, 0, -4.5); await s.advance(100); await s.advance(100); });
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('x');
+    await hooks(page, (s) => s.advance(100));
+  }
+  expect(await pips(page)).toEqual({ hidden: false, all: 6, spent: 6, label: 'Pistol: 0 rounds left' });
+  await lookAcrossAt(page, 'steve');
+  await page.keyboard.press('x');
+  await hooks(page, (s) => s.advance(30));
+  expect(await hooks(page, (s) => ({ cue: s.audio.cues().at(-1), steve: s.game.students.steve.shot, fired: s.game.tally.gunshots }))).toEqual({ cue: 'gunClick', steve: false, fired: 6 });
+  await expect(lastLog(page)).toHaveText('Click. It’s empty.');
+
+  // the bell: the report takes it seriously, and the breakdown has a line for it
+  await hooks(page, (s) => {
+    for (const st of Object.values(s.game.students)) { st.active = false; st.escalation = 0; }
+    s.game.spawnTimer = Infinity;
+    s.fastForward(s.game.tuning.period + 1);
+  });
+  await expect(page.locator('#endTitle')).toHaveText('You Made It');
+  await expect(page.locator('#endText')).toContainText('Ben Dover and Gabe Iches spent the rest of the period on the floor.');
+  await expect(page.locator('#endText')).not.toContainText('principal’s office');
+  await expect(page.locator('#endText')).not.toContainText('Every kid stayed in their seat');
+  await expect(page.locator('#gradeNotes')).toContainText('students shot ×2: −50');
+  await page.locator('#endTitle').click();
+  await expect(page.locator('#breakdownList [data-stat="shot"] span')).toHaveText('Students shot');
+  await expect(page.locator('#statShot')).toHaveText('2');
+  await expect(page.locator('#statPrincipal')).toHaveText('0');
+
+  // the next period: it is back in his fist, and everybody is back in their seat
+  await page.locator('#restartBtn').click();
+  await page.waitForFunction(() => window.__substitute.running);
+  await hooks(page, (s) => s.advance(100));
+  expect(await gun(page)).toMatchObject({ where: 'outside', held: false, rounds: 0, outside: true, inHand: false });
+  expect((await pips(page)).hidden).toBe(true);
+  await expect(page.locator('#actFire')).toBeHidden();
+  expect(await hooks(page, (s) => ({ knocked: s.yell().knocked, shot: Object.values(s.game.students).filter((st) => st.shot || st.removed).length, head: s.world.students.gabeIches.userData.headWorld.y })))
+    .toMatchObject({ knocked: [], shot: 0 });
+});
+
+test('with a microphone the words do it: “Can I have that?”, but only with a window open and while he still has it', async ({ page }) => {
+  await fakeMicrophone(page);
+  await fakeSpeech(page);
+  await openGame(page);
+  await startRound(page);
+  await quietClass(page);
+  await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+
+  // the windows are shut: he can't hear, and nothing comes of it
+  await page.evaluate(() => window.__mic.say('can I have that'));
+  await play(page, 0.5);
+  expect((await gun(page)).where).toBe('outside');
+
+  // with one open the prompt says what to say, and ordinary talk is still just talk
+  await atTheWindow(page);
+  await page.keyboard.press('e');
+  await play(page, 1);
+  await expect(page.locator('#prompt')).toHaveText('EClose the windowSay “Can I have that?”');
+  await page.evaluate(() => window.__mic.say('what is that'));
+  await play(page, 0.5);
+  expect((await gun(page)).where).toBe('outside');
+  // ...from anywhere in the room, however the recogniser writes it down
+  await hooks(page, async (s) => { s.lookAt(0, 1.5, 6, -3, -2); await s.advance(100); });
+  await page.evaluate(() => window.__mic.say('could I get that please', 'could i get that, please?'));
+  expect((await gun(page)).where).toBe('asked');
+  await expect(page.locator('#log')).toContainText('You ask the man at the window for his pistol.');
+  // (it was not taken for somebody's name, or shouted at anybody)
+  await expect(page.locator('#log')).not.toContainText('nobody’s name');
+  await play(page, 2.5);
+  expect(await gun(page)).toMatchObject({ where: 'held', held: true, rounds: 6 });
+
+  // once it has been handed over the words are only words
+  await page.evaluate(() => window.__mic.say('can I have that'));
+  await play(page, 1);
+  expect(await gun(page)).toMatchObject({ where: 'held', rounds: 6, canAsk: false });
+  expect(await hooks(page, (s) => s.game.tally.gunshots)).toBe(0);
+});
+
+test('when the last student in the room goes down, there is nobody left to teach', async ({ page }) => {
+  await openGame(page);
+  await startRound(page);
+  await quietClass(page);
+  // (a pistol with a round for everybody, and all but one of them already on the floor)
+  const last = await hooks(page, (s) => {
+    s.game.tuning.gunRounds = 8;
+    s.rules.takeGun(s.game);
+    const ids = s.game.roster.map((r) => r.id);
+    for (const id of ids.slice(0, -1)) s.rules.fire(s.game, id);
+    s.fastForward(0);
+    return ids.at(-1);
+  });
+  await play(page, 1);
+  expect(await hooks(page, (s) => ({ over: s.game.phase, lying: s.yell().knocked.filter((k) => k.stay).length, seen: Object.values(s.world.students).filter((g) => g.visible).length })))
+    .toEqual({ over: 'lesson', lying: 7, seen: 8 });
+  await expect(page.locator('#endOverlay')).toBeHidden();
+
+  await lookAcrossAt(page, last);
+  await page.keyboard.press('x');
+  await hooks(page, (s) => s.advance(30));
+  expect(await hooks(page, (s, id) => s.game.students[id].shot, last)).toBe(true);
+  await hooks(page, (s) => s.fastForward(s.game.tuning.emptyRoomDelay + 1));
+  await expect(page.locator('#endOverlay')).toBeVisible();
+  await expect(page.locator('#endTitle')).toHaveText('Nobody Left to Teach');
+  expect(await hooks(page, (s) => s.game.outcome)).toMatchObject({ won: false, reason: 'empty' });
+  await page.locator('#endTitle').click();
+  await expect(page.locator('#statShot')).toHaveText('8');
+});

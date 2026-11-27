@@ -219,6 +219,11 @@ export const TUNING = {
   // What walking out is worth when the breakdown names the biggest nuisance: this many seconds
   // of acting up, on top of the time they really spent at it.
   escapeTrouble: 30,
+  // The pistol the teacher can talk a protester out of (gun.js): how many rounds are in it, and
+  // how much quieter everybody else who is acting up gets when it goes off (half that, for a
+  // shot that hits nobody).
+  gunRounds: 6,
+  gunClassCalm: 30,
 
   // Attendance: the teacher calls names, and a student who hears theirs answers. The voice
   // carries hearQuiet metres over a quiet class, down to hearLoud when chaos reaches 100%.
@@ -266,6 +271,7 @@ export const TUNING = {
     slap: 8,
     pelt: 3,
     escape: 15, // a student who lost it and left
+    shot: 25, // a student shot (they are only out for the period, but the office takes a dim view)
     closeCall: 5, // the period's closest call reached closeCallAt
     closeCallAt: 75,
     veryCloseCall: 10, // the period's closest call reached veryCloseCallAt

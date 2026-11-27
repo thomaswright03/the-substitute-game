@@ -14,6 +14,7 @@ import { talkingTo } from './converse.js';
 import { toggleSeatChart } from './seating.js';
 import { alarmState } from './alarm.js';
 import { windowOpen } from './crowd.js';
+import { canAskForGun, fireAction, gunKey } from './gun.js';
 import { asideWaiting } from './asides.js';
 import { keyLabel, keyLabelsVersion } from './keys.js';
 
@@ -192,10 +193,12 @@ function handsKey(ctx, game) {
   if (ctx && (ctx.kind === 'note' || ctx.kind === 'panel')) return speaking + alarmState().code + alarmState().unlocked;
   if (ctx && ctx.kind === 'take') return speaking + game.stash.length + game.desk.join(',');
   if (ctx && ctx.kind === 'clipboard') return speaking + S.instructionsRead;
-  if (ctx && ctx.kind === 'window') return speaking + windowOpen(Number(ctx.id));
-  if (!touchable(ctx)) return speaking;
+  // (and what there is to be done with the pistol: asking for it, and how many rounds are in it)
+  const armed = gunKey() + '|';
+  if (ctx && ctx.kind === 'window') return speaking + armed + windowOpen(Number(ctx.id));
+  if (!touchable(ctx)) return speaking + armed;
   const slap = inSlapRange() && R.canSlap(game, ctx ? ctx.id : '') ? 's' : '';
-  return speaking + slap + game.stash.join(',');
+  return speaking + armed + slap + game.stash.join(',');
 }
 
 /**
@@ -228,7 +231,9 @@ export function updatePromptAndActions() {
   // the teacher can speak for the whole period. With a microphone the class hears all of it, and
   // the button (like its key) is held to mute; without one, the button does the talking
   const voice = callsByVoice();
-  const canAsk = S.running && (voice || (!frozen() && (game.phase === 'attendance' || touchable(ctx) || asideWaiting() || (!!ctx && (ctx.kind === 'seated' || ctx.kind === 'visitor')))));
+  // (at an open window, with a man outside who has a pistol, it is how he is asked for it)
+  const askGun = !!ctx && ctx.kind === 'window' && canAskForGun();
+  const canAsk = S.running && (voice || (!frozen() && (game.phase === 'attendance' || touchable(ctx) || asideWaiting() || askGun || (!!ctx && (ctx.kind === 'seated' || ctx.kind === 'visitor')))));
   // a pill shows what the microphone is making of the teacher's words, who they are being said
   // to, and when it is muted (during the roll the attendance panel shows all that)
   const to = talkingTo();
@@ -302,6 +307,8 @@ export function updatePromptAndActions() {
         const open = windowOpen(Number(ctx.id));
         parts.push({ key: keyLabel('help'), text: t(open ? 'prompt.windowShut' : 'prompt.windowOpen') });
         primary = t(open ? 'actions.windowShut' : 'actions.windowOpen');
+        // the man out there with the pistol can be asked for it: aloud, or (with no microphone) on the call key
+        if (askGun) parts.push(voice ? { key: null, text: t('prompt.askGunVoice') } : { key: keyLabel('rollCall'), text: t('prompt.askGun') });
         break;
       }
       case 'seated':
@@ -329,6 +336,9 @@ export function updatePromptAndActions() {
   const canThrowNow = !!ctx && touchable(ctx) && !!thrown;
   if (ctx && canSlapNow) parts.push({ key: keyLabel('slap'), text: t('prompt.slap', { name: name(ctx.id) }) });
   if (ctx && canThrowNow) parts.push({ key: keyLabel('pelt'), text: t('prompt.pelt', { name: name(ctx.id), item: t('items.' + thrown) }) });
+  // with the pistol in hand, anybody in the crosshairs can be shot (and the key fires it at nobody, too)
+  const armed = S.running && !frozen() && game.gun.held;
+  if (ctx && armed && touchable(ctx)) parts.push({ key: keyLabel('fire'), text: t('prompt.fire', { name: name(ctx.id) }) });
   renderPrompt(parts);
   el.crosshair.classList.toggle('target', !!ctx && ctx.kind !== 'calm' && ctx.kind !== 'detained');
 
@@ -340,9 +350,12 @@ export function updatePromptAndActions() {
   if (canSlapNow) setButton(el.actSlap, keyLabel('slap'), t('actions.slap'));
   el.actPelt.hidden = !canThrowNow;
   if (canThrowNow) setButton(el.actPelt, keyLabel('pelt'), t('actions.pelt') + ' ' + t('items.' + thrown));
+  el.actFire.hidden = !armed;
+  if (armed) setButton(el.actFire, keyLabel('fire'), t('actions.fire'));
   el.actRollCall.hidden = !canAsk;
   if (canAsk) {
     const label = voice ? t('rollCall.buttonVoice')
+      : askGun ? t('rollCall.buttonAskGun')
       : ctx && ctx.kind === 'seated' ? t('rollCall.buttonCallUp') : ctx && ctx.kind === 'visitor' ? t('rollCall.buttonTalk', { name: name(ctx.id) })
       : game.phase === 'attendance' ? t('rollCall.button') : t('rollCall.buttonShoutAt', { name: ctx ? name(ctx.id) : '' });
     setButton(el.actRollCall, keyLabel('rollCall'), label);
@@ -359,6 +372,7 @@ export function setupActionButtons() {
     [el.actDiscipline, disciplineAction],
     [el.actSlap, slapAction],
     [el.actPelt, peltAction],
+    [el.actFire, fireAction],
     [el.actSeats, () => toggleSeatChart(false)],
   ];
   for (const [btn, fn] of buttons) {

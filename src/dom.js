@@ -55,7 +55,7 @@ export const el = {
   sheetOverlay: $('sheetOverlay'), sheetTitle: $('sheetTitle'), sheetList: $('sheetList'), sheetNever: $('sheetNever'), sheetLoud: $('sheetLoud'), sheetClose: $('sheetClose', HTMLButtonElement), deskSayBox: $('deskSayBox'), deskSay: $('deskSay', HTMLInputElement),
   attPanel: $('attendancePanel'), attQuestion: $('attQuestion'), attHint: $('attHint'), attAnswer: $('attAnswer'), attPips: $('attPips'),
   banner: $('reassignBanner'), seatChart: $('seatChart'), seatThreat: $('seatThreat'), seatGrid: $('seatGrid'), seatClose: $('seatClose', HTMLButtonElement),
-  actions: $('actions'), actPrimary: $('actPrimary', HTMLButtonElement), actDiscipline: $('actDiscipline', HTMLButtonElement), actSlap: $('actSlap', HTMLButtonElement), actPelt: $('actPelt', HTMLButtonElement), actRollCall: $('actRollCall', HTMLButtonElement), actSeats: $('actSeats', HTMLButtonElement),
+  actions: $('actions'), actPrimary: $('actPrimary', HTMLButtonElement), actDiscipline: $('actDiscipline', HTMLButtonElement), actSlap: $('actSlap', HTMLButtonElement), actPelt: $('actPelt', HTMLButtonElement), actFire: $('actFire', HTMLButtonElement), actRollCall: $('actRollCall', HTMLButtonElement), actSeats: $('actSeats', HTMLButtonElement),
   joystick: $('joystick'), knob: $('knob'),
 };
 

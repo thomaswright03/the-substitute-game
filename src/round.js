@@ -23,6 +23,7 @@ import { resetCrowd } from './crowd.js';
 import { resetHangman } from './hangman.js';
 import { resetYell } from './yell.js';
 import { clearCulprit } from './culprit.js';
+import { resetGun } from './gun.js';
 import { clearAliens } from './aliens.js';
 import { resetAlarm } from './alarm.js';
 import { resetPrincipal } from './principal.js';
@@ -138,6 +139,7 @@ function resetVisuals() {
   resetSolo();
   resetHangman();
   resetCrowd();
+  resetGun();
   clearAliens();
   resetAlarm();
   resetDeskside();
@@ -207,11 +209,13 @@ function describeWin(game) {
   const c = game.counters;
   const removed = R.removedStudents(game).map(name);
   const escaped = R.escapedStudents(game).map(name);
+  const shot = R.shotStudents(game).map(name);
   const detainedIds = R.detainedStudents(game);
   const sentences = [];
   if (escaped.length) sentences.push(t('end.wonEscaped', { names: listNames(escaped) }));
   if (removed.length) sentences.push(t('end.wonRemoved', { names: listNames(removed) }));
-  if (!escaped.length && !removed.length) sentences.push(t('end.wonAllStayed'));
+  if (shot.length) sentences.push(t('end.wonShot', { names: listNames(shot) }));
+  if (!escaped.length && !removed.length && !shot.length) sentences.push(t('end.wonAllStayed'));
   if (detainedIds.length === 1) {
     const who = student(detainedIds[0]);
     sentences.push(t('end.wonDetainedOne', { name: name(who.id), possessive: t('pronoun.' + who.pronoun + '.possessive') }));

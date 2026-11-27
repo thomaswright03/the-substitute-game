@@ -24,6 +24,8 @@
     "yell": ["yell.mp3"],
     "whoosh": ["whoosh.mp3"],
     "slap": ["slap.mp3"],
-    "cry": ["cry.mp3"]
+    "cry": ["cry.mp3"],
+    "gunshot": ["gunshot.mp3"],
+    "gunClick": ["gunClick.mp3"]
   }
 }
