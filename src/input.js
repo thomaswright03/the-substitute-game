@@ -6,6 +6,7 @@ import { applyLookDelta, joy, keys, look, releaseKeys } from './player.js';
 import { topDialog } from './dialogs.js';
 import { justPausedByEsc, requestLook, setupPointerLock, stopHoverLook, takeSkipNextMove } from './pointer.js';
 import { currentContext, disciplineAction, peltAction, primaryAction, slapAction } from './aim.js';
+import { fireAction } from './gun.js';
 import { startCalling, stopCalling } from './call.js';
 import { skipNote } from './asides.js';
 import { setSeatChart, toggleSeatChart } from './seating.js';
@@ -221,6 +222,7 @@ function onKeyDown(e) {
     case 'discipline': disciplineAction(); break;
     case 'slap': slapAction(); break;
     case 'pelt': peltAction(); break;
+    case 'fire': fireAction(); break;
     case 'seats': {
       // (looking at the sheet on the teacher's desk, the same key picks it up to read)
       const ctx = currentContext();

@@ -122,6 +122,7 @@
     <div class="heardPill" id="heardPill" role="status" hidden></div>
     <div class="showPill" id="showPill" role="status" hidden></div>
     <div class="culpritTag" id="culpritTag" hidden></div>
+    <div class="ammoPill" id="ammoPill" role="img" hidden></div>
     <div class="deskSayBox hangmanBox" id="hangmanBox" hidden><input class="deskSay" id="hangmanWord" type="text" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="The hangman word, then Enter" aria-label="The hangman word" data-i18n-attr="placeholder:hangman.typeHere;aria-label:hangman.typeLabel"></div>
     <div class="deskSayBox" id="deskSayBox" hidden><input class="deskSay" id="deskSay" type="text" maxlength="240" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Type what you say, then Enter" aria-label="Say something to the student you’re talking to" data-i18n-attr="placeholder:desk.typeHere;aria-label:desk.typeLabel"></div>
     <div class="threatCue" id="threatCue" hidden data-i18n="prompt.throwCue">Something’s coming. Turn around!</div>
@@ -139,6 +140,7 @@
         <button class="actBtn danger" id="actDiscipline" type="button" hidden></button>
         <button class="actBtn" id="actSlap" type="button" hidden></button>
         <button class="actBtn" id="actPelt" type="button" hidden></button>
+        <button class="actBtn danger" id="actFire" type="button" hidden></button>
         <button class="actBtn rollCall" id="actRollCall" type="button" hidden></button>
         <button class="actBtn" id="actSeats" type="button" hidden></button>
       </div>
@@ -286,6 +288,7 @@
           <ol id="breakdownList">
             <li data-stat="slaps"><span data-i18n="end.stat.slaps">Students slapped</span><strong id="statSlaps">0</strong></li>
             <li data-stat="sacrificed"><span data-i18n="end.stat.sacrificed">Students sacrificed by the principal</span><strong id="statPrincipal">0</strong></li>
+            <li data-stat="shot"><span data-i18n="end.stat.shot">Students shot</span><strong id="statShot">0</strong></li>
             <li data-stat="aliens"><span data-i18n="end.stat.aliens">Alien invasions</span><strong id="statAliens">0</strong></li>
             <li data-stat="tripleT"><span data-i18n="end.stat.tripleT">Triple T encounters</span><strong id="statTripleT">0</strong></li>
             <li data-stat="hits"><span data-i18n="end.stat.hits">Objects you were hit by</span><strong id="statHits">0</strong></li>

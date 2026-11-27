@@ -693,6 +693,18 @@ const CUES = {
   tick(a, dest, at) {
     tone(a, dest, at, { type: 'square', freq: 1250, dur: 0.05, peak: 0.08 });
   },
+  // the pistol (gun.js): a crack, the thump under it, and the room ringing afterwards
+  gunshot(a, dest, at) {
+    noise(a, dest, at, { dur: 0.12, peak: 0.95, filter: 'highpass', freq: 1500, q: 0.5, attack: 0.001 });
+    tone(a, dest, at, { type: 'square', freq: 900, to: 70, dur: 0.14, peak: 0.3, attack: 0.001 });
+    tone(a, dest, at, { type: 'sine', freq: 110, to: 38, dur: 0.4, peak: 0.7, attack: 0.002 });
+    noise(a, dest, at + 0.04, { dur: 0.9, peak: 0.3, filter: 'lowpass', freq: 900, to: 150, attack: 0.01, hold: 0.1 });
+  },
+  // ...and with nothing left in it: the hammer falling on nothing
+  gunClick(a, dest, at) {
+    noise(a, dest, at, { dur: 0.025, peak: 0.4, filter: 'highpass', freq: 3200, q: 0.8, attack: 0.001 });
+    tone(a, dest, at + 0.01, { type: 'triangle', freq: 1400, to: 900, dur: 0.04, peak: 0.15, attack: 0.001 });
+  },
   // the teacher yelling at somebody (yell.js): a scream, about three seconds of it, that wavers and gives out
   yell(a, dest, at) {
     const dur = 2.9;

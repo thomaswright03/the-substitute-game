@@ -129,6 +129,14 @@ the timeout corner.
   checked on its page as Creative Commons 0 and cut from the page's high-quality MP3 preview.
   Trimmed, made quieter (it plays under the yell) and saved in mono.
 
+Two more, added on 2026-11-27, are the pistol. From Freesound, each checked on its own page as
+Creative Commons 0 and cut from the page's high-quality MP3 preview.
+
+- `gunshot.mp3`: "Pistol Shot" (freesound.org/s/163456), uploader LeMudCrab. Faded at its end
+  and saved in mono.
+- `gunClick.mp3`: "Taurus G2c Dry Trigger Pull" (freesound.org/s/589848), uploader NoonerBear.
+  The first pull of the trigger, made louder and saved in mono.
+
 ## Removed: expressive face model (`assets/face.glb`) — licence unknown
 
 An earlier version of this repository (root commit `43e1b65`, still in git history) contained

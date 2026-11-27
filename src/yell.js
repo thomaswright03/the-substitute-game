@@ -9,7 +9,7 @@ import { S } from './session.js';
 import { camera, scene, world } from './world.js';
 import { characterData, poseCharacter } from './characters.js';
 import { play } from './audio.js';
-import { YELL_SECONDS, knockedAt } from './knock.js';
+import { KNOCK, YELL_SECONDS, knockedAt } from './knock.js';
 
 const STREAKS = 46;
 const BLAST = YELL_SECONDS; // the wind blows for as long as the yell lasts
@@ -17,7 +17,7 @@ const DYING = 0.5; // ...and falls away over its last half second
 const PAST = 1.4; // metres past the student it carries on
 const WHOOSH_SECONDS = 1.5; // how long the gust's recording is, as recorded
 
-/** @type {Map<string, {t: number, dx: number, dz: number}>} who has been blown over: how long ago, and which way */
+/** @type {Map<string, {t: number, dx: number, dz: number, stay: boolean}>} who has been knocked over: how long ago, which way, and whether they are staying down */
 const knocked = new Map();
 /** @type {{t: number, from: THREE.Vector3, along: THREE.Vector3, right: THREE.Vector3, up: THREE.Vector3, far: number} | null} the wind, while it blows */
 let blast = null;
@@ -69,7 +69,21 @@ export function yellAt(id) {
   if (!wind) wind = buildWind();
   // over they go, away from the teacher
   const flat = Math.hypot(along.x, along.z) || 1;
-  knocked.set(id, { t: 0, dx: along.x / flat, dz: along.z / flat });
+  knocked.set(id, { t: 0, dx: along.x / flat, dz: along.z / flat, stay: false });
+}
+
+/**
+ * Somebody goes down and stays down, for the rest of the period: flat on their back where they
+ * were, fallen away from (x, z). (The pistol: gun.js.)
+ * @param {string} id
+ * @param {number} x
+ * @param {number} z
+ */
+export function layOut(id, x, z) {
+  const g = world.students[id];
+  if (!g) return;
+  const dx = g.position.x - x, dz = g.position.z - z, far = Math.hypot(dx, dz) || 1;
+  knocked.set(id, { t: 0, dx: dx / far, dz: dz / far, stay: true });
 }
 
 /** @param {number} dt */
@@ -112,11 +126,13 @@ export function updateYell(dt) {
   for (const [id, k] of knocked) {
     const g = world.students[id];
     k.t += dt;
-    const at = knockedAt(k.t);
-    if (at.over || !g || !g.visible || !S.running) {
+    // (one who is staying down gets as far as the floor, and no further: a shorter fall than a yell's)
+    const at = k.stay ? knockedAt(Math.min(k.t, KNOCK.fly + 0.01)) : knockedAt(k.t);
+    if (!g || (!k.stay && (at.over || !g.visible || !S.running))) {
       knocked.delete(id);
       continue;
     }
+    if (k.stay) at.back *= 0.55;
     const data = characterData(g);
     // what is on their desk stays on it (they are put back in their place, and it with them, every frame)
     const items = data.parts.deskItems;
@@ -150,7 +166,7 @@ export function yellNow() {
     wind: blast ? blast.t : null,
     knocked: [...knocked].map(([id, k]) => {
       const at = knockedAt(k.t), g = world.students[id];
-      return { id, t: k.t, down: at.down, back: at.back, tilt: at.tilt, x: g.position.x, y: g.position.y, z: g.position.z };
+      return { id, t: k.t, down: k.stay ? k.t >= KNOCK.fly : at.down, stay: k.stay, back: at.back, tilt: at.tilt, x: g.position.x, y: g.position.y, z: g.position.z };
     }),
   };
 }

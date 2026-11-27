@@ -96,7 +96,7 @@
 
 /* Sizes are multiples of --px. They are declared again on each HUD layer so that there they
    follow the HUD's larger --px; a custom property takes its value where it is declared. */
-:root, .hud, .studentLayer, .topStack, .crosshair, .prompt, .heardPill, .deskSayBox, .showPill, .culpritTag, .threatCue, .speechBubble, .noteCard, .dirArrow, .bottomBar, .overlay {
+:root, .hud, .studentLayer, .topStack, .crosshair, .prompt, .heardPill, .deskSayBox, .showPill, .culpritTag, .ammoPill, .threatCue, .speechBubble, .noteCard, .dirArrow, .bottomBar, .overlay {
   /* type scale: five steps, nothing below 12px (plus --fs-6 and --fs-7 for headings, above) */
   --fs-1: calc(12 * var(--px));
   --fs-2: calc(14 * var(--px));
@@ -126,7 +126,7 @@
 
 /* The HUD was laid out for a stage about 1100px wide (a 1280x720 window). On wider stages it
    grows in proportion, up to twice its size; on narrower ones, phones included, it keeps it. */
-.hud, .studentLayer, .topStack, .crosshair, .prompt, .heardPill, .deskSayBox, .showPill, .culpritTag, .threatCue, .speechBubble, .noteCard, .dirArrow, .bottomBar, .overlay {
+.hud, .studentLayer, .topStack, .crosshair, .prompt, .heardPill, .deskSayBox, .showPill, .culpritTag, .ammoPill, .threatCue, .speechBubble, .noteCard, .dirArrow, .bottomBar, .overlay {
   --px: clamp(1px, 100cqw / 1100, 2px);
 }
 
@@ -491,6 +491,14 @@ select:hover { border-color: color-mix(in srgb, var(--chalk) 45%, transparent); 
   animation: culprit 0.35s ease-in-out infinite alternate;
 }
 @keyframes culprit { from { scale: 1; } to { scale: 1.12; } }
+/* the rounds left in the pistol (gun.js): a pip for each, small, at the edge of the view */
+.ammoPill {
+  position: absolute; right: var(--gutter); bottom: calc(150 * var(--px)); z-index: 4; pointer-events: none; display: flex; gap: var(--space-2);
+  background: color-mix(in srgb, var(--board-deep) 70%, transparent); border-radius: var(--radius-s); padding: var(--space-3) var(--space-4);
+}
+.ammoPill[hidden] { display: none; }
+.ammoPill i { width: calc(7 * var(--px)); height: calc(16 * var(--px)); border-radius: calc(3 * var(--px)) calc(3 * var(--px)) 1px 1px; background: var(--pencil-yellow); }
+.ammoPill i.spent { background: color-mix(in srgb, var(--chalk) 18%, transparent); }
 /* typing to the student at the teacher's desk, for players without a microphone (deskside.js) */
 .deskSayBox {
   position: absolute; left: 50%; bottom: calc(96 * var(--px)); transform: translateX(-50%); z-index: 6;

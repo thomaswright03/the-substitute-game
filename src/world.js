@@ -456,7 +456,8 @@ export function updateStudents(dt) {
     const st = S.game.students[s.id];
     const beingMarchedOut = S.principalSeq && S.principalSeq.id === s.id;
     const leavingNow = isLeaving(s.id); // lost it, and on their way out of a window, the door or the wall
-    if (st.removed && !beingMarchedOut && !leavingNow) {
+    // (one who has been shot is gone from the class, but not from the floor: yell.js lays them out)
+    if (st.removed && !st.shot && !beingMarchedOut && !leavingNow) {
       g.visible = false;
       data.headWorld = null;
       continue;
@@ -479,7 +480,7 @@ export function updateStudents(dt) {
         data.headWorld = null;
         continue;
       }
-      const floored = S.floored.has(s.id), panic = S.cutscene !== null && !S.dreading;
+      const floored = S.floored.has(s.id) || st.shot, panic = S.cutscene !== null && !S.dreading && !st.shot;
       const up = stepRoam(s.id, panic ? 'wander' : roamWant(s, st), chair, floored || lift || S.dreading || S.game.elapsed < st.frozenUntil ? 0 : dt, leaving, Math.random, panic, panic ? S.threat : null);
       if (up && up.out) {
         // through it, and gone

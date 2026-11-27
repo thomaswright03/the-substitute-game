@@ -41,6 +41,9 @@ stays on the floor for as long as it lasts, which is `YELL_SECONDS` in `src/knoc
 `whoosh` (the gust of wind that goes with it, quieter: it plays at the same moment, slowed down
 to last as long).
 
+The pistol: `gunshot` (one shot, under a second) and `gunClick` (the trigger pulled on an empty
+chamber).
+
 Two names are loops, not single sounds. `cry` is a student in the timeout corner: a few
 seconds or more of somebody crying quietly to themselves, played from where they sit, never
 loud (the game turns it well down), one copy for each student who is there.

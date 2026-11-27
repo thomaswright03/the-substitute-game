@@ -6,6 +6,7 @@ import { pushLog } from './log.js';
 import { showRollCallAnswer } from './rollcall.js';
 import { onSwap, renderSeatChart } from './seating.js';
 import { markCulprit } from './culprit.js';
+import { gunEmpty, gunHit, gunMissed } from './gun.js';
 import { yellAt } from './yell.js';
 import { clearProjectile, dropOnFloor, hitFlash, holdToThrow, launchProjectile, slapVisual, throwAtStudent } from './effects.js';
 import { gatherStorm, strike } from './lightning.js';
@@ -169,6 +170,10 @@ function handleEvent(e) {
       // no menu: they are marked as the culprit, and what happens next is up to the teacher (F, from close by)
       markCulprit(e.id);
       break;
+    // the pistol (gun.js): somebody hit, nobody hit, or nothing left in it
+    case 'shot': gunHit(e.id); renderSeatChart(); break;
+    case 'gunFired': gunMissed(); break;
+    case 'gunEmpty': gunEmpty(); break;
     case 'over':
       // the bell only rings when time runs out; a student storming off ends the period early
       if (e.outcome.reason === 'bell' || e.outcome.reason === 'attendance') play('bell', { long: true });

@@ -3,7 +3,7 @@
 // nothing else bound to those keys. The letters shown in the controls, the hint bar and the
 // prompts are the ones printed on the player's own keyboard.
 
-/** @typedef {'forward' | 'left' | 'back' | 'right' | 'help' | 'discipline' | 'seats' | 'rollCall' | 'slap' | 'pelt' | 'pause' | 'mute' | 'skip'} Action */
+/** @typedef {'forward' | 'left' | 'back' | 'right' | 'help' | 'discipline' | 'seats' | 'rollCall' | 'slap' | 'pelt' | 'fire' | 'pause' | 'mute' | 'skip'} Action */
 
 // action -> the physical key it is bound to (named after the key in the US layout)
 /** @type {Readonly<Record<Action, string>>} */
@@ -18,6 +18,7 @@ export const BINDINGS = {
   rollCall: 'KeyQ',
   slap: 'KeyG',
   pelt: 'KeyT',
+  fire: 'KeyX', // the pistol, once the teacher has it (gun.js)
   pause: 'KeyP',
   mute: 'KeyM',
   skip: 'KeyN', // "never mind": puts away a note the teacher was about to read out
@@ -119,6 +120,7 @@ export function keyNames() {
     rollCallKey: keyLabel('rollCall'),
     slapKey: keyLabel('slap'),
     peltKey: keyLabel('pelt'),
+    fireKey: keyLabel('fire'),
     pauseKey: keyLabel('pause'),
     muteKey: keyLabel('mute'),
     skipKey: keyLabel('skip'),

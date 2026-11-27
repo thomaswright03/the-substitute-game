@@ -21,6 +21,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {boolean} detained
  * @property {boolean} removed gone from the room: marched out by the principal, or out by themselves
  * @property {boolean} escaped lost it and left: out of a window, out of the door, or through the wall
+ * @property {boolean} shot out for the period, flat on the floor where they fell (they count as gone from the class, like one who has been removed, but they are still lying there)
  * @property {boolean} atDesk called up to the teacher's desk (on their way there, or standing at it)
  * @property {number} activatedAt game time they started acting up
  * @property {number} warnedUntil the phone warning lasts until this game time
@@ -71,6 +72,10 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  *   | {type: 'teacherHit', id: string, how: 'slap' | 'throw', item: import('./data.js').ItemId | null, angry: boolean}
  *   | {type: 'swap', a: string, b: string, separated: string[][], together: string[][]}
  *   | {type: 'hit', id: string, first: boolean, item: import('./data.js').ItemId, brazen: boolean}
+ *   | {type: 'gunTaken', rounds: number}
+ *   | {type: 'shot', id: string, left: number}
+ *   | {type: 'gunFired', left: number}
+ *   | {type: 'gunEmpty'}
  *   | {type: 'over', outcome: Outcome}} RuleEvent
  */
 /** @typedef {RuleEvent & {t: number}} GameEvent a RuleEvent, stamped with the game time */
@@ -89,7 +94,8 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {Record<string, StudentState>} students
  * @property {{remaining: string[], delivered: number, callReadyAt: number, lastCalled: string | null}} attendance who is still to be marked present, and when the teacher can next call a name
  * @property {{helps: number, talks: number, detentions: number, principalCalls: number, zaps: number, hits: number, catches: number, slaps: number, pelts: number, escapes: number}} counters
- * @property {{tripleT: number, aliens: number, summons: number, trouble: Record<string, number>}} tally what the end-of-period breakdown counts and the report card doesn't: the visitors, the students called up to the desk, and how many seconds each student has spent acting up
+ * @property {{tripleT: number, aliens: number, summons: number, gunshots: number, shot: number, trouble: Record<string, number>}} tally what the end-of-period breakdown counts: the visitors, the students called up to the desk, the shots fired and the students they hit, and how many seconds each student has spent acting up
+ * @property {{held: boolean, rounds: number}} gun the pistol: whether the teacher has it, and how many rounds are left in it
  * @property {number} zapReadyAt
  * @property {{id: string, at: number} | null} zapStrike a bolt on its way: who it is for, and the game time it lands
  * @property {Throw | null} throw
@@ -134,7 +140,8 @@ export function createGame(options = {}) {
     counters: {
       helps: 0, talks: 0, detentions: 0, principalCalls: 0, zaps: 0, hits: 0, catches: 0, slaps: 0, pelts: 0, escapes: 0,
     },
-    tally: { tripleT: 0, aliens: 0, summons: 0, trouble: {} },
+    tally: { tripleT: 0, aliens: 0, summons: 0, gunshots: 0, shot: 0, trouble: {} },
+    gun: { held: false, rounds: 0 },
     zapReadyAt: 0,
     zapStrike: null,
     throw: null,
@@ -155,6 +162,7 @@ export function createGame(options = {}) {
       detained: false,
       removed: false,
       escaped: false,
+      shot: false,
       atDesk: false,
       activatedAt: 0,
       warnedUntil: -1,
@@ -1094,7 +1102,7 @@ export function endSpecial(game, reason) {
 /** @param {Game} game */
 export function interventions(game) {
   const c = game.counters;
-  return c.helps + c.talks + c.detentions + c.principalCalls + c.zaps + c.slaps + c.pelts;
+  return c.helps + c.talks + c.detentions + c.principalCalls + c.zaps + c.slaps + c.pelts + game.tally.shot;
 }
 
 // The report card for a round that reached the bell. Every deduction is listed.
@@ -1110,6 +1118,7 @@ export function report(game) {
   if (c.slaps) deductions.push({ kind: 'slaps', count: c.slaps, points: c.slaps * p.slap });
   if (c.pelts) deductions.push({ kind: 'pelts', count: c.pelts, points: c.pelts * p.pelt });
   if (c.escapes) deductions.push({ kind: 'escapes', count: c.escapes, points: c.escapes * p.escape });
+  if (game.tally.shot) deductions.push({ kind: 'shot', count: game.tally.shot, points: game.tally.shot * p.shot });
   if (game.maxChaos >= p.veryCloseCallAt) deductions.push({ kind: 'closeCall', count: 1, points: p.veryCloseCall });
   else if (game.maxChaos >= p.closeCallAt) deductions.push({ kind: 'closeCall', count: 1, points: p.closeCall });
   const score = Math.max(0, 100 - deductions.reduce((sum, d) => sum + d.points, 0));
@@ -1120,7 +1129,12 @@ export function report(game) {
 
 /** @param {Game} game */
 export function removedStudents(game) {
-  return game.roster.filter((s) => game.students[s.id].removed && !game.students[s.id].escaped).map((s) => s.id);
+  return game.roster.filter((s) => game.students[s.id].removed && !game.students[s.id].escaped && !game.students[s.id].shot).map((s) => s.id);
+}
+
+/** Who was shot, and spent the rest of the period on the floor. @param {Game} game */
+export function shotStudents(game) {
+  return game.roster.filter((s) => game.students[s.id].shot).map((s) => s.id);
 }
 
 /** Who lost it and left, by a window, the door or the wall. @param {Game} game */
@@ -1131,6 +1145,62 @@ export function escapedStudents(game) {
 /** @param {Game} game */
 export function detainedStudents(game) {
   return game.roster.filter((s) => game.students[s.id].detained).map((s) => s.id);
+}
+
+/* ---------------- the pistol ---------------- */
+
+// A protester's pistol, handed in through an open window (gun.js). The teacher has it for the
+// rest of the period, with the rounds that were in it.
+/** @param {Game} game */
+export function takeGun(game) {
+  if (game.phase === 'over' || game.gun.held) return false;
+  game.gun.held = true;
+  game.gun.rounds = game.tuning.gunRounds;
+  emit(game, { type: 'gunTaken', rounds: game.gun.rounds });
+  return true;
+}
+
+/**
+ * The teacher pulls the trigger, with `id` in the crosshairs (or nobody). Returns what came of
+ * it: 'hit' (that student is out for the period, flat on the floor), 'missed' (a round gone, and
+ * nobody the worse for it), 'empty' (a click), or null when there is no pistol to fire.
+ * A student who is hit is gone from the class as far as every other rule goes: no misbehaving,
+ * no roll call, no desk, no game. If they were the last one in the room, there is nobody left
+ * to teach, and the period ends as it does when the last of them walks out.
+ * @param {Game} game
+ * @param {string | null} id
+ * @returns {'hit' | 'missed' | 'empty' | null}
+ */
+export function fire(game, id) {
+  if (game.phase === 'over' || !game.gun.held) return null;
+  if (game.gun.rounds <= 0) {
+    emit(game, { type: 'gunEmpty' });
+    return 'empty';
+  }
+  const t = game.tuning;
+  game.gun.rounds--;
+  game.tally.gunshots++;
+  const st = id ? game.students[id] : null;
+  if (!id || !st || st.removed) {
+    emit(game, { type: 'gunFired', left: game.gun.rounds });
+    // everybody heard it
+    bumpOthers(game, '', -t.gunClassCalm / 2);
+    return 'missed';
+  }
+  if (game.throw && game.throw.id === id) game.throw = null;
+  calm(game, id);
+  st.atDesk = false;
+  st.removed = true;
+  st.shot = true;
+  game.tally.shot++;
+  emit(game, { type: 'shot', id, left: game.gun.rounds });
+  bumpOthers(game, id, -t.gunClassCalm);
+  resolveAttendanceForRemoved(game, id);
+  if (game.emptyAt === null && game.roster.every((s) => game.students[s.id].removed)) {
+    game.emptyAt = game.elapsed + t.emptyRoomDelay;
+    game.lastOut = id;
+  }
+  return 'hit';
 }
 
 /* ---------------- the breakdown ---------------- */
@@ -1159,7 +1229,7 @@ export function biggestNuisance(game) {
 }
 
 /** What the breakdown counts, in the order it is read out. */
-const BREAKDOWN = /** @type {const} */ (['slaps', 'sacrificed', 'aliens', 'tripleT', 'hits', 'pelts', 'escapes', 'summons', 'zaps', 'detentions']);
+const BREAKDOWN = /** @type {const} */ (['slaps', 'sacrificed', 'shot', 'aliens', 'tripleT', 'hits', 'pelts', 'escapes', 'summons', 'zaps', 'detentions']);
 
 /**
  * The period by the numbers, for the end screen: each count in the order it is read out, and
