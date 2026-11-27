@@ -31,8 +31,11 @@ explains this and shows the command above.
 
 A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real time on Standard, four on Relaxed.
 
-1. **Take attendance first, out loud.** You hold the attendance sheet in your left hand. Read
-   a name off it into your microphone: the student who hears their name puts a hand up,
+1. **Take attendance first, out loud.** The regular teacher left two things on the desk at
+   the front: a sheet of instructions and the attendance sheet. Read the instructions (look at
+   them and press **R**), then pick the attendance sheet up (look at it and press **E**): nobody
+   is marked present until it is in your hand, and it is not yours to pick up until the
+   instructions have been read. Then read a name off it into your microphone: the student who hears their name puts a hand up,
    answers, and is ticked off the sheet. Everyone must be marked before the bell. Otherwise the
    period doesn't count and you lose.
    - **The class hears everything you say**, for as long as a period is running: there is no
@@ -70,7 +73,9 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      crying, for the rest of the period, but the class grumbles (+10% to others acting up).
      Two per period.
    - *Call the principal*: the student is marched out and the room sobers up (−20% to
-     others). Once per period, and it costs report points.
+     others). Once per period, and it costs report points. You can walk about and watch from
+     wherever you like while he works, but go near the pit while it is open and you are rooted
+     to the spot until it closes.
    - *Zap*: you raise a hand and a storm cloud gathers over the student, who has a second and
      a half to regret everything before the bolt lands (skeleton and all) and leaves them
      smoking. Instant calm, but the commotion sets another student off. 20-second cooldown.
@@ -93,11 +98,16 @@ that starts with a name ("Ben Dover, put that phone away") goes straight to that
 microphone, look at a student and press Q, then press Enter and type. Be careful what else you
 say out loud: the sheet on your desk has a name on it that should never be mentioned.
 
+**Steve's flute solo** is next on the instructions once attendance is done, and the whole class
+is wanted for it: it will not start while anybody still in the room is acting up or out of their
+seat. Settle them, say "Steve, come on up", and sit down at your desk to watch.
+
 **A word at your desk.** Look at the chair behind the teacher's desk and press E to sit down.
 From the chair, say a student's name (or, without a microphone, look at a student and press Q)
 and they walk up to the front. Once they are standing at your desk you can talk to them: say
-anything, or press Enter and type it, and they answer in character. "Go sit down" (or E) sends
-them back; E again, or walking off, gets you up. A student at your desk is no trouble, but the
+anything, or press Enter and type it, and they answer in character. "Go sit down" sends them
+back. Getting up (E, or walking off) ends the conversation, so the game asks first. A student at
+your desk is no trouble, but the
 rest of the class carries on behind them.
 
 Reach the bell and you get a report card (A to D). Points come off for hits taken, heavy

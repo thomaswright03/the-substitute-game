@@ -97,7 +97,7 @@ export function updateAim() {
 
 // What E / F would act on right now, or null. The same object is reused on every call (this
 // runs every frame), so read it straight away.
-/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'window' | 'board' | 'guess' | 'seated' | 'coming' | 'visitor' | 'take' | 'show'} ContextKind */
+/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'window' | 'board' | 'guess' | 'seated' | 'coming' | 'visitor' | 'take' | 'show' | 'clipboard'} ContextKind */
 /** @type {{kind: ContextKind, id: string}} */
 const context = { kind: 'calm', id: '' };
 /**
@@ -120,6 +120,8 @@ export function currentContext() {
   const thing = S.aim.thing;
   // something on the teacher's desk, there for the taking ('take' and its place on the desk)
   if (thing && thing.startsWith('take')) return ctx('take', thing.slice(4));
+  // (the attendance sheet, until it has been picked up)
+  if (thing === 'clipboard') return ctx('clipboard', '');
   // (except to read the sheet lying on it)
   if (desk && !S.seatChartOpen && thing !== 'note') return ctx(desk.kind, desk.id);
   // (a window's id is which one it is, counting from the board)
@@ -147,7 +149,7 @@ export function primaryAction() {
       else openKeypad();
       break;
     case 'note': openInstructions(); break;
-    case 'chair': case 'seated': case 'coming': case 'visitor': case 'take': case 'show': deskAction(ctx.kind, ctx.id); break;
+    case 'chair': case 'seated': case 'coming': case 'visitor': case 'take': case 'show': case 'clipboard': deskAction(ctx.kind, ctx.id); break;
     case 'window': toggleWindow(Number(ctx.id)); break;
     case 'board': drawItUp(); break;
     case 'guess': callOn(ctx.id); break;

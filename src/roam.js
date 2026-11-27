@@ -41,6 +41,8 @@ const ACROSS = [-4.0, BETWEEN, ROOM.rowsZ[1] + 1.35, 3.6];
  * @property {number} goneFor seconds since they lost it
  * @property {number} through how far through their way out they are, 0 to 1
  * @property {number} after seconds since they went through it
+ * @property {number} lane which side of an aisle they keep to, -1 to 1: no two walk quite the same line
+ * @property {number} pace how fast they are for a student, about 1
  */
 
 /** @type {Map<string, Roaming>} everyone who is out of their seat */
@@ -59,6 +61,38 @@ function cornerSeat(id) {
     else corner[i] = id;
   }
   return { x: TIMEOUT.x, z: TIMEOUT.seats[i] };
+}
+
+const LANE = 0.22; // metres to either side of the middle of an aisle a student may keep
+const SPREAD = 0.3; // ...and to either side of a spot they may stop at
+const ELBOW_ROOM = 0.9; // as near as one chooses to stand to where another is headed
+
+/**
+ * Somebody getting up.
+ * @param {Point} chair
+ * @param {() => number} rnd
+ * @returns {Roaming}
+ */
+function getsUp(chair, rnd) {
+  return { mode: 'wander', pos: { ...chair }, yaw: Math.PI, path: [], wait: 0, exit: null, climb: 0, moving: false, bolt: 0, goneFor: 0, through: 0, after: 0, lane: rnd() * 2 - 1, pace: 0.88 + rnd() * 0.26 };
+}
+
+/** Where a student is headed (or, with nowhere to go, standing). @param {Roaming} r */
+function headed(r) {
+  return r.path.length ? r.path[r.path.length - 1] : r.pos;
+}
+
+// Of some spots, best first, the best that nobody else is standing on or making for; and not
+// the very spot, but somewhere within a step of it.
+/**
+ * @param {string} id who is choosing
+ * @param {Point[]} spots
+ * @param {() => number} rnd
+ */
+function ownSpot(id, spots, rnd) {
+  const others = [...roaming].filter(([other, r]) => other !== id && solid(r)).map(([, r]) => headed(r));
+  const free = spots.find((spot) => !others.some((o) => Math.hypot(o.x - spot.x, o.z - spot.z) < ELBOW_ROOM)) || spots[0];
+  return { x: free.x + (rnd() * 2 - 1) * SPREAD, z: free.z + (rnd() * 2 - 1) * SPREAD };
 }
 
 /** Where on the left wall a hole can be made: clear of the cubbies, at the end of an open strip. */
@@ -101,22 +135,26 @@ function nearest(value, among) {
 }
 
 // A way from one point to another along the aisles: sideways to the nearest aisle, along it to
-// an open strip, across, and along the far aisle. Never through a desk.
+// an open strip, across, and along the far aisle. Never through a desk. `lane` (-1 to 1) is
+// which side of the aisles and strips it keeps to, so that two students going opposite ways
+// pass each other and don't meet nose to nose.
 /**
  * @param {Point} from
  * @param {Point} to
+ * @param {number} [lane]
  * @returns {Point[]}
  */
-export function wayBetween(from, to) {
+export function wayBetween(from, to, lane = 0) {
   const a = nearest(from.x, AISLES), b = nearest(to.x, AISLES);
+  const off = lane * LANE;
   /** @type {Point[]} */
-  const path = [{ x: a, z: from.z }];
+  const path = [{ x: a + off, z: from.z }];
   if (a !== b) {
     // cross on the open strip that makes the trip shortest
     const strip = ACROSS.reduce((best, z) => (Math.abs(z - from.z) + Math.abs(z - to.z) < Math.abs(best - from.z) + Math.abs(best - to.z) ? z : best));
-    path.push({ x: a, z: strip }, { x: b, z: strip });
+    path.push({ x: a + off, z: strip + off }, { x: b + off, z: strip + off });
   }
-  path.push({ x: b, z: to.z }, { x: to.x, z: to.z });
+  path.push({ x: b + off, z: to.z }, { x: to.x, z: to.z });
   // drop steps that go nowhere
   return path.filter((p, i) => i === 0 || Math.hypot(p.x - path[i - 1].x, p.z - path[i - 1].z) > 0.02);
 }
@@ -124,11 +162,12 @@ export function wayBetween(from, to) {
 // Somewhere to run to from whatever is after them: one of the spots furthest from it that isn't
 // right across the room from where they stand.
 /**
+ * @param {string} id
  * @param {Point} from
  * @param {Point} threat
  * @param {() => number} rnd
  */
-function awayFrom(from, threat, rnd) {
+function awayFrom(id, from, threat, rnd) {
   /** @type {{spot: Point, score: number}[]} */
   const spots = [];
   for (const x of AISLES) {
@@ -138,14 +177,19 @@ function awayFrom(from, threat, rnd) {
     }
   }
   spots.sort((a, b) => b.score - a.score);
-  return spots[Math.floor(rnd() * 4)].spot;
+  // (one of the best four, as the fancy takes them; and from there down the list, a spot of their own)
+  const first = Math.floor(rnd() * 4);
+  return ownSpot(id, [...spots.slice(first), ...spots.slice(0, first)].map((s) => s.spot), rnd);
 }
 
 const TOO_CLOSE = 3.2; // metres: nearer than this to what they are running from, they run again
 
-/** @param {() => number} rnd */
-function somewhere(rnd) {
-  return { x: AISLES[Math.floor(rnd() * AISLES.length)], z: ACROSS[Math.floor(rnd() * ACROSS.length)] };
+/** @param {string} id @param {() => number} rnd */
+function somewhere(id, rnd) {
+  const first = { x: AISLES[Math.floor(rnd() * AISLES.length)], z: ACROSS[Math.floor(rnd() * ACROSS.length)] };
+  // (that spot if it is free, or else the free one nearest to it)
+  const rest = AISLES.flatMap((x) => ACROSS.map((z) => ({ x, z }))).sort((p, q) => Math.hypot(p.x - first.x, p.z - first.z) - Math.hypot(q.x - first.x, q.z - first.z));
+  return ownSpot(id, rest, rnd);
 }
 
 /**
@@ -233,7 +277,7 @@ function standing(r) {
 export function beginExit(id, chair, rnd = Math.random) {
   let r = roaming.get(id);
   if (!r) {
-    r = { mode: 'wander', pos: { ...chair }, yaw: Math.PI, path: [], wait: 0, exit: null, climb: 0, moving: false, bolt: 0, goneFor: 0, through: 0, after: 0 };
+    r = getsUp(chair, rnd);
     roaming.set(id, r);
   }
   const onTheirWay = r.mode === 'escape' && r.exit;
@@ -267,6 +311,29 @@ export function getaways() {
   return list;
 }
 
+// The front of the room is one open strip: somebody called up there walks up their own aisle
+// and then straight to the spot, and goes back the same way. (The long way round by the nearest
+// aisle to the spot would take them past it and back.)
+const FRONT = ACROSS[0];
+
+/** @param {Point} at */
+function atTheFront(at) {
+  return at.z < FRONT + 0.45;
+}
+
+/** @param {Point} from @param {Point} spot somewhere along the front */
+function toTheFront(from, spot) {
+  if (atTheFront(from)) return [{ ...spot }];
+  const aisle = nearest(from.x, AISLES);
+  return [{ x: aisle, z: from.z }, { x: aisle, z: FRONT }, { ...spot }].filter((p, i, path) => i === 0 || Math.hypot(p.x - path[i - 1].x, p.z - path[i - 1].z) > 0.02);
+}
+
+/** @param {Point} chair */
+function fromTheFront(chair) {
+  const aisle = nearest(chair.x, AISLES);
+  return [{ x: aisle, z: FRONT }, { x: aisle, z: chair.z }, { ...chair }];
+}
+
 /**
  * Moves one student for this frame.
  * @param {string} id
@@ -283,7 +350,7 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
   let r = roaming.get(id);
   if (!r) {
     if (want === 'seat') return null;
-    r = { mode: 'wander', pos: { ...chair }, yaw: Math.PI, path: [], wait: 0, exit: null, climb: 0, moving: false, bolt: 0, goneFor: 0, through: 0, after: 0 };
+    r = getsUp(chair, rnd);
     roaming.set(id, r);
   }
 
@@ -302,18 +369,19 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
 
   // a change of plan
   if (want === 'seat' && r.mode !== 'return') {
+    // (from the front of the room it is along the front and down their own aisle: no detour)
+    r.path = atTheFront(r.pos) ? fromTheFront(chair) : wayBetween(r.pos, chair);
     r.mode = 'return';
-    r.path = wayBetween(r.pos, chair);
   } else if (want === 'escape' && r.mode !== 'escape') {
     r.mode = 'escape';
     if (!r.exit) r.exit = chooseExit(id, r.pos, rnd);
-    r.path = wayBetween(r.pos, r.exit.at);
+    r.path = wayBetween(r.pos, r.exit.at, r.lane);
   } else if (want === 'desk' && r.mode !== 'called') {
     r.mode = 'called';
-    r.path = wayBetween(r.pos, DESK_SPOT);
+    r.path = toTheFront(r.pos, DESK_SPOT);
   } else if (want === 'stage' && r.mode !== 'staged') {
     r.mode = 'staged';
-    r.path = wayBetween(r.pos, STAGE);
+    r.path = toTheFront(r.pos, STAGE);
   } else if (want === 'timeout' && r.mode !== 'timeout') {
     // in by the gate and along behind the chairs to their own, so as not to walk through anybody already sitting
     r.mode = 'timeout';
@@ -322,19 +390,19 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
   } else if (want === 'wander' && r.mode !== 'wander') {
     r.mode = 'wander';
     r.exit = null;
-    r.path = wayBetween(r.pos, threat ? awayFrom(r.pos, threat, rnd) : somewhere(rnd));
+    r.path = wayBetween(r.pos, threat ? awayFrom(id, r.pos, threat, rnd) : somewhere(id, rnd), r.lane);
   }
   // something is after them: when it gets close they are off again, wherever they were headed
   if (threat && r.mode === 'wander' && dt > 0) {
     r.bolt -= dt;
     if (r.bolt <= 0 && Math.hypot(threat.x - r.pos.x, threat.z - r.pos.z) < TOO_CLOSE) {
       r.bolt = 1;
-      r.path = wayBetween(r.pos, awayFrom(r.pos, threat, rnd));
+      r.path = wayBetween(r.pos, awayFrom(id, r.pos, threat, rnd), r.lane);
     }
   }
 
-  // walk
-  walk(r, (r.mode === 'wander' && !panic ? WALK : HURRY * (panic ? 1.3 : 1)) * dt);
+  // walk (each at their own pace, when it is up to them)
+  walk(r, (r.mode === 'wander' && !panic ? WALK * r.pace : HURRY * (panic ? 1.3 * r.pace : 1)) * dt);
 
   // at their way out: as ready to take it as they have got with leaving; anywhere else, they
   // come down off it (the hole they were opening shrinks, the door swings to)
@@ -358,7 +426,7 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
       // (one who has got away from something stays put, shaking, until it comes for them again)
       if (!threat && (r.wait <= 0 || panic)) {
         r.wait = 0.6 + rnd() * 1.6;
-        r.path = wayBetween(r.pos, somewhere(rnd));
+        r.path = wayBetween(r.pos, somewhere(id, rnd), r.lane);
       }
       if (threat) r.yaw = Math.atan2(threat.x - r.pos.x, threat.z - r.pos.z); // they can't look away
     }
@@ -383,7 +451,8 @@ export function doorPushed() {
   return open;
 }
 
-const BODY = 0.5; // metres: as close as two students on their feet get to each other
+const BODY = 0.6; // metres: as close as two students on their feet get to each other
+const SIDESTEP = 0.8; // how much of the room two students make for each other is to the side
 const EDGE = 0.3; // ...and as close as a shove can put one to a wall
 
 /** @param {Roaming} r */
@@ -414,7 +483,9 @@ export function shove(id, dx, dz) {
   if (r && solid(r)) shift(r, dx, dz);
 }
 
-/** Students on their feet don't stand in the same spot: any two that have run into each other step apart. */
+// Students on their feet don't stand in the same spot: any two that have run into each other
+// step apart, and each a little to their own side as well, so that two who meet head on go
+// round each other and on their way (and don't stand there pushing).
 export function keepApart() {
   const up = [...roaming.values()].filter(solid);
   for (let i = 0; i < up.length; i++) {
@@ -426,8 +497,10 @@ export function keepApart() {
       // (standing on the very same spot: one goes one way and one the other)
       if (d < 1e-4) { dx = 1; dz = 0; } else { dx /= d; dz /= d; }
       const half = (BODY - d) / 2;
-      shift(a, -dx * half, -dz * half);
-      shift(b, dx * half, dz * half);
+      // (only somebody who is going somewhere steps round: two standing still just make room)
+      const round = a.path.length || b.path.length ? half * SIDESTEP : 0;
+      shift(a, -dx * half - dz * round, -dz * half + dx * round);
+      shift(b, dx * half + dz * round, dz * half - dx * round);
     }
   }
 }

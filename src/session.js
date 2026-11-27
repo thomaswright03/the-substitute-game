@@ -63,12 +63,14 @@ export const S = {
   keypadOpen: false, // the emergency panel's keypad is up
   sheetOpen: false, // the regular teacher's instructions are being read, held up close
   instructionsRead: false, // ...and have been, this period (the first thing to do: see hud.js)
+  sheetInHand: false, // the attendance sheet has been picked up off the desk (the second: nobody is marked without it)
   show: false, // a performance is on: the class is held still to watch it (solo.js)
   chairLocked: false, // ...and the teacher stays in their chair for it
   /** @type {string | null} the student who has been called up to the front, not to the teacher's desk */
   onStage: null,
   dreading: false, // something is coming: nobody moves
   pinned: false, // ...and now the teacher can't either
+  pitHeld: false, // too near the principal's pit while it is open: the teacher stays put until it shuts
   /** @type {{x: number, z: number} | null} where the thing everybody is running from is */
   threat: null,
   /** @type {Projectile | null} */
@@ -96,6 +98,9 @@ export function teacherFree() {
   if (!frozen()) return true;
   // (a show holds the class, and keeps the teacher in their chair, but not their eyes)
   if (S.show && !S.paused && S.disciplineTarget === null && S.principalSeq === null && S.cutscene === null && !S.keypadOpen) return true;
+  // (the principal's visit holds the class too, but the teacher can walk about and watch it from
+  // wherever they like: principal.js stops them if they come too near the pit)
+  if (S.principalSeq !== null && !S.paused && S.disciplineTarget === null && S.cutscene === null && !S.keypadOpen && !S.show && !S.sheetOpen) return true;
   return S.cutscene === 'tripleT' && !S.pinned && !S.paused && S.disciplineTarget === null && S.principalSeq === null && !S.keypadOpen;
 }
 

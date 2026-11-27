@@ -22,6 +22,7 @@
     "cheer": ["cheer.mp3"],
     "aww": ["aww.mp3"],
     "yell": ["yell-1.mp3", "yell-2.mp3"],
-    "whoosh": ["whoosh.mp3"]
+    "whoosh": ["whoosh.mp3"],
+    "slap": ["slap.mp3"]
   }
 }

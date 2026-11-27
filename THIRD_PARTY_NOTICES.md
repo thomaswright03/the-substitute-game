@@ -113,6 +113,8 @@ its own page as Creative Commons 0 and cut from the page's high-quality MP3 prev
 - `cheer.mp3`: "Children Cheering Inside School" (freesound.org/s/640855), uploader Moulaythami.
   Its first four and a half seconds, faded out, saved in mono.
 - `aww.mp3`: "aww" (freesound.org/s/124996), uploader phmiller42. Trimmed and saved in mono.
+- `slap.mp3`: supplied by the repository owner on 2026-11-27 ("Slap sound effect.mp3"; its
+  source and licence are not recorded here). Cut to the slap itself and saved in mono.
 
 Three more, added on 2026-11-27, are the teacher yelling at a student. From Freesound, each
 checked on its own page as Creative Commons 0 and cut from the page's high-quality MP3 preview.

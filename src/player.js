@@ -79,6 +79,8 @@ function movePlayer(dt) {
     player.z = TEACHER_CHAIR.z;
     return;
   }
+  // (rooted to the spot: too near the principal's pit while it is open)
+  if (S.pitHeld) return;
 
   const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
   const rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
