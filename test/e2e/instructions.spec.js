@@ -38,29 +38,71 @@ test('the first thing to do is check the desk for the class instructions, and th
   await page.keyboard.press('Escape');
   await expect(page.locator('#sheetOverlay')).toBeHidden();
   await expect(page.locator('#pauseOverlay')).toBeHidden();
-  await expect(page.locator('#attKicker')).toHaveText('Taking Attendance');
-  await expect(page.locator('#attQuestion')).toHaveText('8 names left to call');
   // E reads it too
   await page.keyboard.press('e');
   await expect(page.locator('#sheetOverlay')).toBeVisible();
   await page.locator('#sheetClose').click();
   await expect(page.locator('#sheetOverlay')).toBeHidden();
+
+  // next: the attendance sheet, lying on the desk beside it
+  await expect(page.locator('#attKicker')).toHaveText('Next');
+  await expect(page.locator('#attQuestion')).toHaveText('Pick up the attendance sheet from your desk');
+  await expect(page.locator('#attHint')).toHaveText('It’s the clipboard on the teacher’s desk. Look at it and press E.');
+  expect(await hooks(page, (s) => s.scene.getObjectByName('attendanceSheet').visible)).toBe(true);
+  await hooks(page, (s) => s.lookAt(-2.79, 0.8, -4.6, -2.79, -3.7));
+  await expect(page.locator('#prompt')).toHaveText(/E\s*Pick up the attendance sheet/);
+  await page.keyboard.press('e');
+  await expect(page.locator('#log')).toContainText('You pick up the attendance sheet. Time to call the names.');
+  await expect.poll(() => hooks(page, (s) => s.scene.getObjectByName('attendanceSheet').visible)).toBe(false);
+  await expect(page.locator('#attKicker')).toHaveText('Taking Attendance');
+  await expect(page.locator('#attQuestion')).toHaveText('8 names left to call');
 });
 
-test('a teacher who goes straight to the names is not held up by the sheet', async ({ page }) => {
+test('nobody is marked until the instructions are read and the attendance sheet is in hand, in that order', async ({ page }) => {
   await fakeMicrophone(page);
   await openGame(page);
   await startRound(page);
   await freezeRandomness(page);
   await hooks(page, (s) => {
     s.unreadInstructions();
-    s.game.tuning.hearQuiet = 30; // (heard from the back of the room, where the teacher starts)
+    s.game.tuning.hearQuiet = 30; // (heard from anywhere in the room)
   });
   await expect(page.locator('#attKicker')).toHaveText('First things first');
   await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
-  await page.evaluate(() => window.__mic.say('Dixie Normous'));
-  await expect(page.locator('#log')).toContainText('Dixie Normous answered from');
+  const say = (words) => page.evaluate((heard) => window.__mic.say(heard), words);
+  const left = () => hooks(page, (s) => s.game.attendance.remaining.length);
+
+  // a name called now is just a name
+  await say('Dixie Normous');
+  await expect(page.locator('#log')).toContainText('First things first: read the instructions on your desk.');
+  expect(await left()).toBe(8);
+  // and the attendance sheet stays where it is until the instructions have been read
+  await hooks(page, (s) => s.lookAt(-2.79, 0.8, -4.6, -2.79, -3.7));
+  await expect(page.locator('#prompt')).toHaveText('The attendance sheet. Read the instructions first');
+  await page.keyboard.press('e');
+  expect(await hooks(page, (s) => s.scene.getObjectByName('attendanceSheet').visible)).toBe(true);
+
+  // read them
+  await hooks(page, (s) => s.lookAt(-3.13, 0.765, -4.65, -3.13, -3.7));
+  await expect(page.locator('#prompt')).toHaveText(/R\s*Read the instructions/);
+  await page.keyboard.press('r');
+  await expect(page.locator('#sheetOverlay')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#attKicker')).toHaveText('Next');
+  // still nobody is marked: the sheet is not in the teacher's hand
+  await hooks(page, (s) => { s.game.attendance.callReadyAt = 0; });
+  await say('Dixie Normous');
+  await expect(page.locator('#log')).toContainText('Nobody is marked without the attendance sheet in your hand. It’s on your desk.');
+  expect(await left()).toBe(8);
+
+  // picked up, the names count
+  await hooks(page, (s) => s.lookAt(-2.79, 0.8, -4.6, -2.79, -3.7));
+  await expect(page.locator('#prompt')).toHaveText(/E\s*Pick up the attendance sheet/);
+  await page.keyboard.press('e');
   await expect(page.locator('#attKicker')).toHaveText('Taking Attendance');
+  await hooks(page, (s) => { s.game.attendance.callReadyAt = 0; });
+  await say('Dixie Normous');
+  await expect(page.locator('#log')).toContainText('Dixie Normous answered from');
   await expect(page.locator('#attQuestion')).toHaveText('7 names left to call');
 });
 
@@ -77,9 +119,8 @@ test('reading the sheet out loud says the one name on it that should never be sa
   // the class is waiting while the teacher reads, but it is listening all the same
   expect(await page.evaluate(() => window.__mic.listening)).toBe(true);
   await page.evaluate(() => window.__mic.say('do not mention Triple T'));
-  expect(await hooks(page, (s) => s.tripleT())).toBe(null);
-  // ...and he comes as soon as the sheet is put down
-  await page.keyboard.press('Escape');
+  // the sheet is out of their hands, and he is at the door: nothing had to be put down first
   await expect(page.locator('#sheetOverlay')).toBeHidden();
   await expect.poll(() => hooks(page, (s) => s.tripleT()?.act)).toBe('knock');
+  await expect(page.locator('#pauseOverlay')).toBeHidden();
 });

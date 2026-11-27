@@ -191,6 +191,7 @@ function handsKey(ctx, game) {
   const speaking = game.phase + (callsByVoice() ? 'v' : 'k') + '|';
   if (ctx && (ctx.kind === 'note' || ctx.kind === 'panel')) return speaking + alarmState().code + alarmState().unlocked;
   if (ctx && ctx.kind === 'take') return speaking + game.stash.length + game.desk.join(',');
+  if (ctx && ctx.kind === 'clipboard') return speaking + S.instructionsRead;
   if (ctx && ctx.kind === 'window') return speaking + windowOpen(Number(ctx.id));
   if (!touchable(ctx)) return speaking;
   const slap = inSlapRange() && R.canSlap(game, ctx ? ctx.id : '') ? 's' : '';
@@ -272,6 +273,11 @@ export function updatePromptAndActions() {
         parts.push({ key: keyLabel('help'), text: t(alarmState().unlocked ? 'prompt.panelOpen' : 'prompt.panelLocked') });
         primary = t(alarmState().unlocked ? 'actions.alarm' : 'actions.keypad');
         break;
+      case 'clipboard':
+        // (the instructions beside it come first)
+        parts.push(S.instructionsRead ? { key: keyLabel('help'), text: t('prompt.takeSheet') } : { key: null, text: t('prompt.sheetAfterReading') });
+        if (S.instructionsRead) primary = t('actions.take');
+        break;
       case 'take': {
         const item = game.desk[Number(ctx.id)];
         const full = game.stash.length >= game.tuning.stashMax;
@@ -311,8 +317,8 @@ export function updatePromptAndActions() {
       case 'visitor':
         if (voice) parts.push({ key: null, text: t('prompt.talkVoice', { name: n }) });
         parts.push({ key: 'Enter', text: t('prompt.talkType', { name: n }) });
-        parts.push({ key: keyLabel('help'), text: t('prompt.sendBack', { name: n }) });
-        primary = t('actions.sendBack');
+        parts.push({ key: keyLabel('help'), text: t('prompt.getUp') });
+        primary = t('actions.standUp');
         break;
       default:
         parts.push({ key: null, text: t('prompt.calmStudent', { name: n }) });
@@ -369,9 +375,8 @@ export function setupActionButtons() {
 
 /* ---------------- attendance panel ---------------- */
 
-/** @type {{valid: boolean, remaining: number, answer: string | null, pips: string, calling: number, language: string | null}} */
-/** @type {{valid: boolean, remaining: number, answer: string | null, pips: string, calling: number, language: string | null, first: boolean | null, touch: boolean}} */
-const attShown = { valid: false, remaining: -1, answer: null, pips: '', calling: -1, language: null, first: null, touch: false };
+/** @type {{valid: boolean, remaining: number, answer: string | null, pips: string, calling: number, language: string | null, first: 'read' | 'sheet' | null | undefined, touch: boolean, keys: number}} */
+const attShown = { valid: false, remaining: -1, answer: null, pips: '', calling: -1, language: null, first: undefined, touch: false, keys: -1 };
 export function invalidateAttendancePanel() {
   attShown.valid = false;
 }
@@ -381,23 +386,29 @@ export function updateAttendancePanel() {
   const a = S.running && game.phase === 'attendance' && !S.seatChartOpen ? game.attendance : null;
   el.attPanel.hidden = !a;
   if (!a) return;
-  // first things first: the regular teacher left instructions on the desk. Until they have been
-  // read (or the teacher has gone ahead and started on the names), that is the job in hand
-  const first = !S.instructionsRead && a.delivered === 0;
+  // first things first: the regular teacher left instructions on the desk, and the attendance
+  // sheet beside them. Until the one has been read and the other picked up, in that order, that
+  // is the job in hand, and nobody is marked
+  const first = !S.instructionsRead ? 'read' : !S.sheetInHand ? 'sheet' : null;
   if (attShown.first !== first || (first && attShown.language !== currentLanguage())) {
     attShown.first = first;
     attShown.valid = false;
-    el.attPanel.classList.toggle('firstTask', first);
-    setText(el.attKicker, t(first ? 'attendance.firstKicker' : 'attendance.kicker'));
+    el.attPanel.classList.toggle('firstTask', !!first);
+    setText(el.attKicker, t(first === 'read' ? 'attendance.firstKicker' : first === 'sheet' ? 'attendance.sheetKicker' : 'attendance.kicker'));
   }
   if (first) {
-    if (attShown.valid && attShown.language === currentLanguage() && attShown.touch === S.isTouch) return;
-    Object.assign(attShown, { valid: true, language: currentLanguage(), touch: S.isTouch, remaining: -1 });
+    if (attShown.valid && attShown.language === currentLanguage() && attShown.touch === S.isTouch && attShown.keys === keyLabelsVersion()) return;
+    Object.assign(attShown, { valid: true, language: currentLanguage(), touch: S.isTouch, remaining: -1, keys: keyLabelsVersion() });
     el.attPips.textContent = '';
     el.attAnswer.hidden = true;
     el.attPanel.classList.remove('listening');
-    setText(el.attQuestion, t('attendance.firstTask'));
-    setText(el.attHint, t(S.isTouch ? 'attendance.firstHintTouch' : 'attendance.firstHint', { seatsKey: keyLabel('seats') }));
+    if (first === 'read') {
+      setText(el.attQuestion, t('attendance.firstTask'));
+      setText(el.attHint, t(S.isTouch ? 'attendance.firstHintTouch' : 'attendance.firstHint', { seatsKey: keyLabel('seats') }));
+    } else {
+      setText(el.attQuestion, t('attendance.sheetTask'));
+      setText(el.attHint, t(S.isTouch ? 'attendance.sheetHintTouch' : 'attendance.sheetHint', { helpKey: keyLabel('help') }));
+    }
     return;
   }
   const speech = S.speech;

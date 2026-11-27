@@ -7,6 +7,7 @@ import { S, TEST_MODE, name } from './session.js';
 import { resetStudentVisuals } from './world.js';
 import { releaseKeys, resetPlayer } from './player.js';
 import { closeDialog, openDialog } from './dialogs.js';
+import { askFirst, cancelConfirm, setupConfirm } from './confirm.js';
 import { clearLog, pushLog } from './log.js';
 import { invalidateAttendancePanel } from './hud.js';
 import { clearSpeech } from './rollcall.js';
@@ -120,6 +121,7 @@ export function setPaused(p) {
 function resetVisuals() {
   // (the sheet on the desk is still to be read; the browser tests start with it read, and say so when they want it otherwise)
   S.instructionsRead = TEST_MODE;
+  S.sheetInHand = TEST_MODE;
   cancelBreakdown();
   resetStudentVisuals();
   clearProjectile();
@@ -239,7 +241,7 @@ export function endRound(outcome) {
   S.running = false;
   silenceVoices();
   if (S.disciplineTarget !== null) { S.disciplineTarget = null; closeDialog(el.discOverlay); }
-  cancelConfirm();
+  cancelConfirm(true);
   if (!el.pauseOverlay.hidden) { S.paused = false; closeDialog(el.pauseOverlay); }
   closeSeatChartForRoundEnd();
   el.attPanel.hidden = true;
@@ -314,30 +316,12 @@ function backToMenu() {
 }
 
 // Asks before a period in progress is thrown away; Escape or "Keep this period" says no.
-/** @type {(() => void) | null} */
-let onConfirm = null;
 /**
  * @param {'restart' | 'menu'} kind
  * @param {() => void} action what happens on "yes"
  */
 function confirmLeaving(kind, action) {
-  onConfirm = action;
-  el.confirmTitle.textContent = t('confirm.' + kind + 'Title');
-  el.confirmBody.textContent = t('confirm.' + kind + 'Body');
-  el.confirmYes.textContent = t('confirm.' + kind + 'Yes');
-  openDialog(el.confirmOverlay, el.confirmNo);
-}
-
-export function cancelConfirm() {
-  if (el.confirmOverlay.hidden) return;
-  onConfirm = null;
-  closeDialog(el.confirmOverlay);
-}
-
-function acceptConfirm() {
-  const action = onConfirm;
-  cancelConfirm();
-  if (action) action();
+  askFirst({ title: t('confirm.' + kind + 'Title'), body: t('confirm.' + kind + 'Body'), yes: t('confirm.' + kind + 'Yes'), no: t('confirm.cancel') }, action);
 }
 
 function restartPeriod() {
@@ -358,8 +342,7 @@ export function setupRound() {
   el.endMenuBtn.addEventListener('click', backToMenu);
   el.restartFromPause.addEventListener('click', () => confirmLeaving('restart', restartPeriod));
   el.pauseMenuBtn.addEventListener('click', () => confirmLeaving('menu', backToMenu));
-  el.confirmYes.addEventListener('click', acceptConfirm);
-  el.confirmNo.addEventListener('click', cancelConfirm);
+  setupConfirm();
   on('pauseRequested', () => setPaused(true));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) setPaused(true);

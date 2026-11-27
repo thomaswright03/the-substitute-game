@@ -28,7 +28,9 @@ const DOOR = { x: ROOM.doorX, z: ROOM.backZ - 0.3 };
 const BRISK = 2.5; // metres a second: on his way to the student, and with them over his shoulder
 const CALM = 1.5; // ...and leaving, with nothing on his conscience
 const SECONDS = { grab: 0.45, hoist: 0.7, open: 2.6, toss: 0.95, sink: 0.8, close: 2.0, tidy: 0.6 };
-const KEEP_CLEAR = 2.3; // metres from the pit's middle the teacher is moved back to
+const OFF_THE_TRAP = 1.4; // metres from the pit's middle nobody may stand within, once he is on his way to it
+const TOO_CLOSE = 2.6; // ...and within this of it, while it is open, the teacher is rooted to the spot
+const GLANCE = 1.2; // seconds of his visit the teacher's eyes are turned to him
 const TURN = 3.2; // how fast the teacher's eyes are turned to follow him, per second
 
 /** @typedef {{x: number, z: number}} Point */
@@ -257,11 +259,13 @@ function finishPrincipal(logKey = 'log.principalDone') {
   showSparks(null, 0);
   pushLog(t(logKey, { name: name(seq.id) }));
   S.principalSeq = null;
+  S.pitHeld = false;
   if (S.running) requestLook();
 }
 
 /** Puts everything the visit brings with it away (a new period). */
 export function resetPrincipal() {
+  S.pitHeld = false;
   showPit(0, 0);
   showSparks(null, 0);
   if (world.principal) world.principal.visible = false;
@@ -349,24 +353,35 @@ function conjure(p, clock, both) {
   p.position.y = Math.abs(Math.sin(clock * 4)) * 0.07;
 }
 
-// The teacher is turned to watch, and walked back if they are standing where the floor is about to open.
-/** @param {{x: number, z: number}} at @param {number} dt */
-function watch(at, dt) {
-  const dx = at.x - player.x, dz = at.z - player.z;
+// The teacher is free to walk about and look where they like while he works: only as he comes
+// in are their eyes brought round to him. Nobody stands on the trap itself (they are stepped off
+// it as he carries the student over). And anyone near the pit while it is open stays exactly
+// where they are, watching it, until the floor has closed again.
+/** @param {import('./session.js').PrincipalVisit} seq @param {{x: number, z: number}} at @param {number} dt */
+function watch(seq, at, dt) {
+  const open = seq.phase === 'open' || seq.phase === 'toss' || seq.phase === 'sink' || seq.phase === 'close';
+  const px = player.x - MID.x, pz = player.z - MID.z, away = Math.hypot(px, pz);
+  if ((open || seq.phase === 'carry') && away < OFF_THE_TRAP && !player.seated) {
+    // (straight out from the pit; from dead centre, toward the middle of the room)
+    const ux = away > 0.01 ? px / away : -0.7, uz = away > 0.01 ? pz / away : -0.7;
+    const step = Math.min(OFF_THE_TRAP - away, 2.5 * dt);
+    player.x = Math.max(-ROOM.halfWidth + 0.5, Math.min(ROOM.halfWidth - 0.5, player.x + ux * step));
+    player.z = Math.max(ROOM.frontZ + 0.7, Math.min(ROOM.backZ - 0.7, player.z + uz * step));
+  }
+  if (!open) S.pitHeld = false;
+  else if (!S.pitHeld && away < TOO_CLOSE && !player.seated) {
+    S.pitHeld = true;
+    pushLog(t('log.pitHeld'));
+  }
+  const to = S.pitHeld ? MID : at;
+  if (!S.pitHeld && seq.clock > GLANCE) return;
+  const dx = to.x - player.x, dz = to.z - player.z;
   if (Math.hypot(dx, dz) > 0.5) {
     const want = Math.atan2(-dx, -dz);
     let turn = want - player.yaw;
     turn = Math.atan2(Math.sin(turn), Math.cos(turn));
     player.yaw += turn * Math.min(1, TURN * dt);
-    player.pitch += (-0.12 - player.pitch) * Math.min(1, TURN * dt);
-  }
-  const px = player.x - MID.x, pz = player.z - MID.z, away = Math.hypot(px, pz);
-  if (away < KEEP_CLEAR && !player.seated) {
-    // (straight out from the pit; from dead centre, toward the middle of the room)
-    const ux = away > 0.01 ? px / away : -0.7, uz = away > 0.01 ? pz / away : -0.7;
-    const step = Math.min(KEEP_CLEAR - away, 2.5 * dt);
-    player.x = Math.max(-ROOM.halfWidth + 0.5, Math.min(ROOM.halfWidth - 0.5, player.x + ux * step));
-    player.z = Math.max(ROOM.frontZ + 0.7, Math.min(ROOM.backZ - 0.7, player.z + uz * step));
+    player.pitch += ((S.pitHeld ? -0.3 : -0.12) - player.pitch) * Math.min(1, TURN * dt);
   }
 }
 
@@ -388,7 +403,7 @@ export function updatePrincipal(dt) {
   }
   partsOf(p).joints.Spine.rotation.x = characterData(p).walking ? 0.06 : 0;
   const pitAt = MID;
-  watch(seq.phase === 'toss' || seq.phase === 'sink' ? pitAt : p.position, dt);
+  watch(seq, p.position, dt);
   const next = (/** @type {import('./session.js').PrincipalVisit['phase']} */ phase) => { seq.phase = phase; seq.t = 0; };
 
   if (seq.phase === 'walkIn') {

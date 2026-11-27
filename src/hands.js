@@ -291,7 +291,7 @@ export function updateHands(dt) {
   }
 
   // the left hand: the sheet while attendance lasts, lifted to read while a name is called
-  const sheet = game.phase === 'attendance';
+  const sheet = game.phase === 'attendance' && S.sheetInHand;
   place(left, sheet ? (calling.held ? SHEET_UP : SHEET_LOW) : left.rest, Math.min(1, dt * 9), halfW, halfH);
   const board = left.group.children[left.group.children.length - 1];
   board.visible = sheet;

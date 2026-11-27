@@ -8,7 +8,9 @@ import * as R from './rules.js';
 import { DESK_ITEMS, STUDENTS, TEACHER_CHAIR, TEACHER_DESK } from './data.js';
 import { S, frozen, name } from './session.js';
 import { scene, world } from './world.js';
-import { camForward, player, wantsToWalk } from './player.js';
+import { camForward, player, releaseKeys, wantsToWalk } from './player.js';
+import { askFirst, asking, cancelConfirm } from './confirm.js';
+import { requestLook } from './pointer.js';
 import { reachedDesk } from './roam.js';
 import { callsByVoice, onCallKey, onName, onPhrase, onSpoken } from './call.js';
 import { characterData } from './characters.js';
@@ -18,6 +20,7 @@ import { lookup, t } from './strings.js';
 import { emit } from './bus.js';
 import { el } from './dom.js';
 import { buildItem } from './items.js';
+import { canvasTexture } from './textures.js';
 import { soloCall } from './solo.js';
 import { MAX_SAID, REMEMBERED, askStudent, saidGoodbye, stockLines, talkingTo, tellStudent } from './converse.js';
 
@@ -51,7 +54,7 @@ const BOOKS = /** @type {const} */ ({ x: -0.45, z: -0.02, thick: 0.047, colours:
 /** @type {{x: number, y: number, z: number, scale: number, turn: number}[]} */
 const PLACES = DESK_ITEMS.map((item, i) => (item === 'book'
   ? { x: BOOKS.x, y: i * BOOKS.thick, z: BOOKS.z, scale: 1.3, turn: (i - 1) * 0.12 }
-  : item === 'mug' ? { x: 0.3, y: 0, z: -0.12, scale: 1.25, turn: 0.6 } : { x: 0.5, y: 0, z: 0.2, scale: 1.25, turn: 0 }));
+  : item === 'mug' ? { x: 0.62, y: 0, z: -0.2, scale: 1.25, turn: 0.6 } : { x: 0.65, y: 0, z: 0.2, scale: 1.25, turn: 0 }));
 /** @type {(THREE.Object3D | null)[]} the models, place by place */
 const onDesk = DESK_ITEMS.map(() => null);
 /** @type {Thing[]} */
@@ -59,6 +62,47 @@ const TAKE = DESK_ITEMS.map((item, i) => ({
   id: 'take' + i,
   position: new THREE.Vector3(TEACHER_DESK.x + PLACES[i].x, DESK_TOP + PLACES[i].y + 0.04, TEACHER_DESK.z + PLACES[i].z),
 }));
+
+// The attendance sheet, on its clipboard, lies on the desk beside the instructions until the
+// teacher picks it up (which is not before the instructions have been read).
+const SHEET_AT = { x: TEACHER_DESK.x + 0.36, z: TEACHER_DESK.z + 0.15 };
+/** @type {Thing} */
+const SHEET = { id: 'clipboard', position: new THREE.Vector3(SHEET_AT.x, DESK_TOP + 0.04, SHEET_AT.z) };
+/** @type {THREE.Object3D | null} */
+let clipboard = null;
+
+function buildClipboard() {
+  const g = new THREE.Group();
+  g.name = 'attendanceSheet';
+  const board = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.012, 0.34), new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.8 }));
+  const lines = canvasTexture((ctx, w, h) => {
+    ctx.fillStyle = '#fbf8ee';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#1d2a3a';
+    ctx.fillRect(w * 0.12, h * 0.1, w * 0.5, h * 0.035);
+    // a box to tick and a name, for each of the class
+    for (let i = 0; i < 8; i++) {
+      const y = h * (0.22 + i * 0.09);
+      ctx.strokeStyle = '#1d2a3a';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(w * 0.12, y, h * 0.04, h * 0.04);
+      ctx.fillStyle = '#8d98a5';
+      ctx.fillRect(w * 0.28, y + h * 0.012, w * (0.36 + (i * 37 % 20) / 100), h * 0.016);
+    }
+  }, 128, 176);
+  const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.225, 0.31), new THREE.MeshStandardMaterial({ map: lines, roughness: 0.9 }));
+  paper.rotation.x = -Math.PI / 2;
+  paper.position.set(0, 0.0075, 0.008);
+  const clip = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.02, 0.03), new THREE.MeshStandardMaterial({ color: 0xb9bec6, roughness: 0.35, metalness: 0.8 }));
+  clip.position.set(0, 0.014, -0.16);
+  for (const m of [board, paper, clip]) { m.receiveShadow = true; m.raycast = () => {}; g.add(m); }
+  board.castShadow = true;
+  // the right way up for whoever sits in the teacher's chair, and not quite square to the desk
+  g.position.set(SHEET_AT.x, DESK_TOP + 0.006, SHEET_AT.z);
+  g.rotation.y = Math.PI - 0.16;
+  scene.add(g);
+  return g;
+}
 
 /* ---------------- the chair ---------------- */
 
@@ -88,8 +132,9 @@ export function buildChair() {
   scene.add(g);
 }
 
-// The books, the mug and the apple, standing on the desk.
+// The books, the mug and the apple, standing on the desk, and the attendance sheet lying on it.
 export function buildDeskItems() {
+  clipboard = buildClipboard();
   DESK_ITEMS.forEach((item, i) => {
     const model = buildItem(item);
     const at = PLACES[i];
@@ -115,9 +160,10 @@ function takeable(place) {
   return DESK_ITEMS[place] !== 'book' || !DESK_ITEMS.some((item, i) => i > place && item === 'book' && desk[i]);
 }
 
-/** What the teacher can look at and use here: the chair (while nobody is in it), and whatever is on the desk for the taking. */
+/** What the teacher can look at and use here: the chair (while nobody is in it), the attendance sheet until it is picked up, and whatever is on the desk for the taking. */
 export function deskThings() {
   const things = TAKE.filter((_, i) => takeable(i));
+  if (!S.sheetInHand && S.game.phase === 'attendance') things.push(SHEET);
   return player.seated ? things : [CHAIR, ...things];
 }
 
@@ -168,7 +214,7 @@ function callUp(id) {
   const game = S.game;
   // someone whose name is still on the attendance sheet answers to it first (if they can hear
   // it), and then comes
-  if (game.phase === 'attendance' && game.attendance.remaining.includes(id) && R.canCall(game)) {
+  if (game.phase === 'attendance' && game.attendance.remaining.includes(id) && R.canCall(game) && S.sheetInHand) {
     const g = world.students[id];
     R.callName(game, id, Math.hypot(g.position.x - player.x, g.position.z - player.z));
   }
@@ -177,6 +223,27 @@ function callUp(id) {
   if (!R.summon(game, id)) return false;
   visit = visitBy(id);
   return true;
+}
+
+/** @type {string | null} the student the teacher is being asked about leaving */
+let askedAbout = null;
+
+// Getting up with a student at the desk ends the conversation: the teacher is asked first.
+function askToGetUp() {
+  const v = visit;
+  if (!v || asking() || S.chairLocked) return;
+  askedAbout = v.id;
+  releaseKeys();
+  const back = () => { if (S.running && !S.paused) requestLook(); };
+  askFirst({
+    title: t('confirm.deskTitle'),
+    body: t('confirm.deskBody', { name: name(v.id) }),
+    yes: t('confirm.deskYes'),
+    no: t('confirm.deskNo'),
+  }, () => {
+    standUp();
+    back();
+  }, back);
 }
 
 function sendBack() {
@@ -260,15 +327,25 @@ export function deskContext() {
 
 /**
  * The main action, looked at the chair or something on the desk, or sitting down.
- * @param {'chair' | 'seated' | 'coming' | 'visitor' | 'take' | 'show'} kind
+ * @param {'chair' | 'seated' | 'coming' | 'visitor' | 'take' | 'show' | 'clipboard'} kind
  * @param {string} id for 'take': the place on the desk
  */
 export function deskAction(kind, id) {
-  if (kind === 'take') {
+  if (kind === 'clipboard') {
+    // (first things first: the instructions beside it)
+    if (!S.instructionsRead) pushLog(t('log.readFirst'));
+    else if (!S.sheetInHand) {
+      S.sheetInHand = true;
+      pushLog(t('log.sheetPicked'));
+    }
+  } else if (kind === 'take') {
     const item = S.game.desk[Number(id)];
     if (item && R.takeFromDesk(S.game, Number(id))) pushLog(t('log.pickedUp', { item: t('items.' + item) }));
   } else if (kind === 'chair') sitDown();
   else if (kind === 'show') return;
+  // (with a student standing at the desk, getting up is asked about first; one still on the
+  // way is simply sent back)
+  else if (visit && visit.here) askToGetUp();
   else if (visit) sendBack();
   else standUp();
 }
@@ -294,6 +371,7 @@ export function resetDeskside() {
 export function updateDeskside() {
   // what has been taken off the desk is no longer on it
   onDesk.forEach((model, i) => { if (model) model.visible = !!S.game.desk[i]; });
+  if (clipboard) clipboard.visible = !S.sheetInHand;
   if (!S.running) {
     showBox();
     return;
@@ -304,7 +382,13 @@ export function updateDeskside() {
     player.seated = false;
     sendBack();
   }
-  if (player.seated && !S.chairLocked && !frozen() && wantsToWalk() && document.activeElement !== el.deskSay) standUp();
+  if (player.seated && !S.chairLocked && !frozen() && wantsToWalk() && document.activeElement !== el.deskSay && !asking()) {
+    if (visit && visit.here) askToGetUp();
+    else standUp();
+  }
+  // (whatever was being asked, there is nobody at the desk to ask about any more)
+  if (askedAbout && asking() && (!visit || visit.id !== askedAbout || !player.seated)) cancelConfirm(true);
+  if (!asking()) askedAbout = null;
   // (the rules may have sent them off without asking: the period ending, say)
   // (whoever has been called to the front of the class is not here for a word at the desk)
   const up = R.atTheDesk(game);

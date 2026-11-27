@@ -24,6 +24,14 @@ test('Steve is called up, plays, is laughed at, pelted with tomatoes and told wh
   expect(await hooks(page, (s) => s.solo().stage)).toBe('offer');
 
   await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  // the whole class is wanted for it: while anybody is acting up, he is not called
+  await hooks(page, (s) => { s.game.students.gabeIches.active = true; s.game.students.gabeIches.escalation = 30; });
+  await expect(page.locator('#showPill')).toContainText('The whole class has to be in their seats and settled first. Still to settle: Gabe Iches.');
+  await page.evaluate(() => window.__mic.say('Steve come on up'));
+  await expect(page.locator('#log')).toContainText('Not yet: the whole class has to be sitting quietly for this. Settle Gabe Iches first.');
+  expect(await hooks(page, (s) => s.solo().stage)).toBe('offer');
+  await hooks(page, (s) => { s.game.students.gabeIches.active = false; s.game.students.gabeIches.escalation = 0; });
+  await expect(page.locator('#showPill')).toContainText('Say “Steve, come on up”.');
   await page.evaluate(() => window.__mic.say('Steve come on up'));
   await expect(page.locator('#log')).toContainText('Steve picks up his flute and comes to the front.');
   await expect(page.locator('#log')).not.toContainText('up to your desk');
@@ -62,7 +70,11 @@ test('Steve is called up, plays, is laughed at, pelted with tomatoes and told wh
   const after = await until('verdict');
   expect(after.thrown).toBeGreaterThan(40);
   expect(after.hits).toBeGreaterThan(25);
-  expect(after.blobs).toBeGreaterThan(20);
+  // every one that hit him left its mark on him, and the ones that missed are on the floor;
+  // he stood there with his arms up the whole time
+  expect(after.marks).toBeGreaterThan(20);
+  expect(after.floor).toBeGreaterThan(3);
+  expect(after.upright).toBe(true);
   expect(after.bags).toBe(0);
   expect(await hooks(page, (s) => s.audio.cues())).toContain('splat');
   await hooks(page, (s) => s.runSolo('leave', 1.5));
@@ -79,5 +91,5 @@ test('Steve is called up, plays, is laughed at, pelted with tomatoes and told wh
   expect(await hooks(page, (s) => s.game.elapsed) - clock).toBeLessThan(2);
   await expect(page.locator('#showPill')).toBeHidden();
   // the sauce stays on him
-  expect((await hooks(page, (s) => s.solo())).blobs).toBeGreaterThan(20);
+  expect((await hooks(page, (s) => s.solo())).marks).toBeGreaterThan(20);
 });
