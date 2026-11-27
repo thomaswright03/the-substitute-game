@@ -121,6 +121,7 @@
     <div class="prompt" id="prompt"></div>
     <div class="heardPill" id="heardPill" role="status" hidden></div>
     <div class="showPill" id="showPill" role="status" hidden></div>
+    <div class="culpritTag" id="culpritTag" hidden></div>
     <div class="deskSayBox hangmanBox" id="hangmanBox" hidden><input class="deskSay" id="hangmanWord" type="text" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="The hangman word, then Enter" aria-label="The hangman word" data-i18n-attr="placeholder:hangman.typeHere;aria-label:hangman.typeLabel"></div>
     <div class="deskSayBox" id="deskSayBox" hidden><input class="deskSay" id="deskSay" type="text" maxlength="240" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Type what you say, then Enter" aria-label="Say something to the student you’re talking to" data-i18n-attr="placeholder:desk.typeHere;aria-label:desk.typeLabel"></div>
     <div class="threatCue" id="threatCue" hidden data-i18n="prompt.throwCue">Something’s coming. Turn around!</div>
@@ -292,7 +293,7 @@
             <li data-stat="escapes"><span data-i18n="end.stat.escapes">Students who escaped</span><strong id="statEscapes">0</strong></li>
             <li data-stat="summons"><span data-i18n="end.stat.summons">Students called to your desk</span><strong id="statSummons">0</strong></li>
             <li data-stat="zaps"><span data-i18n="end.stat.zaps">Lightning strikes</span><strong id="statZaps">0</strong></li>
-            <li data-stat="detentions"><span data-i18n="end.stat.detentions">Detentions</span><strong id="statDetentions">0</strong></li>
+            <li data-stat="detentions"><span data-i18n="end.stat.detentions">Timeouts</span><strong id="statDetentions">0</strong></li>
             <li class="named" data-stat="nuisance"><span data-i18n="end.stat.nuisance">Biggest nuisance</span><strong id="statNuisance"></strong></li>
             <li class="named finale" data-stat="loser"><span data-i18n="end.stat.loser">Biggest loser</span><strong id="statLoser"></strong></li>
           </ol>
@@ -343,8 +344,8 @@
         <div class="kicker" data-i18n="discipline.kicker">Disciplinary Action</div>
         <h2 id="discName"></h2>
         <div class="discOptions">
-          <button class="discOpt" id="discTalk" data-option="talk" type="button"><span class="key">1</span><span class="optText"><span data-i18n="discipline.talk">Stern talking-to</span><small id="discTalkNote"></small></span></button>
-          <button class="discOpt" id="discDetention" data-option="detention" type="button"><span class="key">2</span><span class="optText"><span data-i18n="discipline.detention">Detention</span><small id="discDetentionNote"></small></span></button>
+          <button class="discOpt" id="discTalk" data-option="talk" type="button"><span class="key">1</span><span class="optText"><span data-i18n="discipline.talk">YELL AT THEM!</span><small id="discTalkNote"></small></span></button>
+          <button class="discOpt" id="discDetention" data-option="detention" type="button"><span class="key">2</span><span class="optText"><span data-i18n="discipline.detention">Timeout</span><small id="discDetentionNote"></small></span></button>
           <button class="discOpt" id="discPrincipal" data-option="principal" type="button"><span class="key">3</span><span class="optText"><span data-i18n="discipline.principal">Call the principal</span><small id="discPrincipalNote"></small></span></button>
           <button class="discOpt zap" id="discZap" data-option="zap" type="button"><span class="key">4</span><span class="optText"><span data-i18n="discipline.zap">Zap with lightning</span><small id="discZapNote"></small></span></button>
           <button class="discOpt" id="discRead" data-option="read" type="button" hidden><span class="key">5</span><span class="optText"><span data-i18n="discipline.read">Read the note to the class</span><small id="discReadNote"></small></span></button>

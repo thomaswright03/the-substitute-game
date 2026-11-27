@@ -195,7 +195,7 @@ export function studentConfig(game, id) {
   return null;
 }
 
-// Present in the room and free to misbehave (not in detention, not marched out).
+// Present in the room and free to misbehave (not in the timeout corner, not marched out).
 /**
  * @param {Game} game
  * @param {string} id

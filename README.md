@@ -64,9 +64,11 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
    to swap seats. The log tells you when a swap splits friends up (or puts them together).
 5. **Discipline has a price.** Discipline (F) only works on a student who is acting up, or
    one you just caught throwing. The menu shows each option's cost before you choose:
-   - *Stern talking-to*: −50% escalation. Free, but it may not fully settle them.
-   - *Detention*: quiet for the rest of the period, but the class grumbles (+10% to others
-     acting up). Two per period.
+   - *Yell at them!*: −50% escalation, and the yell blows them clean out of their chair.
+     Free, but it may not fully settle them.
+   - *Timeout*: the student goes and sits in the corner by the door, facing the wall and
+     crying, for the rest of the period, but the class grumbles (+10% to others acting up).
+     Two per period.
    - *Call the principal*: the student is marched out and the room sobers up (−20% to
      others). Once per period, and it costs report points.
    - *Zap*: you raise a hand and a storm cloud gathers over the student, who has a second and
@@ -285,8 +287,8 @@ bell ring while the teacher can barely move.
 **Sound.** `src/audio.js` synthesises every cue with the Web Audio API, so there are no
 audio files: the school bell at the start and end of the period, a tick for each of the last
 ten seconds, a thrower's wind-up (panned toward where they sit), the hit or the catch, the zap
-and the principal's knock. Students react out loud: a stern talking-to gets a grunt and a
-sigh, detention a groan, a zap a yelp, and a hit the thrower's laugh, each at that student's
+and the principal's knock. Students react out loud: being yelled at gets a grunt and a
+sigh, a timeout a groan, a zap a yelp, and a hit the thrower's laugh, each at that student's
 own pitch. What they say (roll-call answers, lines when they start acting up or get told off)
 is read aloud by `src/voice.js` with the browser's built-in speech voices, each student with
 their own voice where the device has several and always their own pitch and speed, while

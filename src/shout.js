@@ -165,6 +165,15 @@ export function refreshShout() {
   if (shout) writeShout(shout);
 }
 
+/**
+ * How high on the stage the bubble over this student's head reaches (stage pixels from the top),
+ * or null when they have no bubble showing: for anything else that hangs over their head.
+ * @param {string} id
+ */
+export function shoutTop(id) {
+  return shout && shout.id === id && !el.shoutBubble.hidden && shout.y !== undefined && shout.bh ? shout.y - shout.bh : null;
+}
+
 export function currentShout() {
   return shout && { id: shout.id, text: el.shoutText.textContent || '' };
 }

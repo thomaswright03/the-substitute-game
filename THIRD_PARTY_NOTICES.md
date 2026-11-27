@@ -114,6 +114,15 @@ its own page as Creative Commons 0 and cut from the page's high-quality MP3 prev
   Its first four and a half seconds, faded out, saved in mono.
 - `aww.mp3`: "aww" (freesound.org/s/124996), uploader phmiller42. Trimmed and saved in mono.
 
+Three more, added on 2026-11-27, are the teacher yelling at a student. From Freesound, each
+checked on its own page as Creative Commons 0 and cut from the page's high-quality MP3 preview.
+
+- `yell-1.mp3` and `yell-2.mp3`: "Voice_Man_hey_calling_far_away_shout" (freesound.org/s/557375),
+  uploader ValentinPetiteau. Two of its shouts of "hey!", each cut out, made louder and saved in
+  mono.
+- `whoosh.mp3`: "Woosh" (freesound.org/s/683096), uploader florianreichelt. Trimmed, made
+  quieter (it plays under the yell) and saved in mono.
+
 ## Removed: expressive face model (`assets/face.glb`) — licence unknown
 
 An earlier version of this repository (root commit `43e1b65`, still in git history) contained

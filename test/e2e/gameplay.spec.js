@@ -142,10 +142,10 @@ test('discipline menu: shows costs, traps focus, and detention runs out', async 
     if (i < 2) {
       await page.keyboard.press('2');
       await expect(dialog).toBeHidden();
-      await expect(lastLog(page)).toContainText('gets detention');
+      await expect(lastLog(page)).toContainText('gets a timeout');
     } else {
       await expect(page.locator('#discDetention')).toBeDisabled();
-      await expect(page.locator('#discDetentionNote')).toHaveText('No detention slips left this period.');
+      await expect(page.locator('#discDetentionNote')).toHaveText('No timeouts left this period.');
       await page.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
     }
@@ -297,7 +297,7 @@ test('a won round reports removals, detentions and every intervention', async ({
   await expect(page.locator('#endTitle')).toHaveText('You Made It');
   const text = page.locator('#endText');
   await expect(text).toContainText('Moe Lester spent the rest of the period in the principal’s office');
-  await expect(text).toContainText('Steve and Mike Oxlong served detention at their desks');
+  await expect(text).toContainText('Steve and Mike Oxlong sat out timeouts in the corner');
   await expect(text).not.toContainText('Every kid stayed in their seat');
   await expect(page.locator('#statInterventions')).toHaveText('4');
   await expect(page.locator('#statDetentions')).toHaveText('2');

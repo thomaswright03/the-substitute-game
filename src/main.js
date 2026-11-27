@@ -32,6 +32,9 @@ import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
 import { updateGetaways } from './getaway.js';
 import { updateCrowd } from './crowd.js';
 import { setupHangman, updateHangman } from './hangman.js';
+import { buildTimeoutCorner, updateTimeout } from './timeout.js';
+import { updateYell } from './yell.js';
+import { updateCulprit } from './culprit.js';
 import { buildAlarm, setupAlarm } from './alarm.js';
 import { buildChair, buildDeskItems, setupDeskside, updateDeskside } from './deskside.js';
 import { setupConverse, updateConverse } from './converse.js';
@@ -119,11 +122,14 @@ function step(now) {
   updatePrincipal(Math.min(realDt, CUTSCENE_MAX_DT));
   // the students hold still while the game is paused or a menu is open over the class
   updateStudents(S.paused || S.disciplineTarget !== null ? 0 : realDt);
+  updateYell(S.paused || S.disciplineTarget !== null ? 0 : realDt);
   updateGetaways(S.paused || S.disciplineTarget !== null ? 0 : realDt);
   // (after the students are posed: a show poses some of them its own way)
   updateSolo(S.paused || S.disciplineTarget !== null ? 0 : Math.min(realDt, CUTSCENE_MAX_DT));
   updateCrowd(realDt);
   updateHangman(realDt);
+  updateTimeout();
+  updateCulprit(realDt);
   updateAim();
   updateCalling();
   updateConverse();
@@ -212,6 +218,7 @@ async function init() {
   }
   buildHands();
   buildAlarm();
+  buildTimeoutCorner();
   buildChair();
   buildDeskItems();
   setupAlarm();

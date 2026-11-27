@@ -6,7 +6,7 @@
 //
 // This is where they are and how they got there; the rules only know how worked up they are
 // (rules.js), and world.js stands the characters where this says.
-import { DESK_SPOT, ROOM, STAGE } from './data.js';
+import { DESK_SPOT, ROOM, STAGE, TIMEOUT } from './data.js';
 import { WINDOWS } from './decor.js';
 
 const WALK = 1.15; // metres a second, wandering
@@ -29,7 +29,7 @@ const ACROSS = [-4.0, BETWEEN, ROOM.rowsZ[1] + 1.35, 3.6];
 /**
  * Where a student is, off their seat.
  * @typedef {object} Roaming
- * @property {'wander' | 'escape' | 'return' | 'gone' | 'called' | 'staged'} mode ('gone': they have lost it, and are leaving for good; 'called': up to the teacher's desk; 'staged': up to the front of the class)
+ * @property {'wander' | 'escape' | 'return' | 'gone' | 'called' | 'staged' | 'timeout'} mode ('gone': they have lost it, and are leaving for good; 'called': up to the teacher's desk; 'staged': up to the front of the class; 'timeout': to a chair in the corner, and on it)
  * @property {Point} pos
  * @property {number} yaw the way they face
  * @property {Point[]} path the points still to walk to
@@ -45,6 +45,21 @@ const ACROSS = [-4.0, BETWEEN, ROOM.rowsZ[1] + 1.35, 3.6];
 
 /** @type {Map<string, Roaming>} everyone who is out of their seat */
 const roaming = new Map();
+
+/** @type {(string | null)[]} who has each chair of the timeout corner, the one right in the corner first */
+const corner = TIMEOUT.seats.map(() => null);
+
+/** The chair in the corner that is this student's: theirs already, or the first one free. @param {string} id @returns {Point} */
+function cornerSeat(id) {
+  let i = corner.indexOf(id);
+  if (i < 0) {
+    i = corner.indexOf(null);
+    // (more of them than there are chairs: the last ones share)
+    if (i < 0) i = corner.length - 1;
+    else corner[i] = id;
+  }
+  return { x: TIMEOUT.x, z: TIMEOUT.seats[i] };
+}
 
 /** Where on the left wall a hole can be made: clear of the cubbies, at the end of an open strip. */
 export const PORTALS = [ACROSS[0], ACROSS[1], ACROSS[2]];
@@ -135,8 +150,9 @@ function somewhere(rnd) {
 
 /**
  * How a student stands this frame, when off their seat. `out`: they have gone through their way
- * out, and there is nothing left of them to see.
- * @typedef {{x: number, y: number, z: number, yaw: number, lean: number, moving: boolean, climbing: number, exit: ExitKind | null, out: boolean}} Standing
+ * out, and there is nothing left of them to see. `sitting`: not standing at all, but on a chair
+ * that is not their own (in the timeout corner), at (x, z) and facing `yaw`.
+ * @typedef {{x: number, y: number, z: number, yaw: number, lean: number, moving: boolean, climbing: number, exit: ExitKind | null, out: boolean, sitting: boolean}} Standing
  */
 
 /**
@@ -162,6 +178,11 @@ function walk(r, distance) {
     }
     r.moving = true;
   }
+}
+
+/** Whether they have got to their chair in the timeout corner and sat down on it. @param {Roaming} r */
+function seatedInCorner(r) {
+  return r.mode === 'timeout' && !r.path.length;
 }
 
 // Where they are, given where they have walked to and how far into (or through) their way out
@@ -198,7 +219,7 @@ function standing(r) {
     z += uz * along;
     r.yaw = Math.atan2(ux, uz);
   }
-  return { x, y, z, yaw: r.yaw, lean, moving: r.moving || (r.through > 0 && r.through < 1), climbing: r.climb, exit: e ? e.kind : null, out: r.through >= 1 };
+  return { x, y, z, yaw: r.yaw, lean, moving: r.moving || (r.through > 0 && r.through < 1), climbing: r.climb, exit: e ? e.kind : null, out: r.through >= 1, sitting: seatedInCorner(r) };
 }
 
 /**
@@ -249,7 +270,7 @@ export function getaways() {
 /**
  * Moves one student for this frame.
  * @param {string} id
- * @param {'seat' | 'wander' | 'escape' | 'desk' | 'stage'} want what the rules say they are up to ('desk': called up to the teacher's; 'stage': to the front, to face the class)
+ * @param {'seat' | 'wander' | 'escape' | 'desk' | 'stage' | 'timeout'} want what the rules say they are up to ('desk': called up to the teacher's; 'stage': to the front, to face the class; 'timeout': to the corner by the door, to sit facing the wall)
  * @param {Point} chair where their chair is
  * @param {number} dt seconds
  * @param {number} leaving how far through leaving for good they are, 0 to 1 (drives the climb out)
@@ -293,6 +314,11 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
   } else if (want === 'stage' && r.mode !== 'staged') {
     r.mode = 'staged';
     r.path = wayBetween(r.pos, STAGE);
+  } else if (want === 'timeout' && r.mode !== 'timeout') {
+    // in by the gate and along behind the chairs to their own, so as not to walk through anybody already sitting
+    r.mode = 'timeout';
+    const seat = cornerSeat(id);
+    r.path = [...wayBetween(r.pos, TIMEOUT.gate), { x: TIMEOUT.gate.x, z: seat.z }, seat];
   } else if (want === 'wander' && r.mode !== 'wander') {
     r.mode = 'wander';
     r.exit = null;
@@ -324,6 +350,8 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
     if (r.mode === 'called') r.yaw = Math.PI;
     // out in front, facing the class
     if (r.mode === 'staged') r.yaw = 0;
+    // on their chair in the corner, facing the wall
+    if (r.mode === 'timeout') r.yaw = TIMEOUT.yaw;
     if (r.mode === 'wander') {
       // stand about for a moment, then somewhere else
       r.wait -= dt;
@@ -360,7 +388,8 @@ const EDGE = 0.3; // ...and as close as a shove can put one to a wall
 
 /** @param {Roaming} r */
 function solid(r) {
-  return r.through <= 0;
+  // (someone sitting in the corner is not on their feet, and is not shoved off their chair)
+  return r.through <= 0 && !seatedInCorner(r);
 }
 
 /** @param {Roaming} r @param {number} dx @param {number} dz */
@@ -415,6 +444,12 @@ export function reachedStage(id) {
   return !!r && r.mode === 'staged' && !r.path.length;
 }
 
+/** Whether a student sent to the timeout corner has got there and sat down. @param {string} id */
+export function inTimeout(id) {
+  const r = roaming.get(id);
+  return !!r && seatedInCorner(r);
+}
+
 /** Whether a student is off their seat (and so not at their desk). @param {string} id */
 export function isRoaming(id) {
   return roaming.has(id);
@@ -423,4 +458,5 @@ export function isRoaming(id) {
 /** Sits everyone back down at once (a new period). */
 export function resetRoam() {
   roaming.clear();
+  corner.fill(null);
 }

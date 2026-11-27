@@ -20,6 +20,8 @@ import { clearTripleT } from './triplet.js';
 import { resetGetaways } from './getaway.js';
 import { resetCrowd } from './crowd.js';
 import { resetHangman } from './hangman.js';
+import { resetYell } from './yell.js';
+import { clearCulprit } from './culprit.js';
 import { clearAliens } from './aliens.js';
 import { resetAlarm } from './alarm.js';
 import { resetPrincipal } from './principal.js';
@@ -121,6 +123,8 @@ function resetVisuals() {
   // (the sheet on the desk is still to be read; the browser tests start with it read, and say so when they want it otherwise)
   S.instructionsRead = TEST_MODE;
   cancelBreakdown();
+  clearCulprit();
+  resetYell();
   resetStudentVisuals();
   clearProjectile();
   clearFloor();

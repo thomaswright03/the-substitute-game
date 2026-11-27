@@ -3,7 +3,7 @@ import { activate, closeSheet, faceStudent, fakeSpeech, freezeRandomness, hooks,
 
 test.beforeEach(({ page }) => noShippedVoices(page));
 
-test('a stern talking-to gets a grunt, a sigh and a line said aloud over the student’s head', async ({ page }) => {
+test('being yelled at gets a grunt, a sigh and a line said aloud over the student’s head', async ({ page }) => {
   await fakeSpeech(page);
   await openGame(page);
   await startRound(page);
