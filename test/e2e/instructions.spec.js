@@ -23,7 +23,7 @@ test('the first thing to do is check the desk for the class instructions, and th
   const lines = await page.locator('#sheetList > li').allTextContents();
   expect(lines.map((l) => l.split('the principal')[0])).toEqual([
     'Take attendance', 'Let Steve perform his flute solo', 'Feel free to take disciplinary action:',
-    'Try to keep the peace', 'Answer the students’ questions', 'Ignore the protesters outside',
+    'Try to keep the peace', 'Ignore the protesters outside',
     'Emergency code: ' + await hooks(page, (s) => s.alarm().code),
   ]);
   await expect(page.locator('#sheetList ul li')).toHaveText(['the principal', 'lightning', 'yell at them! (preferred)', 'etc.']);

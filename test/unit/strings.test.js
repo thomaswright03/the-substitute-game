@@ -148,6 +148,15 @@ describe('the string table', () => {
     assert.equal(t('seating.close'), 'Done (R)');
   });
 
+  test('the joke questions from the desks are gone: the only thing read out is the confiscated note', () => {
+    for (const [code, { table }] of Object.entries(LANGUAGES)) {
+      assert.deepEqual(Object.keys(table.asides).sort(), ['readHint', 'readHintTouch', 'readProgress'], code);
+      assert.equal(Object.keys(table.log).some((key) => key.startsWith('prank')), false, code);
+      assert.equal(table.alarm.sheetMore.length, 2, code);
+      assert.equal(table.note.texts.length, 3, code);
+    }
+  });
+
   test('the keys built at run time exist too', () => {
     for (const kind of ['hits', 'detentions', 'principal', 'zaps', 'closeCall']) {
       assert.equal(typeof lookup('end.deduction.' + kind), 'string', kind);

@@ -651,17 +651,6 @@ export function shoutAt(game, id, distance) {
   return result;
 }
 
-/**
- * The whole class reacts to something the teacher said: a howl of laughter winds up everyone who
- * is acting up (delta > 0); a moment of respect settles them (delta < 0).
- * @param {Game} game
- * @param {number} delta
- */
-export function classReacts(game, delta) {
-  if (game.phase === 'over') return;
-  bumpOthers(game, '', delta);
-}
-
 /** The student who has been called up to the teacher's desk, if there is one. @param {Game} game */
 export function atTheDesk(game) {
   const s = game.roster.find((r) => game.students[r.id].atDesk);

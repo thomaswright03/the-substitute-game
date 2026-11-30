@@ -391,7 +391,7 @@ export default {
     sheetTitle: 'En mon absence :',
     sheetItems: ['Faites l’appel', 'Laissez Steve jouer son solo de flûte', 'Sanctionnez si besoin :'],
     sheetOptions: ['le proviseur', 'la foudre', 'leur hurler dessus ! (de préférence)', 'etc.'],
-    sheetMore: ['Essayez de maintenir le calme', 'Répondez aux questions des élèves', 'Ignorez les manifestants dehors'],
+    sheetMore: ['Essayez de maintenir le calme', 'Ignorez les manifestants dehors'],
     sheetCode: 'Code d’urgence : {code}',
     sheetNever: 'Quoi qu’il arrive,',
     sheetNeverLoud: 'NE PARLEZ PAS DE TRIPLE T',
@@ -418,8 +418,6 @@ export default {
       'Ben, je crois que le manteau du remplaçant est en fait un tapis. Réponds. Ne le montre PAS à Mike.',
     ],
   },
-  // an interruption the teacher answers out loud: a question with a catch in it (asides.js). The
-  // answers are what the microphone might make of the reply the class is fishing for.
   hangman: {
     typeHere: 'Le mot du pendu, puis Entrée',
     typeLabel: 'Le mot du pendu',
@@ -472,28 +470,9 @@ export default {
     dismissals: ['va t’asseoir', 'assieds-toi', 'retourne t’asseoir', 'retourne à ta place', 'à ta place', 'tu peux y aller', 'tu peux partir', 'c’est tout', 'ce sera tout', 'laisse tomber'],
   },
   asides: {
-    asksKicker: '{name} a une question',
     readHint: 'Lisez-le à voix haute, mot pour mot. Ou {skipKey} pour le ranger sans le lire.',
     readHintTouch: 'Lisez-le à voix haute, mot pour mot.',
     readProgress: 'Continuez… {percent} %',
-    answerHint: 'Allez, répondez… si vous osez.',
-    answerHintTouch: 'Maintenez Appeler et répondez… si vous osez.',
-    answerHintKey: 'Appuyez sur {rollCallKey} pour répondre… si vous osez.',
-    answerHintKeyTouch: 'Touchez Appeler pour répondre… si vous osez.',
-    asks: [
-      'Vous connaissez Paul ?',
-      'On demande Eva à l’accueil.',
-      'Et Yvon, il est où ?',
-      'Vous avez vu Laure ?',
-    ],
-    answers: [
-      ['paul qui', 'quel paul', 'qui est paul', 'c’est qui paul', 'qui ça paul', 'pol qui'],
-      ['eva qui', 'quelle eva', 'qui est eva', 'c’est qui eva', 'qui ça eva', 'éva qui'],
-      ['yvon qui', 'quel yvon', 'qui est yvon', 'c’est qui yvon', 'qui ça yvon', 'ils vont qui'],
-      ['laure qui', 'quelle laure', 'qui est laure', 'c’est qui laure', 'qui ça laure', 'l’or qui'],
-    ],
-    replies: ['Paul qui ?', 'Eva qui ?', 'Yvon qui ?', 'Laure qui ?'],
-    punchlines: ['Paul Ochon !', 'Eva Nouir !', 'Yvon Partir !', 'Laure Eiller !'],
   },
   seating: {
     title: 'Plan de classe',
@@ -567,9 +546,6 @@ export default {
     },
   },
   log: {
-    prankAsked: '{name} lève la main. Ça promet.',
-    prankFell: 'Vous êtes tombé en plein dedans. La classe hurle de rire.',
-    prankDodged: 'Vous ne dites rien. {name} a l’air déçu.',
     noteReadOut: 'Vous lisez chaque mot à voix haute. La classe est ravie.',
     noteMumbled: 'Vous marmonnez. Lisez-le avec conviction !',
     noteSkipped: 'Vous vous ravisez et rangez le mot sans le lire.',

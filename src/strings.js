@@ -409,7 +409,7 @@ const EN = {
     sheetTitle: 'While I’m out:',
     sheetItems: ['Take attendance', 'Let Steve perform his flute solo', 'Feel free to take disciplinary action:'],
     sheetOptions: ['the principal', 'lightning', 'yell at them! (preferred)', 'etc.'],
-    sheetMore: ['Try to keep the peace', 'Answer the students’ questions', 'Ignore the protesters outside'],
+    sheetMore: ['Try to keep the peace', 'Ignore the protesters outside'],
     sheetCode: 'Emergency code: {code}',
     sheetNever: 'Whatever you do,',
     sheetNeverLoud: 'DO NOT MENTION TRIPLE T',
@@ -437,8 +437,6 @@ const EN = {
       'Ben, I think the sub’s coat is actually a rug. Write back. Do NOT show Mike.',
     ],
   },
-  // an interruption the teacher answers out loud: a question with a catch in it (asides.js). The
-  // answers are what the microphone might make of the reply the class is fishing for.
   // hangman with the class (hangman.js): what the pill asks and says, what goes on the board, and what the students say
   hangman: {
     typeHere: 'The hangman word, then Enter',
@@ -498,28 +496,9 @@ const EN = {
     dismissals: ['go sit down', 'sit down', 'sit back down', 'back to your seat', 'you can go', 'you may go', 'that’s all', 'that is all', 'dismissed', 'never mind'],
   },
   asides: {
-    asksKicker: '{name} has a question',
     readHint: 'Read it out, word for word. Or {skipKey} to put it away unread.',
     readHintTouch: 'Read it out, word for word.',
     readProgress: 'Keep going… {percent}%',
-    answerHint: 'Go on, answer… if you dare.',
-    answerHintTouch: 'Hold Call and answer… if you dare.',
-    answerHintKey: 'Press {rollCallKey} to answer… if you dare.',
-    answerHintKeyTouch: 'Tap Call to answer… if you dare.',
-    asks: [
-      'Sub! How do you spell “ICUP”?',
-      'Sub! Sub! What’s under there?',
-      'Does it smell like updog in here?',
-      'My uncle just bought a henway.',
-    ],
-    answers: [
-      ['i c u p', 'icup', 'i see you pee', 'i see you p', 'i c you p', 'i see u p'],
-      ['under where', 'underwear', 'under wear', 'under were', 'under there where', 'what under where'],
-      ['what’s updog', 'what is updog', 'what’s up dog', 'what is up dog', 'whats updog', 'what up dog'],
-      ['what’s a henway', 'what is a henway', 'what’s a hen way', 'what is a hen way', 'what’s a hen weigh', 'what is a hen weigh'],
-    ],
-    replies: ['I, C, U, P.', 'Under where?', 'What’s updog?', 'What’s a henway?'],
-    punchlines: ['Ewww! The sub said it!', 'You said underwear!', 'Not much, dog. What’s up with you?', 'About four pounds!'],
   },
   seating: {
     title: 'Seating chart',
@@ -594,9 +573,6 @@ const EN = {
     },
   },
   log: {
-    prankAsked: '{name} puts a hand up. This should be good.',
-    prankFell: 'You walked right into it. The class howls.',
-    prankDodged: 'You say nothing. {name} looks disappointed.',
     noteReadOut: 'You read every word out loud. The class is delighted.',
     noteMumbled: 'You mumble. Read it like you mean it!',
     noteSkipped: 'You think better of it, and put the note away unread.',

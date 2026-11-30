@@ -391,7 +391,7 @@ export default {
     sheetTitle: 'Mientras no estoy:',
     sheetItems: ['Pasa lista', 'Deja que Steve toque su solo de flauta', 'Aplica medidas disciplinarias si hace falta:'],
     sheetOptions: ['el director', 'un rayo', '¡gritarles! (mejor)', 'etc.'],
-    sheetMore: ['Intenta mantener la paz', 'Responde a las preguntas de los alumnos', 'Ignora a los manifestantes de fuera'],
+    sheetMore: ['Intenta mantener la paz', 'Ignora a los manifestantes de fuera'],
     sheetCode: 'Código de emergencia: {code}',
     sheetNever: 'Hagas lo que hagas,',
     sheetNeverLoud: 'NO MENCIONES A TRIPLE T',
@@ -418,8 +418,6 @@ export default {
       'Ben, creo que el abrigo del suplente es en realidad una alfombra. Contesta. NO se lo enseñes a Mike.',
     ],
   },
-  // an interruption the teacher answers out loud: a question with a catch in it (asides.js). The
-  // answers are what the microphone might make of the reply the class is fishing for.
   hangman: {
     typeHere: 'La palabra del ahorcado y Enter',
     typeLabel: 'La palabra del ahorcado',
@@ -472,28 +470,9 @@ export default {
     dismissals: ['siéntate', 've a sentarte', 'vuelve a tu sitio', 'a tu sitio', 'puedes irte', 'ya puedes irte', 'eso es todo', 'nada más', 'puedes retirarte', 'olvídalo'],
   },
   asides: {
-    asksKicker: '{name} tiene una pregunta',
     readHint: 'Léela en voz alta, palabra por palabra. O {skipKey} para guardarla sin leer.',
     readHintTouch: 'Léela en voz alta, palabra por palabra.',
     readProgress: 'Sigue… {percent} %',
-    answerHint: 'Venga, responde… si te atreves.',
-    answerHintTouch: 'Mantén Llamar y responde… si te atreves.',
-    answerHintKey: 'Pulsa {rollCallKey} para responder… si te atreves.',
-    answerHintKeyTouch: 'Toca Llamar para responder… si te atreves.',
-    asks: [
-      'Profe, ¿ha visto a Elvis?',
-      'Profe, preguntan por Lola.',
-      'Profe, ¿y Aquiles dónde está?',
-      'Profe, ha venido Alan.',
-    ],
-    answers: [
-      ['qué elvis', 'elvis qué', 'quién es elvis', 'cuál elvis', 'qué elbis', 'quién elvis'],
-      ['qué lola', 'lola qué', 'quién es lola', 'cuál lola', 'qué lolas', 'quién lola'],
-      ['qué aquiles', 'aquiles qué', 'quién es aquiles', 'cuál aquiles', 'qué aquí les', 'quién aquiles'],
-      ['qué alan', 'alan qué', 'quién es alan', 'cuál alan', 'qué alán', 'quién alan'],
-    ],
-    replies: ['¿Qué Elvis?', '¿Qué Lola?', '¿Qué Aquiles?', '¿Qué Alan?'],
-    punchlines: ['¡Elvis Tek, con patatas!', '¡Lola Mento mucho!', '¡Aquiles Baeza!', '¡Alan Brito Delgado!'],
   },
   seating: {
     title: 'Plano de asientos',
@@ -567,9 +546,6 @@ export default {
     },
   },
   log: {
-    prankAsked: '{name} levanta la mano. Esto promete.',
-    prankFell: 'Has caído de lleno. La clase se parte de risa.',
-    prankDodged: 'No dices nada. {name} se queda con las ganas.',
     noteReadOut: 'Lees cada palabra en voz alta. La clase está encantada.',
     noteMumbled: 'Farfullas. ¡Léela con ganas!',
     noteSkipped: 'Te lo piensas mejor y guardas la nota sin leerla.',

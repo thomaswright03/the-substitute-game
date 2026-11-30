@@ -126,7 +126,7 @@ export function studentReacts(id, kind, behaviour) {
 }
 
 /**
- * A student says one particular line (a question for the teacher, a punchline), with their
+ * A student says one particular line (what they say arriving at the teacher's desk), with their
  * bubble over their head.
  * @param {string} id
  * @param {string} key the string-table key of the list the line is in
