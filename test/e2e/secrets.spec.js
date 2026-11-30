@@ -144,11 +144,36 @@ test('saying the words brings Triple T through the door, and nobody is left stan
   await page.mouse.move(700, 360);
   expect(await hooks(page, (s) => s.player.yaw)).not.toBe(yaw);
 
-  // when the last of them is down he turns to the teacher, and only looks, for a long time
-  await hooks(page, async (s) => {
-    for (let i = 0; i < 500 && s.tripleT().act !== 'teacher'; i++) await s.advance(250);
+  // the class runs from him, every one of them: in the time he stands in the doorway, nobody has come nearer
+  const howFar = () => hooks(page, (s) => {
+    const him = s.tripleT().at;
+    return Object.fromEntries(Object.entries(s.world.students).map(([id, g]) => [id, Math.hypot(g.position.x - him.x, g.position.z - him.z)]));
   });
+  const atFirst = await howFar();
+  await hooks(page, async (s) => {
+    for (let i = 0; i < 6; i++) await s.advance(250);
+  });
+  expect(await hooks(page, (s) => s.tripleT())).toMatchObject({ act: 'hunting', floored: [], after: null });
+  const scattered = await howFar();
+  expect(Object.keys(atFirst)).toHaveLength(8);
+  for (const id of Object.keys(atFirst)) expect(scattered[id], id).toBeGreaterThan(atFirst[id] + 0.3);
+
+  // he goes after them one at a time; cornered, they make a dash past him, and some of them make it for now.
+  // When the last of them is down he turns to the teacher, and only looks, for a long time
+  const hunt = await hooks(page, async (s) => {
+    const dashed = new Set(), chased = new Set();
+    for (let i = 0; i < 500 && s.tripleT().act !== 'teacher'; i++) {
+      await s.advance(250);
+      const now = s.tripleT();
+      now.dashing.forEach((id) => dashed.add(id));
+      if (now.after) chased.add(now.after);
+    }
+    return { dashed: dashed.size, chased: chased.size };
+  });
+  expect(hunt.dashed).toBeGreaterThan(0);
+  expect(hunt.chased).toBeGreaterThan(3);
   expect(await hooks(page, (s) => s.tripleT().floored.length)).toBe(8);
+  await expect(page.locator('#log')).toContainText('Triple T turns to you.');
   await hooks(page, async (s) => {
     for (let i = 0; i < 44; i++) await s.advance(250);
   });

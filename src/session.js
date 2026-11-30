@@ -71,7 +71,7 @@ export const S = {
   dreading: false, // something is coming: nobody moves
   pinned: false, // ...and now the teacher can't either
   pitHeld: false, // too near the principal's pit while it is open: the teacher stays put until it shuts
-  /** @type {{x: number, z: number} | null} where the thing everybody is running from is */
+  /** @type {import('./roam.js').Threat | null} where the thing everybody is running from is (and where it is going, and who for) */
   threat: null,
   /** @type {Projectile | null} */
   projectile: null,

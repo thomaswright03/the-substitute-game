@@ -649,6 +649,7 @@ const EN = {
     tripleTDark: 'The lights go out. Something is drumming in the corridor.',
     tripleTEnters: 'The door comes off its hinges. Triple T is in the house!',
     tripleTBonk: 'TUNG! Triple T flattens {name}.',
+    tripleTMiss: '{name} ducks round Triple T. The bat finds nothing.',
     tripleTYou: 'Triple T turns to you.',
     tripleTEyes: 'His eyes go out.',
     markedByOffice: 'The office marks {name} as present. One less name to call.',

@@ -6,8 +6,8 @@
 //
 // This is where they are and how they got there; the rules only know how worked up they are
 // (rules.js), and world.js stands the characters where this says.
-import { DESK_SPOT, ROOM, STAGE, TIMEOUT } from './data.js';
-import { WINDOWS } from './decor.js';
+import { DESK_SPOT, ROOM, STAGE, TEACHER_DESK, TIMEOUT } from './data.js';
+import { DECOR_COLLIDERS, WINDOWS } from './decor.js';
 
 const WALK = 1.15; // metres a second, wandering
 const HURRY = 1.9; // making for an exit, or being sent back to their seat
@@ -37,7 +37,6 @@ const ACROSS = [-4.0, BETWEEN, ROOM.rowsZ[1] + 1.35, 3.6];
  * @property {Exit | null} exit
  * @property {number} climb how far out of the exit they are, 0 to 1
  * @property {boolean} moving
- * @property {number} bolt seconds before they can change their mind about where to run again
  * @property {number} goneFor seconds since they lost it
  * @property {number} through how far through their way out they are, 0 to 1
  * @property {number} after seconds since they went through it
@@ -74,7 +73,7 @@ const ELBOW_ROOM = 0.9; // as near as one chooses to stand to where another is h
  * @returns {Roaming}
  */
 function getsUp(chair, rnd) {
-  return { mode: 'wander', pos: { ...chair }, yaw: Math.PI, path: [], wait: 0, exit: null, climb: 0, moving: false, bolt: 0, goneFor: 0, through: 0, after: 0, lane: rnd() * 2 - 1, pace: 0.88 + rnd() * 0.26 };
+  return { mode: 'wander', pos: { ...chair }, yaw: Math.PI, path: [], wait: 0, exit: null, climb: 0, moving: false, goneFor: 0, through: 0, after: 0, lane: rnd() * 2 - 1, pace: 0.88 + rnd() * 0.26 };
 }
 
 /** Where a student is headed (or, with nowhere to go, standing). @param {Roaming} r */
@@ -159,30 +158,260 @@ export function wayBetween(from, to, lane = 0) {
   return path.filter((p, i) => i === 0 || Math.hypot(p.x - path[i - 1].x, p.z - path[i - 1].z) > 0.02);
 }
 
-// Somewhere to run to from whatever is after them: one of the spots furthest from it that isn't
-// right across the room from where they stand.
+// ---- Running from somebody ----
+//
+// With something in the room that is after them (hunt.js), nobody plans a route. They look again
+// about four times a second and take the next stretch of aisle or strip, one crossing at a time,
+// and only ever a stretch that takes them further from it: from where it is, and from where it
+// is about to be. One with no such stretch left is cornered. They stay where they are, shaking,
+// until it is nearly on them, and then they go for it: round it at a sprint, and off across the
+// room. (Whether they get past is up to the one with the bat.) That is the only time anybody
+// moves toward it. And the one it is after can't keep it up for ever: their legs go.
+
 /**
- * @param {string} id
- * @param {Point} from
- * @param {Point} threat
- * @param {() => number} rnd
+ * What the class is running from: where it is, where it will be in under a second (`next`), who
+ * it is after (`after`), and for how many seconds it has been after them (`chased`).
+ * @typedef {Point & {next?: Point, after?: string | null, chased?: number}} Threat
  */
-function awayFrom(id, from, threat, rnd) {
-  /** @type {{spot: Point, score: number}[]} */
-  const spots = [];
-  for (const x of AISLES) {
-    for (const z of ACROSS) {
-      const score = Math.hypot(x - threat.x, z - threat.z) - 0.3 * Math.hypot(x - from.x, z - from.z);
-      spots.push({ spot: { x, z }, score });
-    }
-  }
-  spots.sort((a, b) => b.score - a.score);
-  // (one of the best four, as the fancy takes them; and from there down the list, a spot of their own)
-  const first = Math.floor(rnd() * 4);
-  return ownSpot(id, [...spots.slice(first), ...spots.slice(0, first)].map((s) => s.spot), rnd);
+
+/**
+ * How one of them is running from it.
+ * @typedef {object} Flight
+ * @property {number} think seconds until they look at it again
+ * @property {number} scatter seconds of the first fright left: they run, however far off it is
+ * @property {boolean} cornered nowhere to go that isn't nearer to it
+ * @property {Dash | null} dash going for it: past it, and away
+ * @property {boolean} held standing where they are (and in the way of anyone behind them)
+ */
+/**
+ * A dash past it: from (x, z) along (dx, dz), keeping out to one `side` of that line while it is
+ * still ahead of them (1 or -1; 0 when it is behind them already, and there is only running to
+ * do), to `end`.
+ * @typedef {Point & {dx: number, dz: number, side: number, end: Point}} Dash
+ */
+/** @type {WeakMap<Roaming, Flight>} */
+const flights = new WeakMap();
+
+const TOO_CLOSE = 3.5; // metres: with it nearer than this (or about to be), they run
+const RETHINK = 0.25; // seconds between one look at it and the next
+const ON = 0.34; // metres off the middle of an aisle or strip that still counts as being in it
+const DASH_AT = 1.8; // metres: how near one who is cornered lets it come before they go for it
+const BERTH = 1.0; // ...how wide of it they try to pass
+const SQUEEZE = 0.7; // ...how wide, at the least, there has to be room to pass it: nobody runs through it
+const LEAD = 0.6; // ...how far ahead of their own feet they steer for
+const PAST = 0.6; // ...and how far beyond it, at the least, the dash takes them
+const WINDED = 4; // seconds of being the one it is after before their legs start to go
+const SPENT = 8; // ...and before they have not got another dash in them
+
+// what one going round it must not run through: the desks (and the chairs behind them), the
+// teacher's desk, and the furniture
+const IN_THE_WAY = [
+  ...ROOM.colsX.flatMap((x) => ROOM.rowsZ.map((z) => ({ minX: x - 0.7, maxX: x + 0.7, minZ: z - 0.5, maxZ: z + 0.85 }))),
+  { minX: TEACHER_DESK.x - TEACHER_DESK.halfWidth - 0.2, maxX: TEACHER_DESK.x + TEACHER_DESK.halfWidth + 0.2, minZ: TEACHER_DESK.z - TEACHER_DESK.halfDepth - 0.8, maxZ: TEACHER_DESK.z + TEACHER_DESK.halfDepth + 0.1 },
+  ...DECOR_COLLIDERS,
+];
+
+/** Whether there is floor to run on here. @param {Point} p */
+function clear(p) {
+  if (Math.abs(p.x) > ROOM.halfWidth - EDGE || p.z < ROOM.frontZ + EDGE || p.z > ROOM.backZ - EDGE) return false;
+  return !IN_THE_WAY.some((b) => p.x > b.minX && p.x < b.maxX && p.z > b.minZ && p.z < b.maxZ);
 }
 
-const TOO_CLOSE = 3.2; // metres: nearer than this to what they are running from, they run again
+/** Whether a step from where they stand toward `to` starts out nearer to `it`. @param {Roaming} r @param {Point} to @param {Point} it */
+function nearer(r, to, it) {
+  return (to.x - r.pos.x) * (r.pos.x - it.x) + (to.z - r.pos.z) * (r.pos.z - it.z) < -1e-9;
+}
+
+// The next crossing along the aisle and the strip they are standing in, each way; or, in neither
+// (still at their desk, or shoved out of line), the aisle to either side.
+/** @param {Roaming} r @returns {Point[]} */
+function waysFrom(r) {
+  const off = r.lane * LANE, x = r.pos.x - off, z = r.pos.z - off;
+  const a = nearest(x, AISLES), s = nearest(z, ACROSS);
+  /** @param {number} v @param {number[]} among the one before `v` and the one after */
+  const either = (v, among) => [among.filter((m) => m < v - 0.05).pop(), among.find((m) => m > v + 0.05)].filter((m) => m !== undefined);
+  /** @type {Point[]} */
+  const ways = [];
+  if (Math.abs(x - a) < ON) for (const to of either(z, ACROSS)) ways.push({ x: a + off, z: to + off });
+  if (Math.abs(z - s) < ON) for (const to of either(x, AISLES)) ways.push({ x: to + off, z: s + off });
+  // (sideways, and no further than the aisle beside their own desk: not through the next one)
+  if (!ways.length) for (const to of either(x, AISLES)) if (Math.abs(to - x) < 1.2) ways.push({ x: to + off, z: r.pos.z });
+  return ways;
+}
+
+// Whether somebody is standing in the way of a step: nobody runs into the back of one who has
+// stopped. (They stop short, and that is them cornered too.)
+/** @param {string} id @param {Roaming} r @param {Point} to */
+function taken(id, r, to) {
+  const far = Math.hypot(to.x - r.pos.x, to.z - r.pos.z);
+  if (far < 0.05) return true;
+  const dx = (to.x - r.pos.x) / far, dz = (to.z - r.pos.z) / far;
+  for (const [other, o] of roaming) {
+    const theirs = flights.get(o);
+    if (other === id || !theirs || !theirs.held || !solid(o)) continue;
+    const ox = o.pos.x - r.pos.x, oz = o.pos.z - r.pos.z;
+    const along = ox * dx + oz * dz, beside = Math.abs(oz * dx - ox * dz);
+    if (along > 0 && along < ELBOW_ROOM && beside < BODY) return true;
+  }
+  return false;
+}
+
+/** A point so far along a dash, and so far out to the side of it. @param {Dash} dash @param {number} along @param {number} out @returns {Point} */
+function beside(dash, along, out) {
+  return { x: dash.x + dash.dx * along - dash.dz * out, z: dash.z + dash.dz * along + dash.dx * out };
+}
+
+/** How far along a dash something is, and how far out to the side. @param {Dash} dash @param {Point} p */
+function alongside(dash, p) {
+  return { along: (p.x - dash.x) * dash.dx + (p.z - dash.z) * dash.dz, out: (p.z - dash.z) * dash.dx - (p.x - dash.x) * dash.dz };
+}
+
+// How far out to the side one on a dash should be, so far along it, to pass that wide of it on
+// their side: as far as the floor allows, anyway.
+/** @param {Dash} dash @param {number} along @param {Point} it */
+function widePast(dash, along, it) {
+  const where = alongside(dash, it);
+  const wanted = dash.side > 0 ? Math.max(0, where.out + BERTH) : Math.min(0, where.out - BERTH);
+  for (const part of [1, 0.75, 0.5, 0.25]) if (clear(beside(dash, along, wanted * part))) return wanted * part;
+  return 0;
+}
+
+// The way past it, for one who is cornered: along whichever aisle or strip leaves it furthest to
+// one side (stepping out to the other side, where there is floor to step out onto), and on to
+// the first crossing beyond it.
+/**
+ * @param {string} id
+ * @param {Roaming} r
+ * @param {Point} it
+ * @returns {Dash | null}
+ */
+function wayPast(id, r, it) {
+  const off = r.lane * LANE;
+  /** @type {Dash | null} */
+  let best = null;
+  let widest = SQUEEZE;
+  for (const to of waysFrom(r)) {
+    if (taken(id, r, to)) continue;
+    const first = Math.hypot(to.x - r.pos.x, to.z - r.pos.z);
+    /** @type {Dash} */
+    const dash = { x: r.pos.x, z: r.pos.z, dx: (to.x - r.pos.x) / first, dz: (to.z - r.pos.z) / first, side: 0, end: to };
+    const where = alongside(dash, it);
+    // (behind them, this way: no getting past to be done, only running)
+    if (where.along <= 0) {
+      if (widest < 2) { best = dash; widest = 2; }
+      continue;
+    }
+    // the first crossing far enough beyond it, along the same aisle or strip
+    // (a step sideways out from behind a desk is not along either, and goes no further)
+    const strip = Math.abs(dash.dx) > Math.abs(dash.dz);
+    const crossing = AISLES.some((x) => Math.abs(x + off - to.x) < 0.01) && ACROSS.some((z) => Math.abs(z + off - to.z) < 0.01);
+    let far = first;
+    while (crossing && far < where.along + PAST) {
+      const line = strip ? AISLES : ACROSS, here = (strip ? dash.end.x : dash.end.z) - off;
+      const next = (strip ? dash.dx : dash.dz) > 0 ? line.find((m) => m > here + 0.05) : line.filter((m) => m < here - 0.05).pop();
+      if (next === undefined) break;
+      dash.end = strip ? { x: next + off, z: dash.end.z } : { x: dash.end.x, z: next + off };
+      far = Math.hypot(dash.end.x - r.pos.x, dash.end.z - r.pos.z);
+    }
+    if (far < where.along + PAST) continue; // (it is beyond the end of this way: that is no way past)
+    // on the side it isn't on (or, with it dead ahead, whichever side has the more floor)
+    for (const side of Math.abs(where.out) < 0.15 ? [1, -1] : [-Math.sign(where.out)]) {
+      dash.side = side;
+      const room = Math.abs(widePast(dash, where.along, it) - where.out);
+      if (room > widest) { best = { ...dash }; widest = room; }
+    }
+  }
+  return best;
+}
+
+// One on a dash steers round it as they go: out to their side of it while it is still ahead of
+// them, wherever it has got to by now, and straight on for the crossing once they are past.
+/** @param {Roaming} r @param {Dash} dash @param {Point} it */
+function steer(r, dash, it) {
+  if (!dash.side) return;
+  const me = alongside(dash, r.pos).along, there = alongside(dash, it).along;
+  const ahead = me + LEAD;
+  if (me > there + 0.4 || ahead > alongside(dash, dash.end).along) {
+    dash.side = 0;
+    r.path = [dash.end];
+  } else r.path = [beside(dash, ahead, widePast(dash, ahead, it)), dash.end];
+}
+
+/**
+ * One student's running from it, for this frame: where they are going next, if anywhere.
+ * @param {string} id
+ * @param {Roaming} r
+ * @param {Threat} it
+ * @param {() => number} rnd
+ * @param {number} dt
+ * @returns {number} how fast they go, in metres a second
+ */
+function flee(id, r, it, rnd, dt) {
+  let f = flights.get(r);
+  if (!f) {
+    // the first fright: everybody runs, however far off it is
+    f = { think: 0, scatter: 1.2 + rnd() * 1.4, cornered: false, dash: null, held: false };
+    flights.set(r, f);
+    r.path = [];
+  }
+  if (f.dash && r.path.length) {
+    steer(r, f.dash, it);
+    return SPRINT * r.pace;
+  }
+  if (f.dash) {
+    f.dash = null;
+    f.think = 0;
+  }
+  f.think -= dt;
+  f.scatter -= dt;
+  const mine = it.after === id, ahead = it.next || it;
+  /** @param {Point} to */
+  const open = (to) => !nearer(r, to, it) && !nearer(r, to, ahead) && !taken(id, r, to);
+  // (the stretch they are on is given up the moment it would take them nearer)
+  if (r.path.length && !open(r.path[0])) {
+    r.path = [];
+    f.think = 0;
+  }
+  const off = Math.hypot(it.x - r.pos.x, it.z - r.pos.z);
+  if (f.think <= 0) {
+    f.think = RETHINK;
+    f.cornered = false;
+    if (mine || f.scatter > 0 || off < TOO_CLOSE || Math.hypot(ahead.x - r.pos.x, ahead.z - r.pos.z) < TOO_CLOSE) {
+      // as far from it as the next crossing can put them; of two much alike, the way they were going already
+      const going = r.path[0];
+      /** @type {Point | null} */
+      let best = null;
+      let most = -Infinity;
+      for (const to of waysFrom(r)) {
+        if (!open(to)) continue;
+        const same = going && Math.hypot(going.x - to.x, going.z - to.z) < 0.01;
+        const score = Math.min(Math.hypot(to.x - it.x, to.z - it.z), Math.hypot(to.x - ahead.x, to.z - ahead.z)) + (same ? 0.5 : 0) + rnd() * 0.2;
+        if (score > most) { best = to; most = score; }
+      }
+      r.path = best ? [best] : [];
+      f.cornered = !best;
+    }
+  }
+  // cornered, and it is nearly on them: now or never
+  if (f.cornered && !r.path.length && off < DASH_AT && !(mine && (it.chased || 0) > SPENT)) {
+    f.dash = wayPast(id, r, it);
+    if (f.dash) {
+      f.cornered = f.held = false;
+      r.path = [f.dash.end];
+      steer(r, f.dash, it);
+      return SPRINT * r.pace;
+    }
+  }
+  f.held = !r.path.length;
+  const legs = mine ? Math.max(0.4, 1 - Math.max(0, (it.chased || 0) - WINDED) * 0.4) : 1;
+  return HURRY * 1.3 * r.pace * legs;
+}
+
+/** Whether a student is going for it: past the thing that is after them, at a sprint. @param {string} id */
+export function isDashing(id) {
+  const r = roaming.get(id), f = r && flights.get(r);
+  return !!f && !!f.dash;
+}
 
 /** @param {string} id @param {() => number} rnd */
 function somewhere(id, rnd) {
@@ -343,7 +572,7 @@ function fromTheFront(chair) {
  * @param {number} leaving how far through leaving for good they are, 0 to 1 (drives the climb out)
  * @param {() => number} [rnd]
  * @param {boolean} [panic] running, not strolling (and never standing about)
- * @param {Point | null} [threat] what they are running from, if there is something
+ * @param {Threat | null} [threat] what they are running from, if there is something
  * @returns {Standing | null} null when they are sitting down
  */
 export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic = false, threat = null) {
@@ -390,19 +619,20 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
   } else if (want === 'wander' && r.mode !== 'wander') {
     r.mode = 'wander';
     r.exit = null;
-    r.path = wayBetween(r.pos, threat ? awayFrom(id, r.pos, threat, rnd) : somewhere(id, rnd), r.lane);
+    // (with something after them, where they go is decided a stretch at a time: see `flee`)
+    r.path = threat ? [] : wayBetween(r.pos, somewhere(id, rnd), r.lane);
   }
-  // something is after them: when it gets close they are off again, wherever they were headed
-  if (threat && r.mode === 'wander' && dt > 0) {
-    r.bolt -= dt;
-    if (r.bolt <= 0 && Math.hypot(threat.x - r.pos.x, threat.z - r.pos.z) < TOO_CLOSE) {
-      r.bolt = 1;
-      r.path = wayBetween(r.pos, awayFrom(id, r.pos, threat, rnd), r.lane);
-    }
+  // something is after them: they keep away from it, a stretch at a time
+  const fleeing = threat && r.mode === 'wander';
+  // (one who can't move, laid out on the floor, is in nobody's way)
+  const flight = fleeing && dt <= 0 && flights.get(r);
+  if (flight) {
+    flight.held = false;
+    flight.dash = null;
   }
 
   // walk (each at their own pace, when it is up to them)
-  walk(r, (r.mode === 'wander' && !panic ? WALK * r.pace : HURRY * (panic ? 1.3 * r.pace : 1)) * dt);
+  walk(r, (fleeing && dt > 0 ? flee(id, r, threat, rnd, dt) : r.mode === 'wander' && !panic ? WALK * r.pace : HURRY * (panic ? 1.3 * r.pace : 1)) * dt);
 
   // at their way out: as ready to take it as they have got with leaving; anywhere else, they
   // come down off it (the hole they were opening shrinks, the door swings to)

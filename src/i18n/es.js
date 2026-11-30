@@ -623,6 +623,7 @@ export default {
     tripleTDark: 'Se apagan las luces. Algo tamborilea en el pasillo.',
     tripleTEnters: 'La puerta sale de sus bisagras. ¡Triple T está en la casa!',
     tripleTBonk: '¡TUNG! Triple T deja a {name} en el suelo.',
+    tripleTMiss: '{name} esquiva a Triple T. El bate no encuentra nada.',
     tripleTYou: 'Triple T se vuelve hacia ti.',
     tripleTEyes: 'Sus ojos se apagan.',
     markedByOffice: 'La secretaría marca a {name} como presente. Un nombre menos que llamar.',

@@ -1,6 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { PORTALS, beginExit, doorPushed, getaways, inTimeout, isLeaving, isRoaming, keepApart, onTheirFeet, reachedDesk, reachedStage, resetRoam, shove, stepRoam, wayBetween } from '../../src/roam.js';
+import { PORTALS, beginExit, doorPushed, getaways, inTimeout, isDashing, isLeaving, isRoaming, keepApart, onTheirFeet, reachedDesk, reachedStage, resetRoam, shove, stepRoam, wayBetween } from '../../src/roam.js';
+import { charging, newHunt, stepHunt } from '../../src/hunt.js';
 import { DESK_SPOT, ROOM, STAGE, TEACHER_DESK, TIMEOUT } from '../../src/data.js';
 import { DECOR_COLLIDERS } from '../../src/decor.js';
 
@@ -261,18 +262,322 @@ describe('students on their feet are solid', () => {
 });
 
 describe('running from something', () => {
+  const dice = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const off = (at, it) => Math.hypot(at.x - it.x, at.z - it.z);
+  const where = (id) => onTheirFeet().find((o) => o.id === id);
+
   test('a panicking student gets away from what is after them, and runs again when it comes close', () => {
     resetRoam();
     const threat = { x: chair.x, z: chair.z + 1 };
     let at = null;
     for (let t = 0; t < 6; t += 1 / 30) at = stepRoam('runner', 'wander', chair, 1 / 30, 0, rnd, true, threat);
-    const far = Math.hypot(at.x - threat.x, at.z - threat.z);
-    assert.ok(far > 4, `got ${far.toFixed(1)} m away`);
+    assert.ok(off(at, threat) > 3.5, `got ${off(at, threat).toFixed(1)} m away`);
     assert.equal(at.moving, false, 'and stays there, watching it');
-    // it comes for them
-    const closer = { x: at.x + 1, z: at.z + 1 };
+    assert.ok(Math.abs(at.yaw - Math.atan2(threat.x - at.x, threat.z - at.z)) < 1e-9, 'they can’t look away');
+    // it comes for them, from the side: they are off again, the other way
+    const closer = { x: at.x + 2.5, z: at.z };
     for (let t = 0; t < 4; t += 1 / 30) at = stepRoam('runner', 'wander', chair, 1 / 30, 0, rnd, true, closer);
-    assert.ok(Math.hypot(at.x - closer.x, at.z - closer.z) > 3.2, 'they are off again');
+    assert.ok(off(at, closer) > 3.5, 'they are off again');
+    resetRoam();
+  });
+
+  test('wherever it goes, nobody takes a step that brings them nearer to it', () => {
+    for (const seed of [3, 17, 2024]) {
+      resetRoam();
+      const roll = dice(seed);
+      const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+      const chairs = ids.map((_, i) => ({ x: ROOM.colsX[i % 4], z: ROOM.rowsZ[Math.floor(i / 4)] + 0.5 }));
+      // it wanders the room at a student's pace, by no route in particular, straight through the desks
+      const it = { x: ROOM.doorX, z: ROOM.backZ, next: { x: ROOM.doorX, z: ROOM.backZ } };
+      let goal = { x: 0, z: 0 }, moved = 0;
+      ids.forEach((id, i) => stepRoam(id, 'wander', chairs[i], 0, 0, roll, true, it));
+      for (let t = 0; t < 60; t += 1 / 30) {
+        if (off(it, goal) < 0.3) goal = { x: (roll() * 2 - 1) * 4, z: (roll() * 2 - 1) * 5 };
+        const far = off(it, goal), step = 2.2 / 30;
+        it.x += (goal.x - it.x) / far * step;
+        it.z += (goal.z - it.z) / far * step;
+        // (where it will be in under a second: they keep away from that too)
+        it.next = { x: it.x + (goal.x - it.x) / far * Math.min(far, 1.7), z: it.z + (goal.z - it.z) / far * Math.min(far, 1.7) };
+        ids.forEach((id, i) => {
+          const from = where(id);
+          const to = stepRoam(id, 'wander', chairs[i], 1 / 30, 0, roll, true, it);
+          moved += off(from, to);
+          if (isDashing(id)) return; // (cornered, and going for it: the one time they may)
+          assert.ok(off(to, it) >= off(from, it) - 1e-6, `${id} stepped toward it at ${t.toFixed(2)} s (seed ${seed})`);
+          assert.ok(off(to, it.next) >= off(from, it.next) - 1e-6, `${id} stepped toward where it was going at ${t.toFixed(2)} s (seed ${seed})`);
+        });
+        keepApart();
+      }
+      assert.ok(moved > 100, 'and they do run');
+    }
+    resetRoam();
+  });
+
+  test('they keep to the aisles as they run: nobody goes through a desk', () => {
+    resetRoam();
+    const roll = dice(11);
+    const it = { x: -4, z: -5 };
+    const seats = ROOM.colsX.map((x) => ({ x, z: ROOM.rowsZ[0] + 0.5 }));
+    for (let t = 0; t < 8; t += 1 / 30) {
+      // (it crosses the room, corner to corner, and they scatter ahead of it)
+      it.x += 0.9 / 30;
+      it.z += 1.1 / 30;
+      seats.forEach((seat, i) => {
+        const at = stepRoam('s' + i, 'wander', seat, 1 / 30, 0, roll, true, it);
+        // (the first steps are sideways out of their own chair)
+        if (Math.abs(at.z - seat.z) < 1e-6) return;
+        for (const d of DESKS) assert.ok(!(at.x > d.minX && at.x < d.maxX && at.z > d.minZ && at.z < d.maxZ), `through a desk at ${at.x.toFixed(2)}, ${at.z.toFixed(2)}`);
+      });
+    }
+    resetRoam();
+  });
+
+  // somebody put down wherever the test wants them (their `chair` is only where they get up from)
+  const put = (id, at, it) => stepRoam(id, 'wander', at, 0, 0, rnd, true, it);
+  const CORNER = { x: 3.95, z: -4 }; // the front corner by the windows: the end of an aisle and of the strip along the front
+
+  test('one with nowhere left to go stays where they are, shaking, until it is nearly on them', () => {
+    resetRoam();
+    // it comes at them across the desks: along the front and up the aisle are both nearer to it
+    const it = { x: 0.95, z: -1 };
+    put('c', CORNER, it);
+    for (let t = 0; t < 1.2; t += 1 / 30) {
+      it.x += 1.2 / 30;
+      it.z -= 1.2 / 30;
+      const now = stepRoam('c', 'wander', CORNER, 1 / 30, 0, rnd, true, it);
+      assert.ok(off(now, it) > 1.8);
+      assert.equal(now.moving, false, `waiting, with it ${off(now, it).toFixed(1)} m off`);
+      assert.equal(isDashing('c'), false);
+      assert.ok(Math.abs(now.yaw - Math.atan2(it.x - now.x, it.z - now.z)) < 1e-9, 'and watching it come');
+    }
+    // and then they go: along the front, wide of it, and on across the room
+    Object.assign(it, { x: CORNER.x - 1.2, z: CORNER.z + 1.2 });
+    let now = stepRoam('c', 'wander', CORNER, 1 / 30, 0, rnd, true, it), nearest = Infinity, fastest = 0, frames = 0;
+    assert.equal(isDashing('c'), true);
+    while (isDashing('c') && frames++ < 200) {
+      const before = now;
+      now = stepRoam('c', 'wander', CORNER, 1 / 30, 0, rnd, true, it);
+      nearest = Math.min(nearest, off(now, it));
+      fastest = Math.max(fastest, off(now, before) * 30);
+    }
+    assert.ok(now.x < it.x - 0.5 || now.z > it.z + 0.5, 'past it');
+    assert.ok(nearest > 1, `never nearer to it than ${nearest.toFixed(2)} m`);
+    assert.ok(fastest > 3.5, `at a sprint (${fastest.toFixed(1)} m/s)`);
+    resetRoam();
+  });
+
+  test('with it dead ahead they step out to one side and go round it, not through it; and once past, they keep going', () => {
+    resetRoam();
+    // two of them along the front of the room, and it coming along the front at them: the one
+    // in the corner has the aisle to go up, but the nearer one is stopped behind a classmate
+    const it = { x: -0.5, z: CORNER.z };
+    const second = { x: CORNER.x - 0.85, z: CORNER.z };
+    put('first', CORNER, { x: 1.5, z: -1.5 });
+    stepRoam('first', 'wander', CORNER, 1 / 30, 0, rnd, true, { x: 1.5, z: -1.5 }); // (cornered, and staying)
+    put('second', second, it);
+    let now = null;
+    for (; it.x < second.x - 1.85; it.x += 1.2 / 30) {
+      now = stepRoam('second', 'wander', second, 1 / 30, 0, rnd, true, it);
+      assert.equal(now.moving, false, 'nowhere to go: a classmate behind them, and it in front');
+    }
+    it.x = second.x - 1.7;
+    let nearest = Infinity, widest = 0, frames = 0;
+    do {
+      now = stepRoam('second', 'wander', second, 1 / 30, 0, rnd, true, it);
+      if (!frames) assert.equal(isDashing('second'), true, 'off they go');
+      nearest = Math.min(nearest, off(now, it));
+      widest = Math.max(widest, Math.abs(now.z - second.z));
+      for (const d of DESKS) assert.ok(!(now.x > d.minX && now.x < d.maxX && now.z > d.minZ && now.z < d.maxZ), 'round it, but not through a desk');
+    } while (isDashing('second') && frames++ < 200);
+    assert.ok(now.x < it.x - 0.5, 'past it');
+    assert.ok(widest > 0.8, `a step out to the side (${widest.toFixed(2)} m)`);
+    assert.ok(nearest > 0.9, `never nearer to it than ${nearest.toFixed(2)} m`);
+    assert.ok(Math.abs(now.z - second.z) < 0.01, 'and back into the strip beyond it');
+    for (let t = 0; t < 3; t += 1 / 30) {
+      const before = now;
+      now = stepRoam('second', 'wander', second, 1 / 30, 0, rnd, true, it);
+      assert.ok(off(now, it) >= off(before, it) - 1e-6);
+    }
+    assert.ok(off(now, it) > 3.5, 'it is behind them now');
+    resetRoam();
+  });
+
+  test('with no room to get round it (in the aisle between the desks and the wall), nobody runs through it', () => {
+    resetRoam();
+    // one in the corner and one stopped short of them, up the aisle by the windows; and it coming down that aisle
+    const it = { x: 3.8, z: 2 };
+    const second = { x: CORNER.x, z: CORNER.z + 1 };
+    put('first', CORNER, it);
+    put('second', second, it);
+    for (; it.z > second.z + 0.95; it.z -= 1.2 / 30) {
+      for (const [id, at] of [['first', CORNER], ['second', second]]) {
+        stepRoam(id, 'wander', at, 1 / 30, 0, rnd, true, it);
+        assert.equal(isDashing(id), false);
+      }
+      keepApart();
+    }
+    const stuck = where('second'), corner = where('first');
+    assert.ok(off(corner, CORNER) < 1e-9 && off(stuck, corner) > 0.8 && off(stuck, corner) <= 1, 'stopped short of the one in the corner');
+    assert.ok(off(stuck, it) < 1.2, 'pressed against the wall, and it is on them');
+    resetRoam();
+  });
+
+  test('the one it is after tires: after about four seconds they slow, and after eight they have no dash left in them', () => {
+    const speed = (chased) => {
+      resetRoam();
+      const it = { x: -4, z: ROOM.rowsZ[0] + 0.5, after: 'r', chased };
+      const before = stepRoam('r', 'wander', chair, 0, 0, rnd, true, it);
+      const after = stepRoam('r', 'wander', chair, 0.1, 0, rnd, true, it);
+      return off(before, after) * 10;
+    };
+    assert.ok(speed(0) > 2.3 && Math.abs(speed(3.9) - speed(0)) < 1e-9, 'fresh legs for the first four seconds');
+    assert.ok(speed(5) < speed(0) * 0.7 && speed(7) < speed(0) * 0.45 && speed(7) > 0.5, `slower, and slower (${speed(5).toFixed(1)}, ${speed(7).toFixed(1)} m/s)`);
+    const other = { x: -4, z: ROOM.rowsZ[0] + 0.5, after: 'somebody else', chased: 7 };
+    resetRoam();
+    const from = stepRoam('r', 'wander', chair, 0, 0, rnd, true, other), to = stepRoam('r', 'wander', chair, 0.1, 0, rnd, true, other);
+    assert.ok(Math.abs(off(from, to) * 10 - speed(0)) < 1e-9, 'nobody else does');
+    // cornered, and it has been after them too long: they wait for it
+    for (const [chased, dashes] of [[7.5, true], [8.5, false]]) {
+      resetRoam();
+      const it = { x: CORNER.x - 1.2, z: CORNER.z + 1.2, after: 'c', chased };
+      put('c', CORNER, it);
+      stepRoam('c', 'wander', CORNER, 1 / 30, 0, rnd, true, it);
+      assert.equal(isDashing('c'), dashes, `after ${chased} s`);
+    }
+    resetRoam();
+  });
+});
+
+describe('Triple T going round the class', () => {
+  const dice = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+  const chairs = Object.fromEntries(ids.map((id, i) => [id, { x: ROOM.colsX[i % 4], z: ROOM.rowsZ[Math.floor(i / 4)] + 0.5 }]));
+
+  // The whole hunt, as world.js and triplet.js play it: the class runs from him, he goes after
+  // them one at a time, and whoever the bat finds stays where they fell.
+  const hunt = (seed, dt = 1 / 30, limit = 240) => {
+    resetRoam();
+    const roll = dice(seed);
+    const h = newHunt(ROOM.doorX, ROOM.backZ + 1.2);
+    const floored = new Set(), dashing = new Set();
+    /** every chase: who, for how long, and how it ended */
+    const chases = [];
+    let chase = null, t = 0, done = false, swings = 0, misses = 0, dashes = 0;
+    ids.forEach((id) => stepRoam(id, 'wander', chairs[id], 0, 0, roll, true, h.threat));
+    while (!done && t < limit) {
+      t += dt;
+      const before = Object.fromEntries(onTheirFeet().map((o) => [o.id, o]));
+      for (const id of ids) {
+        const to = stepRoam(id, 'wander', chairs[id], floored.has(id) ? 0 : dt, 0, roll, true, h.threat);
+        if (floored.has(id)) {
+          assert.deepEqual({ x: to.x, z: to.z }, { x: before[id].x, z: before[id].z }, 'laid out, and staying there');
+          continue;
+        }
+        if (isDashing(id)) {
+          if (!dashing.has(id)) dashes++;
+          dashing.add(id);
+          continue; // (the one time anybody may move toward him)
+        }
+        dashing.delete(id);
+        const was = Math.hypot(before[id].x - h.x, before[id].z - h.z), is = Math.hypot(to.x - h.x, to.z - h.z);
+        assert.ok(is >= was - 1e-6, `${id} stepped toward him at ${t.toFixed(2)} s (seed ${seed}): ${was.toFixed(3)} m to ${is.toFixed(3)} m`);
+      }
+      keepApart();
+      const feet = onTheirFeet().filter((o) => !floored.has(o.id));
+      const found = stepHunt(h, feet, dt, roll);
+      if (found.down) floored.add(found.down);
+      if ((found.down && dashing.has(found.down)) || found.missed) swings++;
+      if (found.missed) misses++;
+      if (chase && (h.target !== chase.id || found.down === chase.id)) {
+        chases.push({ ...chase, lasted: t - chase.from, ended: found.down === chase.id ? 'down' : found.missed === chase.id ? 'missed' : 'dropped' });
+        chase = null;
+      }
+      if (!chase && h.target) chase = { id: h.target, from: t };
+      done = found.nobody;
+    }
+    return { t, done, floored, chases, swings, misses, dashes, h };
+  };
+
+  test('he gets round all of them, every time; nobody steps toward him but to dash past; and no chase goes on for ever', () => {
+    let swings = 0, misses = 0, dashes = 0, longest = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const run = hunt(seed * 7919);
+      assert.ok(run.done, `over in ${run.t.toFixed(0)} s (seed ${seed})`);
+      assert.equal(run.floored.size, ids.length, 'every one of them laid out');
+      assert.ok(run.t < 120, `it took ${run.t.toFixed(0)} s (seed ${seed})`);
+      for (const c of run.chases) {
+        assert.ok(c.lasted < 20, `he was after ${c.id} for ${c.lasted.toFixed(1)} s (seed ${seed})`);
+        // he stays after the one he picked until they are down, or have got past him
+        assert.notEqual(c.ended, 'dropped', `he gave up on ${c.id} (seed ${seed})`);
+      }
+      swings += run.swings;
+      misses += run.misses;
+      dashes += run.dashes;
+      longest = Math.max(longest, ...run.chases.map((c) => c.lasted));
+    }
+    // a dash past him is a real chance, and about an even one
+    assert.ok(dashes > 60 * 5, `${dashes} dashes in sixty visits`);
+    assert.ok(misses / swings > 0.3 && misses / swings < 0.6, `${misses} of ${swings} swings at somebody running past met nothing`);
+    assert.ok(longest > 6, 'and some of them give him a run for it');
+  });
+
+  test('it comes out the same on a slow machine and a fast one', () => {
+    for (const dt of [1 / 144, 1 / 12, 0.25]) {
+      for (const seed of [5, 6, 7, 8]) {
+        const run = hunt(seed * 104729, dt);
+        assert.ok(run.done && run.floored.size === ids.length && run.t < 120, `${run.floored.size} down after ${run.t.toFixed(0)} s at ${dt.toFixed(3)} s a frame`);
+      }
+    }
+  });
+
+  test('he walks at them first, and then runs', () => {
+    resetRoam();
+    const h = newHunt(0, 6);
+    const prey = [{ id: 'p', x: 0, z: -40 }];
+    assert.deepEqual(stepHunt(h, prey, 1.7, rnd), { down: null, missed: null, nobody: false }, 'a moment in the doorway first');
+    assert.equal(h.z, 6);
+    stepHunt(h, prey, 0.2, rnd);
+    assert.equal(h.target, 'p');
+    const walked = 6 - h.z;
+    assert.equal(charging(h), false);
+    for (let t = 0; t < 2; t += 0.1) stepHunt(h, prey, 0.1, rnd);
+    const z = h.z;
+    stepHunt(h, prey, 0.1, rnd);
+    assert.equal(charging(h), true);
+    assert.ok((z - h.z) / 0.1 > 2 * (walked / 0.2), 'more than twice as fast');
+    // the class can see where he is, where he is going, who for, and for how long he has been at it
+    assert.deepEqual({ x: h.threat.x, z: h.threat.z, after: h.threat.after }, { x: h.x, z: h.z, after: 'p' });
+    assert.ok(h.threat.next.z < h.z - 2 && h.threat.chased > 2);
+    // with nobody left, he says so
+    assert.equal(stepHunt(h, [], 0.1, rnd).nobody, true);
+  });
+
+  test('one who gets past him is left alone while there is anybody else; nobody gets past him for ever', () => {
+    // two of them in the back corners: he goes for the nearer, who is cornered, and dashes
+    const lucky = (roll) => {
+      resetRoam();
+      const h = newHunt(1.5, 0.9);
+      h.rest = 0;
+      const seats = { near: { x: 3.9, z: 3.5 }, far: { x: -3.9, z: 3.5 } };
+      const result = { h, missed: 0, down: [], after: [] };
+      for (let t = 0; t < 40 && result.down.length < 2; t += 1 / 30) {
+        for (const id of ['near', 'far']) stepRoam(id, 'wander', seats[id], result.down.includes(id) ? 0 : 1 / 30, 0, rnd, true, h.threat);
+        const found = stepHunt(h, onTheirFeet().filter((o) => !result.down.includes(o.id)), 1 / 30, roll);
+        if (h.target && result.after[result.after.length - 1] !== h.target) result.after.push(h.target);
+        if (found.missed) result.missed++;
+        if (found.down) result.down.push(found.down);
+      }
+      return result;
+    };
+    // (the bat always misses, for as long as it is allowed to)
+    const charmed = lucky(() => 0);
+    assert.deepEqual(charmed.after.slice(0, 2), ['near', 'far'], 'he turns to the other one');
+    assert.equal(charmed.down.length, 2, 'and still gets them both in the end');
+    assert.ok(charmed.missed >= 1 && charmed.missed <= 6, `${charmed.missed} misses, and no more: luck runs out`);
+    // (and with no luck at all, the first one never gets past)
+    const doomed = lucky(() => 0.999);
+    assert.equal(doomed.missed, 0);
+    assert.deepEqual(doomed.down, ['near', 'far']);
     resetRoam();
   });
 });

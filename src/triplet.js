@@ -24,13 +24,10 @@ import { play } from './audio.js';
 import { silenceVoices } from './voice.js';
 import { emit } from './bus.js';
 import { el, restartAnimation } from './dom.js';
+import { charging, newHunt, stepHunt } from './hunt.js';
+import { isDashing } from './roam.js';
 
-// metres a second. He takes his time: he walks at whoever is next, and only breaks into a run
-// when they have had long enough to think about it. (A student runs at about 2.5; the teacher
-// at a little over 3.)
-const STALK = 1.2, CHARGE = 2.9;
-const STALKS_FOR = 1.6; // seconds of walking before each charge
-const STANDS = 1.8; // seconds he stands over each one he has laid out, choosing the next
+// (How he goes about the class, who he is after and when the bat comes down, is hunt.js.)
 // the end, in seconds from the last student going down
 const STARES = 12; // he stands where he is and looks at you, eyes lit
 // ...then fifteen seconds of dark, counted from the moment his eyes begin to fail:
@@ -42,7 +39,6 @@ const EYES_BACK = STARES + DARK; // and then two eyes, a hand's breadth from you
 const EYES = 1; // how brightly they burn. No brighter: past this the screen turns a hot red to orange, and they are red
 const BAT_LANDS = EYES_BACK + 0.95;
 const FACE_TO_FACE = 0.85; // metres
-const REACH = 0.85;
 // the build-up, in seconds from the words being said
 const LIGHTS_OUT = 1.7; // the lights stop stuttering and stay off
 const BLINKS = [0.0, 0.14, 0.5, 0.62, 1.0, 1.1, 1.45, 1.55]; // off, on, off, on... (slow enough to be safe to watch)
@@ -61,9 +57,7 @@ const reducedMotion = typeof window !== 'undefined' && window.matchMedia ? windo
  * @property {number} lit seconds of light left: a lamp gasping, or the flash of a blow landing
  * @property {number} gasp seconds until a lamp next tries to come back on
  * @property {number} pulse how brightly the corridor glows behind the door, fading
- * @property {number} rest seconds he stands where he is: in the doorway, or over somebody
- * @property {number} after seconds he has been after the one he is after now
- * @property {string | null} target who that is
+ * @property {import('./hunt.js').Hunt | null} hunt his way round the class, once he is in the room
  * @property {THREE.MeshStandardMaterial} eyes
  * @property {THREE.PointLight} glow the light he brings with him
  * @property {THREE.PointLight} torch the light under his chin, for the last look you get at him
@@ -150,7 +144,7 @@ export function summonTripleT() {
   made.body.position.set(ROOM.doorX, 0, ROOM.backZ + 1.2);
   made.body.rotation.y = Math.PI;
   scene.add(made.body);
-  visit = { act: 'knock', t: 0, was: -1, beat: 0, lit: 0, gasp: 2, pulse: 0, rest: 0, after: 0, target: null, ...made, swing: 0, drum: 0, door: null };
+  visit = { act: 'knock', t: 0, was: -1, beat: 0, lit: 0, gasp: 2, pulse: 0, hunt: null, ...made, swing: 0, drum: 0, door: null };
   S.cutscene = 'tripleT';
   R.noteVisitor(S.game, 'tripleT'); // (the breakdown at the end of the period counts him)
   S.dreading = true; // nobody moves
@@ -159,37 +153,15 @@ export function summonTripleT() {
   emit('rulesChanged');
 }
 
-/** @returns {string | null} the nearest student still on their feet */
-function nextTarget() {
-  if (!visit) return null;
-  let best = null, bestD = Infinity;
+/** Everybody who is still on their feet, and where. */
+function standing() {
+  const up = [];
   for (const s of STUDENTS) {
     const g = world.students[s.id];
     if (S.floored.has(s.id) || S.game.students[s.id].removed || !g.visible) continue;
-    const d = Math.hypot(g.position.x - visit.body.position.x, g.position.z - visit.body.position.z);
-    if (d < bestD) { bestD = d; best = s.id; }
+    up.push({ id: s.id, x: g.position.x, z: g.position.z });
   }
-  return best;
-}
-
-/**
- * Walks him toward a point. Returns how far off it still is.
- * @param {number} x
- * @param {number} z
- * @param {number} dt
- * @param {number} speed
- */
-function chase(x, z, dt, speed) {
-  if (!visit) return 0;
-  const p = visit.body.position;
-  const dx = x - p.x, dz = z - p.z, dist = Math.hypot(dx, dz);
-  if (dist > 0.01) {
-    const step = Math.min(dist, speed * dt);
-    p.x += (dx / dist) * step;
-    p.z += (dz / dist) * step;
-    visit.body.rotation.y = Math.atan2(dx, dz);
-  }
-  return dist;
+  return up;
 }
 
 // The build-up: the lights fail, the dark settles, and something comes down the corridor.
@@ -237,7 +209,7 @@ function omen(v, dt) {
   v.act = 'hunting';
   v.t = 0;
   v.lit = 0.45;
-  v.rest = STANDS; // a moment in the doorway, to be looked at
+  v.hunt = newHunt(v.body.position.x, v.body.position.z); // (with a moment in the doorway first, to be looked at)
   S.dreading = false;
   if (leaf) {
     leaf.rotation.y = 0;
@@ -342,11 +314,11 @@ export function updateTripleT(dt) {
     omen(v, dt);
     return;
   }
-  S.threat = v.act === 'hunting' ? v.body.position : null; // (what the class is running from)
+  const h = v.act === 'hunting' ? v.hunt : null;
+  S.threat = h ? h.threat : null; // (what the class is running from)
   // the waddle, the swinging legs, and the bat coming down
-  v.rest = Math.max(0, v.rest - dt);
-  const walking = v.rest <= 0 && v.act === 'hunting';
-  const pace = v.after > STALKS_FOR ? 14 : 7;
+  const walking = !!h && h.rest <= 0;
+  const pace = h && charging(h) ? 14 : 7;
   const stride = walking ? Math.sin(v.t * pace) : 0;
   v.body.rotation.z = stride * 0.07;
   v.body.position.y = walking ? Math.abs(Math.cos(v.t * pace)) * 0.04 : 0;
@@ -394,15 +366,13 @@ export function updateTripleT(dt) {
     }
   }
 
-  if (v.act === 'hunting') {
-    if (v.rest > 0) return;
-    // he keeps after one until they are down, then looks for whoever is nearest
-    if (!v.target || S.floored.has(v.target)) {
-      v.target = nextTarget();
-      v.after = 0;
-    }
-    const id = v.target;
-    if (!id) {
+  if (h) {
+    // round the class, one at a time (hunt.js), until there is nobody left to go round
+    const found = stepHunt(h, standing(), dt);
+    v.body.position.x = h.x;
+    v.body.position.z = h.z;
+    v.body.rotation.y = h.yaw;
+    if (found.nobody) {
       v.act = 'teacher';
       v.t = 0;
       v.was = -1;
@@ -411,19 +381,16 @@ export function updateTripleT(dt) {
       pushLog(t('log.tripleTYou'));
       return;
     }
-    v.after += dt;
-    const g = world.students[id];
-    if (chase(g.position.x, g.position.z, dt, v.after > STALKS_FOR ? CHARGE : STALK) < REACH && v.swing <= 0) {
-      v.swing = 0.3;
-      v.rest = STANDS;
-      v.target = null;
+    const id = found.down || found.missed;
+    if (id) v.swing = 0.3;
+    if (found.down) {
       v.lit = 0.16; // (the blow is seen)
-      S.floored.add(id);
-      flashPose(id, 'smacked', 1.2);
+      S.floored.add(found.down);
+      flashPose(found.down, 'smacked', 1.2);
       play('batHit');
       restartAnimation(el.stage, 'hit');
-      pushLog(t('log.tripleTBonk', { name: name(id) }));
-    }
+      pushLog(t('log.tripleTBonk', { name: name(found.down) }));
+    } else if (found.missed) pushLog(t('log.tripleTMiss', { name: name(found.missed) })); // (one who made a dash for it, and made it)
     return;
   }
   if (v.act === 'teacher') {
@@ -480,7 +447,9 @@ export function setupTripleT() {
   }, { always: true });
 }
 
-/** Whether he is in the building (for the tests). */
+/** Whether he is in the building: where, who he is after, and who is making a dash past him (for the tests). */
 export function tripleTNow() {
-  return visit ? { act: visit.act, floored: [...S.floored] } : null;
+  if (!visit) return null;
+  const at = visit.body.position;
+  return { act: visit.act, floored: [...S.floored], at: { x: at.x, z: at.z }, after: visit.hunt ? visit.hunt.target : null, dashing: STUDENTS.filter((s) => isDashing(s.id)).map((s) => s.id) };
 }
