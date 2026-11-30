@@ -105,6 +105,8 @@ function handleEvent(e) {
     // yelled at: the yell, the wind, and out of their chair they go (yell.js); then a grunt, a sigh, and what they have to say about it
     case 'talk': yellAt(e.id); pushLog(t(e.stillActive ? 'log.talkPartial' : 'log.talk', { name: n })); studentReacts(e.id, 'talk'); break;
     case 'detention': pushLog(t('log.detention', { name: n })); renderSeatChart(); studentReacts(e.id, 'detention'); break;
+    // (the one chair in the corner has a new owner: whoever had it goes back to their desk)
+    case 'released': pushLog(t('log.released', { name: n })); renderSeatChart(); break;
     case 'principal': play('knock'); startPrincipal(e.id); renderSeatChart(); studentReacts(e.id, 'principal'); break;
     case 'zap':
       // the storm gathers; the bolt (zapStrike) follows

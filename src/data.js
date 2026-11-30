@@ -111,14 +111,14 @@ export const TEACHER_DESK = { x: -3.15, z: ROOM.frontZ + 1.45, halfWidth: 0.75, 
 export const TEACHER_CHAIR = { x: TEACHER_DESK.x, z: TEACHER_DESK.z - TEACHER_DESK.halfDepth - 0.34 };
 export const DESK_SPOT = { x: TEACHER_DESK.x, z: TEACHER_DESK.z + TEACHER_DESK.halfDepth + 0.6 };
 
-// The timeout corner: beside the door, against the left wall. A student sent there sits on one
-// of these chairs, facing the wall (`yaw`: the way they face), for the rest of the period. They
-// walk in by the `gate`, clear of the chairs already taken. (`seats` are how far along the wall
-// each chair is, the first of them right in the corner.)
+// The timeout corner: the back corner beside the door. There is one chair in it, `out` metres
+// from each wall and turned 45 degrees, so that whoever sits on it faces straight into the corner
+// (`yaw`: the way they face). A student sent there walks in by the `gate` and stays until
+// somebody else is sent, who takes the chair from them.
+const TIMEOUT_OUT = 0.6;
 export const TIMEOUT = {
-  x: -ROOM.halfWidth + 0.58,
-  seats: [ROOM.backZ - 0.38, ROOM.backZ - 0.9, ROOM.backZ - 1.42],
-  yaw: -Math.PI / 2,
+  seat: { x: -ROOM.halfWidth + TIMEOUT_OUT, z: ROOM.backZ - TIMEOUT_OUT },
+  yaw: -Math.PI / 4,
   gate: { x: -ROOM.halfWidth + 1.15, z: ROOM.backZ - 2.0 },
 };
 
