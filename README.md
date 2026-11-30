@@ -52,7 +52,8 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
    gently than later on). Each one has a physical tell and a ring that fills as they
    escalate. Walk over and **help** (E). Anyone who reaches 100% leaves: they dive out of a window
    (the glass goes with them), race out of the door, or open a portal in the wall and step through
-   it. Each one costs points on the report card, and if the whole class goes the period is lost.
+   it. Each one costs points on the report card. (Even with nobody left in the room, the period
+   runs on to the bell.)
    - The phone takes two presses: a warning, then taking the phone.
    - The arguer can only be calmed while he pauses for breath (his ring glows green).
      Interrupting him makes it worse.
@@ -116,8 +117,11 @@ back. Getting up (E, or walking off) ends the conversation, so the game asks fir
 your desk is no trouble, but the
 rest of the class carries on behind them.
 
-Reach the bell and you get a report card (A to D). Points come off for hits taken, heavy
-discipline and close calls.
+When the bell goes the game stops and asks, **Class finished!**: *Keep going* carries on with
+the same period and no time limit (the clock runs past 9:50, and the pause menu gains *See
+period summary* to end it whenever you like); *See period summary* ends it there. Either way
+the summary judges the period as it stands when you open it, and gives you a report card (A to
+D). Points come off for hits taken, heavy discipline and close calls.
 
 ### Controls
 
