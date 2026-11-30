@@ -57,6 +57,15 @@ function part(tag, selector) {
   return node;
 }
 
+// A first name is enough over a head across the room; two students with the same one get the
+// initial of their last name as well.
+/** @param {string} full */
+function shortName(full) {
+  const [first, ...rest] = full.split(' ');
+  const shared = STUDENTS.filter((s) => s.name.split(' ')[0] === first).length > 1;
+  return shared && rest.length ? first + ' ' + rest[rest.length - 1][0] + '.' : first;
+}
+
 export function buildTags() {
   el.studentLayer.textContent = '';
   for (const [i, s] of STUDENTS.entries()) {
@@ -67,9 +76,10 @@ export function buildTags() {
       '<div class="ring-wrap"><svg class="ring" width="44" height="44" viewBox="0 0 44 44">' +
       '<circle class="track" cx="22" cy="22" r="' + RING_R + '" fill="none" stroke-width="4"></circle>' +
       '<circle class="fill" cx="22" cy="22" r="' + RING_R + '" fill="none" stroke-width="4" stroke-dasharray="' + RING_C + '" stroke-dashoffset="' + RING_C + '"></circle>' +
-      '</svg><div class="icon"></div></div><div class="name"></div><div class="note"></div>';
+      '</svg><div class="icon"></div></div><div class="name"><span class="full"></span><span class="short"></span></div><div class="note"></div>';
     part(tag, '.icon').textContent = ICON[s.type];
-    part(tag, '.name').textContent = s.name;
+    part(tag, '.name .full').textContent = s.name;
+    part(tag, '.name .short').textContent = shortName(s.name);
     el.studentLayer.appendChild(tag);
     const note = part(tag, '.note');
     if (!(note instanceof HTMLElement)) throw new Error('A student tag\'s note is not an HTML element');
@@ -86,12 +96,14 @@ export function updateTags() {
     const st = game.students[s.id];
     const head = characterData(world.students[s.id]).headWorld;
     const targeted = S.aim.studentId === s.id;
-    const show = S.running && head && !st.removed && (targeted || (st.active && R.canMisbehave(game, s.id)));
+    // everybody in the room has their name over their head; the ring is for those acting up
+    const show = S.running && head && !st.removed;
+    const busy = st.active && R.canMisbehave(game, s.id);
     const pos = show && head ? project(head) : null;
     if (!pos || !pos.onScreen) { tag.classList.remove('show'); continue; }
     tag.classList.add('show');
     tag.classList.toggle('target', targeted);
-    tag.classList.toggle('calm', !st.active);
+    tag.classList.toggle('calm', !busy);
     const x = Math.round(pos.x), y = Math.round(pos.y); // the stylesheet lifts the tag above this point
     if (x !== tagEl.x || y !== tagEl.y) {
       tagEl.x = x;
@@ -225,6 +237,31 @@ function samePromptInputs(ctx, game, canAsk) {
   return false;
 }
 
+/* ---------------- what is in each hand ---------------- */
+
+const handLeft = /** @type {HTMLElement} */ (document.getElementById('handLeft'));
+const handRight = /** @type {HTMLElement} */ (document.getElementById('handRight'));
+let handsShown = '';
+
+// The left hand keeps the attendance sheet; the right has the pistol, or whatever is next to be thrown.
+function updateHands() {
+  const game = S.game;
+  const on = S.running;
+  const left = on && S.sheetInHand ? t('hud.sheet') : '';
+  const thrown = game.stash[0];
+  const more = game.stash.length > 1 ? ' +' + (game.stash.length - 1) : '';
+  const right = !on ? '' : game.gun.held ? t('hud.pistol', { rounds: game.gun.rounds, of: game.tuning.gunRounds }) : thrown ? t('items.' + thrown) + more : '';
+  const key = !on ? '' : game.gun.held ? keyLabel('fire') : thrown ? keyLabel('pelt') : '';
+  const sig = left + '|' + right + '|' + key + '|' + S.isTouch;
+  if (sig === handsShown) return;
+  handsShown = sig;
+  handLeft.hidden = !left;
+  setText(handLeft, left);
+  handRight.hidden = !right;
+  keyedLabel(handRight, key, right);
+  handRight.classList.toggle('empty', on && game.gun.held && game.gun.rounds === 0);
+}
+
 export function updatePromptAndActions() {
   const game = S.game;
   const ctx = S.running && !frozen() ? currentContext() : null;
@@ -238,12 +275,16 @@ export function updatePromptAndActions() {
   // to, and when it is muted (during the roll the attendance panel shows all that)
   const to = talkingTo();
   const pill = !S.running || !voice ? ''
-    : calling.muted ? (game.phase === 'attendance' ? '' : t('attendance.muted'))
+    : calling.muted ? t('attendance.muted')
     : to ? (calling.heard ? t('attendance.talkingHeard', { name: name(to), heard: calling.heard }) : t('attendance.talkingTo', { name: name(to) }))
-    : calling.heard && game.phase !== 'attendance' ? t('attendance.heard', { heard: calling.heard }) : '';
+    : calling.heard ? t('attendance.heard', { heard: calling.heard })
+    : S.isTouch || frozen() ? '' : t('attendance.micIdle', { rollCallKey: keyLabel('rollCall') });
   if (el.heardPill.hidden === !!pill) el.heardPill.hidden = !pill;
   if (pill) setText(el.heardPill, pill);
   el.heardPill.classList.toggle('muted', !!pill && calling.muted);
+  el.heardPill.classList.toggle('idle', !!pill && !calling.muted && !to && !calling.heard);
+  el.heardPill.classList.toggle('talking', !!pill && !calling.muted && !!to);
+  updateHands();
   if (samePromptInputs(ctx, game, canAsk)) return;
   /** @type {{key: string | null, text: string}[]} */
   const parts = [];
@@ -417,11 +458,12 @@ export function updateAttendancePanel() {
     el.attPips.textContent = '';
     el.attAnswer.hidden = true;
     el.attPanel.classList.remove('listening');
+    // one line: the key, and the job (the long version is the hint, for narrow screens and screen readers)
     if (first === 'read') {
-      setText(el.attQuestion, t('attendance.firstTask'));
+      keyedLabel(el.attQuestion, keyLabel('seats'), t('attendance.firstShort'));
       setText(el.attHint, t(S.isTouch ? 'attendance.firstHintTouch' : 'attendance.firstHint', { seatsKey: keyLabel('seats') }));
     } else {
-      setText(el.attQuestion, t('attendance.sheetTask'));
+      keyedLabel(el.attQuestion, keyLabel('help'), t('attendance.sheetShort'));
       setText(el.attHint, t(S.isTouch ? 'attendance.sheetHintTouch' : 'attendance.sheetHint', { helpKey: keyLabel('help') }));
     }
     return;
@@ -440,8 +482,10 @@ export function updateAttendancePanel() {
     el.attPips.append(pip);
   }
   const n = a.remaining.length;
-  setText(el.attQuestion, t('attendance.namesLeft', { count: n, names: plural(n, 'attendance.name', 'attendance.names') }));
   const voice = callsByVoice();
+  // (with a microphone the line says what to do; what it hears is in the pill at the bottom)
+  setText(el.attQuestion, voice ? t('attendance.sayShort', { count: n }) : t('attendance.namesLeft', { count: n, names: plural(n, 'attendance.name', 'attendance.names') }));
+  el.attPanel.classList.toggle('byVoice', voice);
   const next = R.nextName(game);
   if (voice && calling.muted) setText(el.attHint, t('attendance.muted'));
   else if (voice && calling.heard) setText(el.attHint, t('attendance.heard', { heard: calling.heard }));
