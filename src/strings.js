@@ -609,6 +609,7 @@ const EN = {
     soloCalled: 'Steve picks up his flute and comes to the front.',
     soloNotYet: 'Not yet: the whole class has to be sitting quietly for this. Settle {names} first.',
     soloBags: '*knock knock*: the principal, with a bag for everybody.',
+    soloAlone: '*knock knock*: the principal. There is nobody left to throw anything, so he has brought the tomatoes himself.',
     soloVerdict: 'The principal stops at the door. “Steve. You are a loser.”',
     soloOver: 'Steve goes back to his seat. He does not wipe anything off.',
     summoned: 'You call {name} up to your desk.',

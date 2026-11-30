@@ -582,6 +582,7 @@ export default {
     soloCalled: 'Steve prend sa flûte et vient devant la classe.',
     soloNotYet: 'Pas encore : toute la classe doit être assise et silencieuse. Calmez d’abord {names}.',
     soloBags: '*toc toc* : le proviseur, avec un sac pour chacun.',
+    soloAlone: '*toc toc* : le proviseur. Il ne reste personne pour lancer quoi que ce soit, alors il a apporté les tomates lui-même.',
     soloVerdict: 'Le proviseur s’arrête à la porte. « Steve. Tu es un perdant. »',
     soloOver: 'Steve retourne à sa place. Il ne s’essuie pas.',
     summoned: 'Vous appelez {name} à votre bureau.',
