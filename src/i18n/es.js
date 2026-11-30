@@ -47,6 +47,7 @@ export default {
   },
   hud: {
     clock: 'Horario',
+    clockOver: 'Después del timbre',
     culprit: 'Culpable',
     rounds: 'Pistola: quedan {count} balas',
     title: 'El Sustituto',
@@ -160,6 +161,13 @@ export default {
     resume: 'Continuar',
     restart: 'Reiniciar la clase',
     menu: 'Volver al menú',
+    summary: 'Ver el resumen de la clase',
+  },
+  bell: {
+    title: '¡Clase terminada!',
+    body: 'Ha sonado el timbre. Sigue todo el tiempo que quieras, o mira cómo ha ido la clase.',
+    stay: 'Seguir',
+    summary: 'Ver el resumen de la clase',
   },
   confirm: {
     restartTitle: '¿Reiniciar la clase?',
@@ -591,6 +599,7 @@ export default {
     alienTaken: '{name} sube hacia la luz.',
     alienYou: 'La luz gira hacia ti.',
     bell: 'Suena el timbre. Pasa lista: la clase ya está inquieta.',
+    overtime: 'Ha sonado el timbre y tú sigues. El resumen de la clase está en el menú de pausa cuando lo quieras.',
     calledBusy: '{name} está demasiado ocupado portándose mal para oír su nombre. Cálmalo primero.',
     calledUnheard: '{name} no te oye con tanto ruido. Acércate o calma a la clase.',
     calledAlready: '{name} ya está marcado como presente.',

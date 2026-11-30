@@ -102,7 +102,8 @@ function setIcon(button, icon) {
 
 /** @param {boolean} p */
 export function setPaused(p) {
-  if (!S.running || S.paused === p) return;
+  // (while the bell's question is up the period waits for its answer, and nothing else unpauses it)
+  if (!S.running || S.paused === p || bellAsked) return;
   S.paused = p;
   refreshButtonLabels();
   releaseKeys();
@@ -110,6 +111,8 @@ export function setPaused(p) {
     silenceVoices();
     releaseLook();
     stopHoverLook();
+    // past the bell, the way out of the period is here
+    el.pauseSummaryBtn.hidden = S.game.bell !== 'overtime';
     openDialog(el.pauseOverlay, el.resumeBtn);
   } else {
     closeDialog(el.pauseOverlay);
@@ -117,6 +120,60 @@ export function setPaused(p) {
   }
   // (the microphone shuts while the game is paused, and opens again with it)
   updateCalling();
+}
+
+/* ---------------- the bell ---------------- */
+
+let bellAsked = false; // "Class finished!" is on screen, waiting for its answer
+
+// The bell has gone (rules.js holds the period where it is). The game stops behind the question:
+// keep going, or see how the period went. Nothing on the panel has the focus but the panel
+// itself, so a key that was on its way to the class when the bell rang answers nothing.
+export function classFinished() {
+  if (!S.running || bellAsked) return;
+  bellAsked = true;
+  closeSeatChartForRoundEnd();
+  cancelConfirm(true);
+  if (S.paused) closeDialog(el.pauseOverlay);
+  else {
+    S.paused = true;
+    refreshButtonLabels();
+    releaseKeys();
+    silenceVoices();
+    releaseLook();
+    stopHoverLook();
+  }
+  openDialog(el.bellOverlay, el.bellPanel);
+  updateCalling();
+}
+
+/** The question is taken down, unanswered (the period it was asked of is over, or gone). */
+function dropBellQuestion() {
+  if (!bellAsked) return;
+  bellAsked = false;
+  closeDialog(el.bellOverlay);
+}
+
+// "Keep going": the same period, with no time limit. The pause menu ends it from here on.
+function keepGoing() {
+  if (!bellAsked) return;
+  R.stayOn(S.game);
+  dropBellQuestion();
+  pushLog(t('log.overtime'));
+  setPaused(false);
+}
+
+/**
+ * "See period summary", from the bell's question or (past the bell) from the pause menu: the
+ * period ends as it stands, and the frame loop brings the end screen up (events.js).
+ */
+export function seeSummary() {
+  R.endPeriod(S.game);
+}
+
+/** Whether the bell's question is waiting for its answer (for the tests). */
+export function bellNow() {
+  return bellAsked;
 }
 
 /* ---------------- start and end ---------------- */
@@ -161,7 +218,8 @@ function startRound() {
   S.paused = false;
   S.disciplineTarget = null;
   S.running = true;
-  for (const node of [el.confirmOverlay, el.startOverlay, el.endOverlay, el.pauseOverlay, el.discOverlay]) {
+  bellAsked = false;
+  for (const node of [el.confirmOverlay, el.bellOverlay, el.startOverlay, el.endOverlay, el.pauseOverlay, el.discOverlay]) {
     if (!node.hidden) closeDialog(node);
   }
   el.canvas.focus({ preventScroll: true });
@@ -250,7 +308,9 @@ export function endRound(outcome) {
   silenceVoices();
   if (S.disciplineTarget !== null) { S.disciplineTarget = null; closeDialog(el.discOverlay); }
   cancelConfirm(true);
-  if (!el.pauseOverlay.hidden) { S.paused = false; closeDialog(el.pauseOverlay); }
+  dropBellQuestion();
+  if (!el.pauseOverlay.hidden) closeDialog(el.pauseOverlay);
+  S.paused = false;
   closeSeatChartForRoundEnd();
   el.attPanel.hidden = true;
   clearProjectile();
@@ -301,7 +361,8 @@ function backToMenu() {
   S.running = false;
   S.paused = false;
   S.disciplineTarget = null;
-  for (const node of [el.confirmOverlay, el.pauseOverlay, el.endOverlay, el.discOverlay]) {
+  bellAsked = false;
+  for (const node of [el.confirmOverlay, el.bellOverlay, el.pauseOverlay, el.endOverlay, el.discOverlay]) {
     if (!node.hidden) closeDialog(node);
   }
   releaseLook();
@@ -343,6 +404,9 @@ export function setupRound() {
   el.endMenuBtn.addEventListener('click', backToMenu);
   el.restartFromPause.addEventListener('click', () => confirmLeaving('restart', restartPeriod));
   el.pauseMenuBtn.addEventListener('click', () => confirmLeaving('menu', backToMenu));
+  el.pauseSummaryBtn.addEventListener('click', seeSummary);
+  el.bellStayBtn.addEventListener('click', keepGoing);
+  el.bellSummaryBtn.addEventListener('click', seeSummary);
   setupConfirm();
   on('pauseRequested', () => setPaused(true));
   document.addEventListener('visibilitychange', () => {

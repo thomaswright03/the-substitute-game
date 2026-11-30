@@ -12,7 +12,7 @@ import { clearProjectile, dropOnFloor, hitFlash, holdToThrow, launchProjectile, 
 import { gatherStorm, strike } from './lightning.js';
 import { handAction } from './hands.js';
 import { startPrincipal } from './principal.js';
-import { endRound } from './round.js';
+import { classFinished, endRound } from './round.js';
 import { play } from './audio.js';
 import { on } from './bus.js';
 import { studentReacts } from './shout.js';
@@ -174,11 +174,12 @@ function handleEvent(e) {
     case 'shot': gunHit(e.id); renderSeatChart(); break;
     case 'gunFired': gunMissed(); break;
     case 'gunEmpty': gunEmpty(); break;
-    case 'over':
-      // the bell only rings when time runs out; a student storming off ends the period early
-      if (e.outcome.reason === 'bell' || e.outcome.reason === 'attendance') play('bell', { long: true });
-      endRound(e.outcome);
+    // the period's time is up: the bell, and the question of whether the teacher is staying
+    case 'bell':
+      play('bell', { long: true });
+      classFinished();
       break;
+    case 'over': endRound(e.outcome); break;
     default: break;
   }
 }

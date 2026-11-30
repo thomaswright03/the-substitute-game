@@ -27,6 +27,7 @@ import { calling, callsByVoice } from './call.js';
 import { chatNow } from './converse.js';
 import { updatePrincipal } from './principal.js';
 import { breakdownNow } from './breakdown.js';
+import { bellNow, seeSummary } from './round.js';
 import { crowdNow } from './crowd.js';
 import { hangmanLuck, hangmanNow } from './hangman.js';
 import { timeoutNow } from './timeout.js';
@@ -129,16 +130,25 @@ export function exposeTestHooks() {
     startAside,
     calling: () => ({ ...calling, byVoice: callsByVoice() }),
     chat: () => chatNow(),
-    // run the rules forward as if `seconds` of unpaused play had passed
+    // Run the rules forward as if `seconds` of unpaused play had passed. A period that reaches its
+    // bell on the way goes straight on to its summary, as if "See period summary" had been
+    // chosen (most tests that run a period out want its end screen); with `atBell` 'ask' it stops
+    // there instead, with the question on screen for the test to answer.
     /**
      * @param {number} seconds
      * @param {{facingBoard?: boolean}} [view]
+     * @param {'summary' | 'ask'} [atBell]
      */
-    fastForward(seconds, view = {}) {
+    fastForward(seconds, view = {}, atBell = 'summary') {
       const step = 1 / 20;
-      for (let s = 0; s < seconds && S.game.phase !== 'over'; s += step) R.tick(S.game, step, view);
+      for (let s = 0; s < seconds && S.game.phase !== 'over' && S.game.bell !== 'ringing'; s += step) R.tick(S.game, step, view);
       drainEvents();
+      if (bellNow() && atBell === 'summary') {
+        seeSummary();
+        drainEvents();
+      }
     },
+    bell: bellNow,
     // stand the teacher somewhere, looking at a world point
     /**
      * @param {number} x

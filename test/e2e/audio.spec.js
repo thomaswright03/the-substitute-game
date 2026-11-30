@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openSettings, closeSheet, freezeRandomness, hooks, openGame, startRound } from './helpers.js';
+import { openSettings, closeSheet, freezeRandomness, hooks, openGame, seeSummary, startRound } from './helpers.js';
 
 test('sound starts only after the first interaction, and each event has its cue', async ({ page }) => {
   await openGame(page);
@@ -22,10 +22,13 @@ test('sound starts only after the first interaction, and each event has its cue'
   // the last ten seconds tick, and the final bell rings
   await hooks(page, (s) => { s.game.elapsed = s.game.tuning.period - 9; });
   await page.waitForFunction(() => window.__substitute.audio.cues().includes('tick'));
-  await expect(page.locator('#endOverlay')).toBeVisible({ timeout: 30_000 });
-  // (the breakdown on the end screen has sounds of its own, a moment later)
-  const cues = (await hooks(page, (s) => s.audio.cues())).filter((cue) => cue !== 'statLand');
+  await expect(page.locator('#bellOverlay')).toBeVisible({ timeout: 30_000 });
+  const cues = await hooks(page, (s) => s.audio.cues());
   expect(cues[cues.length - 1]).toBe('bell');
+  // ...once: the summary that follows doesn't ring it again (its own sounds come a moment later)
+  const bells = cues.filter((cue) => cue === 'bell').length;
+  await seeSummary(page);
+  expect((await hooks(page, (s) => s.audio.cues())).filter((cue) => cue === 'bell')).toHaveLength(bells);
 });
 
 test('mute and volume are remembered between visits', async ({ page }) => {

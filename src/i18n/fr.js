@@ -47,6 +47,7 @@ export default {
   },
   hud: {
     clock: 'Emploi du temps',
+    clockOver: 'Après la sonnerie',
     culprit: 'Coupable',
     rounds: 'Pistolet : {count} balles restantes',
     title: 'Le Remplaçant',
@@ -160,6 +161,13 @@ export default {
     resume: 'Reprendre',
     restart: 'Recommencer le cours',
     menu: 'Retour au menu',
+    summary: 'Voir le bilan du cours',
+  },
+  bell: {
+    title: 'Cours terminé !',
+    body: 'La sonnerie a retenti. Continuez aussi longtemps que vous voulez, ou voyez comment le cours s’est passé.',
+    stay: 'Continuer',
+    summary: 'Voir le bilan du cours',
   },
   confirm: {
     restartTitle: 'Recommencer le cours ?',
@@ -591,6 +599,7 @@ export default {
     alienTaken: '{name} monte dans la lumière.',
     alienYou: 'La lumière glisse vers vous.',
     bell: 'La sonnerie retentit. Faites l’appel : la classe s’agite déjà.',
+    overtime: 'La sonnerie a retenti et vous continuez. Le bilan du cours est dans le menu de pause quand vous le voudrez.',
     calledBusy: '{name} est trop occupé à chahuter pour entendre son nom. Calmez-le d’abord.',
     calledUnheard: '{name} ne vous entend pas avec ce bruit. Approchez-vous, ou calmez la classe.',
     calledAlready: '{name} est déjà noté présent.',

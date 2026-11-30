@@ -60,6 +60,7 @@ const EN = {
   },
   hud: {
     clock: 'Bell Schedule',
+    clockOver: 'Past the Bell',
     culprit: 'Culprit',
     rounds: 'Pistol: {count} rounds left',
     title: 'The Substitute',
@@ -174,6 +175,14 @@ const EN = {
     resume: 'Resume',
     restart: 'Restart the period',
     menu: 'Back to menu',
+    summary: 'See period summary',
+  },
+  // asked when the bell goes (round.js): the period can run on past it, with no time limit
+  bell: {
+    title: 'Class finished!',
+    body: 'The bell has rung. Keep going for as long as you like, or see how the period went.',
+    stay: 'Keep going',
+    summary: 'See period summary',
   },
   // asked before a period in progress is thrown away
   confirm: {
@@ -617,6 +626,7 @@ const EN = {
     alienTaken: '{name} goes up into the light.',
     alienYou: 'The light swings over to you.',
     bell: 'The bell rings. Take attendance: the class is already restless.',
+    overtime: 'The bell has gone and you carry on. The pause menu has the period summary when you want it.',
     calledBusy: '{name} is too busy acting up to hear their name. Settle them first.',
     calledUnheard: '{name} can’t hear you over the noise. Go closer, or quieten the class.',
     calledAlready: '{name} is already marked present.',

@@ -35,6 +35,13 @@ export async function startRound(page) {
   await page.waitForFunction(() => window.__substitute && window.__substitute.running);
 }
 
+// The bell has gone and the game is asking ("Class finished!"): answers "See period summary".
+export async function seeSummary(page) {
+  await expect(page.locator('#bellOverlay')).toBeVisible({ timeout: 30_000 });
+  await page.locator('#bellSummaryBtn').click();
+  await expect(page.locator('#endOverlay')).toBeVisible();
+}
+
 // Runs a function inside the page with the test API as its first argument.
 export function hooks(page, fn, arg) {
   return page.evaluate(([src, a]) => {

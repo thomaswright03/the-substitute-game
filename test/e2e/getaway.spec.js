@@ -1,7 +1,7 @@
 // A student who loses it no longer ends the period: they leave it. Out of a window (and the
 // glass goes with them), out of the door at a run, or through a hole they open in the wall.
 import { test, expect } from '@playwright/test';
-import { freezeRandomness, hooks, openGame, startRound } from './helpers.js';
+import { freezeRandomness, hooks, openGame, seeSummary, startRound } from './helpers.js';
 
 // Fills a student's ring. Which way they go is the roll of a die: under 0.4 a window, under 0.7
 // the door, and otherwise the wall.
@@ -75,6 +75,7 @@ test('students who lose it leave by a window, the door or a hole in the wall, an
     s.game.elapsed = s.game.tuning.period - 0.05;
     return s.advance(200);
   });
+  await seeSummary(page);
   await expect(page.locator('#endTitle')).toHaveText('You Made It');
   await expect(page.locator('#endText')).toContainText('left early: by a window, by the door or by a hole in the wall.');
   await expect(page.locator('#gradeNotes')).toContainText('students who got away ×3: −45');

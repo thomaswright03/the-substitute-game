@@ -454,7 +454,7 @@ export function updateAttendancePanel() {
 
 /* ---------------- clock and chaos meter ---------------- */
 
-/** @param {number} frac how far through the period, 0 to 1 */
+/** @param {number} frac how far through the period: 0 to 1, and more than 1 past the bell */
 function clockText(frac) {
   const startMin = 9 * 60 + 5, endMin = 9 * 60 + 50;
   const total = startMin + frac * (endMin - startMin);
@@ -466,8 +466,8 @@ function clockText(frac) {
 
 // Runs every frame, and writes to the page only when a shown value changes. When a period
 // ends the HUD keeps its final clock and chaos, so a loss shows the 100% that caused it.
-/** @type {{minute: number, clockTenths: number, chaos: number, chaosTenths: number, finalBell: boolean | null}} */
-const hudShown = { minute: -1, clockTenths: -1, chaos: -1, chaosTenths: -1, finalBell: null };
+/** @type {{minute: number, clockTenths: number, chaos: number, chaosTenths: number, finalBell: boolean | null, overtime: boolean | null}} */
+const hudShown = { minute: -1, clockTenths: -1, chaos: -1, chaosTenths: -1, finalBell: null, overtime: null };
 
 // Forgets the clock and chaos text, so the next frame writes them again (after a change of language).
 export function invalidateHud() {
@@ -476,7 +476,8 @@ export function invalidateHud() {
 }
 export function updateHud() {
   const game = S.game;
-  const frac = Math.min(1, game.elapsed / game.tuning.period);
+  // (the clock stops at the bell, at 9:50, unless the teacher has stayed on: then it runs past it)
+  const frac = game.elapsed / game.tuning.period;
   const minute = Math.floor(frac * 45);
   if (minute !== hudShown.minute) {
     hudShown.minute = minute;
@@ -487,7 +488,16 @@ export function updateHud() {
     hudShown.clockTenths = clockTenths;
     // the clock on the classroom wall keeps the same time
     setWallClock(9, 5 + frac * 45);
-    el.clockFill.style.width = clockTenths / 10 + '%';
+    el.clockFill.style.width = Math.min(1000, clockTenths) / 10 + '%';
+  }
+  // past the bell the badge says so (its label is one of the page's own strings, so it follows a
+  // change of language by itself)
+  const overtime = game.bell === 'overtime';
+  if (overtime !== hudShown.overtime) {
+    hudShown.overtime = overtime;
+    const key = overtime ? 'hud.clockOver' : 'hud.clock';
+    el.clockLabel.dataset.i18n = key;
+    setText(el.clockLabel, t(key));
   }
   const c = R.chaos(game);
   const pct = Math.round(c);

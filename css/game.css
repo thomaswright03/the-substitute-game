@@ -1031,6 +1031,8 @@ body.touch .log div:nth-last-child(n+3) { display: none; }
 .confirmPanel h2 { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-5); margin: 0 0 var(--space-4); }
 .confirmPanel p { font-size: var(--fs-2); line-height: 1.55; color: var(--chalk-dim); margin: 0 auto var(--space-8); max-width: 36ch; }
 .confirmPanel .btn { min-width: min(100%, 240px); }
+/* (the bell's question: the panel itself holds the focus until Tab moves it to an answer) */
+.confirmPanel[tabindex] { outline: none; }
 
 /* ================= the voice studio ================= */
 .studioTabs { display: flex; gap: var(--space-3); overflow-x: auto; padding: var(--space-2) var(--space-9) var(--space-5); scrollbar-width: thin; }

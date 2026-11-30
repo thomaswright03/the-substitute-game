@@ -75,6 +75,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  *   | {type: 'shot', id: string, left: number}
  *   | {type: 'gunFired', left: number}
  *   | {type: 'gunEmpty'}
+ *   | {type: 'bell'}
  *   | {type: 'over', outcome: Outcome}} RuleEvent
  */
 /** @typedef {RuleEvent & {t: number}} GameEvent a RuleEvent, stamped with the game time */
@@ -88,6 +89,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {'attendance' | 'lesson' | 'over'} phase
  * @property {Outcome | null} outcome set when phase becomes 'over'
  * @property {number} elapsed seconds of play
+ * @property {null | 'ringing' | 'overtime'} bell null until the period's time is up; then 'ringing' while the teacher decides whether to stay (nothing moves), and 'overtime' once they have said they will
  * @property {number} spawnTimer
  * @property {Record<string, Seat>} seats
  * @property {Record<string, StudentState>} students
@@ -125,6 +127,7 @@ export function createGame(options = {}) {
     phase: 'attendance', // 'attendance' -> 'lesson' -> 'over'
     outcome: null, // set when phase becomes 'over'
     elapsed: 0,
+    bell: null,
     spawnTimer: tuning.firstSpawnDelay,
     seats: {},
     students: {},
@@ -253,7 +256,7 @@ export function escalationRate(game, id) {
 /** @param {Game} game */
 function spawnInterval(game) {
   const t = game.tuning;
-  const frac = game.elapsed / t.period;
+  const frac = Math.min(1, game.elapsed / t.period); // (past the bell it is as busy as it was at the bell)
   const base = t.spawnIntervalStart - frac * t.spawnIntervalShrink;
   return game.phase === 'attendance' ? base * t.attendanceSpawnScale : base;
 }
@@ -474,9 +477,11 @@ function unseen(view, id) {
  * @param {View} [view]
  */
 export function tick(game, dt, view = {}) {
-  if (game.phase === 'over' || !(dt > 0)) return;
+  // (while the bell is ringing nothing moves: the teacher is being asked whether they are staying)
+  if (game.phase === 'over' || game.bell === 'ringing' || !(dt > 0)) return;
   const t = game.tuning;
-  game.elapsed = Math.min(t.period, game.elapsed + dt);
+  // the clock stops at the bell, unless the teacher has stayed on past it
+  game.elapsed = game.bell ? game.elapsed + dt : Math.min(t.period, game.elapsed + dt);
 
   // misbehaviour starts on its own timer, during attendance as well as the lesson
   game.spawnTimer -= dt;
@@ -517,13 +522,45 @@ export function tick(game, dt, view = {}) {
 
   game.maxChaos = Math.max(game.maxChaos, chaos(game));
 
-  if (game.elapsed >= t.period) {
-    if (game.phase === 'attendance') {
-      finish(game, { won: false, reason: 'attendance', unmarked: game.roster.length - game.attendance.delivered });
-    } else {
-      finish(game, { won: true, reason: 'bell' });
-    }
+  // the bell: class is finished, and it is for the teacher to say whether they are (stayOn, endPeriod)
+  if (!game.bell && game.elapsed >= t.period) {
+    game.bell = 'ringing';
+    emit(game, { type: 'bell' });
   }
+}
+
+/* ---------------- the bell ---------------- */
+
+/**
+ * What the period comes to as things stand: made it to the bell, or the roll still not taken.
+ * @param {Game} game
+ * @returns {Outcome}
+ */
+export function verdict(game) {
+  if (game.phase === 'attendance') return { won: false, reason: 'attendance', unmarked: game.roster.length - game.attendance.delivered };
+  return { won: true, reason: 'bell' };
+}
+
+/**
+ * The bell has rung and the teacher carries on: the same period, with no time limit. It ends
+ * when they say so (endPeriod).
+ * @param {Game} game
+ */
+export function stayOn(game) {
+  if (game.phase === 'over' || game.bell !== 'ringing') return false;
+  game.bell = 'overtime';
+  return true;
+}
+
+/**
+ * The teacher calls it a day, at the bell or any time after it: the period ends, judged as it
+ * stands at this moment. (Before the bell there is no leaving early.)
+ * @param {Game} game
+ */
+export function endPeriod(game) {
+  if (game.phase === 'over' || !game.bell) return false;
+  finish(game, verdict(game));
+  return true;
 }
 
 /* ---------------- attendance ---------------- */
