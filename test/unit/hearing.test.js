@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { saidTripleT, soundsLikeEcho, startsWithName, whoWasCalled, wordsIn } from '../../src/hearing.js';
+import { saidTripleT, soundsLikeEcho, whoWasCalled, wordsIn } from '../../src/hearing.js';
 import { STUDENTS } from '../../src/data.js';
 
 const called = (heard) => whoWasCalled(heard, STUDENTS);
@@ -73,13 +73,6 @@ describe('names the class overhears, outside the roll', () => {
     assert.deepEqual(said.ids, ['steve', 'benDover']);
     assert.deepEqual(said.at, [0, 2]);
     assert.equal(wordsIn('Steve, is Ben Dover your friend?'), 6);
-  });
-
-  test('a sentence that starts with a name is said to them; one with the name further in is about them', () => {
-    assert.equal(startsWithName('Steve, what is that', 0), true);
-    assert.equal(startsWithName('hey Steve what is that', 1), true);
-    assert.equal(startsWithName('does Ben Dover know about this', 1), false);
-    assert.equal(startsWithName('I think Steve is up to something', 2), false);
   });
 });
 

@@ -104,12 +104,9 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      window a student has gone through): the one the shot meets drops and lies there for the rest
      of the period. The glass of a shut window stops a bullet. It costs nothing on the report.
 
-**Talking to a student.** Say a student's name, any time after they have answered the roll,
-and they answer: "Yes?" (one who was acting up stops in their tracks instead). For a little
-while after that, whatever you say is said to them, and they answer in character; a sentence
-that starts with a name ("Ben Dover, put that phone away") goes straight to that student.
-"Never mind", another student's name, or a few seconds of silence ends it. Without a
-microphone, look at a student and press Q, then press Enter and type. Be careful what else you
+**A student's name.** Say a student's name, any time after they have answered the roll,
+and they answer: "Yes?" (one who was acting up stops in their tracks instead). Without a
+microphone, look at a student and press Q. Be careful what else you
 say out loud: the sheet on your desk has a name on it that should never be mentioned.
 
 **Steve's flute solo** is next on the instructions once attendance is done, and the whole class
@@ -118,11 +115,9 @@ seat. Settle them, say "Steve, come on up", and sit down at your desk to watch.
 
 **A word at your desk.** Look at the chair behind the teacher's desk and press E to sit down.
 From the chair, say a student's name (or, without a microphone, look at a student and press Q)
-and they walk up to the front. Once they are standing at your desk you can talk to them: say
-anything, or press Enter and type it, and they answer in character. "Go sit down" sends them
-back. Getting up (E, or walking off) ends the conversation, so the game asks first. A student at
-your desk is no trouble, but the
-rest of the class carries on behind them.
+and they walk up to the front and stand at your desk. "Go sit down" (without a microphone, Q
+again) sends them back, and so does getting up (E, or walking off). A student at your desk is
+no trouble, but the rest of the class carries on behind them.
 
 When the bell goes the game stops and asks, **Class finished!**: *Keep going* carries on with
 the same period and no time limit (the clock runs past 9:50, and the pause menu gains *See
@@ -167,15 +162,6 @@ browser tests run separately, in `.github/workflows/ci.yml`. Nothing else deploy
 the game at <https://thomaswright03.github.io/the-substitute-game/> (the pattern is
 `https://<owner>.github.io/<repository>/`). The deploy job's summary in the *Actions* tab
 shows the URL too.
-
-**The one piece that needs a real host.** What a student says at the teacher's desk is written
-by `api/talk.js`, a function that runs on the host and calls Anthropic's Claude API
-(`claude-haiku-5-5`). It is deployed with the site on Vercel, and reads its key from the
-`ANTHROPIC_API_KEY` environment variable of the Vercel project; the key is never in the
-repository or in the page. It answers only the game's own page, a dozen lines a minute per
-player, and each request is capped at a short reply; set a spend limit on the key as well. On a
-host that only serves files (GitHub Pages, `npm start`) there is no such function, and students
-fall back to a few stock answers.
 
 **What gets published.** `npm run build` writes `_site/`: `index.html`, `css/`, `src/`, `lib/`
 and `assets/` copied as they are, a `.nojekyll` marker, and `sw.js`, a service worker listing
@@ -269,8 +255,8 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/main.js` | Start-up and the frame loop |
 | `src/world.js`, `src/quality.js`, `src/player.js` | The three.js renderer and classroom, the students' poses each frame; the graphics levels and the automatic step-down; the teacher's movement |
 | `src/input.js`, `src/keys.js`, `src/aim.js` | Keyboard, mouse, touch and stick input; the key bindings and the names of the player's keys; what the teacher is aiming at and what E / F do |
-| `src/call.js`, `src/listen.js`, `src/hearing.js`, `src/converse.js` | The teacher's voice: the always-open microphone, the mute key and what each sentence is taken for; the browser's speech recognition; working out which student a phrase names; talking to a student where they sit |
-| `src/deskside.js`, `api/talk.js` | A word at the teacher's desk: the chair, calling a student up, the conversation; and the host's side of it, a function that asks Claude for the student's reply (see [Hosting](#hosting)) |
+| `src/call.js`, `src/listen.js`, `src/hearing.js` | The teacher's voice: the always-open microphone, the mute key and what each sentence is taken for; the browser's speech recognition; working out which student a phrase names |
+| `src/deskside.js` | The teacher's desk: the chair, what is on the desk for the taking, calling a student up and sending them back |
 | `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
 | `src/gun.js`, `src/asking.js`, `src/volley.js`, `src/sightline.js` | The protester's pistol: asking for it through his window, the hand-over, firing it along a real line of fire (students, desks, the window wall, the men outside); what counts as asking; when he fires it into the air himself; and the geometry of a shot that leaves the room |
 | `src/hands.js`, `src/register.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the page on that clipboard (ticks, the highlighted Mikes, anyone shot crossed out); the storm cloud, the bolt, the skeleton flash and the soot |
@@ -465,14 +451,8 @@ gzip-compressed. If you host the game somewhere else, turn on gzip or Brotli com
 - **No personal data is collected.** There are no accounts, forms, analytics, ads, cookies or
   third-party requests from the page. It loads only its own files by relative path (scripts,
   models, fonts), from whichever server you load it from.
-- **What you say to a student is sent to the host**, as text, so that the student can answer:
-  the sentences you say while a student is listening to you (after you have said their name,
-  or while they stand at your desk), as your browser's speech recognition heard them or as you
-  typed them, with which student they were said to and the last few lines of that
-  conversation. The host passes them to Anthropic's Claude API, which writes the reply, and
-  keeps nothing itself. Nothing else you say in the game is sent anywhere by the game. Where
-  the game is served without this piece (GitHub Pages, your own machine) nothing is sent and
-  students give stock answers.
+- **Nothing you say is sent anywhere by the game.** There is no server side to it: every
+  line a student says is written into the game or recorded in advance.
 - **The microphone is only used if you allow it, and then it is open for the whole of a
   period**: from the bell until the period ends, except while the game is paused, the page is
   hidden, or you hold the mute key (Q). The game keeps no recording. Turning speech into text

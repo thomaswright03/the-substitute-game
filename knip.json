@@ -3,7 +3,6 @@
   "entry": [
     "src/main.js",
     "src/boot.js",
-    "api/*.js",
     "scripts/*.mjs",
     "scripts/service-worker.js",
     "test/unit/**/*.test.js",
@@ -11,7 +10,6 @@
   ],
   "project": [
     "src/**/*.js",
-    "api/**/*.js",
     "scripts/**/*.{js,mjs}",
     "test/**/*.js",
     "types/**/*.d.ts",

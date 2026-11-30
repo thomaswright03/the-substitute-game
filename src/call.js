@@ -3,7 +3,7 @@
 // sentence at a time. (Holding the call key mutes the microphone for as long as it is held.)
 //  - During attendance, a name read off the sheet calls that student (hearing.js works out who).
 //  - Any time, a student's name gets their attention: one who is acting up stops in their
-//    tracks, and one who isn't answers, and can be talked to (converse.js).
+//    tracks, and one who isn't answers.
 //  - Other things listen in too (a note read out, Steve called up, a certain name that
 //    should never be said): see onPhrase().
 // Without a microphone, each press of the call key calls the next name on the sheet, or says
@@ -19,7 +19,7 @@ import { pushLog } from './log.js';
 import { currentLanguage, t } from './strings.js';
 import { keyLabel } from './keys.js';
 import { canListen, isListening, startListening, stopListening } from './listen.js';
-import { soundsLikeEcho, startsWithName, whoWasCalled, wordsIn } from './hearing.js';
+import { soundsLikeEcho, whoWasCalled, wordsIn } from './hearing.js';
 import { studentReacts } from './shout.js';
 import { saidLately, speak } from './voice.js';
 import { TEACHER_VOICE } from './clips.js';
@@ -57,7 +57,7 @@ export const calling = { held: false, heard: '', open: false, muted: false, vers
 const newSentence = () => ({ named: new Set(), nearly: null, taken: false });
 let sentence = newSentence();
 let heardAt = 0;
-/** @type {{id: string, heard: string, to: boolean}[]} names said, waiting their turn, each with the sentence it was said in (`to`: and the sentence starts with the name, so it is said to them) */
+/** @type {string[]} the students whose names were said, waiting their turn */
 const queue = [];
 /** @type {{fn: (heard: string, done: boolean) => boolean, always: boolean}[]} */
 const phraseListeners = [];
@@ -67,10 +67,6 @@ const keyListeners = [];
 const nameListeners = [];
 /** @type {((heard: string) => boolean)[]} */
 const spokenListeners = [];
-/** @type {((heard: string, lead: string | null) => boolean)[]} */
-const unclaimedListeners = [];
-/** @type {((id: string, heard: string, to: boolean) => void)[]} */
-const addressedListeners = [];
 
 function changed() {
   calling.version++;
@@ -109,33 +105,12 @@ export function onSpoken(fn) {
 }
 
 /**
- * Listens for the sentences nobody else had a use for. `fn(heard, lead)` is called with a
- * finished sentence that was no answer to anything and called nobody off the sheet; `lead` is
- * the student whose name it starts with, if it does. Returning true means "that was said to me".
- * @param {(heard: string, lead: string | null) => boolean} fn
- */
-export function onUnclaimed(fn) {
-  unclaimedListeners.push(fn);
-}
-
-/**
  * Listens for names. `fn(id)` is asked, each time a student's name is said, whether that was
  * for it to deal with (the teacher calling someone up to their desk) and not a shout.
  * @param {(id: string) => boolean} fn
  */
 export function onName(fn) {
   nameListeners.push(fn);
-}
-
-/**
- * Listens for students being spoken to. `fn(id, heard, to)` is called when a student has heard
- * their name outside the roll: `heard` is the whole of the sentence it was said in (empty
- * without a microphone), and `to` whether the sentence starts with their name ("Steve, what is
- * that?": it is said to them) or only has it in it ("I think Steve is up to something").
- * @param {(id: string, heard: string, to: boolean) => void} fn
- */
-export function onAddressed(fn) {
-  addressedListeners.push(fn);
 }
 
 /** Whether the player has chosen to speak with their voice (and the browser can listen). */
@@ -187,8 +162,8 @@ function needsTheSheet() {
   return true;
 }
 
-/** @param {string} id @param {string} heard the sentence it was said in @param {boolean} to it starts with their name */
-function say(id, heard, to) {
+/** @param {string} id */
+function say(id) {
   const game = S.game;
   if (game.phase === 'attendance' && game.attendance.remaining.includes(id) && needsTheSheet()) return;
   // (somebody else may have a use for a name: the teacher at their desk, calling a student up)
@@ -198,7 +173,6 @@ function say(id, heard, to) {
   }
   const toMark = game.phase === 'attendance' && game.attendance.remaining.includes(id);
   const result = toMark ? R.callName(game, id, distanceTo(id)) : R.shoutAt(game, id, distanceTo(id));
-  if (!toMark && result !== null && result !== 'unheard') for (const fn of addressedListeners) fn(id, heard, to);
   if (result !== null) emit('rulesChanged');
 }
 
@@ -211,10 +185,10 @@ function sayByKey() {
     const id = R.nextName(game);
     if (!id || !R.canCall(game) || needsTheSheet()) return;
     speak(TEACHER_VOICE, t('attendance.callOut', { name: name(id) }), { priority: 2, slot: 'call.' + id });
-    say(id, '', false);
+    say(id);
   } else if (S.aim.studentId && R.canShout(game)) {
     speak(TEACHER_VOICE, t('attendance.shoutOut', { name: name(S.aim.studentId) }), { priority: 2, slot: 'shout.' + S.aim.studentId });
-    say(S.aim.studentId, '', false);
+    say(S.aim.studentId);
   }
 }
 
@@ -284,7 +258,7 @@ function onHeard(all, final) {
       for (const id of toMark) {
         if (sentence.named.has(id)) continue;
         sentence.named.add(id);
-        queue.push({ id, heard: reading, to: false });
+        queue.push(id);
       }
       return;
     }
@@ -305,7 +279,7 @@ function onHeard(all, final) {
     const rough = namedIn(readings, false);
     const toMark = rough.ids.filter((id) => game.attendance.remaining.includes(id) && !said.named.has(id));
     if (toMark.length) {
-      for (const id of toMark) queue.push({ id, heard: rough.whole, to: false });
+      for (const id of toMark) queue.push(id);
       return;
     }
     if (said.named.size) return;
@@ -319,14 +293,8 @@ function onHeard(all, final) {
   // otherwise, whose name is in it? (a first name has to be heard exactly: the class overhears
   // everything, and "been" is not Ben)
   const who = namedIn(readings, true);
-  const whole = who.whole || heard;
-  // a name it starts with ("Steve, what is that?") is who it is said to
-  const lead = who.ids.length && startsWithName(whole, who.at[0]) ? who.ids[0] : null;
-  if (unclaimedListeners.some((fn) => fn(whole, lead))) return;
-  if (who.ids.length) {
-    // (one at a time: of several names, the first is the one being spoken to)
-    queue.push({ id: who.ids[0], heard: whole, to: lead === who.ids[0] });
-  }
+  // (one at a time: of several names, the first is the one being spoken to)
+  if (who.ids.length) queue.push(who.ids[0]);
 }
 
 /** @param {'denied' | 'unavailable'} reason */
@@ -410,7 +378,6 @@ export function updateCalling() {
   }
   if (!live) return;
   if (queue.length && !frozen() && R.canShout(S.game)) {
-    const next = /** @type {{id: string, heard: string, to: boolean}} */ (queue.shift());
-    say(next.id, next.heard, next.to);
+    say(/** @type {string} */ (queue.shift()));
   }
 }

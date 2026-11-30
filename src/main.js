@@ -39,7 +39,6 @@ import { updateCulprit } from './culprit.js';
 import { buildGun, setupGun, updateGun } from './gun.js';
 import { buildAlarm, setupAlarm } from './alarm.js';
 import { buildChair, buildDeskItems, setupDeskside, updateDeskside } from './deskside.js';
-import { setupConverse, updateConverse } from './converse.js';
 import { setupSolo, updateSolo } from './solo.js';
 import { aliensCamera, updateAliens } from './aliens.js';
 import { updatePrincipal } from './principal.js';
@@ -135,7 +134,6 @@ function step(now) {
   updateCulprit(realDt);
   updateAim();
   updateCalling();
-  updateConverse();
   updateDeskside();
   updateProjectile();
   if (S.running && !frozen()) {
@@ -235,7 +233,6 @@ async function init() {
   setupHangman();
   setupGun();
   setupDeskside();
-  setupConverse();
   setupDialogs();
   setupEvents();
   setupInput();

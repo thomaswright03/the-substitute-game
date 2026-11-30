@@ -24,7 +24,6 @@ import { aliensNow } from './aliens.js';
 import { alarmState } from './alarm.js';
 import { asideNow } from './asides.js';
 import { calling, callsByVoice } from './call.js';
-import { chatNow } from './converse.js';
 import { updatePrincipal } from './principal.js';
 import { breakdownNow } from './breakdown.js';
 import { bellNow, seeSummary } from './round.js';
@@ -133,7 +132,6 @@ export function exposeTestHooks() {
     culprit: culpritNow,
     hangmanLuck,
     calling: () => ({ ...calling, byVoice: callsByVoice() }),
-    chat: () => chatNow(),
     // Run the rules forward as if `seconds` of unpaused play had passed. A period that reaches its
     // bell on the way goes straight on to its summary, as if "See period summary" had been
     // chosen (most tests that run a period out want its end screen); with `atBell` 'ask' it stops

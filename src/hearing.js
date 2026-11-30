@@ -196,17 +196,3 @@ export function soundsLikeEcho(heard, lines) {
 export function wordsIn(heard) {
   return plainOf(heard).split(' ').filter(Boolean).length;
 }
-
-// the little words a sentence said to somebody may start with, before their name
-const OPENERS = new Set(['hey', 'ok', 'okay', 'so', 'and', 'now', 'oh', 'um', 'uh', 'well', 'yo', 'oye', 'eh', 'bueno', 'y', 'pues', 'he', 'alors', 'bon', 'dis', 'et']);
-
-/**
- * Whether a sentence starts with the name found `at` words into it ("Steve, what is that?",
- * "Hey Steve"): it is said to them, not just about them.
- * @param {string} heard
- * @param {number} at
- */
-export function startsWithName(heard, at) {
-  if (at === 0) return true;
-  return at === 1 && OPENERS.has(plainOf(heard).split(' ')[0]);
-}

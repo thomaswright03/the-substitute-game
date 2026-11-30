@@ -1,47 +1,37 @@
 // A word at the teacher's desk. The teacher sits down in the chair behind their desk; from
 // there, a student's name (said aloud, or the call key with the student in view) calls that
-// student up to the front. Once they are standing at the desk the two can talk: whatever the
-// teacher says (out loud, with a microphone, or typed) gets an answer in the student's own
-// character (converse.js has the asking). "Go sit down", or getting up, sends them back.
+// student up to the front. While they stand at the desk they are no trouble to anybody. "Go
+// sit down", or getting up, sends them back.
 import * as THREE from 'three';
 import * as R from './rules.js';
 import { DESK_ITEMS, STUDENTS, TEACHER_CHAIR, TEACHER_DESK } from './data.js';
-import { S, frozen, name } from './session.js';
+import { S, frozen } from './session.js';
 import { scene, world } from './world.js';
-import { camForward, player, releaseKeys, wantsToWalk } from './player.js';
-import { askFirst, asking, cancelConfirm } from './confirm.js';
-import { requestLook } from './pointer.js';
+import { camForward, player, wantsToWalk } from './player.js';
 import { reachedDesk } from './roam.js';
-import { callsByVoice, onCallKey, onName, onPhrase, onSpoken } from './call.js';
+import { onCallKey, onName, onPhrase, onSpoken } from './call.js';
 import { characterData } from './characters.js';
-import { studentSays, studentSaysText } from './shout.js';
+import { studentSays } from './shout.js';
+import { saidAnyOf } from './hearing.js';
 import { pushLog } from './log.js';
 import { lookup, t } from './strings.js';
 import { emit } from './bus.js';
-import { el } from './dom.js';
 import { buildItem } from './items.js';
 import { registerHeldUp, registerTexture } from './register.js';
 import { canvasTexture } from './textures.js';
 import { soloCall } from './solo.js';
-import { MAX_SAID, REMEMBERED, askStudent, saidGoodbye, stockLines, talkingTo, tellStudent } from './converse.js';
 
 const IN_VIEW = 0.9; // how squarely a student must be looked at to be called up by key
 const STAND_ASIDE = 0.8; // metres to the side of the chair the teacher gets up to
 
-/** @typedef {import('./converse.js').Turn} Turn */
 /**
  * The student who has been called up.
  * @typedef {object} Visit
  * @property {string} id
  * @property {boolean} here standing at the desk (until then, on their way)
- * @property {Turn[]} history
- * @property {boolean} waiting the teacher has spoken and the answer hasn't come yet
- * @property {number} stock which stock answer comes next
  */
 /** @type {Visit | null} */
 let visit = null;
-/** What was last sent to the host, and what came back (for tests and diagnostics). @type {{asked: number, answered: number}} */
-const tally = { asked: 0, answered: 0 };
 
 const CHAIR_AT = new THREE.Vector3(TEACHER_CHAIR.x, 0.8, TEACHER_CHAIR.z);
 /** Something the teacher can look at and use. @typedef {{id: string, position: THREE.Vector3}} Thing */
@@ -275,7 +265,6 @@ function standUp() {
   // out of the chair on the side away from the wall
   player.x = TEACHER_CHAIR.x + STAND_ASIDE;
   sendBack();
-  blurBox();
   emit('rulesChanged');
 }
 
@@ -297,7 +286,7 @@ function studentInView() {
 
 /** @param {string} id @returns {Visit} */
 function visitBy(id) {
-  return { id, here: false, history: [], waiting: false, stock: Math.floor(Math.random() * stockLines().length) };
+  return { id, here: false };
 }
 
 /** @param {string} id */
@@ -316,27 +305,6 @@ function callUp(id) {
   return true;
 }
 
-/** @type {string | null} the student the teacher is being asked about leaving */
-let askedAbout = null;
-
-// Getting up with a student at the desk ends the conversation: the teacher is asked first.
-function askToGetUp() {
-  const v = visit;
-  if (!v || asking() || S.chairLocked) return;
-  askedAbout = v.id;
-  releaseKeys();
-  const back = () => { if (S.running && !S.paused) requestLook(); };
-  askFirst({
-    title: t('confirm.deskTitle'),
-    body: t('confirm.deskBody', { name: name(v.id) }),
-    yes: t('confirm.deskYes'),
-    no: t('confirm.deskNo'),
-  }, () => {
-    standUp();
-    back();
-  }, back);
-}
-
 function sendBack() {
   const v = visit;
   visit = null;
@@ -345,8 +313,6 @@ function sendBack() {
   emit('rulesChanged');
 }
 
-/* ---------------- talking ---------------- */
-
 /** @param {string} key */
 function lines(key) {
   const list = lookup(key);
@@ -354,53 +320,16 @@ function lines(key) {
 }
 
 /**
- * The teacher says something to the student at their desk.
+ * The teacher says something with a student standing at their desk: any way of saying "go sit
+ * down" sends them back.
  * @param {string} said
  */
 export function tellVisitor(said) {
   const v = visit;
-  const text = said.trim().slice(0, MAX_SAID);
-  if (!v || !v.here || v.waiting || !text || !S.running || frozen()) return false;
-  if (saidGoodbye(text)) {
-    sendBack();
-    return true;
-  }
-  pushLog(t('log.deskSaid', { name: name(v.id), heard: text }));
-  const history = v.history.slice(-REMEMBERED);
-  v.history.push({ who: 'teacher', text });
-  v.waiting = true;
-  tally.asked++;
-  // (thinking about it)
-  studentSaysText(v.id, '…', { silent: true });
-  askStudent(v.id, text, history, 'desk').then((reply) => {
-    if (visit !== v) return;
-    v.waiting = false;
-    if (reply) tally.answered++;
-    const line = reply || stockLines()[v.stock++ % stockLines().length] || '…';
-    v.history.push({ who: 'student', text: line });
-    if (S.running) studentSaysText(v.id, line);
-    emit('rulesChanged');
-  });
-  emit('rulesChanged');
+  if (!v || !v.here || !S.running || frozen()) return false;
+  if (!saidAnyOf(said, lines('desk.dismissals'))) return false;
+  sendBack();
   return true;
-}
-
-/* ---------------- typing instead of speaking ---------------- */
-
-function blurBox() {
-  if (document.activeElement === el.deskSay) el.deskSay.blur();
-}
-
-// Whether there is somebody to type to: the student at the desk, or (for a teacher without a
-// microphone) the one being talked to where they sit (converse.js).
-function someoneToTypeTo() {
-  return (!!visit && visit.here) || (talkingTo() !== null && !callsByVoice());
-}
-
-function showBox() {
-  const show = someoneToTypeTo() && S.running && !frozen();
-  if (el.deskSayBox.hidden === show) el.deskSayBox.hidden = !show;
-  if (!show) blurBox();
 }
 
 /* ---------------- the game's hooks ---------------- */
@@ -434,10 +363,9 @@ export function deskAction(kind, id) {
     if (item && R.takeFromDesk(S.game, Number(id))) pushLog(t('log.pickedUp', { item: t('items.' + item) }));
   } else if (kind === 'chair') sitDown();
   else if (kind === 'show') return;
-  // (with a student standing at the desk, getting up is asked about first; one still on the
-  // way is simply sent back)
-  else if (visit && visit.here) askToGetUp();
-  else if (visit) sendBack();
+  // (with a student on their way, the key sends them back; otherwise the teacher gets up, and
+  // anybody standing at the desk goes back to their seat)
+  else if (visit && !visit.here) sendBack();
   else standUp();
 }
 
@@ -447,15 +375,11 @@ export function deskNow() {
     seated: player.seated,
     visitor: visit ? visit.id : null,
     here: !!visit && visit.here,
-    waiting: !!visit && visit.waiting,
-    history: visit ? visit.history.map((turn) => ({ ...turn })) : [],
-    ...tally,
   };
 }
 
 export function resetDeskside() {
   visit = null;
-  showBox();
 }
 
 // Every frame.
@@ -465,23 +389,14 @@ export function updateDeskside() {
   // the sheet lies on the desk until it is picked up, and is put back there once attendance is
   // done (unless the teacher has it out again, to cross somebody off)
   if (clipboard) clipboard.visible = !S.sheetInHand || (S.game.phase !== 'attendance' && !registerHeldUp());
-  if (!S.running) {
-    showBox();
-    return;
-  }
+  if (!S.running) return;
   const game = S.game;
   // whatever takes the period over takes the teacher out of their chair too
   if (player.seated && (S.cutscene !== null || game.phase === 'over')) {
     player.seated = false;
     sendBack();
   }
-  if (player.seated && !S.chairLocked && !frozen() && wantsToWalk() && document.activeElement !== el.deskSay && !asking()) {
-    if (visit && visit.here) askToGetUp();
-    else standUp();
-  }
-  // (whatever was being asked, there is nobody at the desk to ask about any more)
-  if (askedAbout && asking() && (!visit || visit.id !== askedAbout || !player.seated)) cancelConfirm(true);
-  if (!asking()) askedAbout = null;
+  if (player.seated && !S.chairLocked && !frozen() && wantsToWalk()) standUp();
   // (the rules may have sent them off without asking: the period ending, say)
   // (whoever has been called to the front of the class is not here for a word at the desk)
   const up = R.atTheDesk(game);
@@ -493,7 +408,6 @@ export function updateDeskside() {
     studentSays(visit.id, 'desk.arrive', Math.floor(Math.random() * lines('desk.arrive').length), { priority: 2 });
     emit('rulesChanged');
   }
-  showBox();
 }
 
 export function setupDeskside() {
@@ -505,7 +419,7 @@ export function setupDeskside() {
     return true;
   });
   // while someone is at the desk, what the teacher says is said to them: nobody's name in it is
-  // a shout, and the whole of each sentence is theirs
+  // a shout, and "go sit down" sends them back
   onPhrase(() => !!visit && visit.here);
   onSpoken((heard) => {
     if (!visit || !visit.here) return false;
@@ -515,31 +429,14 @@ export function setupDeskside() {
   // without a microphone: the call key calls up whoever the teacher is looking at
   onCallKey(() => {
     if (!player.seated) return false;
+    // (with somebody up already, the key sends them back)
     if (visit) {
-      if (visit.here) el.deskSay.focus();
+      sendBack();
       return true;
     }
     const id = studentInView();
     if (id) callUp(id);
     emit('rulesChanged');
     return true;
-  });
-  el.deskSay.addEventListener('keydown', (e) => {
-    e.stopPropagation();
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      if (tellVisitor(el.deskSay.value) || tellStudent(el.deskSay.value)) el.deskSay.value = '';
-      el.deskSay.blur();
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      el.deskSay.blur();
-    }
-  });
-  el.deskSay.addEventListener('keyup', (e) => e.stopPropagation());
-  // Enter starts typing to whoever is at the desk (or being talked to)
-  window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || !someoneToTypeTo() || !S.running || frozen() || document.activeElement === el.deskSay) return;
-    e.preventDefault();
-    el.deskSay.focus();
   });
 }

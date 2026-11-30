@@ -10,7 +10,6 @@ import { project, world } from './world.js';
 import { characterData } from './characters.js';
 import { currentContext, disciplineAction, inSlapRange, peltAction, primaryAction, slapAction } from './aim.js';
 import { calling, callsByVoice, startCalling, stopCalling } from './call.js';
-import { talkingTo } from './converse.js';
 import { toggleSeatChart } from './seating.js';
 import { alarmState } from './alarm.js';
 import { windowOpen } from './crowd.js';
@@ -271,19 +270,15 @@ export function updatePromptAndActions() {
   // (at an open window, with a man outside who has a pistol, it is how he is asked for it)
   const askGun = !!ctx && ctx.kind === 'window' && canAskForGun(Number(ctx.id));
   const canAsk = S.running && (voice || (!frozen() && (game.phase === 'attendance' || touchable(ctx) || asideWaiting() || askGun || (!!ctx && (ctx.kind === 'seated' || ctx.kind === 'visitor')))));
-  // a pill shows what the microphone is making of the teacher's words, who they are being said
-  // to, and when it is muted (during the roll the attendance panel shows all that)
-  const to = talkingTo();
+  // a pill shows what the microphone is making of the teacher's words, and when it is muted
   const pill = !S.running || !voice ? ''
     : calling.muted ? t('attendance.muted')
-    : to ? (calling.heard ? t('attendance.talkingHeard', { name: name(to), heard: calling.heard }) : t('attendance.talkingTo', { name: name(to) }))
     : calling.heard ? t('attendance.heard', { heard: calling.heard })
     : S.isTouch || frozen() ? '' : t('attendance.micIdle', { rollCallKey: keyLabel('rollCall') });
   if (el.heardPill.hidden === !!pill) el.heardPill.hidden = !pill;
   if (pill) setText(el.heardPill, pill);
   el.heardPill.classList.toggle('muted', !!pill && calling.muted);
-  el.heardPill.classList.toggle('idle', !!pill && !calling.muted && !to && !calling.heard);
-  el.heardPill.classList.toggle('talking', !!pill && !calling.muted && !!to);
+  el.heardPill.classList.toggle('idle', !!pill && !calling.muted && !calling.heard);
   updateHands();
   if (samePromptInputs(ctx, game, canAsk)) return;
   /** @type {{key: string | null, text: string}[]} */
@@ -363,8 +358,8 @@ export function updatePromptAndActions() {
         primary = t('actions.sendBack');
         break;
       case 'visitor':
-        if (voice) parts.push({ key: null, text: t('prompt.talkVoice', { name: n }) });
-        parts.push({ key: 'Enter', text: t('prompt.talkType', { name: n }) });
+        // (they stand there, no trouble to anybody, until they are sent back)
+        parts.push(voice ? { key: null, text: t('prompt.dismissVoice', { name: n }) } : { key: keyLabel('rollCall'), text: t('prompt.sendBack', { name: n }) });
         parts.push({ key: keyLabel('help'), text: t('prompt.getUp') });
         primary = t('actions.standUp');
         break;
@@ -398,7 +393,7 @@ export function updatePromptAndActions() {
   if (canAsk) {
     const label = voice ? t('rollCall.buttonVoice')
       : askGun ? t('rollCall.buttonAskGun')
-      : ctx && ctx.kind === 'seated' ? t('rollCall.buttonCallUp') : ctx && ctx.kind === 'visitor' ? t('rollCall.buttonTalk', { name: name(ctx.id) })
+      : ctx && ctx.kind === 'seated' ? t('rollCall.buttonCallUp') : ctx && ctx.kind === 'visitor' ? t('actions.sendBack')
       : game.phase === 'attendance' ? t('rollCall.button') : t('rollCall.buttonShoutAt', { name: ctx ? name(ctx.id) : '' });
     setButton(el.actRollCall, keyLabel('rollCall'), label);
   }

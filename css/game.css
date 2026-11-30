@@ -462,7 +462,7 @@ select:hover { border-color: color-mix(in srgb, var(--chalk) 45%, transparent); 
   z-index: 4; pointer-events: none; opacity: 0; transition: opacity 0.12s;
 }
 .prompt.show { opacity: 1; }
-/* what the microphone has just heard, who the teacher is talking to, or that it is muted */
+/* what the microphone has just heard, or that it is muted */
 .heardPill {
   position: absolute; left: 50%; top: calc(50% - 72 * var(--px)); transform: translateX(-50%); z-index: 6; pointer-events: none;
   max-width: min(calc(520 * var(--px)), calc(100% - 2 * var(--gutter))); width: max-content; text-align: center;
@@ -500,7 +500,7 @@ select:hover { border-color: color-mix(in srgb, var(--chalk) 45%, transparent); 
 .ammoPill b { font-family: var(--font-display); font-size: var(--fs-5); font-weight: 700; line-height: 1; color: var(--chalk); margin-right: var(--space-3); font-variant-numeric: tabular-nums; }
 .ammoPill i { width: calc(7 * var(--px)); height: calc(16 * var(--px)); border-radius: calc(3 * var(--px)) calc(3 * var(--px)) 1px 1px; background: var(--pencil-yellow); }
 .ammoPill i.spent { background: color-mix(in srgb, var(--chalk) 18%, transparent); }
-/* typing to the student at the teacher's desk, for players without a microphone (deskside.js) */
+/* a box to type in, under the crosshair (the hangman word: hangman.js) */
 .deskSayBox {
   position: absolute; left: 50%; bottom: calc(96 * var(--px)); transform: translateX(-50%); z-index: 6;
   width: min(calc(440 * var(--px)), calc(100% - 2 * var(--gutter)));
@@ -756,7 +756,6 @@ body.touch .pausePanel .hint { display: none; }
   body:not(.touch) .ammoPill { display: none; }
   body:not(.touch) .heardPill { top: auto; bottom: var(--gutter); font-size: var(--fs-1); padding: var(--space-3) var(--space-6); max-width: 24%; text-wrap: balance; }
   body:not(.touch) .heardPill.idle { display: block; color: var(--chalk-faint); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chalk) 12%, transparent); background: color-mix(in srgb, var(--board-deep) 60%, transparent); }
-  body:not(.touch) .heardPill.talking { color: var(--notebook-blue-bright); font-size: var(--fs-2); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--notebook-blue-bright) 50%, transparent), 0 8px 22px color-mix(in srgb, var(--shadow) 40%, transparent); }
 }
 .handSlot {
   display: inline-flex; align-items: center; gap: var(--space-3); white-space: nowrap;

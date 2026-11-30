@@ -16,7 +16,7 @@ import { onName } from './call.js';
 import { setPlanLine, soloNow } from './solo.js';
 import { studentSaysText } from './shout.js';
 import { play } from './audio.js';
-import { $, el } from './dom.js';
+import { $ } from './dom.js';
 import { keyLabel } from './keys.js';
 import { pushLog } from './log.js';
 import { currentLanguage, lookup, t } from './strings.js';
@@ -492,7 +492,7 @@ export function setupHangman() {
   input.addEventListener('keyup', (e) => e.stopPropagation());
   // Enter starts typing the word (unless there is a student at the desk to be typed to)
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || state.stage !== 'ask' || !S.running || frozen() || !el.deskSayBox.hidden || document.activeElement === input) return;
+    if (e.key !== 'Enter' || state.stage !== 'ask' || !S.running || frozen() || document.activeElement === input) return;
     e.preventDefault();
     input.focus();
   });

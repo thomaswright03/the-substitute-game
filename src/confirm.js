@@ -23,11 +23,6 @@ export function askFirst(words, action, otherwise) {
   openDialog(el.confirmOverlay, el.confirmNo);
 }
 
-/** Whether something is being asked right now. */
-export function asking() {
-  return !el.confirmOverlay.hidden;
-}
-
 /** The answer is no (or whatever was being asked no longer matters: `quietly`). @param {boolean} [quietly] */
 export function cancelConfirm(quietly = false) {
   if (el.confirmOverlay.hidden) return;

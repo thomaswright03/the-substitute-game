@@ -123,14 +123,9 @@ test('a student who is behaving answers to their name, and is louder close to an
   expect(hugh.gain).toBeCloseTo(near.gain * 2, 1);
 });
 
-test('a student who hears their name says “Yes?”, and can then be talked to where they sit', async ({ page }) => {
-  /** @type {any[]} what the game sent to the host */
-  const asked = [];
-  const answers = ['Nothing. Practising my flute fingering.', 'It’s called being prepared.', 'I’m texting my mom.'];
-  await page.route('**/api/talk', async (route) => {
-    asked.push(route.request().postDataJSON());
-    await route.fulfill({ json: { reply: answers[asked.length - 1] } });
-  });
+test('a student who hears their name says “Yes?”, and that is all: nothing the teacher says is sent anywhere', async ({ page }) => {
+  const sent = [];
+  await page.route('**/api/**', (route) => { sent.push(route.request().url()); return route.fulfill({ status: 404, body: 'Not found' }); });
   await fakeMicrophone(page);
   await fakeSpeech(page);
   await openGame(page);
@@ -149,62 +144,23 @@ test('a student who hears their name says “Yes?”, and can then be talked to 
 
   // words that only sound like a name call nobody: the class overhears everything
   await say('I have been meaning to ask who gave you more time');
-  expect(await hooks(page, (s) => s.chat().with)).toBe(null);
   expect(await hooks(page, (s) => s.shout())).toBe(null);
 
-  // his name, in passing: he answers, and is listening
+  // his name, in passing: he answers
   await say('okay I think Steve is up to something');
-  await expect.poll(() => hooks(page, (s) => s.chat().with)).toBe('steve');
+  await expect.poll(() => hooks(page, (s) => s.shout()?.text)).toBe('Yes?');
   expect((await hooks(page, (s) => s.shout()))).toMatchObject({ id: 'steve', text: 'Yes?' });
-  await expect(page.locator('#heardPill')).toContainText('Steve');
-  expect(asked).toHaveLength(0);
-
-  // what is said next is said to him, and he answers in his own words
+  // ...and what is said next is said to nobody: no answer, no box to type in, nothing sent
+  const spoken = await hooks(page, (s) => s.voice.lines().length);
   await say('what are you doing back there');
-  await expect.poll(() => hooks(page, (s) => s.shout()?.text)).toBe(answers[0]);
-  expect(asked[0]).toMatchObject({ student: 'steve', heard: 'what are you doing back there', where: 'seat', history: [] });
-  await expect(page.locator('#log')).toContainText('You, to Steve: “what are you doing back there”');
-  // ...with what has been said so far, when the teacher goes on (somebody else's name in it is just talk)
-  await say('does Ben Dover know about this');
-  await expect.poll(() => hooks(page, (s) => s.shout()?.text)).toBe(answers[1]);
-  expect(asked[1]).toMatchObject({ student: 'steve', history: [{ who: 'teacher', text: 'what are you doing back there' }, { who: 'student', text: answers[0] }] });
-  expect(await hooks(page, (s) => s.chat().with)).toBe('steve');
-
-  // a sentence that starts with another name is said to them: no “Yes?”, just the answer
-  await hooks(page, (s) => { s.game.attendance.callReadyAt = 0; });
-  await say('Ben Dover, put that phone away right now');
-  await expect.poll(() => hooks(page, (s) => s.chat().with)).toBe('benDover');
-  await expect.poll(() => hooks(page, (s) => s.shout()?.text)).toBe(answers[2]);
-  expect(asked[2]).toMatchObject({ student: 'benDover', where: 'seat', history: [] });
-  expect(await hooks(page, (s) => s.voice.lines().some((l) => l.id === 'benDover' && l.text === 'Yes?'))).toBe(false);
-
-  // "never mind" lets him get back to it; and so does saying nothing for a while
-  await say('never mind');
-  await expect.poll(() => hooks(page, (s) => s.chat().with)).toBe(null);
-  expect(asked).toHaveLength(3);
-  await hooks(page, (s) => { s.game.attendance.callReadyAt = 0; });
-  await say('Dixie');
-  await expect.poll(() => hooks(page, (s) => s.chat().with)).toBe('dixieNormous');
-  // (the test keeps the clock from here: a quarter of a minute of play, a frame at a time)
-  const waited = await page.evaluate(async () => {
-    const s = window.__substitute;
-    s.holdTime();
-    const from = s.game.elapsed;
-    for (let i = 0; i < 400 && s.chat().with; i++) await s.advance(100);
-    return s.game.elapsed - from;
-  });
-  expect(await hooks(page, (s) => s.chat().with)).toBe(null);
-  expect(waited).toBeGreaterThan(10);
-  expect(waited).toBeLessThan(20);
+  await hooks(page, (s) => s.advance(800));
+  expect(await hooks(page, (s) => s.voice.lines().length)).toBe(spoken);
+  await expect(page.locator('#heardPill')).not.toContainText('Steve');
+  await expect(page.locator('#deskSayBox')).toHaveCount(0);
+  expect(sent).toEqual([]);
 });
 
-test('without a microphone, the call key says a student’s name and the teacher types to them', async ({ page }) => {
-  /** @type {any[]} */
-  const asked = [];
-  await page.route('**/api/talk', async (route) => {
-    asked.push(route.request().postDataJSON());
-    await route.fulfill({ json: { reply: 'It’s not a phone, it’s a calculator.' } });
-  });
+test('without a microphone, the call key says the name of the student in the crosshairs', async ({ page }) => {
   await fakeSpeech(page);
   await openGame(page);
   await startRound(page);
@@ -217,20 +173,11 @@ test('without a microphone, the call key says a student’s name and the teacher
     s.game.attendance.callReadyAt = 0;
     s.game.tuning.hearQuiet = 30;
   });
-  await expect(page.locator('#deskSayBox')).toBeHidden();
   await faceStudent(page, 'benDover');
   await expect(page.locator('#actRollCall')).toContainText('Say Ben Dover’s name');
   await page.keyboard.press('q');
-  await expect.poll(() => hooks(page, (s) => s.chat().with)).toBe('benDover');
+  await expect.poll(() => hooks(page, (s) => s.shout()?.text)).toBe('Yes?');
   expect(await hooks(page, (s) => s.shout())).toMatchObject({ id: 'benDover', text: 'Yes?' });
-  // there is a box to type in, and Enter goes to it
-  await expect(page.locator('#deskSayBox')).toBeVisible();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('#deskSay')).toBeFocused();
-  await page.keyboard.type('Is that a phone');
-  await page.keyboard.press('Enter');
-  await expect.poll(() => hooks(page, (s) => s.shout()?.text)).toBe('It’s not a phone, it’s a calculator.');
-  expect(asked[0]).toMatchObject({ student: 'benDover', heard: 'Is that a phone', where: 'seat' });
 });
 
 test('the game’s own voices coming back through the microphone are not taken for the teacher', async ({ page }) => {
