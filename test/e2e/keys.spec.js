@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { closeSheet, freezeRandomness, hooks, openGame, openSettings, startRound } from './helpers.js';
+import { closeSheet, faceStudent, fakeMicrophone, freezeRandomness, hooks, openGame, openSettings, startRound } from './helpers.js';
 
 // The keys can be changed in the settings (keys.js, settings.js): click an action, press the key
 // it should have. A key that another action had is swapped with it; one the game keeps for itself
@@ -100,8 +100,7 @@ test('in the game the new keys do the work, the old ones do nothing, and the scr
   await freezeRandomness(page);
   await hooks(page, (s) => s.holdTime());
   await frames(page);
-  await expect(page.locator('#hint')).toContainText('OKL; move · U/I or mouse turn');
-  await expect(page.locator('#hint')).toContainText('Space throw');
+  // (the list of keys is in the pause menu these days: it is looked at there, further down)
   await expect(page.locator('#actSeats')).toHaveText('BSeats');
 
   const at = () => hooks(page, (s) => ({ x: s.player.x, z: s.player.z, yaw: s.player.yaw }));
@@ -135,11 +134,13 @@ test('in the game the new keys do the work, the old ones do nothing, and the scr
   await hold('i');
   expect((await at()).yaw).toBeCloseTo(start.yaw, 2);
 
-  // the space bar throws what is carried, and T does not
-  await hooks(page, (s) => {
-    s.game.stash.push('apple');
-    s.lookAt(0, 0, -1.6, 0, -5);
-  });
+  // the space bar throws what is carried, and T does not: the hand that holds it says so, and so
+  // does the prompt under the crosshair when somebody is in it
+  await hooks(page, (s) => { s.game.stash.push('apple'); });
+  await faceStudent(page, 'steve');
+  await expect(page.locator('#handRight')).toHaveText('SpaceApple');
+  await expect(page.locator('#prompt')).toHaveText(/Space\s*Throw an apple at Steve/);
+  await hooks(page, (s) => s.lookAt(0, 0, -1.6, 0, -5));
   await frames(page);
   await expect(page.locator('#actPelt')).toHaveText('SpaceThrow an apple');
   await page.keyboard.press('t');
@@ -172,4 +173,36 @@ test('in the game the new keys do the work, the old ones do nothing, and the scr
   await expect(page.locator('#pauseOverlay')).toBeHidden();
   await page.keyboard.press('h');
   await expect(page.locator('#pauseOverlay')).toBeVisible();
+
+  // the list of keys in the pause menu names the new ones
+  await expect(page.locator('#pauseOverlay #hint')).toBeVisible();
+  await expect(page.locator('#hint')).toContainText('OKL; move · U/I or mouse turn');
+  await expect(page.locator('#hint')).toContainText('Space throw');
+  await expect(page.locator('#hint')).toContainText('B seats');
+  // and so does the job in hand at the top of the screen (reading the instructions is on the seats key)
+  await hooks(page, (s) => s.unreadInstructions());
+  await expect(page.locator('#attQuestion')).toHaveText('BRead the instructions on your desk');
+});
+
+test('the microphone pill names the key that mutes it, whichever key that is', async ({ page }) => {
+  test.slow();
+  await fakeMicrophone(page);
+  await openGame(page);
+  await openSettings(page);
+  await give(page, 'rollCall', 'v');
+  await expect(keyButton(page, 'rollCall')).toHaveText('V');
+  await closeSheet(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  await expect(page.locator('#heardPill')).toHaveText('Mic on · hold V to mute');
+  // Q is nothing now; V, held, mutes
+  await page.keyboard.down('q');
+  await frames(page);
+  expect(await hooks(page, (s) => s.calling().muted)).toBe(false);
+  await page.keyboard.up('q');
+  await page.keyboard.down('v');
+  await expect.poll(() => hooks(page, (s) => s.calling().muted)).toBe(true);
+  await page.keyboard.up('v');
+  await expect.poll(() => hooks(page, (s) => s.calling().muted)).toBe(false);
 });

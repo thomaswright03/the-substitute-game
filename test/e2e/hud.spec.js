@@ -108,12 +108,12 @@ test('on a desktop the screen is kept clear: a name over every head, a slot for 
   await expect(page.locator('#studentLayer .tag.target .name .full')).toHaveText('Steve');
   await expect(page.locator('#studentLayer .tag.target .name .short')).toBeHidden();
 
-  // the hands: the sheet in the left, and in the right what is next to be thrown, or the pistol and its rounds
+  // the hands, one thing in each: the sheet in the left, and in the right what is next to be thrown, or the pistol and its rounds
   await expect(page.locator('#handLeft')).toHaveText('Attendance sheet');
   await expect(page.locator('#handRight')).toBeHidden();
-  await hooks(page, (s) => { s.game.stash.push('apple', 'eraser'); });
-  await expect(page.locator('#handRight')).toHaveText('TApple +1');
-  await hooks(page, (s) => { s.game.gun.held = true; s.game.gun.rounds = 5; });
+  await hooks(page, (s) => { s.game.stash.push('apple'); });
+  await expect(page.locator('#handRight')).toHaveText('TApple');
+  await hooks(page, (s) => { s.game.stash.length = 0; s.game.gun.held = true; s.game.gun.rounds = 5; });
   await expect(page.locator('#handRight')).toHaveText('XPistol 5/6');
   await expect(page.locator('#ammoPill')).toBeHidden();
 

@@ -247,23 +247,35 @@ const handLeft = /** @type {HTMLElement} */ (document.getElementById('handLeft')
 const handRight = /** @type {HTMLElement} */ (document.getElementById('handRight'));
 let handsShown = '';
 
-// The left hand keeps the attendance sheet; the right has the pistol, or whatever is next to be thrown.
+// What each hand holds (rules.js: one thing to a hand), and the key that uses it: the fire key on
+// the pistol, the throw key on whatever is thrown next. The instructions, while they are held up
+// to be read, are in whichever hand was free to pick them up.
 function updateHands() {
   const game = S.game;
-  const on = S.running;
-  const left = on && S.sheetInHand ? t('hud.sheet') : '';
-  const thrown = game.stash[0];
-  const more = game.stash.length > 1 ? ' +' + (game.stash.length - 1) : '';
-  const right = !on ? '' : game.gun.held ? t('hud.pistol', { rounds: game.gun.rounds, of: game.tuning.gunRounds }) : thrown ? t('items.' + thrown) + more : '';
-  const key = !on ? '' : game.gun.held ? keyLabel('fire') : thrown ? keyLabel('pelt') : '';
-  const sig = left + '|' + right + '|' + key + '|' + S.isTouch;
+  const holds = S.running ? R.hands(game) : { left: null, right: null };
+  // (the right hand throws, unless the pistol is in it)
+  const throws = holds.right === 'gun' ? 'left' : 'right';
+  /** @param {'left' | 'right'} side */
+  const slot = (side) => {
+    const what = holds[side];
+    if (what === 'sheet') return { text: t('hud.sheet'), key: '' };
+    if (what === 'gun') return { text: t('hud.pistol', { rounds: game.gun.rounds, of: game.tuning.gunRounds }), key: keyLabel('fire') };
+    if (what) return { text: t('hud.held.' + what), key: side === throws ? keyLabel('pelt') : '' };
+    return { text: '', key: '' };
+  };
+  const left = slot('left'), right = slot('right');
+  if (S.running && S.sheetOpen) {
+    const free = !left.text ? left : !right.text ? right : null;
+    if (free) free.text = t('hud.instructions');
+  }
+  const sig = [left.text, left.key, right.text, right.key, S.isTouch].join('|');
   if (sig === handsShown) return;
   handsShown = sig;
-  handLeft.hidden = !left;
-  setText(handLeft, left);
-  handRight.hidden = !right;
-  keyedLabel(handRight, key, right);
-  handRight.classList.toggle('empty', on && game.gun.held && game.gun.rounds === 0);
+  handLeft.hidden = !left.text;
+  keyedLabel(handLeft, left.key, left.text);
+  handRight.hidden = !right.text;
+  keyedLabel(handRight, right.key, right.text);
+  handRight.classList.toggle('empty', holds.right === 'gun' && game.gun.rounds === 0);
 }
 
 export function updatePromptAndActions() {

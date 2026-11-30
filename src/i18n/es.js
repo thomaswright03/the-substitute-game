@@ -61,6 +61,17 @@ export default {
     hintKeys: '{moveKeys} moverse · {turnKeys} o ratón girar · {helpKey} ayudar · {disciplineKey} disciplina · {slapKey} bofetada · {peltKey} lanzar · {fireKey} disparar · {seatsKey} asientos · {rollCallKey} silenciar el micro (sin micro: llamar) · Esc pausa',
     sheet: 'Hoja de asistencia',
     pistol: 'Pistola {rounds}/{of}',
+    instructions: 'Instrucciones',
+    held: {
+      book: 'Libro',
+      mug: 'Taza',
+      eraser: 'Goma',
+      pencil: 'Lápiz',
+      paperBall: 'Bola de papel',
+      apple: 'Manzana',
+      marker: 'Rotulador',
+      ruler: 'Regla',
+    },
   },
   start: {
     kicker: 'Plan del primer día de sustituto',

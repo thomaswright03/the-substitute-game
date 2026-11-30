@@ -74,6 +74,18 @@ const EN = {
     hintKeys: '{moveKeys} move · {turnKeys} or mouse turn · {helpKey} help · {disciplineKey} discipline · {slapKey} slap · {peltKey} throw · {fireKey} fire · {seatsKey} seats · {rollCallKey} mute mic (no mic: call a name) · Esc pause',
     sheet: 'Attendance sheet',
     pistol: 'Pistol {rounds}/{of}',
+    instructions: 'Instructions',
+    // what a hand is carrying to throw, as a label (no article)
+    held: {
+      book: 'Book',
+      mug: 'Mug',
+      eraser: 'Eraser',
+      pencil: 'Pencil',
+      paperBall: 'Paper ball',
+      apple: 'Apple',
+      marker: 'Marker',
+      ruler: 'Ruler',
+    },
   },
   start: {
     kicker: 'First Day Sub Plans',

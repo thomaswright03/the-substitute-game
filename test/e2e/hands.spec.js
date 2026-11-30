@@ -33,6 +33,9 @@ test('the sheet has the left hand and one thing more fits in the right; with bot
   await expect(page.locator('#log')).toContainText('You pick up a mug.');
   await frames(page);
   expect(await hands(page)).toEqual({ rules: { left: 'sheet', right: 'mug' }, shown: { left: 'sheet', right: 'mug' }, free: 0 });
+  // (the slots at the foot of the screen say the same, with the key that throws on what is thrown next)
+  await expect(page.locator('#handLeft')).toHaveText('Attendance sheet');
+  await expect(page.locator('#handRight')).toHaveText('TMug');
 
   // the apple stays where it is
   await lookAtDesk(page, APPLE);
@@ -59,7 +62,10 @@ test('the sheet has the left hand and one thing more fits in the right; with bot
   await expect(page.locator('#prompt')).toHaveText(/R\s*Read the instructions/);
   await page.keyboard.press('r');
   await expect(page.locator('#sheetOverlay')).toBeVisible();
+  // (held up to read, they are in the hand that was free)
+  await expect(page.locator('#handRight')).toHaveText('Instructions');
   await page.keyboard.press('Escape');
+  await expect(page.locator('#handRight')).toBeHidden();
 
   // with attendance over the sheet is put away: two things can be carried, the second in the left hand
   await hooks(page, (s) => {
@@ -78,6 +84,8 @@ test('the sheet has the left hand and one thing more fits in the right; with bot
   await hooks(page, (s) => s.rules.takeFromDesk(s.game, 0));
   await frames(page);
   expect(await hands(page)).toEqual({ rules: { left: 'book', right: 'apple' }, shown: { left: 'book', right: 'apple' }, free: 0 });
+  await expect(page.locator('#handLeft')).toHaveText('Book');
+  await expect(page.locator('#handRight')).toHaveText('TApple');
 });
 
 test('a full pair of hands does not pick the attendance sheet up either', async ({ page }) => {
@@ -150,6 +158,8 @@ test('the pistol takes the right hand: what was in it moves to the left, and a s
   await hooks(page, async (s) => { for (let i = 0; i < 12; i++) await s.advance(250); });
   expect(await hooks(page, (s) => s.gun().where)).toBe('held');
   expect(await hands(page)).toEqual({ rules: { left: 'mug', right: 'gun' }, shown: { left: 'mug', right: 'gun' }, free: 0 });
+  await expect(page.locator('#handLeft')).toHaveText('TMug');
+  await expect(page.locator('#handRight')).toHaveText('XPistol 6/6');
   await expect(page.locator('#log')).toContainText('With both hands full, an apple ends up on the floor at your feet.');
   expect(await hooks(page, (s) => s.game.floor)).toEqual([{ id: null, item: 'apple' }]);
 

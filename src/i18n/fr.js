@@ -61,6 +61,17 @@ export default {
     hintKeys: '{moveKeys} se déplacer · {turnKeys} ou souris tourner · {helpKey} aider · {disciplineKey} sanctionner · {slapKey} gifle · {peltKey} lancer · {fireKey} tirer · {seatsKey} places · {rollCallKey} couper le micro (sans micro : appeler) · Échap pause',
     sheet: 'Feuille d’appel',
     pistol: 'Pistolet {rounds}/{of}',
+    instructions: 'Consignes',
+    held: {
+      book: 'Livre',
+      mug: 'Tasse',
+      eraser: 'Gomme',
+      pencil: 'Crayon',
+      paperBall: 'Boulette de papier',
+      apple: 'Pomme',
+      marker: 'Feutre',
+      ruler: 'Règle',
+    },
   },
   start: {
     kicker: 'Consignes du premier jour',
