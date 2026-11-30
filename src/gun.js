@@ -186,7 +186,7 @@ export function gunEmpty() {
 
 /* ---------------- every frame ---------------- */
 
-/** The rounds left, as pips: drawn again only when the number changes. */
+/** The rounds left, as a number ("5/6") and as pips: drawn again only when the number changes. */
 function showRounds() {
   const pill = $('ammoPill');
   const game = S.game;
@@ -195,6 +195,9 @@ function showRounds() {
   if (!on || gun.shown === game.gun.rounds) return;
   gun.shown = game.gun.rounds;
   pill.textContent = '';
+  const count = document.createElement('b');
+  count.textContent = game.gun.rounds + '/' + game.tuning.gunRounds;
+  pill.append(count);
   for (let i = 0; i < game.tuning.gunRounds; i++) {
     const pip = document.createElement('i');
     if (i >= game.gun.rounds) pip.className = 'spent';

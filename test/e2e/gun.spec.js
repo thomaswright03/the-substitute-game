@@ -53,7 +53,7 @@ const deskThings = (page, id) => hooks(page, (s, who) => {
   return [...items.matrixWorld.elements.slice(12, 15)].map((n) => Math.round(n * 1000) / 1000);
 }, id);
 
-const pips = (page) => page.locator('#ammoPill').evaluate((pill) => ({ hidden: pill.hidden, all: pill.children.length, spent: pill.querySelectorAll('.spent').length, label: pill.getAttribute('aria-label') }));
+const pips = (page) => page.locator('#ammoPill').evaluate((pill) => ({ hidden: pill.hidden, count: pill.querySelector('b')?.textContent ?? null, all: pill.querySelectorAll('i').length, spent: pill.querySelectorAll('.spent').length, label: pill.getAttribute('aria-label') }));
 
 test('asked for at an open window, the protester hands his pistol in; it fires six times, and whoever is hit is out for the period', async ({ page }) => {
   test.slow();
@@ -101,7 +101,9 @@ test('asked for at an open window, the protester hands his pistol in; it fires s
   await play(page, 2.5);
   expect(await gun(page)).toMatchObject({ where: 'held', held: true, rounds: 6, outside: false, inHand: true, canAsk: false });
   await expect(page.locator('#log')).toContainText('He hands it in through the window. You have a pistol: 6 rounds.');
-  expect(await pips(page)).toEqual({ hidden: false, all: 6, spent: 0, label: 'Pistol: 6 rounds left' });
+  expect(await pips(page)).toEqual({ hidden: false, count: '6/6', all: 6, spent: 0, label: 'Pistol: 6 rounds left' });
+  // (the number is big enough to read at a glance)
+  expect(await page.locator('#ammoPill b').evaluate((b) => parseFloat(getComputedStyle(b).fontSize))).toBeGreaterThanOrEqual(24);
   await expect(page.locator('#actFire')).toHaveText('XFire');
   // there was only the one: asking again gets nothing
   await expect(page.locator('#prompt')).toHaveText('EClose the window');
@@ -122,7 +124,7 @@ test('asked for at an open window, the protester hands his pistol in; it fires s
   expect((await gun(page)).flash).toBe(true);
   await expect(lastLog(page)).toHaveText('BANG. Gabe Iches goes down, and is out for the period.');
   expect(await hooks(page, (s) => ({ ...s.game.students.gabeIches }))).toMatchObject({ removed: true, shot: true, active: false, escaped: false });
-  expect(await pips(page)).toMatchObject({ all: 6, spent: 1, label: 'Pistol: 5 rounds left' });
+  expect(await pips(page)).toMatchObject({ count: '5/6', all: 6, spent: 1, label: 'Pistol: 5 rounds left' });
   await play(page, 1);
   expect((await gun(page)).flash).toBe(false);
   // flat on the floor where she was, and still there to be seen
@@ -165,7 +167,7 @@ test('asked for at an open window, the protester hands his pistol in; it fires s
     await page.keyboard.press('x');
     await hooks(page, (s) => s.advance(100));
   }
-  expect(await pips(page)).toEqual({ hidden: false, all: 6, spent: 6, label: 'Pistol: 0 rounds left' });
+  expect(await pips(page)).toEqual({ hidden: false, count: '0/6', all: 6, spent: 6, label: 'Pistol: 0 rounds left' });
   await lookAcrossAt(page, 'steve');
   await page.keyboard.press('x');
   await hooks(page, (s) => s.advance(30));
