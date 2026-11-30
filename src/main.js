@@ -28,6 +28,7 @@ import { setupDiscipline } from './discipline.js';
 import { updateHandsOn, updateProjectile } from './effects.js';
 import { updateLightning } from './lightning.js';
 import { buildHands, updateHands } from './hands.js';
+import { updateRegister } from './register.js';
 import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
 import { updateGetaways } from './getaway.js';
 import { updateCrowd } from './crowd.js';
@@ -155,6 +156,8 @@ function step(now) {
   updateCountdown();
   updateHud();
   // (the hands are the teacher's own for as long as their legs are: Triple T's visit included)
+  // (the page on the clipboard, before the hand that holds it)
+  updateRegister(S.paused ? 0 : realDt);
   updateHands(teacherFree() ? realDt : 0);
   updateAir(S.paused ? 0 : realDt);
   render();

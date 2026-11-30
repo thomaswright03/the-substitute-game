@@ -295,6 +295,9 @@ const EN = {
     callOut: '{name}?',
     shoutOut: '{name}!',
     answered: '{name} answered from {where}: “{line}”',
+    // on the attendance sheet itself: the regular teacher's note beside the highlighter, and what is written by a name crossed out
+    twoMikes: 'Two Mikes: say first + last name',
+    slimedOut: 'slimed out',
   },
   where: {
     ahead: 'straight ahead',

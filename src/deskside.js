@@ -20,7 +20,7 @@ import { lookup, t } from './strings.js';
 import { emit } from './bus.js';
 import { el } from './dom.js';
 import { buildItem } from './items.js';
-import { canvasTexture } from './textures.js';
+import { registerHeldUp, registerTexture } from './register.js';
 import { soloCall } from './solo.js';
 import { MAX_SAID, REMEMBERED, askStudent, saidGoodbye, stockLines, talkingTo, tellStudent } from './converse.js';
 
@@ -64,7 +64,8 @@ const TAKE = DESK_ITEMS.map((item, i) => ({
 }));
 
 // The attendance sheet, on its clipboard, lies on the desk beside the instructions until the
-// teacher picks it up (which is not before the instructions have been read).
+// teacher picks it up (which is not before the instructions have been read), and again once
+// every name has been called.
 const SHEET_AT = { x: TEACHER_DESK.x + 0.36, z: TEACHER_DESK.z + 0.15 };
 /** @type {Thing} */
 const SHEET = { id: 'clipboard', position: new THREE.Vector3(SHEET_AT.x, DESK_TOP + 0.04, SHEET_AT.z) };
@@ -75,22 +76,8 @@ function buildClipboard() {
   const g = new THREE.Group();
   g.name = 'attendanceSheet';
   const board = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.012, 0.34), new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.8 }));
-  const lines = canvasTexture((ctx, w, h) => {
-    ctx.fillStyle = '#fbf8ee';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#1d2a3a';
-    ctx.fillRect(w * 0.12, h * 0.1, w * 0.5, h * 0.035);
-    // a box to tick and a name, for each of the class
-    for (let i = 0; i < 8; i++) {
-      const y = h * (0.22 + i * 0.09);
-      ctx.strokeStyle = '#1d2a3a';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(w * 0.12, y, h * 0.04, h * 0.04);
-      ctx.fillStyle = '#8d98a5';
-      ctx.fillRect(w * 0.28, y + h * 0.012, w * (0.36 + (i * 37 % 20) / 100), h * 0.016);
-    }
-  }, 128, 176);
-  const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.225, 0.31), new THREE.MeshStandardMaterial({ map: lines, roughness: 0.9 }));
+  // (the page is the real one, names, ticks and all: register.js draws it)
+  const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.225, 0.31), new THREE.MeshStandardMaterial({ map: registerTexture(), roughness: 0.9 }));
   paper.rotation.x = -Math.PI / 2;
   paper.position.set(0, 0.0075, 0.008);
   const clip = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.02, 0.03), new THREE.MeshStandardMaterial({ color: 0xb9bec6, roughness: 0.35, metalness: 0.8 }));
@@ -371,7 +358,9 @@ export function resetDeskside() {
 export function updateDeskside() {
   // what has been taken off the desk is no longer on it
   onDesk.forEach((model, i) => { if (model) model.visible = !!S.game.desk[i]; });
-  if (clipboard) clipboard.visible = !S.sheetInHand;
+  // the sheet lies on the desk until it is picked up, and is put back there once attendance is
+  // done (unless the teacher has it out again, to cross somebody off)
+  if (clipboard) clipboard.visible = !S.sheetInHand || (S.game.phase !== 'attendance' && !registerHeldUp());
   if (!S.running) {
     showBox();
     return;

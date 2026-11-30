@@ -29,6 +29,7 @@ import { updatePrincipal } from './principal.js';
 import { breakdownNow } from './breakdown.js';
 import { crowdNow } from './crowd.js';
 import { hangmanLuck, hangmanNow } from './hangman.js';
+import { registerNow } from './register.js';
 import { timeoutNow } from './timeout.js';
 import { gunNow } from './gun.js';
 import { yellNow } from './yell.js';
@@ -121,6 +122,7 @@ export function exposeTestHooks() {
     breakdown: breakdownNow,
     crowd: crowdNow,
     hangman: hangmanNow,
+    register: registerNow,
     timeout: timeoutNow,
     gun: gunNow,
     yell: yellNow,

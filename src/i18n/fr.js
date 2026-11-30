@@ -278,6 +278,8 @@ export default {
     callOut: '{name} ?',
     shoutOut: '{name} !',
     answered: '{name} a répondu depuis {where} : « {line} »',
+    twoMikes: 'Deux Mike : dire prénom + nom',
+    slimedOut: 'hors service',
   },
   where: {
     ahead: 'juste devant',
