@@ -11,7 +11,7 @@ test('the first thing to do is check the desk for the class instructions, and th
   // (the browser tests start a period with the sheet already read: this one wants it unread)
   await hooks(page, (s) => s.unreadInstructions());
   await expect(page.locator('#attKicker')).toHaveText('First things first');
-  await expect(page.locator('#attQuestion')).toHaveText('Check your desk for the class instructions');
+  await expect(page.locator('#attQuestion')).toHaveText('RRead the instructions on your desk');
   await expect(page.locator('#attHint')).toContainText('Look at it and press R to read it.');
 
   await hooks(page, (s) => s.lookAt(-3.13, 0.765, -4.65, -3.13, -3.7));
@@ -46,7 +46,7 @@ test('the first thing to do is check the desk for the class instructions, and th
 
   // next: the attendance sheet, lying on the desk beside it
   await expect(page.locator('#attKicker')).toHaveText('Next');
-  await expect(page.locator('#attQuestion')).toHaveText('Pick up the attendance sheet from your desk');
+  await expect(page.locator('#attQuestion')).toHaveText('EPick up the attendance sheet');
   await expect(page.locator('#attHint')).toHaveText('It’s the clipboard on the teacher’s desk. Look at it and press E.');
   expect(await hooks(page, (s) => s.scene.getObjectByName('attendanceSheet').visible)).toBe(true);
   await hooks(page, (s) => s.lookAt(-2.79, 0.8, -4.6, -2.79, -3.7));
@@ -103,7 +103,7 @@ test('nobody is marked until the instructions are read and the attendance sheet 
   await hooks(page, (s) => { s.game.attendance.callReadyAt = 0; });
   await say('Dixie Normous');
   await expect(page.locator('#log')).toContainText('Dixie Normous answered from');
-  await expect(page.locator('#attQuestion')).toHaveText('7 names left to call');
+  await expect(page.locator('#attQuestion')).toHaveText('Say a name from your sheet · 7 left');
 });
 
 test('reading the sheet out loud says the one name on it that should never be said', async ({ page }) => {

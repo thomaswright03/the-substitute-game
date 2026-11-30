@@ -288,7 +288,8 @@ test.describe('on a phone', () => {
     await page.waitForFunction(() => window.__substitute.running);
     await freezeRandomness(page);
 
-    for (const sel of ['#pauseBtn', '#fullscreenBtn', '#actSeats']) {
+    // (sound and fullscreen are in the pause menu)
+    for (const sel of ['#pauseBtn', '#actSeats']) {
       await expect(page.locator(sel)).toBeVisible();
       const r = await page.locator(sel).boundingBox();
       expect(r.width, sel).toBeGreaterThanOrEqual(44);

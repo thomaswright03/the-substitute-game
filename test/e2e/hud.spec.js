@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { faceStudent, freezeRandomness, hooks, openGame, readyToCall, startRound } from './helpers.js';
+import { faceStudent, fakeMicrophone, freezeRandomness, hooks, openGame, readyToCall, startRound } from './helpers.js';
 
 test('during play only the log is announced to screen readers', async ({ page }) => {
   await openGame(page);
@@ -76,4 +76,74 @@ test('the chaos meter and the rings over the students change colour at the tunin
     }, stroke));
     expect(await ring.evaluate((n) => n.classList.contains('critical')), `${pct}%`).toBe(pct >= danger);
   }
+});
+
+test('on a desktop the screen is kept clear: a name over every head, a slot for each hand, and sound, fullscreen and the keys in the pause menu', async ({ page }) => {
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await hooks(page, (s) => s.holdTime());
+
+  // the top band is two chips and the pause button, with the job in hand on one line between them
+  await expect(page.locator('#pauseBtn')).toBeVisible();
+  await expect(page.locator('#muteBtn')).toBeHidden();
+  await expect(page.locator('#fullscreenBtn')).toBeHidden();
+  await expect(page.locator('.badge.title')).toBeHidden();
+  await expect(page.locator('#hint')).toBeHidden();
+  const band = await page.evaluate(() => {
+    const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+    return { clock: box('.badge.clock'), panel: box('#attendancePanel'), chaos: box('#chaosBadge') };
+  });
+  expect(band.panel.left).toBeGreaterThan(band.clock.right);
+  expect(band.panel.right).toBeLessThan(band.chaos.left);
+  expect(band.panel.top).toBeLessThan(band.clock.bottom);
+  expect(band.panel.height).toBeLessThan(60);
+
+  // everybody in the room has their first name over their head, and the two Mikes can be told apart
+  const names = await page.evaluate(() => [...document.querySelectorAll('#studentLayer .tag.show .name .short')].filter((n) => n.checkVisibility()).map((n) => n.textContent));
+  expect(names.length).toBeGreaterThanOrEqual(6);
+  expect(names).toEqual(expect.arrayContaining(['Mike H.', 'Mike O.', 'Steve']));
+  // looked at, a student shows their whole name
+  await faceStudent(page, 'steve');
+  await expect(page.locator('#studentLayer .tag.target .name .full')).toHaveText('Steve');
+  await expect(page.locator('#studentLayer .tag.target .name .short')).toBeHidden();
+
+  // the hands: the sheet in the left, and in the right what is next to be thrown, or the pistol and its rounds
+  await expect(page.locator('#handLeft')).toHaveText('Attendance sheet');
+  await expect(page.locator('#handRight')).toBeHidden();
+  await hooks(page, (s) => { s.game.stash.push('apple', 'eraser'); });
+  await expect(page.locator('#handRight')).toHaveText('TApple +1');
+  await hooks(page, (s) => { s.game.gun.held = true; s.game.gun.rounds = 5; });
+  await expect(page.locator('#handRight')).toHaveText('XPistol 5/6');
+  await expect(page.locator('#ammoPill')).toBeHidden();
+
+  // the log keeps to two lines
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#log div')].filter((n) => n.checkVisibility()).length)).toBeLessThanOrEqual(2);
+
+  // paused: sound, fullscreen and the list of keys
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pauseOverlay')).toBeVisible();
+  await expect(page.locator('#pauseOverlay #muteBtn')).toBeVisible();
+  await expect(page.locator('#pauseOverlay #fullscreenBtn')).toBeVisible();
+  await expect(page.locator('#pauseOverlay #hint')).toContainText('WASD move');
+});
+
+test('with a microphone, a pill at the bottom says what it is doing', async ({ page }) => {
+  await fakeMicrophone(page);
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  const pill = page.locator('#heardPill');
+  await expect(pill).toHaveText('Mic on · hold Q to mute');
+  await expect(page.locator('#attQuestion')).toHaveText('Say a name from your sheet · 8 left');
+  const at = await page.evaluate(() => {
+    const p = document.getElementById('heardPill').getBoundingClientRect(), s = document.getElementById('stage').getBoundingClientRect();
+    return { below: p.top > s.top + s.height * 0.8, centred: Math.abs((p.left + p.right) / 2 - (s.left + s.right) / 2) < 4 };
+  });
+  expect(at).toEqual({ below: true, centred: true });
+  await page.keyboard.down('q');
+  await expect(pill).toHaveText('Muted: the class can’t hear you.');
+  await page.keyboard.up('q');
+  await expect(pill).toHaveText('Mic on · hold Q to mute');
 });

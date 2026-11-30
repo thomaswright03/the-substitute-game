@@ -702,37 +702,14 @@ body.touch .log div:nth-last-child(n+3) { display: none; }
 }
 
 /* ================= the slim HUD ================= */
-/* The screen during play shows as little as it can: two small chips and a pause button along
-   the top, the job in hand on one line between them, a short log that fades, what is in each
-   hand, and what the microphone is doing. Sound, fullscreen and the list of keys are in the
-   pause menu. */
-.badge { min-width: 0; padding: var(--space-3) var(--space-6); column-gap: var(--space-3); border-radius: var(--radius-s); grid-template-columns: auto auto minmax(0, 1fr); }
-.badge::before { grid-row: 1; font-size: var(--fs-3); }
-.badge .label { font-size: var(--fs-1); letter-spacing: 0.06em; }
-.badge.clock .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.badge .value { font-size: var(--fs-3); }
-.badge .track { margin-top: var(--space-2); height: calc(4 * var(--px)); min-width: calc(64 * var(--px)); }
-.badge.title { visibility: hidden; }
-.iconBtn { width: calc(36 * var(--px)); height: calc(36 * var(--px)); font-size: var(--fs-3); }
+/* On a desktop-sized stage the screen during play shows as little as it can: two small chips and
+   a pause button along the top, the job in hand on one line between them, a short log that
+   fades, what is in each hand, and what the microphone is doing. Sound, fullscreen and the list
+   of keys are in the pause menu. Phones and narrow windows keep the roomier layout above. */
 .pauseIcons { display: flex; justify-content: center; gap: var(--space-5); }
-.pauseIcons .iconBtn { width: var(--touch); height: var(--touch); font-size: var(--fs-4); }
-.pausePanel .hint { max-width: none; margin-top: var(--space-7); text-align: center; background: none; padding: 0; }
-/* the job in hand sits in the top band, between the chips */
-.topStack { top: var(--gutter); }
-.attendancePanel {
-  display: flex; align-items: center; gap: var(--space-5); padding: var(--space-3) var(--space-7); border-radius: var(--radius-s);
-  max-width: min(calc(560 * var(--px)), calc(100% - 300 * var(--px)));
-}
-.attKicker { display: none; }
-.attQuestion { margin: 0; font-size: var(--fs-2); font-weight: 500; white-space: nowrap; }
+.pausePanel .hint { display: block; max-width: none; margin-top: var(--space-7); text-align: center; background: none; padding: 0; }
+body.touch .pausePanel .hint { display: none; }
 .attQuestion kbd { margin-right: var(--space-3); }
-.attHint, .attAnswer { margin: 0; font-size: var(--fs-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.attendancePanel.firstTask .attHint, .attendancePanel.byVoice .attHint { display: none; }
-.attPips { margin: 0; gap: var(--space-1); }
-.attPip { width: calc(7 * var(--px)); height: calc(12 * var(--px)); border-radius: 2px; }
-/* (the seating chart is too wide for the band: with it open the stack drops below the chips) */
-.topStack:has(.seatChart:not([hidden])) { top: calc(var(--hud-bottom, 64px) + var(--space-4)); }
-.showPill { top: calc(var(--hud-bottom, 56px) + var(--space-6)); font-size: var(--fs-2); padding: var(--space-3) var(--space-7); }
 /* names over heads: always there, small and quiet until the student is looked at */
 .tag .name { display: block; }
 .tag .name .full { display: none; }
@@ -742,16 +719,50 @@ body.touch .log div:nth-last-child(n+3) { display: none; }
 .tag:not(.target) .name::before { width: calc(6 * var(--px)); height: calc(6 * var(--px)); margin-right: var(--space-2); }
 .tag.calm { transform: translate(-50%, calc(-58 * var(--px))); }
 .tag.calm:not(.target) { transform: translate(-50%, calc(-58 * var(--px))) scale(0.8); }
-/* the bottom band: a short log on the left, the microphone in the middle, the hands on the right */
-body:not(.touch) .bottomBar { grid-template-columns: minmax(0, 36%) minmax(0, 1fr) auto; grid-template-areas: "log . hands"; }
-body:not(.touch) .actions { display: none; }
-body:not(.touch) .log { max-height: calc(3 * 1.35em + 4 * var(--space-2) + var(--space-2)); -webkit-mask-image: none; mask-image: none; }
-body:not(.touch) .log div { font-size: var(--fs-1); padding: var(--space-2) var(--space-5); animation: logIn 0.3s var(--ease), logOut 0.8s ease 7s forwards; }
-body:not(.touch) .log div:nth-last-child(n+3) { display: none; }
-body:not(.touch) .log div:last-child { font-weight: 600; padding-left: var(--space-6); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.handSlots, .heardPill.idle { display: none; }
 @keyframes logOut { to { opacity: 0; } }
-.handSlots { grid-area: hands; display: flex; gap: var(--space-4); align-items: end; }
-body.touch .handSlots { display: none; }
+@container stage (min-width: 821px) {
+  body:not(.touch) .badge { min-width: 0; padding: var(--space-3) var(--space-6); column-gap: var(--space-3); border-radius: var(--radius-s); grid-template-columns: auto auto minmax(0, 1fr); }
+  body:not(.touch) .badge::before { grid-row: 1; font-size: var(--fs-3); }
+  body:not(.touch) .badge .label { font-size: var(--fs-1); letter-spacing: 0.06em; }
+  body:not(.touch) .badge.clock .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  body:not(.touch) .badge .value { font-size: var(--fs-3); }
+  body:not(.touch) .badge .track { margin-top: var(--space-2); height: calc(4 * var(--px)); min-width: calc(64 * var(--px)); }
+  body:not(.touch) .badge.title { visibility: hidden; }
+  body:not(.touch) .hud .iconBtn { width: calc(36 * var(--px)); height: calc(36 * var(--px)); font-size: var(--fs-3); }
+  /* the job in hand sits in the top band, between the chips */
+  body:not(.touch) .topStack { top: var(--gutter); }
+  /* (the seating chart is too wide for the band: with it open the stack drops below the chips) */
+  body:not(.touch) .topStack:has(.seatChart:not([hidden])) { top: calc(var(--hud-bottom, 64px) + var(--space-4)); }
+  body:not(.touch) .attendancePanel {
+    display: flex; align-items: center; gap: var(--space-2) var(--space-5); padding: var(--space-3) var(--space-7); border-radius: var(--radius-s);
+    max-width: calc(100% - 420 * var(--px));
+  }
+  body:not(.touch) .attKicker { display: none; }
+  body:not(.touch) .attQuestion { margin: 0; font-size: var(--fs-2); font-weight: 500; white-space: nowrap; }
+  body:not(.touch) .attHint, body:not(.touch) .attAnswer { margin: 0; font-size: var(--fs-1); text-wrap: balance; text-align: left; }
+  body:not(.touch) .attendancePanel.firstTask .attHint, body:not(.touch) .attendancePanel.byVoice .attHint { display: none; }
+  body:not(.touch) .attPips { margin: 0; gap: var(--space-1); }
+  body:not(.touch) .attPip { width: calc(7 * var(--px)); height: calc(12 * var(--px)); border-radius: 2px; }
+  body:not(.touch) .showPill { top: calc(var(--hud-bottom, 56px) + var(--space-6)); font-size: var(--fs-2); padding: var(--space-3) var(--space-7); }
+  /* the bottom band: a short log on the left, the microphone in the middle, the hands on the right */
+  body:not(.touch) .bottomBar { grid-template-columns: minmax(0, 38%) minmax(0, 1fr) auto; grid-template-areas: "actions actions actions" "log . hands"; }
+  /* (with the mouse captured the buttons were only key hints: the prompt, the hands and the pill carry those now) */
+  body:not(.touch) .stage.locked .actions { display: none; }
+  body:not(.touch) .log { max-height: none; -webkit-mask-image: none; mask-image: none; }
+  body:not(.touch) .log div {
+    font-size: var(--fs-1); padding: var(--space-2) var(--space-5); white-space: normal;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+    animation: logIn 0.3s var(--ease), logOut 0.8s ease 7s forwards;
+  }
+  body:not(.touch) .log div:nth-last-child(n+3) { display: none; }
+  body:not(.touch) .log div:last-child { font-weight: 600; padding-left: var(--space-6); }
+  body:not(.touch) .handSlots { grid-area: hands; display: flex; gap: var(--space-4); align-items: end; }
+  body:not(.touch) .ammoPill { display: none; }
+  body:not(.touch) .heardPill { top: auto; bottom: var(--gutter); font-size: var(--fs-1); padding: var(--space-3) var(--space-6); max-width: 24%; text-wrap: balance; }
+  body:not(.touch) .heardPill.idle { display: block; color: var(--chalk-faint); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chalk) 12%, transparent); background: color-mix(in srgb, var(--board-deep) 60%, transparent); }
+  body:not(.touch) .heardPill.talking { color: var(--notebook-blue-bright); font-size: var(--fs-2); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--notebook-blue-bright) 50%, transparent), 0 8px 22px color-mix(in srgb, var(--shadow) 40%, transparent); }
+}
 .handSlot {
   display: inline-flex; align-items: center; gap: var(--space-3); white-space: nowrap;
   font-family: var(--font-display); font-weight: 500; font-size: var(--fs-2); line-height: 1.35; color: var(--chalk);
@@ -759,10 +770,6 @@ body.touch .handSlots { display: none; }
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chalk) 14%, transparent);
 }
 .handSlot.empty { color: var(--marker-red-bright); }
-.ammoPill { display: none; }
-.heardPill { top: auto; bottom: var(--gutter); font-size: var(--fs-1); padding: var(--space-3) var(--space-6); max-width: min(calc(420 * var(--px)), 26%); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.heardPill.idle { color: var(--chalk-faint); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chalk) 12%, transparent); background: color-mix(in srgb, var(--board-deep) 60%, transparent); }
-.heardPill.talking { color: var(--notebook-blue-bright); font-size: var(--fs-2); max-width: min(calc(520 * var(--px)), 44%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--notebook-blue-bright) 50%, transparent), 0 8px 22px color-mix(in srgb, var(--shadow) 40%, transparent); }
 
 /* ================= effects ================= */
 .flash { position: absolute; inset: 0; z-index: 9; background: var(--white); opacity: 0; pointer-events: none; }
