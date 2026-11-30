@@ -86,9 +86,14 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
    - *Slap* (G, up close): settles a student who was acting up, but the class is shocked and
      gets rowdier (+6%), and it costs report points. Slap a student who was behaving and they
      get furious. 3-second cooldown.
-   - *Throw* (T): throw whatever you're carrying at the student in your crosshairs: things you
-     confiscated, or ones that hit you (walk over them to pick them up; you carry three). It
-     calms an acting-up student (−40%) for a few report points, but annoys one who was behaving.
+   - *Throw* (T): throw whatever you're carrying at whatever your crosshair is on: things you
+     confiscated, ones that hit you, or what is on your own desk (walk over a thing on the floor
+     to pick it up). You carry one thing in each hand: the attendance sheet has the left one
+     while attendance lasts, the pistol has the right, and with both full you pick nothing up
+     until you have thrown something. A thrown thing flies, bounces off the walls and the desks
+     and lies where it lands. If a student is in its way it calms one who was acting up (−40%)
+     for a few report points, and annoys one who was behaving; a throw that hits nobody costs
+     nothing, and a thing on the floor hurts nobody who walks into it.
    - *The pistol* (X): one of the men at the protest outside has one. Open a window (E, close
      to it) and ask him for it ("Can I have that?"; without a microphone, Q at the open window)
      and he hands it in: six rounds. X fires at whoever is in your crosshairs, from anywhere in
@@ -140,6 +145,14 @@ French AZERTY keyboard you walk with ZQSD, and calling a name is the key marked 
 card, the hint bar and the prompts name the keys as printed on the player's own keyboard: the
 browser reports the layout where it can (Chrome and Edge), a French or Belgian browser starts
 from AZERTY names otherwise, and pressing a key corrects its name.
+
+The keys in the table are the ones the game comes with. Settings has a **Keys** list where each
+action (walking, stepping, turning, help, discipline, slap, throw, fire, the seating chart, the
+microphone key, putting a note away, pause, sound) can be given another key: click it, press the
+new key. A key another action has swaps with it; Esc, Enter, Tab, the menu digits 1–5, Shift, the
+up and down arrows and Page Up / Page Down are kept by the game and cannot be given away. "Reset
+to defaults" puts them back. The choice is kept in the browser, and everything on screen that
+names a key follows it.
 
 The whole game can be played with the keyboard alone. Menus take focus when they open and
 give it back when they close. While the mouse is captured for looking, the Seats and Call
@@ -265,6 +278,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/hands.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the storm cloud, the bolt, the skeleton flash and the soot |
 | `src/hud.js`, `src/dialogs.js`, `src/sheets.js`, `src/rollcall.js` | HUD, log, prompts and buttons; modal dialogs and focus; the sheets that open over the start and pause screens (how to play, settings, Voice studio); roll-call bubble and arrow |
 | `src/seating.js`, `src/discipline.js`, `src/principal.js`, `src/effects.js` | Seating chart, discipline menu, the principal's visit, hit / zap / throw effects |
+| `src/flight.js` | What the teacher throws: where the crosshair sends it, its flight under gravity, what it bounces off, where it stops and who it hits on the way |
 | `src/events.js`, `src/round.js`, `src/session.js`, `src/dom.js` | Rule events to log lines and effects; starting, pausing and ending a round; shared UI state; the page elements the game drives |
 | `src/bus.js`, `src/pointer.js`, `src/log.js` | The small event bus that keeps the UI modules free of import cycles (`npm run lint` checks for cycles); pointer lock; the play log |
 | `src/audio.js`, `src/settings.js` | Synthesised sound cues (including the students' grunts, sighs and yelps); the sound, voices, volume, language, graphics and difficulty controls |
