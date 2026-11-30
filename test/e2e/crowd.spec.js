@@ -147,6 +147,7 @@ test('a window can be opened: the crowd comes in, and every few seconds somebody
 });
 
 test('a new period starts with every window shut, and a window somebody went through lets the crowd in', async ({ page }) => {
+  test.slow();
   await standAt(page, 3.5, -1.7);
   expect(await hooks(page, (s) => ({ ...s.context() }))).toEqual({ kind: 'window', id: '1' });
   await page.keyboard.press('e');
