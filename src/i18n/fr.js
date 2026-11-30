@@ -258,11 +258,9 @@ export default {
   },
   attendance: {
     firstKicker: 'Avant toute chose',
-    firstTask: 'Regardez les consignes de la classe sur votre bureau',
     firstHint: 'La feuille est sur le bureau du professeur, devant, près du tableau. Regardez-la et appuyez sur {seatsKey} pour la lire.',
     firstHintTouch: 'La feuille est sur le bureau du professeur, devant, près du tableau. Regardez-la et touchez Lire.',
     sheetKicker: 'Ensuite',
-    sheetTask: 'Prenez la feuille d’appel sur votre bureau',
     firstShort: 'Lisez les consignes sur votre bureau',
     sheetShort: 'Prenez la feuille d’appel',
     sayShort: 'Dites un nom de votre feuille · {count} restants',

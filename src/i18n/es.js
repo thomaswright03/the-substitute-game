@@ -258,11 +258,9 @@ export default {
   },
   attendance: {
     firstKicker: 'Lo primero es lo primero',
-    firstTask: 'Mira en tu mesa las instrucciones de la clase',
     firstHint: 'La hoja está en la mesa del profesor, delante, junto a la pizarra. Mírala y pulsa {seatsKey} para leerla.',
     firstHintTouch: 'La hoja está en la mesa del profesor, delante, junto a la pizarra. Mírala y toca Leer.',
     sheetKicker: 'Ahora',
-    sheetTask: 'Coge la hoja de asistencia de tu mesa',
     firstShort: 'Lee las instrucciones de tu mesa',
     sheetShort: 'Coge la hoja de asistencia',
     sayShort: 'Di un nombre de tu hoja · quedan {count}',

@@ -730,7 +730,8 @@ body.touch .log div:nth-last-child(n+3) { display: none; }
 .attendancePanel.firstTask .attHint, .attendancePanel.byVoice .attHint { display: none; }
 .attPips { margin: 0; gap: var(--space-1); }
 .attPip { width: calc(7 * var(--px)); height: calc(12 * var(--px)); border-radius: 2px; }
-.seatChart { margin-top: calc(var(--hud-bottom, 64px) - var(--gutter)); }
+/* (the seating chart is too wide for the band: with it open the stack drops below the chips) */
+.topStack:has(.seatChart:not([hidden])) { top: calc(var(--hud-bottom, 64px) + var(--space-4)); }
 .showPill { top: calc(var(--hud-bottom, 56px) + var(--space-6)); font-size: var(--fs-2); padding: var(--space-3) var(--space-7); }
 /* names over heads: always there, small and quiet until the student is looked at */
 .tag .name { display: block; }

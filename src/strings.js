@@ -275,11 +275,9 @@ const EN = {
   },
   attendance: {
     firstKicker: 'First things first',
-    firstTask: 'Check your desk for the class instructions',
     firstHint: 'The sheet is on the teacher’s desk, at the front by the board. Look at it and press {seatsKey} to read it.',
     firstHintTouch: 'The sheet is on the teacher’s desk, at the front by the board. Look at it and tap Read.',
     sheetKicker: 'Next',
-    sheetTask: 'Pick up the attendance sheet from your desk',
     firstShort: 'Read the instructions on your desk',
     sheetShort: 'Pick up the attendance sheet',
     sayShort: 'Say a name from your sheet · {count} left',
