@@ -30,6 +30,7 @@ import { breakdownNow } from './breakdown.js';
 import { crowdNow } from './crowd.js';
 import { hangmanLuck, hangmanNow } from './hangman.js';
 import { registerNow } from './register.js';
+import { rollCallLuck, twinNow } from './rollcall.js';
 import { timeoutNow } from './timeout.js';
 import { gunNow } from './gun.js';
 import { yellNow } from './yell.js';
@@ -123,6 +124,8 @@ export function exposeTestHooks() {
     crowd: crowdNow,
     hangman: hangmanNow,
     register: registerNow,
+    twin: twinNow,
+    rollCallLuck,
     timeout: timeoutNow,
     gun: gunNow,
     yell: yellNow,

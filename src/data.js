@@ -68,6 +68,13 @@ export const STUDENTS = [
   },
 ];
 
+/**
+ * Which of the roll-call answers (`rollCall.lines` in the string tables: 'rollcall.8' among the
+ * recordings, and every student has one) is "Start diggin in yo butt twin": the answer that one
+ * student, a different one each period, is bound to give (rollcall.js).
+ */
+export const TWIN_LINE = 8;
+
 /** A student's first name. @param {string} id */
 function firstName(id) {
   const s = STUDENTS.find((x) => x.id === id);

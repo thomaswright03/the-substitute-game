@@ -1,6 +1,7 @@
 // Attendance answers: the speech bubble of the student who answers to their name, or an arrow
 // toward them when they are off screen. Floating hints are kept inside the part of the stage the HUD doesn't cover.
 import * as THREE from 'three';
+import { STUDENTS, TWIN_LINE } from './data.js';
 import { lookup, t } from './strings.js';
 import { el } from './dom.js';
 import { S, name, studentNumber } from './session.js';
@@ -14,6 +15,76 @@ import { slotOf } from './clips.js';
 const ANSWER_SECONDS = 4.5; // of play: a pause doesn't use them up
 /** @type {number} the roll-call line used last, so the next answer is a different one */
 let lastRollLine = -1;
+
+// One answer is not left to chance. Every period, somebody answers to their name with the line
+// at TWIN_LINE ("Start diggin in yo butt twin"): one student, picked at random from those who are
+// there to answer, and nobody else says it. If whoever was going to is gone before their name
+// comes up, it falls to another; and if the roll is finished without it (the last one who could
+// have said it never answered), one of the class says it then, late.
+const twin = {
+  /** @type {import('./rules.js').Game | null} the period this is the state of */
+  period: null,
+  /** @type {string | null} who is to say it */
+  who: null,
+  said: false,
+};
+/** @type {() => number} the dice (the tests load them) */
+let luck = Math.random;
+
+/** @param {string[]} list */
+function oneOf(list) {
+  return list[Math.min(list.length - 1, Math.floor(luck() * list.length))];
+}
+
+/** A new period: nobody has said it, and nobody is picked yet. */
+function twinPeriod() {
+  if (twin.period === S.game) return;
+  twin.period = S.game;
+  twin.who = null;
+  twin.said = false;
+}
+
+/**
+ * Whether this student, answering to their name now, is the one who says it.
+ * @param {string} id
+ */
+function twinAnswers(id) {
+  twinPeriod();
+  if (twin.said) return false;
+  const game = S.game;
+  const waiting = game.attendance.remaining.filter((other) => other !== id && !game.students[other].removed);
+  // nobody picked yet, or the one picked will never answer now: one of those who still can, this one included
+  if (!twin.who || (twin.who !== id && !waiting.includes(twin.who))) twin.who = oneOf([id, ...waiting]);
+  if (twin.who !== id) return false;
+  twin.said = true;
+  return true;
+}
+
+/**
+ * The roll is done, names were answered, and nobody said it (whoever was picked never got to
+ * answer): one of the class who is still in the room says it now.
+ */
+function twinLate() {
+  twinPeriod();
+  if (twin.said || !twin.who || !S.running || S.game.phase !== 'lesson' || S.cutscene !== null || S.show) return;
+  twin.said = true;
+  const here = STUDENTS.map((s) => s.id).filter((id) => {
+    const st = S.game.students[id];
+    return !!st && !st.removed && !S.lifted.has(id) && !!characterData(world.students[id]).headWorld;
+  });
+  if (here.length) answer(twin.who = oneOf(here), TWIN_LINE);
+}
+
+/** Who is to say it this period, and whether they have (for the tests). */
+export function twinNow() {
+  twinPeriod();
+  return { who: twin.who, said: twin.said };
+}
+
+/** Loads the dice (for the tests); null gives them back. @param {(() => number) | null} rng */
+export function rollCallLuck(rng) {
+  luck = rng || Math.random;
+}
 
 /**
  * Angle to a world point from where the teacher faces: 0 ahead, +PI/2 right, +-PI behind.
@@ -69,8 +140,23 @@ export function refreshSpeech() {
 /** @param {string} id who answers */
 export function showRollCallAnswer(id) {
   const count = rollCallLines().length;
-  let line = Math.floor(Math.random() * count);
-  if (count > 1 && line === lastRollLine) line = (line + 1) % count;
+  if (twinAnswers(id) && TWIN_LINE < count) {
+    answer(id, TWIN_LINE);
+    return;
+  }
+  // any of the other lines, and not the one used last
+  const others = [...Array(count).keys()].filter((i) => i !== TWIN_LINE);
+  let at = Math.min(others.length - 1, Math.floor(luck() * others.length));
+  if (others.length > 1 && others[at] === lastRollLine) at = (at + 1) % others.length;
+  answer(id, others[at] ?? 0);
+}
+
+/**
+ * A student answers the roll with one of the roll-call lines: in a bubble, aloud, and in the log.
+ * @param {string} id
+ * @param {number} line
+ */
+function answer(id, line) {
   lastRollLine = line;
   const g = world.students[id];
   const where = directionKey(relativeDirection(characterData(g).headWorld || g.position));
@@ -92,6 +178,7 @@ export function clearSpeech() {
 // The bubble (or the arrow toward the speaker) lasts ANSWER_SECONDS of play.
 const bubbleAnchor = new THREE.Vector3();
 export function updateSpeech() {
+  twinLate();
   const speech = S.speech;
   if (!speech) return;
   // (whatever takes the period over takes the last answer down with it)
