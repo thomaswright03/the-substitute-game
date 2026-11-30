@@ -27,6 +27,7 @@ import { calling, callsByVoice } from './call.js';
 import { updatePrincipal } from './principal.js';
 import { breakdownNow } from './breakdown.js';
 import { bellNow, seeSummary } from './round.js';
+import { musicNow } from './music.js';
 import { crowdNow } from './crowd.js';
 import { hangmanLuck, hangmanNow } from './hangman.js';
 import { registerNow } from './register.js';
@@ -155,6 +156,7 @@ export function exposeTestHooks() {
       }
     },
     bell: bellNow,
+    music: musicNow,
     // stand the teacher somewhere, looking at a world point
     /**
      * @param {number} x

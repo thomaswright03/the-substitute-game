@@ -31,6 +31,22 @@ test.describe('the deployed build', () => {
     expect(problems.errors.filter((e) => !/404/.test(e))).toEqual([]);
   });
 
+  test('the menu music streams on the deployed build, service worker and all', async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto(SITE_URL + '?test');
+    await expect(page.locator('#startOverlay')).toBeVisible({ timeout: 90_000 });
+    await page.waitForFunction(() => navigator.serviceWorker.ready.then((r) => !!r.active));
+    // (a second visit, so that the service worker is the one answering for the site's files)
+    await page.reload();
+    await expect(page.locator('#startOverlay')).toBeVisible({ timeout: 90_000 });
+    expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await page.locator('#startTitle').click();
+    // the browser streams it in parts, which the worker leaves to the network: it plays
+    await expect.poll(() => page.evaluate(() => window.__substitute.music().time), { timeout: 60_000 }).toBeGreaterThan(0.2);
+    expect(problems.errors).toEqual([]);
+    expect(problems.failed).toEqual([]);
+  });
+
   test('a repeat visit loads the scripts, fonts and three.js from the offline cache', async ({ page }) => {
     await page.goto(SITE_URL);
     await expect(page.locator('#startOverlay')).toBeVisible({ timeout: 90_000 });

@@ -44,6 +44,7 @@ import { aliensCamera, updateAliens } from './aliens.js';
 import { updatePrincipal } from './principal.js';
 import { refreshButtonLabels, setupRound, showBest, updateCountdown } from './round.js';
 import { setEars, setupAudio } from './audio.js';
+import { setupMusic } from './music.js';
 import { difficulty, setupGraphicsSettings, setupLanguage, setupSettings } from './settings.js';
 import { noteFrame, setupQuality } from './quality.js';
 import { applyCameraOverride, exposeTestHooks, testFault, testFrameTime } from './testhooks.js';
@@ -242,6 +243,7 @@ async function init() {
   setupSeating();
   setupDiscipline();
   setupRound();
+  setupMusic();
   buildTags();
   // text drawn by code follows a change of language too (the page's own text already has)
   onLanguageChange(refreshDrawnText);

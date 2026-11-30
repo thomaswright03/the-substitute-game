@@ -144,6 +144,7 @@ export default {
     standardNote: 'Deux minutes, et ils n’attendent pas',
     sound: 'Son',
     volume: 'Volume',
+    music: 'Musique du menu',
     mute: 'Couper le son',
     voices: 'Voix des élèves',
     language: 'Langue',

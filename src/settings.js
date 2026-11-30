@@ -2,7 +2,7 @@
 // in the HUD. Every copy of a control shows the same value.
 import { setVoiceCalls, voiceCallsWanted } from './call.js';
 import { canListen } from './listen.js';
-import { audioPrefs, onAudioPrefsChange, setMuted, setVoices, setVolume } from './audio.js';
+import { audioPrefs, onAudioPrefsChange, setMusicVolume, setMuted, setVoices, setVolume } from './audio.js';
 import { $, allInputs, allSelects } from './dom.js';
 import { LANGUAGES, currentLanguage, onLanguageChange, setLanguage, t } from './strings.js';
 import { DEFAULT_DIFFICULTY, isDifficulty } from './data.js';
@@ -54,6 +54,10 @@ function renderSound(prefs) {
   });
   allInputs('[data-volume]').forEach((range) => {
     range.value = String(Math.round(prefs.volume * 100));
+    range.disabled = prefs.muted;
+  });
+  allInputs('[data-music]').forEach((range) => {
+    range.value = String(Math.round(prefs.music * 100));
     range.disabled = prefs.muted;
   });
   const mute = $('muteBtn');
@@ -248,6 +252,9 @@ export function setupSettings() {
   });
   allInputs('[data-volume]').forEach((range) => {
     range.addEventListener('input', () => setVolume(Number(range.value) / 100));
+  });
+  allInputs('[data-music]').forEach((range) => {
+    range.addEventListener('input', () => setMusicVolume(Number(range.value) / 100));
   });
   // calling names by voice: on unless the player turns it off, and greyed out where the browser can't listen
   allInputs('[data-voicecalls]').forEach((box) => {

@@ -33,6 +33,7 @@ import { updateCalling } from './call.js';
 import { releaseLook, requestLook, stopHoverLook } from './pointer.js';
 import { on } from './bus.js';
 import { dropSounds, holdSounds, play } from './audio.js';
+import { syncMusic } from './music.js';
 import { cancelBreakdown, setupBreakdown, showBreakdown } from './breakdown.js';
 import { difficulty, onDifficultyChange } from './settings.js';
 
@@ -238,6 +239,8 @@ function startRound() {
   for (const node of [el.confirmOverlay, el.bellOverlay, el.startOverlay, el.endOverlay, el.pauseOverlay, el.discOverlay]) {
     if (!node.hidden) closeDialog(node);
   }
+  // (the menu's music stops here and now: class has started)
+  syncMusic();
   el.canvas.focus({ preventScroll: true });
   pushLog(t('log.bell'));
   play('bell');
@@ -394,6 +397,7 @@ function backToMenu() {
   refreshButtonLabels();
   showBest();
   openDialog(el.startOverlay, el.startBtn);
+  syncMusic();
 }
 
 // Asks before a period in progress is thrown away; Escape or "Keep this period" says no.
