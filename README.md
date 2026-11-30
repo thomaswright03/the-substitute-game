@@ -319,6 +319,14 @@ the first tap, click or key press. Sound can be switched off and the volume set 
 and pause screens' Settings sheet, with the HUD speaker button or with M, and "Student voices"
 turns off just the speaking; the choices are kept in the browser's local storage.
 
+The start menu has music ("Bossa Antigua" by Kevin MacLeod, credited in `THIRD_PARTY_NOTICES.md`
+and at the foot of the How to play sheet). `src/music.js` streams it with an audio element
+that asks for nothing until it is first played, so it adds nothing to the load. It loops on
+the menu (with Settings or How to play open over it too), waits while the Voice studio is open,
+stops dead when class starts, and starts from the top when the player comes back to the menu.
+"Menu music" in Settings is its own level, a share of the main volume; the mute switch
+silences it too. The service worker leaves ranged requests like this one to the browser.
+
 Pausing stops every sound of the period where it is, and resuming carries each one on from
 there: all of them are made on one audio context, which the pause suspends (the browser's
 speech voice has its own pause). While the game is paused only the interface makes a sound

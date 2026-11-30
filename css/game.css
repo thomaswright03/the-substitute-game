@@ -855,6 +855,7 @@ body.touch .log div:nth-last-child(n+3) { display: none; }
 .sheetHead, .studioTabs, .sheetFoot { flex: none; }
 .sheetBody { flex: 1 1 auto; min-height: 0; padding: 0 var(--space-9) var(--space-9); overflow-y: auto; overscroll-behavior: contain; }
 .sheetBody > :first-child { margin-top: 0; }
+.sheetBody .credit { font-size: var(--fs-1); line-height: 1.55; color: var(--chalk-dim); margin: 0; overflow-wrap: anywhere; }
 .sheetFoot { padding: var(--space-6) var(--space-9) var(--space-8); display: flex; justify-content: flex-end; gap: var(--space-4); box-shadow: 0 -1px 0 color-mix(in srgb, var(--chalk) 12%, transparent); }
 .sheet h3 { margin-top: var(--space-8); }
 .sheetNote { font-size: var(--fs-2); line-height: 1.5; color: var(--chalk-dim); margin: 0 0 var(--space-5); }

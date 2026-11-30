@@ -12,6 +12,7 @@
 // accepts it, which roughly halves the first download. Every response carries an ETag and a
 // Last-Modified date with "Cache-Control: no-cache": the browser keeps its copy and asks each
 // time whether it changed, so an unchanged file costs a 304 and an edited one is picked up.
+// A request for part of a file (Range: a browser streaming the menu's music) gets that part.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
@@ -109,6 +110,25 @@ const server = createServer(async (req, res) => {
     if (gz) {
       body = await compressed(file, info, body);
       headers['Content-Encoding'] = 'gzip';
+    } else {
+      // a browser streaming sound (the menu's music) asks for the part of the file it wants, and
+      // some browsers will not play from a server that can't give it
+      headers['Accept-Ranges'] = 'bytes';
+      const part = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (part && (part[1] || part[2])) {
+        // ("-500" is the last 500 bytes; "500-" is from byte 500 to the end)
+        const from = part[1] ? Number(part[1]) : Math.max(0, body.length - Number(part[2]));
+        const to = part[1] && part[2] ? Math.min(Number(part[2]), body.length - 1) : body.length - 1;
+        if (from > to || from >= body.length) {
+          res.writeHead(416, { 'Content-Range': `bytes */${body.length}` }).end();
+          return;
+        }
+        headers['Content-Range'] = `bytes ${from}-${to}/${body.length}`;
+        headers['Content-Length'] = to - from + 1;
+        res.writeHead(206, headers);
+        res.end(req.method === 'HEAD' ? undefined : body.subarray(from, to + 1));
+        return;
+      }
     }
     headers['Content-Length'] = body.length;
     res.writeHead(200, headers);

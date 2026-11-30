@@ -41,6 +41,9 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
+  // (a request for part of a file is the browser streaming sound, the menu's music: the answer
+  // is a piece of it, which this cache can't keep, so the browser's own cache sees to it)
+  if (request.headers.has('range')) return;
   const path = sitePath(request);
   if (!path || !(path in BUILD.files)) return;
   const key = versionedKey(path);

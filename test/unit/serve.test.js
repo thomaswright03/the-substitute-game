@@ -51,6 +51,31 @@ describe('the static server (npm start)', () => {
     assert.equal(font.headers['content-encoding'], undefined);
   });
 
+  test('gives a browser that is streaming sound the part of the file it asks for', async () => {
+    const whole = readFileSync(new URL('../../assets/music/bossa-antigua.mp3', import.meta.url));
+    const all = await get('/assets/music/bossa-antigua.mp3');
+    assert.equal(all.status, 200);
+    assert.equal(all.headers['content-type'], 'audio/mpeg');
+    assert.equal(all.headers['accept-ranges'], 'bytes');
+    assert.equal(all.headers['content-encoding'], undefined);
+    assert.equal(all.body.length, whole.length);
+
+    const start = await get('/assets/music/bossa-antigua.mp3', { Range: 'bytes=0-' });
+    assert.equal(start.status, 206);
+    assert.equal(start.headers['content-range'], `bytes 0-${whole.length - 1}/${whole.length}`);
+    assert.equal(start.body.length, whole.length);
+    const middle = await get('/assets/music/bossa-antigua.mp3', { Range: 'bytes=1000-1999' });
+    assert.equal(middle.status, 206);
+    assert.equal(middle.headers['content-range'], `bytes 1000-1999/${whole.length}`);
+    assert.deepEqual(middle.body, whole.subarray(1000, 2000));
+    const tail = await get('/assets/music/bossa-antigua.mp3', { Range: 'bytes=-300' });
+    assert.equal(tail.status, 206);
+    assert.deepEqual(tail.body, whole.subarray(whole.length - 300));
+    assert.equal((await get('/assets/music/bossa-antigua.mp3', { Range: `bytes=${whole.length}-` })).status, 416);
+    // (a range it can't read is no reason to refuse the file)
+    assert.equal((await get('/assets/music/bossa-antigua.mp3', { Range: 'pages=1-2' })).status, 200);
+  });
+
   test('answers 404 for missing files and refuses paths outside the project', async () => {
     assert.equal((await get('/nope.js')).status, 404);
     const escape = await get('/../../etc/passwd');

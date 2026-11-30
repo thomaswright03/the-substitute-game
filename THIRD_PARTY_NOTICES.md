@@ -38,6 +38,16 @@ The full licence text for each font is in `assets/fonts/OFL-Fredoka.txt`,
 `assets/fonts/OFL-Nunito.txt` and `assets/fonts/OFL-JetBrainsMono.txt`. The fonts are served
 from this repository; the page does not load them from Google or any other host.
 
+## Menu music (`assets/music/`) — Creative Commons Attribution 4.0
+
+"Bossa Antigua" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By
+Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/
+
+`bossa-antigua.mp3` is the track as published at incompetech.com (the licence was confirmed on
+the track's own page on 2026-11-30), with the silence trimmed from its start and end and
+re-encoded at 112 kbps for streaming. The same credit is shown in the game, at the foot of the
+How to play sheet.
+
 ## Sound effects (`assets/sfx/`)
 
 Four recordings, chosen and downloaded by the repository owner on 2026-11-23, replace the

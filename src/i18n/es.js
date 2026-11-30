@@ -131,6 +131,7 @@ export default {
     standardNote: 'Dos minutos, y no esperan',
     sound: 'Sonido',
     volume: 'Volumen',
+    music: 'Música del menú',
     mute: 'Silenciar',
     voices: 'Voces de los alumnos',
     language: 'Idioma',

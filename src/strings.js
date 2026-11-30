@@ -144,6 +144,7 @@ const EN = {
     standardNote: 'Two minutes, and they don’t wait',
     sound: 'Sound',
     volume: 'Volume',
+    music: 'Menu music',
     mute: 'Mute',
     voices: 'Student voices',
     language: 'Language',

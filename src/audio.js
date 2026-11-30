@@ -7,9 +7,10 @@ import { STUDENTS } from './data.js';
 import { LOUD, heardAt } from './ears.js';
 
 const PREFS_KEY = 'substitute.audio';
-const DEFAULT_PREFS = { muted: false, volume: 0.7, voices: true };
+// (`music` is the menu music's own level, a share of the volume: quiet by default, under everything else)
+const DEFAULT_PREFS = { muted: false, volume: 0.7, voices: true, music: 0.35 };
 
-/** @typedef {{muted: boolean, volume: number, voices: boolean}} AudioPrefs */
+/** @typedef {{muted: boolean, volume: number, voices: boolean, music: number}} AudioPrefs */
 
 /**
  * The audio graph, once the first gesture has created it: the context, the master volume every
@@ -95,6 +96,7 @@ function loadPrefs() {
         muted: saved.muted === true,
         voices: saved.voices !== false,
         volume: Number.isFinite(saved.volume) ? Math.min(1, Math.max(0, saved.volume)) : DEFAULT_PREFS.volume,
+        music: Number.isFinite(saved.music) ? Math.min(1, Math.max(0, saved.music)) : DEFAULT_PREFS.music,
       };
     }
   } catch { /* storage blocked or corrupt: use the defaults */ }
@@ -140,6 +142,12 @@ export function setVoices(on) {
 export function setVolume(volume) {
   prefs.volume = Math.min(1, Math.max(0, volume));
   if (prefs.volume > 0) prefs.muted = false;
+  applyPrefs();
+}
+
+/** @param {number} level 0 to 1: how loud the menu's music is, as a share of the volume (music.js) */
+export function setMusicVolume(level) {
+  prefs.music = Math.min(1, Math.max(0, level));
   applyPrefs();
 }
 
