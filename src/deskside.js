@@ -21,6 +21,7 @@ import { emit } from './bus.js';
 import { el } from './dom.js';
 import { buildItem } from './items.js';
 import { registerHeldUp, registerTexture } from './register.js';
+import { canvasTexture } from './textures.js';
 import { soloCall } from './solo.js';
 import { MAX_SAID, REMEMBERED, askStudent, saidGoodbye, stockLines, talkingTo, tellStudent } from './converse.js';
 
@@ -50,7 +51,8 @@ const CHAIR = { id: 'chair', position: CHAIR_AT };
 // What is on the desk for the taking, place by place (in the order of DESK_ITEMS): where it sits
 // from the middle of the desk top, how much bigger than life it is, and how it is turned.
 const DESK_TOP = 0.76;
-const BOOKS = /** @type {const} */ ({ x: -0.45, z: -0.02, thick: 0.047, colours: [0x2f6a93, 0xc8341f, 0x3f8f44] });
+// (the stack of books is at the wall end of the desk, beside the computer)
+const BOOKS = /** @type {const} */ ({ x: -0.6, z: -0.02, thick: 0.047, colours: [0x2f6a93, 0xc8341f, 0x3f8f44] });
 /** @type {{x: number, y: number, z: number, scale: number, turn: number}[]} */
 const PLACES = DESK_ITEMS.map((item, i) => (item === 'book'
   ? { x: BOOKS.x, y: i * BOOKS.thick, z: BOOKS.z, scale: 1.3, turn: (i - 1) * 0.12 }
@@ -91,6 +93,107 @@ function buildClipboard() {
   return g;
 }
 
+/* ---------------- the computer ---------------- */
+
+// A desktop computer, at the wall end of the desk: a monitor on its stand, turned to face the
+// chair, with the keyboard in front of it and the mouse beside that. It is only furniture. It
+// stands clear of the instructions and the attendance sheet, to the side of everything the
+// teacher looks at from the chair (the class is the other way), and its top is below a seated
+// teacher's eyes.
+const COMPUTER = /** @type {const} */ ({
+  monitor: { x: -0.42, z: 0.25 },
+  keyboard: { x: -0.32, z: -0.28, turn: 0.12 },
+  mouse: { x: -0.05, z: -0.27 },
+});
+
+/** What is on the screen: a desktop, a window left open, a taskbar. No words. @type {import('./textures.js').Draw} */
+function drawScreen(ctx, w, h) {
+  const sky = ctx.createLinearGradient(0, 0, w, h);
+  sky.addColorStop(0, '#2f6a93');
+  sky.addColorStop(1, '#1c3f63');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+  // icons down the left
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = ['#f2b93b', '#e9e6dc', '#3f8f44', '#c8341f'][i];
+    ctx.fillRect(w * 0.04, h * (0.07 + i * 0.19), w * 0.07, h * 0.1);
+  }
+  // a window: title bar, and rows of a spreadsheet
+  ctx.fillStyle = '#f4f1e8';
+  ctx.fillRect(w * 0.26, h * 0.12, w * 0.64, h * 0.62);
+  ctx.fillStyle = '#1d2a3a';
+  ctx.fillRect(w * 0.26, h * 0.12, w * 0.64, h * 0.08);
+  ctx.fillStyle = '#c8341f';
+  ctx.fillRect(w * 0.86, h * 0.135, w * 0.03, h * 0.05);
+  ctx.fillStyle = '#9fb4c8';
+  for (let i = 0; i < 6; i++) ctx.fillRect(w * 0.29, h * (0.25 + i * 0.075), w * (0.3 + ((i * 37) % 26) / 100), h * 0.03);
+  ctx.fillStyle = '#111a24';
+  ctx.fillRect(0, h * 0.9, w, h * 0.1);
+  ctx.fillStyle = '#3f8f44';
+  ctx.fillRect(w * 0.02, h * 0.92, w * 0.06, h * 0.06);
+}
+
+/** The top of the keyboard: rows of keys, and a space bar. @type {import('./textures.js').Draw} */
+function drawKeys(ctx, w, h) {
+  ctx.fillStyle = '#2b2f36';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#d9d6cc';
+  const rows = 5, cols = 14, gap = 3;
+  const kw = (w - gap * (cols + 1)) / cols, kh = (h - gap * (rows + 1)) / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      // (the bottom row is mostly space bar)
+      if (r === rows - 1 && c > 3 && c < 10) continue;
+      ctx.fillRect(gap + c * (kw + gap), gap + r * (kh + gap), kw, kh);
+    }
+  }
+  ctx.fillRect(gap + 4 * (kw + gap), gap + (rows - 1) * (kh + gap), 6 * kw + 5 * gap, kh);
+}
+
+function buildComputer() {
+  const plastic = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.55 });
+  const pale = new THREE.MeshStandardMaterial({ color: 0xd9d6cc, roughness: 0.6 });
+  const g = new THREE.Group();
+  g.name = 'teacherComputer';
+  /** @param {THREE.Object3D} parent @param {THREE.BufferGeometry} geometry @param {THREE.Material} material @param {number} x @param {number} y @param {number} z */
+  const part = (parent, geometry, material, x, y, z) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.raycast = () => {};
+    parent.add(mesh);
+    return mesh;
+  };
+  // the monitor: built facing +z, then turned to face whoever sits in the chair
+  const monitor = new THREE.Group();
+  part(monitor, new THREE.BoxGeometry(0.2, 0.014, 0.14), plastic, 0, 0.007, 0);
+  part(monitor, new THREE.BoxGeometry(0.045, 0.13, 0.025), plastic, 0, 0.075, -0.02);
+  part(monitor, new THREE.BoxGeometry(0.44, 0.285, 0.028), plastic, 0, 0.26, 0);
+  // (lit from within: it shows in a dark room too)
+  const screen = canvasTexture(drawScreen, 256, 160);
+  const glass = part(monitor, new THREE.PlaneGeometry(0.405, 0.25), new THREE.MeshStandardMaterial({ map: screen, emissiveMap: screen, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.35 }), 0, 0.262, 0.0145);
+  glass.castShadow = false;
+  monitor.position.set(COMPUTER.monitor.x, 0, COMPUTER.monitor.z);
+  monitor.rotation.y = Math.atan2(-COMPUTER.monitor.x, TEACHER_CHAIR.z - TEACHER_DESK.z - COMPUTER.monitor.z);
+  g.add(monitor);
+  // the keyboard along the teacher's edge of the desk, not quite square to it, and the mouse on the room side of it
+  const keyboard = new THREE.Group();
+  part(keyboard, new THREE.BoxGeometry(0.34, 0.018, 0.12), plastic, 0, 0.009, 0);
+  const keys = part(keyboard, new THREE.PlaneGeometry(0.325, 0.105), new THREE.MeshStandardMaterial({ map: canvasTexture(drawKeys, 256, 84), roughness: 0.7 }), 0, 0.0185, 0);
+  keys.rotation.x = -Math.PI / 2;
+  keys.castShadow = false;
+  keyboard.position.set(COMPUTER.keyboard.x, 0, COMPUTER.keyboard.z);
+  keyboard.rotation.y = Math.PI - COMPUTER.keyboard.turn;
+  g.add(keyboard);
+  const mouse = part(g, new THREE.SphereGeometry(0.03, 14, 10), pale, COMPUTER.mouse.x, 0.012, COMPUTER.mouse.z);
+  mouse.scale.set(0.95, 0.55, 1.5);
+  mouse.rotation.y = Math.PI - COMPUTER.keyboard.turn;
+  g.position.set(TEACHER_DESK.x, DESK_TOP, TEACHER_DESK.z);
+  scene.add(g);
+  return g;
+}
+
 /* ---------------- the chair ---------------- */
 
 export function buildChair() {
@@ -119,9 +222,10 @@ export function buildChair() {
   scene.add(g);
 }
 
-// The books, the mug and the apple, standing on the desk, and the attendance sheet lying on it.
+// The books, the mug and the apple, standing on the desk, the attendance sheet lying on it, and the computer.
 export function buildDeskItems() {
   clipboard = buildClipboard();
+  buildComputer();
   DESK_ITEMS.forEach((item, i) => {
     const model = buildItem(item);
     const at = PLACES[i];
