@@ -607,6 +607,15 @@ select:hover { border-color: color-mix(in srgb, var(--chalk) 45%, transparent); 
 .tag.target .name, .tag.target .note.on { display: block; }
 .tag:not(.target) { opacity: 0.85; transform: translate(-50%, calc(-100 * var(--px))) scale(0.8); }
 .tag.calm .ring-wrap { display: none; }
+/* each student's first name, over their head the whole time (JS puts its foot just above the hair):
+   small and quiet, chalk with a dark edge so that it reads against the wall and the windows alike */
+.nameTag {
+  position: absolute; left: 0; top: 0; display: none; transform: translate(-50%, -100%); white-space: nowrap;
+  font-family: var(--font-display); font-weight: 600; font-size: var(--fs-1); line-height: 1.3; letter-spacing: 0.02em;
+  color: var(--chalk); opacity: 0.9; padding: 0 var(--space-2);
+  text-shadow: 0 1px 0 var(--board-deep), 0 -1px 0 var(--board-deep), 1px 0 0 var(--board-deep), -1px 0 0 var(--board-deep), 0 0 6px var(--board-deep);
+}
+.nameTag.show { display: block; }
 .tag.ready .ring-wrap { box-shadow: 0 0 0 3px var(--calm-green-bright), 0 0 16px 4px color-mix(in srgb, var(--calm-green-bright) 90%, transparent); }
 .tag.critical .ring-wrap { animation: tagShake 0.3s infinite; box-shadow: 0 0 0 3px var(--marker-red-bright), 0 0 18px 4px color-mix(in srgb, var(--marker-red) 80%, transparent); }
 @keyframes tagShake { 0%, 100% { translate: 0 0; } 25% { translate: -2px 0; } 75% { translate: 2px 0; } }

@@ -566,6 +566,11 @@ export function sendOut(id) {
   return beginExit(id, seatPosition(S.game.seats[id]));
 }
 
+/** How many CSS pixels one of the HUD's design pixels is on this stage (`--px` in the stylesheet: 1 at 1100 wide, up to 2). */
+export function hudPx() {
+  return Math.max(1, Math.min(2, stageW / 1100));
+}
+
 // Screen position of a world point, in stage pixels. Returns one shared object, overwritten by
 // the next call, since it runs for every student every frame.
 const tmpV = new THREE.Vector3();

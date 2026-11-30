@@ -1,12 +1,13 @@
 // The heads-up display: clock, chaos meter, the rings over students' heads, the aim
 // prompt, the action buttons and the attendance panel.
-import { ICON, STUDENTS } from './data.js';
+import * as THREE from 'three';
+import { ICON, STUDENTS, shortName } from './data.js';
 import * as R from './rules.js';
 import { setWallClock } from './decor.js';
 import { currentLanguage, formatClock, formatPercent, plural, t } from './strings.js';
 import { el, keyedLabel, setText } from './dom.js';
 import { S, frozen, name } from './session.js';
-import { project, world } from './world.js';
+import { hudPx, project, world } from './world.js';
 import { characterData } from './characters.js';
 import { currentContext, disciplineAction, inSlapRange, peltAction, primaryAction, slapAction } from './aim.js';
 import { calling, callsByVoice, startCalling, stopCalling } from './call.js';
@@ -41,10 +42,20 @@ function escalationLevel(game, pct) {
  * @property {string | null | undefined} friend undefined: not drawn yet
  * @property {number} x
  * @property {number} y
+ * @property {HTMLElement} quiet the first name that floats over their head the whole time
+ * @property {boolean} named whether that name is showing
+ * @property {number} nx where it is
+ * @property {number} ny
  */
 /** @type {Record<string, Tag>} */
 const tagEls = {};
 const RING_R = 18, RING_C = 2 * Math.PI * RING_R;
+// The first name over each head: its foot this far (metres) above the middle of the head, which
+// clears the hair and the hats. A ring (drawn from RING_TOP to RING_FOOT design pixels above the
+// middle of the head) has the name above it when the two would meet; NAME_TALL is the name's height.
+const NAME_LIFT = 0.34;
+const RING_TOP = 92, RING_FOOT = 46, NAME_TALL = 18;
+const overHead = new THREE.Vector3();
 
 /**
  * The element matching `selector` inside a tag that buildTags() just made.
@@ -73,7 +84,50 @@ export function buildTags() {
     el.studentLayer.appendChild(tag);
     const note = part(tag, '.note');
     if (!(note instanceof HTMLElement)) throw new Error('A student tag\'s note is not an HTML element');
-    tagEls[s.id] = { tag, fill: part(tag, '.ring .fill'), note, pct: -1, friend: undefined, x: NaN, y: NaN };
+    // (the quiet name is a thing of its own: it sits right over the head, however far off they are)
+    const quiet = document.createElement('div');
+    quiet.className = 'nameTag';
+    quiet.dataset.who = String(i + 1);
+    quiet.dataset.student = s.id;
+    quiet.textContent = shortName(s.id);
+    tagEls[s.id] = { tag, fill: part(tag, '.ring .fill'), note, pct: -1, friend: undefined, x: NaN, y: NaN, quiet, named: false, nx: NaN, ny: NaN };
+  }
+  // (after every ring and full name, so that the tags keep their places in the layer)
+  for (const s of STUDENTS) el.studentLayer.appendChild(tagEls[s.id].quiet);
+}
+
+/**
+ * The first name over a student's head: there for as long as they are in the room and on screen,
+ * whoever the teacher is looking at. It gives way to the full name when they are looked at, and
+ * moves up over the ring of one who is acting up when the two would overlap.
+ * @param {Tag} tagEl
+ * @param {THREE.Vector3 | null | undefined} head the middle of their head, when they have one to hang a name over
+ * @param {boolean} wanted in the room, and not being shown with their full name
+ * @param {boolean} ringed their ring is showing
+ */
+function placeName(tagEl, head, wanted, ringed) {
+  let on = false;
+  if (wanted && head) {
+    const mid = project(head);
+    const midY = mid.y;
+    const at = project(overHead.copy(head).setY(head.y + NAME_LIFT));
+    on = at.onScreen;
+    if (on) {
+      const px = hudPx();
+      let y = at.y;
+      if (ringed && y > midY - (RING_TOP + 4) * px && y - NAME_TALL * px < midY - (RING_FOOT - 4) * px) y = midY - (RING_TOP + 4) * px;
+      const x = Math.round(at.x);
+      y = Math.round(y);
+      if (x !== tagEl.nx || y !== tagEl.ny) {
+        tagEl.nx = x;
+        tagEl.ny = y;
+        tagEl.quiet.style.translate = x + 'px ' + y + 'px';
+      }
+    }
+  }
+  if (on !== tagEl.named) {
+    tagEl.named = on;
+    tagEl.quiet.classList.toggle('show', on);
   }
 }
 
@@ -86,7 +140,10 @@ export function updateTags() {
     const st = game.students[s.id];
     const head = characterData(world.students[s.id]).headWorld;
     const targeted = S.aim.studentId === s.id;
-    const show = S.running && head && !st.removed && (targeted || (st.active && R.canMisbehave(game, s.id)));
+    const inRoom = S.running && !!head && !st.removed;
+    const ringed = st.active && R.canMisbehave(game, s.id);
+    placeName(tagEl, head, inRoom && !targeted, ringed);
+    const show = inRoom && (targeted || ringed);
     const pos = show && head ? project(head) : null;
     if (!pos || !pos.onScreen) { tag.classList.remove('show'); continue; }
     tag.classList.add('show');

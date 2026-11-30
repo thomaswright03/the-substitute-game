@@ -68,6 +68,28 @@ export const STUDENTS = [
   },
 ];
 
+/** A student's first name. @param {string} id */
+function firstName(id) {
+  const s = STUDENTS.find((x) => x.id === id);
+  return s ? s.name.split(' ')[0] : id;
+}
+
+/** Whether somebody else in the class has this student's first name (there are two Mikes). @param {string} id */
+export function sharesFirstName(id) {
+  return STUDENTS.some((s) => s.id !== id && firstName(s.id) === firstName(id));
+}
+
+/**
+ * What a student is called for short: their first name, and (for one who shares it) the initial
+ * of their last name as well, so that the two Mikes are "Mike H." and "Mike O.".
+ * @param {string} id
+ */
+export function shortName(id) {
+  const s = STUDENTS.find((x) => x.id === id);
+  const last = s ? s.name.split(' ').slice(1).join(' ') : '';
+  return sharesFirstName(id) && last ? firstName(id) + ' ' + last[0] + '.' : firstName(id);
+}
+
 // The room's floor plan in metres (the chalkboard is at frontZ), shared by the 3D scene and the
 // simulated player in the balance tests.
 export const ROOM = {
