@@ -40,6 +40,8 @@ test('after a round, the end screen leads back to the menu, where the difficulty
   await freezeRandomness(page);
   await page.keyboard.press('Escape');
   await expect(page.locator('#pauseOverlay')).toBeVisible();
+  // (...from 9:05 exactly: on a busy machine a few seconds have gone by before the pause lands)
+  await hooks(page, (s) => { s.game.elapsed = 0; });
   await hooks(page, (s) => s.fastForward(60));
   await expect(page.locator('#clockValue')).toHaveText('9:27');
   await hooks(page, (s) => s.fastForward(59));

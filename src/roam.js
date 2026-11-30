@@ -29,7 +29,7 @@ const ACROSS = [-4.0, BETWEEN, ROOM.rowsZ[1] + 1.35, 3.6];
 /**
  * Where a student is, off their seat.
  * @typedef {object} Roaming
- * @property {'wander' | 'escape' | 'return' | 'gone' | 'called' | 'staged' | 'timeout'} mode ('gone': they have lost it, and are leaving for good; 'called': up to the teacher's desk; 'staged': up to the front of the class; 'timeout': to a chair in the corner, and on it)
+ * @property {'wander' | 'escape' | 'return' | 'gone' | 'called' | 'staged' | 'timeout'} mode ('gone': they have lost it, and are leaving for good; 'called': up to the teacher's desk; 'staged': up to the front of the class; 'timeout': to the chair in the corner, and on it)
  * @property {Point} pos
  * @property {number} yaw the way they face
  * @property {Point[]} path the points still to walk to
@@ -47,19 +47,9 @@ const ACROSS = [-4.0, BETWEEN, ROOM.rowsZ[1] + 1.35, 3.6];
 /** @type {Map<string, Roaming>} everyone who is out of their seat */
 const roaming = new Map();
 
-/** @type {(string | null)[]} who has each chair of the timeout corner, the one right in the corner first */
-const corner = TIMEOUT.seats.map(() => null);
-
-/** The chair in the corner that is this student's: theirs already, or the first one free. @param {string} id @returns {Point} */
-function cornerSeat(id) {
-  let i = corner.indexOf(id);
-  if (i < 0) {
-    i = corner.indexOf(null);
-    // (more of them than there are chairs: the last ones share)
-    if (i < 0) i = corner.length - 1;
-    else corner[i] = id;
-  }
-  return { x: TIMEOUT.x, z: TIMEOUT.seats[i] };
+/** The chair in the timeout corner: there is the one, and whoever is sent there last has it (the rules send the one before back to their desk). @returns {Point} */
+function cornerSeat() {
+  return { ...TIMEOUT.seat };
 }
 
 const LANE = 0.22; // metres to either side of the middle of an aisle a student may keep
@@ -612,10 +602,9 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
     r.mode = 'staged';
     r.path = toTheFront(r.pos, STAGE);
   } else if (want === 'timeout' && r.mode !== 'timeout') {
-    // in by the gate and along behind the chairs to their own, so as not to walk through anybody already sitting
+    // in by the gate, and from there straight to the chair
     r.mode = 'timeout';
-    const seat = cornerSeat(id);
-    r.path = [...wayBetween(r.pos, TIMEOUT.gate), { x: TIMEOUT.gate.x, z: seat.z }, seat];
+    r.path = [...wayBetween(r.pos, TIMEOUT.gate), cornerSeat()];
   } else if (want === 'wander' && r.mode !== 'wander') {
     r.mode = 'wander';
     r.exit = null;
@@ -648,7 +637,7 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
     if (r.mode === 'called') r.yaw = Math.PI;
     // out in front, facing the class
     if (r.mode === 'staged') r.yaw = 0;
-    // on their chair in the corner, facing the wall
+    // on the chair in the corner, facing straight into it
     if (r.mode === 'timeout') r.yaw = TIMEOUT.yaw;
     if (r.mode === 'wander') {
       // stand about for a moment, then somewhere else
@@ -761,5 +750,4 @@ export function isRoaming(id) {
 /** Sits everyone back down at once (a new period). */
 export function resetRoam() {
   roaming.clear();
-  corner.fill(null);
 }

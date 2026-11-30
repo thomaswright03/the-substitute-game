@@ -39,6 +39,9 @@ async function faceAHand(page) {
   return id;
 }
 
+// How far up or down each student in their own seat is looking: the height of the way their head points.
+const headings = (page) => hooks(page, (s) => Object.fromEntries(s.game.roster.filter((r) => !s.game.students[r.id].removed && !s.game.students[r.id].detained).map((r) => [r.id, s.headForward(r.id)[1]])));
+
 const nameOf = (page, id) => hooks(page, (s, who) => s.game.roster.find((r) => r.id === who).name, id);
 const boardPaints = (page) => hooks(page, (s) => s.scene.getObjectByName('chalkboard').material.map.version);
 
@@ -75,10 +78,14 @@ test('with no solo to wait for, the plan asks for a word; the teacher draws it u
   await page.keyboard.type('was d2');
   await play(page, 1);
   expect(await hooks(page, (s) => ({ x: s.player.x, z: s.player.z }))).toEqual(stood);
-  // a word has letters and spaces in it, three to fourteen of them
+  // a word is one word: nothing but letters, three to fourteen of them, and no spaces
   await page.keyboard.press('Enter');
   await play(page, 0.5);
-  await expect(pill).toHaveText('Letters and spaces only. What’s the hangman word?');
+  await expect(pill).toHaveText('Letters only: no numbers or symbols. What’s the hangman word?');
+  await word.fill('hot dog');
+  await page.keyboard.press('Enter');
+  await play(page, 0.5);
+  await expect(pill).toHaveText('One word only: no spaces. What’s the hangman word?');
   await word.fill('ox');
   await page.keyboard.press('Enter');
   await play(page, 0.5);
@@ -131,10 +138,22 @@ test('with no solo to wait for, the plan asks for a word; the teacher draws it u
   expect(await hangman(page)).toMatchObject({ hands: [], said: { id: first, letter: 'E' }, misses: [] });
   await expect(lastLog(page)).toHaveText(`You call on ${await nameOf(page, first)}.`);
   // a moment later it is chalked up: not in the word, so into the row of misses, and the man gets his head
+  const headsUp = await headings(page);
+  expect((await hangman(page)).groans).toBe(0);
   await play(page, 1.5);
-  expect(await hangman(page)).toMatchObject({ said: null, tried: ['E'], misses: ['E'], marks: 11, shown: [null, null, null, null] });
-  expect(await hooks(page, (s) => s.audio.cues().at(-1))).toBe('chalk');
+  expect(await hangman(page)).toMatchObject({ said: null, tried: ['E'], misses: ['E'], marks: 11, shown: [null, null, null, null], groans: 1 });
   await expect(lastLog(page)).toHaveText('No E. The man gets another piece.');
+  // ...and the class groans at it (the recording, in place of the chalk's last word), and deflates:
+  // every head in the room drops for as long as the groan lasts
+  expect(await hooks(page, (s) => s.audio.cues().slice(-2))).toEqual(['chalk', 'aww']);
+  expect((await hangman(page)).groan).toBeGreaterThan(0);
+  const slumped = await headings(page);
+  for (const id of Object.keys(headsUp)) expect(slumped[id], id + ' hangs their head').toBeLessThan(headsUp[id] - 0.25);
+  // then they sit up again
+  await play(page, 2);
+  expect((await hangman(page)).groan).toBe(0);
+  const recovered = await headings(page);
+  for (const id of Object.keys(headsUp)) expect(recovered[id], id + ' sits up again').toBeGreaterThan(slumped[id] + 0.25);
 
   // the next one is called on by name (the call key, looking at them, says it): that is no shout across the room
   const second = await faceAHand(page);
@@ -156,7 +175,9 @@ test('with no solo to wait for, the plan asks for a word; the teacher draws it u
   const lost = await hangman(page);
   expect(lost).toMatchObject({ stage: 'lost', misses: ['E', 'T', 'A', 'O', 'I', 'N'], hands: [], shown: [null, null, null, null] });
   expect(lost.marks).toBe(9 + 6 * 2 + 4); // every miss and its piece of the man, and the word filled in for them
-  expect(await hooks(page, (s) => s.audio.cues().at(-1))).toBe('aww');
+  // a groan for every wrong guess, the last one included (and no second one for losing)
+  expect(lost.groans).toBe(6);
+  expect(await hooks(page, (s) => s.audio.cues().slice(-2))).toEqual(['chalk', 'aww']);
   await expect(pill).toHaveText('The man is hanged. It was FUZZ.');
   await expect(lastLog(page)).toHaveText('The man is hanged. The word was FUZZ.');
   // somebody says what they thought it was

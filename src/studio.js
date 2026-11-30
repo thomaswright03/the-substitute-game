@@ -224,7 +224,8 @@ function play(slot) {
   const line = lineOf(slot);
   if (!line) return;
   silenceVoices();
-  speak(who, line.text, { priority: 3, slot });
+  // (the interface's own sound: it plays even while a period is paused behind the studio)
+  speak(who, line.text, { priority: 3, slot, ui: true });
 }
 
 /**

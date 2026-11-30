@@ -48,6 +48,8 @@ export const el = {
   endOverlay: $('endOverlay'), restartBtn: $('restartBtn', HTMLButtonElement),
   endMenuBtn: $('endMenuBtn', HTMLButtonElement), endBestLabel: $('endBestLabel'), endBestGrade: $('endBestGrade'), endNewBest: $('endNewBest'),
   pauseOverlay: $('pauseOverlay'), resumeBtn: $('resumeBtn', HTMLButtonElement), restartFromPause: $('restartFromPause', HTMLButtonElement), pauseMenuBtn: $('pauseMenuBtn', HTMLButtonElement),
+  pauseSummaryBtn: $('pauseSummaryBtn', HTMLButtonElement), clockLabel: $('clockLabel'),
+  bellOverlay: $('bellOverlay'), bellPanel: $('bellPanel'), bellStayBtn: $('bellStayBtn', HTMLButtonElement), bellSummaryBtn: $('bellSummaryBtn', HTMLButtonElement),
   confirmOverlay: $('confirmOverlay'), confirmTitle: $('confirmTitle'), confirmBody: $('confirmBody'), confirmYes: $('confirmYes', HTMLButtonElement), confirmNo: $('confirmNo', HTMLButtonElement),
   discOverlay: $('disciplineOverlay'), discName: $('discName'), discCancel: $('discCancel', HTMLButtonElement),
   flash: $('flash'), hitVignette: $('hitVignette'),

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import ES from '../../src/i18n/es.js';
 import FR from '../../src/i18n/fr.js';
-import { activate, closeSheet, faceStudent, freezeRandomness, hooks, openGame, openSettings, readyToCall, startRound } from './helpers.js';
+import { activate, closeSheet, faceStudent, freezeRandomness, hooks, openGame, openSettings, readyToCall, seeSummary, startRound } from './helpers.js';
 
 // A French text with its {placeholders} filled.
 function french(text, params) {
@@ -218,6 +218,9 @@ test('the clock and the chaos meter are written the way the chosen language writ
     s.game.elapsed = s.game.tuning.period - 0.05;
     return s.advance(200);
   });
-  await expect(page.locator('#endOverlay')).toBeVisible();
+  // (the bell's question, in the language of the moment)
+  await expect(page.locator('#bellTitle')).toHaveText('¡Clase terminada!');
+  await expect(page.locator('#bellStayBtn')).toHaveText('Seguir');
+  await seeSummary(page);
   await expect(page.locator('#statChaos')).toHaveText('64\u00a0%');
 });

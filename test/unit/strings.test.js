@@ -148,8 +148,13 @@ describe('the string table', () => {
     assert.equal(t('seating.close'), 'Done (R)');
   });
 
-  test('every kind of student has a tip for the round they cost you', () => {
-    for (const s of STUDENTS) assert.equal(typeof lookup('end.tip.' + s.type), 'string', s.type);
+  test('the joke questions from the desks are gone: the only thing read out is the confiscated note', () => {
+    for (const [code, { table }] of Object.entries(LANGUAGES)) {
+      assert.deepEqual(Object.keys(table.asides).sort(), ['readHint', 'readHintTouch', 'readProgress'], code);
+      assert.equal(Object.keys(table.log).some((key) => key.startsWith('prank')), false, code);
+      assert.equal(table.alarm.sheetMore.length, 2, code);
+      assert.equal(table.note.texts.length, 3, code);
+    }
   });
 
   test('the keys built at run time exist too', () => {

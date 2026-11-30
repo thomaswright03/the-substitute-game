@@ -8,10 +8,13 @@ test.beforeEach(async ({ page }) => {
   await startRound(page);
 });
 
-test('an idle round does not end on the win screen', async ({ page }) => {
+test('an idle round is no way to pass: the roll goes untaken, or the whole class has walked out', async ({ page }) => {
   await hooks(page, (s) => s.fastForward(s.game.tuning.period + 5));
   await expect(page.locator('#endOverlay')).toBeVisible();
-  await expect(page.locator('#endTitle')).not.toHaveText('You Made It');
+  // (now and then all eight of them leave, the office marks every one, and the bell finds an
+  // empty room: a period that counts, with the worst report card there is)
+  if (await hooks(page, (s) => s.game.counters.escapes) === 8) await expect(page.locator('#gradeValue')).toHaveText('D');
+  else await expect(page.locator('#endTitle')).toHaveText('Attendance Not Taken');
 });
 
 const canCall = (page) => expect.poll(() => hooks(page, (s) => s.rules.canCall(s.game))).toBe(true);

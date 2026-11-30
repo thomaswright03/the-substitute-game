@@ -1,4 +1,4 @@
-import { callName, createGame, tick } from '../../src/rules.js';
+import { callName, createGame, endPeriod, tick } from '../../src/rules.js';
 
 // Small deterministic PRNG so every rules test is reproducible.
 export function seeded(seed) {
@@ -16,14 +16,17 @@ export function newGame(opts = {}) {
   return createGame({ rng: seeded(opts.seed ?? 1), ...opts });
 }
 
-// Advance the clock in small steps, the way the render loop does.
+// Advance the clock in small steps, the way the render loop does. A period that reaches its bell
+// on the way goes on to its summary, as a teacher who answers "See period summary" would send
+// it (tests of the bell's question itself call tick, and answer it themselves).
 export function run(game, seconds, view = {}, step = 1 / 30) {
   let left = seconds;
-  while (left > 1e-9 && game.phase !== 'over') {
+  while (left > 1e-9 && game.phase !== 'over' && game.bell !== 'ringing') {
     const dt = Math.min(step, left);
     tick(game, dt, view);
     left -= dt;
   }
+  if (game.bell === 'ringing') endPeriod(game);
 }
 
 export function eventsOf(game, type) {

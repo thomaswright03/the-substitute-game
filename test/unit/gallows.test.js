@@ -4,27 +4,32 @@ import assert from 'node:assert/strict';
 import { MAX_LETTERS, MIN_LETTERS, PARTS, checkWord, guess, newHangman, pickLetter, plain, shown } from '../../src/gallows.js';
 
 describe('the hangman word', () => {
-  test('letters and spaces, tidied and put in capitals', () => {
+  test('one word of letters, put in capitals (the spaces typed round it are dropped)', () => {
     assert.deepEqual(checkWord('tea'), { ok: true, word: 'TEA' });
-    assert.deepEqual(checkWord('  hot   dog '), { ok: true, word: 'HOT DOG' });
+    assert.deepEqual(checkWord('  hotdog '), { ok: true, word: 'HOTDOG' });
     assert.deepEqual(checkWord('Détention'), { ok: true, word: 'DÉTENTION' });
-    assert.deepEqual(checkWord('año nuevo'), { ok: true, word: 'AÑO NUEVO' });
+    assert.deepEqual(checkWord('año'), { ok: true, word: 'AÑO' });
   });
 
-  test('three to fourteen letters, not counting the spaces', () => {
+  test('three to fourteen letters', () => {
     assert.equal(MIN_LETTERS, 3);
     assert.equal(MAX_LETTERS, 14);
     assert.deepEqual(checkWord('ox'), { ok: false, reason: 'short' });
-    assert.deepEqual(checkWord('a b'), { ok: false, reason: 'short' });
+    assert.equal(checkWord('abc').ok, true);
     assert.equal(checkWord('abcdefghijklmn').ok, true);
-    assert.equal(checkWord('abcdefg hijklmn').ok, true, 'fourteen letters and a space');
     assert.deepEqual(checkWord('abcdefghijklmno'), { ok: false, reason: 'long' });
   });
 
-  test('anything else is refused, and so is nothing at all', () => {
+  test('no spaces: one word only', () => {
+    for (const bad of ['hot dog', 'a b', 'año nuevo', 'hot   dog', 'hot\tdog', 'abcdefg hijklmn']) {
+      assert.deepEqual(checkWord(bad), { ok: false, reason: 'spaces' }, bad);
+    }
+  });
+
+  test('no digits or symbols, and nothing at all is refused too', () => {
     assert.deepEqual(checkWord(''), { ok: false, reason: 'empty' });
     assert.deepEqual(checkWord('   '), { ok: false, reason: 'empty' });
-    for (const bad of ['r2d2', 'no-way', 'what?', 'it’s', 'tea!', 'a_b_c', '123']) {
+    for (const bad of ['r2d2', 'no-way', 'what?', 'it’s', 'tea!', 'a_b_c', '123', 'was d2', 'hot dog!', '😀😀😀']) {
       assert.deepEqual(checkWord(bad), { ok: false, reason: 'letters' }, bad);
     }
   });

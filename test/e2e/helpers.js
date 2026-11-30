@@ -35,6 +35,13 @@ export async function startRound(page) {
   await page.waitForFunction(() => window.__substitute && window.__substitute.running);
 }
 
+// The bell has gone and the game is asking ("Class finished!"): answers "See period summary".
+export async function seeSummary(page) {
+  await expect(page.locator('#bellOverlay')).toBeVisible({ timeout: 30_000 });
+  await page.locator('#bellSummaryBtn').click();
+  await expect(page.locator('#endOverlay')).toBeVisible();
+}
+
 // Runs a function inside the page with the test API as its first argument.
 export function hooks(page, fn, arg) {
   return page.evaluate(([src, a]) => {
@@ -116,13 +123,19 @@ export async function fakeSpeech(page) {
   await page.addInitScript(() => {
     const said = [];
     window.__said = said;
+    // (`__speech` is what was asked of the voice, in order: 'speak', 'pause', 'resume', 'cancel')
+    const asked = [];
+    window.__speech = asked;
     const synth = {
       speaking: false,
       pending: false,
+      paused: false,
       getVoices: () => [],
       addEventListener() {},
-      cancel() { this.speaking = false; },
-      speak(u) { said.push({ text: u.text, pitch: u.pitch, rate: u.rate, lang: u.lang }); },
+      cancel() { asked.push('cancel'); this.speaking = false; },
+      pause() { asked.push('pause'); this.paused = true; },
+      resume() { asked.push('resume'); this.paused = false; },
+      speak(u) { asked.push('speak'); said.push({ text: u.text, pitch: u.pitch, rate: u.rate, lang: u.lang }); },
     };
     Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
   });

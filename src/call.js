@@ -4,7 +4,7 @@
 //  - During attendance, a name read off the sheet calls that student (hearing.js works out who).
 //  - Any time, a student's name gets their attention: one who is acting up stops in their
 //    tracks, and one who isn't answers, and can be talked to (converse.js).
-//  - Other things listen in too (a note read out, a question answered, a certain name that
+//  - Other things listen in too (a note read out, Steve called up, a certain name that
 //    should never be said): see onPhrase().
 // Without a microphone, each press of the call key calls the next name on the sheet, or says
 // the name of the student in the crosshairs. Either way the rules decide what comes of it
