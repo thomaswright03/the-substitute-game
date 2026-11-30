@@ -320,6 +320,18 @@ test('a shot hits only a student the crosshairs are on: beside them, over them, 
     return s.gun().target;
   }, top)).toBe(null);
   expect(await fire()).toMatchObject({ shot: false, hit: 0, fired: 4, rounds: 8, down: 0 });
+  // (it is the desk that stops it: with the desks out of the way, the same line meets their lap)
+  expect(await hooks(page, async (s) => {
+    const desks = s.scene.getObjectByName('desks');
+    desks.position.y = -50;
+    desks.updateMatrixWorld(true);
+    await s.advance(100);
+    const without = s.gun().target;
+    desks.position.y = 0;
+    desks.updateMatrixWorld(true);
+    await s.advance(100);
+    return [without, s.gun().target];
+  })).toEqual([id, null]);
 
   // on their chest, or anywhere on their head: in the sights, and the prompt says so
   expect(await aim(0, -0.32)).toBe(id);
@@ -339,6 +351,110 @@ test('a shot hits only a student the crosshairs are on: beside them, over them, 
   }, id)).toBe(null);
   await expect(page.locator('#prompt')).not.toContainText('Shoot');
   expect(await fire()).toMatchObject({ shot: true, hit: 1, fired: 6, rounds: 6, down: 1, log: 'BANG. A miss: nobody is hit.' });
+});
+
+// How far every part of a student reaches, as they are drawn now (the corners of the box round each part of them).
+const reach = (page, id) => hooks(page, (s, who) => {
+  const g = s.world.students[who];
+  g.updateMatrixWorld(true);
+  const skip = g.userData.parts.deskItems;
+  const out = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, maxY: -Infinity };
+  const walk = (o) => {
+    if (!o.visible || o === skip) return;
+    if (o.isMesh) {
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      const b = o.geometry.boundingBox, e = o.matrixWorld.elements;
+      for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
+        const wx = e[0] * x + e[4] * y + e[8] * z + e[12], wy = e[1] * x + e[5] * y + e[9] * z + e[13], wz = e[2] * x + e[6] * y + e[10] * z + e[14];
+        out.minX = Math.min(out.minX, wx);
+        out.maxX = Math.max(out.maxX, wx);
+        out.minZ = Math.min(out.minZ, wz);
+        out.maxZ = Math.max(out.maxZ, wz);
+        out.maxY = Math.max(out.maxY, wy);
+      }
+    }
+    o.children.forEach(walk);
+  };
+  walk(g);
+  return out;
+}, id);
+
+test('shot in the timeout corner, or at a desk by the windows, a student goes down inside the room: never into a wall', async ({ page }) => {
+  test.slow();
+  await openGame(page);
+  await startRound(page);
+  await quietClass(page);
+  // (a pistol, and somebody sent to the corner by the door)
+  const ids = await hooks(page, (s) => {
+    s.game.tuning.gunRounds = 8;
+    s.rules.takeGun(s.game);
+    const all = s.game.roster.map((r) => r.id);
+    const cornered = all.find((who) => s.game.seats[who].row === 1 && s.game.seats[who].col === 1);
+    s.game.students[cornered].detained = true;
+    s.fastForward(0);
+    // (and somebody sitting in the column of desks by the windows)
+    return { cornered, byWindows: all.find((who) => s.game.seats[who].row === 1 && s.game.seats[who].col === 3) };
+  });
+  // (they walk there and sit down: half a minute of play is more than it takes)
+  expect(await hooks(page, async (s, who) => {
+    for (let i = 0; i < 60 && !s.timeout().some((t) => t.id === who); i++) await s.advance(500);
+    return s.timeout().some((t) => t.id === who);
+  }, ids.cornered)).toBe(true);
+  await play(page, 1);
+  const sat = await hooks(page, (s, who) => ({ x: s.world.students[who].position.x, z: s.world.students[who].position.z }), ids.cornered);
+  expect(sat.x).toBeLessThan(-3.4);
+  expect(sat.z).toBeGreaterThan(4);
+
+  // Shoots `who` from (fromX, fromZ), and resolves to how they lie a second later.
+  const shoot = async (who, fromX, fromZ) => {
+    expect(await hooks(page, async (s, a) => {
+      const head = s.world.students[a.who].userData.headWorld;
+      s.lookAt(head.x, head.y + 0.12, head.z, a.fromX, a.fromZ);
+      await s.advance(100);
+      await s.advance(100);
+      return s.gun().target;
+    }, { who, fromX, fromZ })).toBe(who);
+    const before = await reach(page, who);
+    await page.keyboard.press('x');
+    await hooks(page, (s) => s.advance(30));
+    expect(await hooks(page, (s, id) => s.game.students[id].shot, who)).toBe(true);
+    // (part way down, and then down: at no moment of it are they in the wall)
+    const falling = [];
+    for (let i = 0; i < 6; i++) {
+      await hooks(page, (s) => s.advance(100));
+      falling.push(await reach(page, who));
+    }
+    await play(page, 1);
+    const lying = await hooks(page, (s, id) => ({ ...s.yell().knocked.find((k) => k.id === id), head: s.world.students[id].userData.headWorld.y, seen: s.world.students[id].visible }), who);
+    return { before, falling, lying, body: await reach(page, who) };
+  };
+  const insideTheRoom = (body) => {
+    expect(body.minX).toBeGreaterThan(-4.6);
+    expect(body.maxX).toBeLessThan(4.6);
+    expect(body.minZ).toBeGreaterThan(-6.2);
+    expect(body.maxZ).toBeLessThan(6.2);
+  };
+
+  // from the middle of the room, which knocks them toward the corner they are sitting in
+  const corner = await shoot(ids.cornered, -2.2, 3.2);
+  // they react: down flat, on the floor, and still to be seen
+  expect(corner.lying).toMatchObject({ stay: true, down: true, seen: true });
+  expect(corner.lying.tilt).toBeGreaterThan(1.4);
+  expect(corner.lying.head).toBeLessThan(0.6);
+  expect(corner.body.maxY).toBeLessThan(0.8);
+  // ...and every part of them is in the room, all the way down and once they are lying there
+  for (const body of [...corner.falling, corner.body]) insideTheRoom(body);
+  // (they stay there)
+  await play(page, 5);
+  insideTheRoom(await reach(page, ids.cornered));
+
+  // at a desk by the windows, shot from the aisle beside it: knocked toward the window wall, and no further than it
+  const seat = await hooks(page, (s, who) => ({ x: s.world.students[who].position.x, z: s.world.students[who].position.z }), ids.byWindows);
+  expect(seat.x).toBeGreaterThan(2.5);
+  const windows = await shoot(ids.byWindows, seat.x - 1.0, seat.z - 0.1);
+  expect(windows.lying).toMatchObject({ stay: true, down: true, seen: true });
+  expect(windows.body.maxY).toBeLessThan(0.8);
+  for (const body of [...windows.falling, windows.body]) insideTheRoom(body);
 });
 
 test('until he hands it over, the man outside fires it into the air: a few shots, unevenly spaced, and then nothing for most of a minute', async ({ page }) => {
