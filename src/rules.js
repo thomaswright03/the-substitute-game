@@ -841,8 +841,9 @@ export function discipline(game, id, option) {
       for (const other of out) game.students[other].detained = false;
       st.detained = true;
       st.timedOut = true;
-      emit(game, { type: 'detention', id, left: t.detentionsPerPeriod - game.counters.detentions });
+      // said in the order it happens: the chair is given up, then taken
       for (const other of out) emit(game, { type: 'released', id: other, by: id });
+      emit(game, { type: 'detention', id, left: t.detentionsPerPeriod - game.counters.detentions });
       bumpOthers(game, id, t.detentionClassBump);
       break;
     }
