@@ -620,6 +620,8 @@ const EN = {
     gunTaken: 'He hands it in through the window. You have a pistol: {count} rounds.',
     gunHit: 'BANG. {name} goes down, and is out for the period.',
     gunMissed: 'BANG. A miss: nobody is hit.',
+    gunGlass: 'BANG. The window glass stops it: nobody out there is hit.',
+    gunProtester: 'BANG. One of the men outside goes down, and stays down.',
     gunEmpty: 'Click. It’s empty.',
     crowdReads: 'A man outside reads his sign: “{sign}”',
     alarmUnlocked: 'The cover clicks open. The button is glowing.',

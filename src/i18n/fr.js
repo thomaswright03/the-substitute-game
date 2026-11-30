@@ -594,6 +594,8 @@ export default {
     gunTaken: 'Il vous le passe par la fenêtre. Vous avez un pistolet : {count} balles.',
     gunHit: 'PAN ! {name} tombe par terre, et y reste jusqu’à la fin du cours.',
     gunMissed: 'PAN ! Raté : personne n’est touché.',
+    gunGlass: 'PAN ! La vitre l’arrête : dehors, personne n’est touché.',
+    gunProtester: 'PAN ! Un des hommes dehors tombe par terre, et y reste.',
     gunEmpty: 'Clic. Il est vide.',
     crowdReads: 'Dehors, un homme lit sa pancarte : « {sign} »',
     alarmUnlocked: 'Le capot s’ouvre avec un clic. Le bouton brille.',

@@ -594,6 +594,8 @@ export default {
     gunTaken: 'Te la pasa por la ventana. Tienes una pistola: {count} balas.',
     gunHit: '¡PUM! {name} cae al suelo, y ahí se queda el resto de la clase.',
     gunMissed: '¡PUM! Fallas: no le das a nadie.',
+    gunGlass: '¡PUM! El cristal de la ventana la para: fuera no le das a nadie.',
+    gunProtester: '¡PUM! Uno de los hombres de fuera cae al suelo, y ahí se queda.',
     gunEmpty: 'Clic. Está vacía.',
     crowdReads: 'Un hombre de fuera lee su pancarta: «{sign}»',
     alarmUnlocked: 'La tapa se abre con un clic. El botón brilla.',

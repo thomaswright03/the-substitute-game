@@ -83,6 +83,20 @@ export function lettingIn() {
   return windows.reduce((most, _, index) => Math.max(most, lets(index)), 0);
 }
 
+/**
+ * What there is at a point on the window wall, `y` metres up and `z` along it: 'open' (the gap
+ * under a raised sash, or a window with no glass left in it), 'glass', or 'wall'.
+ * @param {number} y
+ * @param {number} z
+ * @returns {'open' | 'glass' | 'wall'}
+ */
+export function wallAt(y, z) {
+  const index = WINDOWS.findIndex((o) => z >= o.z0 && z <= o.z1 && y >= o.y0 && y <= o.y1);
+  if (index < 0) return 'wall';
+  if (windowBroken(index)) return 'open';
+  return y <= WINDOWS[index].y0 + windows[index].lift * LIFT ? 'open' : 'glass';
+}
+
 /** Lifts a window's sash, or pulls it down again. @param {number} index */
 export function toggleWindow(index) {
   const w = windows[index];
