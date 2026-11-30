@@ -74,7 +74,7 @@ export default {
       },
       {
         lead: 'La clase no espera.',
-        body: 'Los alumnos también empiezan a portarse mal mientras pasas lista. Acércate y ayúdalos antes de que se llene su anillo. Quien llega al 100 % se va: por una ventana, por la puerta o por un agujero en la pared. Te baja la nota, y si se va toda la clase, se acabó.',
+        body: 'Los alumnos también empiezan a portarse mal mientras pasas lista. Acércate y ayúdalos antes de que se llene su anillo. Quien llega al 100 % se va: por una ventana, por la puerta o por un agujero en la pared. Te baja la nota.',
       },
       {
         lead: 'Cuidado con la espalda.',

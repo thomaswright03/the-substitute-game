@@ -87,7 +87,7 @@ const EN = {
       },
       {
         lead: 'The class won’t wait.',
-        body: 'Students start acting up during attendance too. Walk over and help before their ring fills up. Anyone who reaches 100% leaves: out of a window, out of the door, or through a hole in the wall. It costs you on the report card, and if the whole class goes, so does the period.',
+        body: 'Students start acting up during attendance too. Walk over and help before their ring fills up. Anyone who reaches 100% leaves: out of a window, out of the door, or through a hole in the wall. It costs you on the report card.',
       },
       {
         lead: 'Watch your back.',

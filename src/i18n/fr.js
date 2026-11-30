@@ -74,7 +74,7 @@ export default {
       },
       {
         lead: 'La classe n’attend pas.',
-        body: 'Les élèves commencent aussi à chahuter pendant l’appel. Allez les aider avant que leur anneau se remplisse. Celui qui atteint 100 % s’en va : par une fenêtre, par la porte ou par un trou dans le mur. Cela vous coûte des points, et si toute la classe part, le cours est fini.',
+        body: 'Les élèves commencent aussi à chahuter pendant l’appel. Allez les aider avant que leur anneau se remplisse. Celui qui atteint 100 % s’en va : par une fenêtre, par la porte ou par un trou dans le mur. Cela vous coûte des points.',
       },
       {
         lead: 'Surveillez vos arrières.',
