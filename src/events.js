@@ -74,10 +74,10 @@ function handleEvent(e) {
       break;
     case 'shouted':
       if (e.result === 'unheard') pushLog(t('log.calledUnheard', { name: n }));
-      else {
-        pushLog(t({ stoppedThrow: 'log.shoutStopped', froze: 'log.shoutFroze', ignored: 'log.shoutIgnored', startled: 'log.shoutStartled' }[e.result], { name: n }));
-        if (e.result === 'startled') studentReacts(e.id, 'answer');
-        else if (e.result !== 'ignored') {
+      // (a name said to somebody who is doing nothing wrong is just a name: nothing comes of it)
+      else if (e.result !== 'startled') {
+        pushLog(t({ stoppedThrow: 'log.shoutStopped', froze: 'log.shoutFroze', ignored: 'log.shoutIgnored' }[e.result], { name: n }));
+        if (e.result !== 'ignored') {
           flashPose(e.id, 'shake', 0.5);
           studentReacts(e.id, 'shouted');
         }

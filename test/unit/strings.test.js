@@ -117,11 +117,6 @@ describe('the string table', () => {
     }
   });
 
-  test('a student who hears their name says “Yes?”: the second of their answers, in every language', () => {
-    const yes = { en: 'Yes?', es: '¿Sí?', fr: 'Oui ?' };
-    for (const [code, { table }] of Object.entries(LANGUAGES)) assert.equal(table.shout.answer[1], yes[code], code);
-  });
-
   test('switching language changes the text, and an unknown code falls back to English', () => {
     try {
       setLanguage('es');

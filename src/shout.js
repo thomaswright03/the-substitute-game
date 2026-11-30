@@ -43,8 +43,6 @@ const REACTIONS = {
   wrongStudent: { sounds: ['grunt'], gap: 0.35, priority: 1 },
   called: { priority: 1 },
   shouted: { sounds: ['gasp'], gap: 0.3, priority: 2 },
-  // their name, said when they are doing nothing wrong: they just answer ("Yes?", the second of the list)
-  answer: { priority: 2, line: 1 },
   nearlyLost: { sounds: ['groan'], gap: 0.7, priority: 2, yell: true },
   // in the dark, with something at the door (triplet.js): the one thing anybody says, and nothing talks over it
   tripleT: { priority: 4 },

@@ -75,7 +75,7 @@ test('during the roll, a name that is nobody’s gets a retort from whoever it s
   await expect(lastLog(page)).toHaveText('Nobody answers to “Gary Inches”.');
 });
 
-test('a student who is behaving answers to their name, and is louder close to and looked at', async ({ page }) => {
+test('a student is louder close to and looked at, and comes from the side they are on', async ({ page }) => {
   await fakeMicrophone(page);
   await fakeSpeech(page);
   await openGame(page);
@@ -88,18 +88,7 @@ test('a student who is behaving answers to their name, and is louder close to an
       s.rules.callName(s.game, id, 1);
     }
     s.game.attendance.callReadyAt = 0;
-    // close enough to Steve to be heard
-    const p = s.world.students.steve.position;
-    s.lookAt(p.x, 1.2, p.z, p.x, p.z + 1.6);
-    s.advance(50);
   });
-  await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
-  await page.evaluate(() => window.__mic.say('Steve'));
-  await expect(page.locator('#log')).toContainText('Steve looks up. They weren’t doing anything.');
-  const said = await hooks(page, (s) => s.shout());
-  expect(said.id).toBe('steve');
-  expect(said.text).toBe('Yes?');
-  expect(await hooks(page, (s) => s.voice.lines().at(-1))).toMatchObject({ id: 'steve', text: said.text });
 
   // from the back of the room, with your back to him, Steve is a murmur; walk up and look at him and he isn't
   const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -123,7 +112,7 @@ test('a student who is behaving answers to their name, and is louder close to an
   expect(hugh.gain).toBeCloseTo(near.gain * 2, 1);
 });
 
-test('a student who hears their name says “Yes?”, and that is all: nothing the teacher says is sent anywhere', async ({ page }) => {
+test('the name of a student who is behaving gets no answer, and nothing the teacher says is sent anywhere', async ({ page }) => {
   const sent = [];
   await page.route('**/api/**', (route) => { sent.push(route.request().url()); return route.fulfill({ status: 404, body: 'Not found' }); });
   await fakeMicrophone(page);
@@ -141,43 +130,27 @@ test('a student who hears their name says “Yes?”, and that is all: nothing t
   });
   await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
   const say = (...readings) => page.evaluate((r) => window.__mic.say(...r), readings);
-
-  // words that only sound like a name call nobody: the class overhears everything
-  await say('I have been meaning to ask who gave you more time');
-  expect(await hooks(page, (s) => s.shout())).toBe(null);
-
-  // his name, in passing: he answers
-  await say('okay I think Steve is up to something');
-  await expect.poll(() => hooks(page, (s) => s.shout()?.text)).toBe('Yes?');
-  expect((await hooks(page, (s) => s.shout()))).toMatchObject({ id: 'steve', text: 'Yes?' });
-  // ...and what is said next is said to nobody: no answer, no box to type in, nothing sent
   const spoken = await hooks(page, (s) => s.voice.lines().length);
+  const logged = await page.locator('#log div').count();
+
+  // a streamer talking about him to somebody else: he has heard it, and has nothing to say
+  await say('okay I think Steve is up to something');
+  await expect(page.locator('#heardPill')).toContainText('Steve is up to something');
+  await hooks(page, (s) => s.advance(800));
   await say('what are you doing back there');
   await hooks(page, (s) => s.advance(800));
+  expect(await hooks(page, (s) => s.shout())).toBe(null);
   expect(await hooks(page, (s) => s.voice.lines().length)).toBe(spoken);
-  await expect(page.locator('#heardPill')).not.toContainText('Steve');
+  expect(await page.locator('#log div').count()).toBe(logged);
   await expect(page.locator('#deskSayBox')).toHaveCount(0);
-  expect(sent).toEqual([]);
-});
 
-test('without a microphone, the call key says the name of the student in the crosshairs', async ({ page }) => {
-  await fakeSpeech(page);
-  await openGame(page);
-  await startRound(page);
-  await freezeRandomness(page);
-  await hooks(page, (s) => {
-    for (const id of [...s.game.attendance.remaining]) {
-      s.game.attendance.callReadyAt = 0;
-      s.rules.callName(s.game, id, 1);
-    }
-    s.game.attendance.callReadyAt = 0;
-    s.game.tuning.hearQuiet = 30;
-  });
-  await faceStudent(page, 'benDover');
-  await expect(page.locator('#actRollCall')).toContainText('Say Ben Dover’s name');
-  await page.keyboard.press('q');
-  await expect.poll(() => hooks(page, (s) => s.shout()?.text)).toBe('Yes?');
-  expect(await hooks(page, (s) => s.shout())).toMatchObject({ id: 'benDover', text: 'Yes?' });
+  // the name of one who is acting up still stops them in their tracks
+  await activate(page, 'benDover', 40);
+  await hooks(page, (s) => { s.game.attendance.callReadyAt = 0; });
+  await say('Ben Dover');
+  await expect(page.locator('#log')).toContainText('Ben Dover');
+  await expect.poll(() => hooks(page, (s) => s.game.students.benDover.frozenUntil > s.game.elapsed)).toBe(true);
+  expect(sent).toEqual([]);
 });
 
 test('the game’s own voices coming back through the microphone are not taken for the teacher', async ({ page }) => {
