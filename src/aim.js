@@ -163,7 +163,7 @@ export function inSlapRange() {
   return S.aim.distance <= S.game.tuning.slapRange;
 }
 
-/** The student the teacher can slap or throw at now, or null: anyone in the crosshairs, outside the seating chart. */
+/** The student the teacher can slap now, or null: anyone in the crosshairs, outside the seating chart. */
 function touchTarget() {
   if (!S.running || frozen() || S.seatChartOpen) return null;
   return S.aim.studentId;
@@ -175,10 +175,14 @@ export function slapAction() {
   if (R.slap(S.game, id)) emit('rulesChanged');
 }
 
+/** Whether the throw key would throw something now: there is something in a hand to throw, and nothing has the teacher's attention. */
+export function canThrow() {
+  return S.running && !frozen() && !S.seatChartOpen && S.game.stash.length > 0;
+}
+
+/** The throw key: what the teacher is carrying goes wherever they are looking, student or no student (effects.js). */
 export function peltAction() {
-  const id = touchTarget();
-  if (!id) return;
-  if (R.pelt(S.game, id)) emit('rulesChanged');
+  if (canThrow() && R.throwItem(S.game)) emit('rulesChanged');
 }
 
 export function disciplineAction() {

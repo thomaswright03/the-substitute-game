@@ -32,6 +32,7 @@ import { hangmanLuck, hangmanNow } from './hangman.js';
 import { timeoutNow } from './timeout.js';
 import { gunNow } from './gun.js';
 import { handsShown } from './hands.js';
+import { thrownNow } from './effects.js';
 import { yellNow } from './yell.js';
 import { culpritNow } from './culprit.js';
 
@@ -125,6 +126,7 @@ export function exposeTestHooks() {
     timeout: timeoutNow,
     gun: gunNow,
     hands: handsShown,
+    thrown: thrownNow,
     yell: yellNow,
     culprit: culpritNow,
     hangmanLuck,

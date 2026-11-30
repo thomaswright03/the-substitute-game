@@ -247,13 +247,14 @@ export function holdInRightHand(thing) {
 }
 
 /**
- * Starts one of the right hand's moves.
+ * Starts one of the right hand's moves (or, a throw from the left hand, the left's).
  * @param {'slap' | 'throw' | 'help' | 'zap' | 'fire'} move
+ * @param {'left' | 'right'} [hand] the hand that throws
  */
-export function handAction(move) {
+export function handAction(move, hand = 'right') {
   if (!right || !left) return;
   // (a hand with the pistol in it doesn't let go of it to throw something else: the left one throws)
-  if (move === 'throw' && kept) {
+  if (move === 'throw' && hand === 'left') {
     left.motion = LEFT_THROW;
     left.t = 0;
     return;

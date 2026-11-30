@@ -8,7 +8,7 @@ import { onSwap, renderSeatChart } from './seating.js';
 import { markCulprit } from './culprit.js';
 import { gunEmpty, gunHit, gunMissed } from './gun.js';
 import { yellAt } from './yell.js';
-import { clearProjectile, dropOnFloor, hitFlash, holdToThrow, launchProjectile, slapVisual, throwAtStudent } from './effects.js';
+import { clearProjectile, dropOnFloor, hitFlash, holdToThrow, launchProjectile, slapVisual, smacked, throwFromHand } from './effects.js';
 import { gatherStorm, strike } from './lightning.js';
 import { handAction } from './hands.js';
 import { startPrincipal } from './principal.js';
@@ -136,15 +136,20 @@ function handleEvent(e) {
         slapVisual(e.id);
         studentReacts(e.id, 'slap');
       } else if (e.item) {
+        // (something thrown has reached them: effects.js flew it there)
         play('bonk');
         pushLog(t('log.pelt', { name: n, item: t('items.' + e.item) }));
         if (e.angry) pushLog(t('log.peltFumes', { name: n }));
-        handAction('throw');
-        throwAtStudent(e.id, e.item);
+        smacked(e.id);
         studentReacts(e.id, 'pelt');
       }
       break;
     }
+    // the teacher throws what they are carrying, wherever they are looking
+    case 'thrown':
+      handAction('throw', e.hand);
+      throwFromHand(e.item, e.hand);
+      break;
     case 'swap': onSwap(e); break;
     case 'throwWindup':
       play('windup', { from: world.students[e.id].position, who: e.id });

@@ -12,7 +12,7 @@ import { STUDENTS, TEACHER_DESK } from './data.js';
 import * as R from './rules.js';
 import { el } from './dom.js';
 import { S } from './session.js';
-import { CHAIR, buildDesks, buildRoom, deskPosition, seatPosition, setSunShadows } from './scene.js';
+import { CHAIR, DESK, buildDesks, buildRoom, deskPosition, seatPosition, setSunShadows } from './scene.js';
 import { setAtmosphere, updateAtmosphere } from './atmosphere.js';
 import { updateProtest } from './protest.js';
 import { DECOR_COLLIDERS, setDoorOpen } from './decor.js';
@@ -47,6 +47,8 @@ export const world = {
   principalPromise: null,
   /** @type {{minX: number, maxX: number, minZ: number, maxZ: number}[]} */
   boxColliders: [],
+  /** @type {import('./flight.js').Box[]} what a thrown thing lands on or bounces off: the furniture, each piece as high as it stands */
+  solids: [],
 };
 
 // The frame is drawn in linear light into a floating-point buffer, then finished in passes:
@@ -273,6 +275,9 @@ export async function buildWorld(onProgress) {
   const td = TEACHER_DESK;
   world.boxColliders.push({ minX: td.x - td.halfWidth, maxX: td.x + td.halfWidth, minZ: td.z - td.halfDepth, maxZ: td.z + td.halfDepth });
   world.boxColliders.push(...DECOR_COLLIDERS);
+  // (for what is thrown: the desk tops, without the chairs behind them, whose sitters are what gets hit)
+  for (const d of places) world.solids.push({ minX: d.x - 0.56, maxX: d.x + 0.56, minZ: d.z - 0.37, maxZ: d.z + 0.36, top: DESK.topY });
+  world.solids.push({ minX: td.x - td.halfWidth, maxX: td.x + td.halfWidth, minZ: td.z - td.halfDepth, maxZ: td.z + td.halfDepth, top: 0.76 }, ...DECOR_COLLIDERS);
   for (const s of STUDENTS) {
     const group = buildCharacter({ id: s.id, type: s.type });
     group.name = 'student-' + s.id;

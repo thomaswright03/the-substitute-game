@@ -19,14 +19,14 @@ export const WINDOWS = [-4.4, -1.7, 1.0, 3.7].map((z) => ({ x: W, z0: z - 1.0, z
 /** Where the cubbies, the bin and the tall plant stand (the corner by the door is kept clear for the timeout chairs). */
 const CUBBIES_Z = 3.3, BIN = { x: -1.72, z: BACK - 0.35 }, PLANT = { x: W - 0.45, z: FRONT + 0.5 };
 
-/** What the teacher can't walk through: {minX, maxX, minZ, maxZ} boxes, in metres. */
+/** What the teacher can't walk through: {minX, maxX, minZ, maxZ} boxes, in metres. (`top`: how high each stands, for what is thrown at it.) */
 export const DECOR_COLLIDERS = [
-  { minX: 0.95, maxX: 3.45, minZ: BACK - 0.42, maxZ: BACK }, // the bookshelf
-  { minX: -W, maxX: -W + 0.46, minZ: CUBBIES_Z - 1.15, maxZ: CUBBIES_Z + 1.15 }, // the cubbies
-  { minX: PLANT.x - 0.4, maxX: PLANT.x + 0.4, minZ: PLANT.z - 0.4, maxZ: PLANT.z + 0.4 }, // the tall plant in its pot
-  { minX: BIN.x - 0.2, maxX: BIN.x + 0.2, minZ: BIN.z - 0.2, maxZ: BACK }, // the bin
+  { minX: 0.95, maxX: 3.45, minZ: BACK - 0.42, maxZ: BACK, top: 1.5 }, // the bookshelf
+  { minX: -W, maxX: -W + 0.46, minZ: CUBBIES_Z - 1.15, maxZ: CUBBIES_Z + 1.15, top: 1.14 }, // the cubbies
+  { minX: PLANT.x - 0.4, maxX: PLANT.x + 0.4, minZ: PLANT.z - 0.4, maxZ: PLANT.z + 0.4, top: 1.5 }, // the tall plant in its pot
+  { minX: BIN.x - 0.2, maxX: BIN.x + 0.2, minZ: BIN.z - 0.2, maxZ: BACK, top: 0.4 }, // the bin
   // the timeout chairs, and whoever is sitting on them
-  { minX: -W, maxX: TIMEOUT.x + 0.27, minZ: Math.min(...TIMEOUT.seats) - 0.3, maxZ: BACK },
+  { minX: -W, maxX: TIMEOUT.x + 0.27, minZ: Math.min(...TIMEOUT.seats) - 0.3, maxZ: BACK, top: 0.45 },
 ];
 
 const trimMat = new THREE.MeshStandardMaterial({ color: 0xf2ecdd, roughness: 0.55 });

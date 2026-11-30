@@ -73,6 +73,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  *   | {type: 'swap', a: string, b: string, separated: string[][], together: string[][]}
  *   | {type: 'hit', id: string, first: boolean, item: import('./data.js').ItemId, brazen: boolean}
  *   | {type: 'dropped', item: import('./data.js').ItemId}
+ *   | {type: 'thrown', item: import('./data.js').ItemId, hand: 'left' | 'right'}
  *   | {type: 'gunTaken', rounds: number}
  *   | {type: 'shot', id: string, left: number}
  *   | {type: 'gunFired', left: number}
@@ -1111,14 +1112,38 @@ export function slap(game, id) {
 }
 
 /**
- * Throws the first thing the teacher is carrying at a student.
+ * The teacher throws the first thing they are carrying (wherever they are looking: effects.js
+ * has its flight). Returns what it was, or null when there was nothing to throw.
+ * @param {Game} game
+ */
+export function throwItem(game) {
+  if (game.phase === 'over' || !game.stash.length) return null;
+  // (the right hand throws, unless it has the pistol in it)
+  const hand = hands(game).right === 'gun' ? 'left' : 'right';
+  const item = /** @type {import('./data.js').ItemId} */ (game.stash.shift());
+  emit(game, { type: 'thrown', item, hand });
+  return item;
+}
+
+/**
+ * Something the teacher threw has come down without hitting anybody (or has dropped off the one
+ * it hit): it is on the floor now, for the teacher to pick up again.
+ * @param {Game} game
+ * @param {import('./data.js').ItemId} item
+ */
+export function landItem(game, item) {
+  game.floor.push({ id: null, item });
+}
+
+/**
+ * Something the teacher threw has hit a student.
  * @param {Game} game
  * @param {string} id
+ * @param {import('./data.js').ItemId} item
  */
-export function pelt(game, id) {
-  if (!canTouch(game, id) || !game.stash.length) return false;
+export function pelt(game, id, item) {
+  if (!canTouch(game, id)) return false;
   const t = game.tuning;
-  const item = /** @type {import('./data.js').ItemId} */ (game.stash.shift());
   game.counters.pelts++;
   game.students[id].caughtUntil = -1;
   const angry = !game.students[id].active;

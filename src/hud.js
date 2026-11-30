@@ -8,7 +8,8 @@ import { el, keyedLabel, setText } from './dom.js';
 import { S, frozen, name } from './session.js';
 import { project, world } from './world.js';
 import { characterData } from './characters.js';
-import { currentContext, disciplineAction, inSlapRange, peltAction, primaryAction, slapAction } from './aim.js';
+import { canThrow, currentContext, disciplineAction, inSlapRange, peltAction, primaryAction, slapAction } from './aim.js';
+import { thrownAt } from './effects.js';
 import { calling, callsByVoice, startCalling, stopCalling } from './call.js';
 import { talkingTo } from './converse.js';
 import { toggleSeatChart } from './seating.js';
@@ -200,15 +201,16 @@ function handsKey(ctx, game) {
   if (ctx && ctx.kind === 'window') return speaking + armed + windowOpen(Number(ctx.id));
   if (!touchable(ctx)) return speaking + armed;
   const slap = inSlapRange() && R.canSlap(game, ctx ? ctx.id : '') ? 's' : '';
-  return speaking + armed + slap + game.stash.join(',');
+  return speaking + armed + slap;
 }
 
 /**
  * @param {{kind: string, id: string} | null} ctx
  * @param {import('./rules.js').Game} game
  * @param {boolean} canAsk
+ * @param {string} throwing what would be thrown now, and at whom
  */
-function samePromptInputs(ctx, game, canAsk) {
+function samePromptInputs(ctx, game, canAsk, throwing) {
   const kind = ctx ? ctx.kind : null, id = ctx ? ctx.id : null;
   // the help prompt for the phone and the arguer changes with their state
   let phase = 0;
@@ -218,7 +220,7 @@ function samePromptInputs(ctx, game, canAsk) {
     if (type === 'phone') phase = R.phoneWarned(game, id) ? 1 : 0;
     else if (type === 'argue') phase = R.argueReady(game, id) ? 1 : 0;
   }
-  const hands = handsKey(ctx, game);
+  const hands = handsKey(ctx, game) + '|' + throwing;
   const same = kind === shown.kind && id === shown.id && S.seatFirst === shown.seatFirst
     && phase === shown.phase && canAsk === shown.canAsk && S.running === shown.running && S.seatChartOpen === shown.chart
     && S.isTouch === shown.touch && currentLanguage() === shown.language && keyLabelsVersion() === shown.keys && hands === shown.hands;
@@ -246,7 +248,10 @@ export function updatePromptAndActions() {
   if (el.heardPill.hidden === !!pill) el.heardPill.hidden = !pill;
   if (pill) setText(el.heardPill, pill);
   el.heardPill.classList.toggle('muted', !!pill && calling.muted);
-  if (samePromptInputs(ctx, game, canAsk)) return;
+  // what is carried can be thrown wherever the teacher is looking: at the student the crosshair is on, if it is on one
+  const thrown = canThrow() ? game.stash[0] : undefined;
+  const thrownTo = thrown ? thrownAt() : null;
+  if (samePromptInputs(ctx, game, canAsk, thrown ? thrown + '>' + thrownTo : '')) return;
   /** @type {{key: string | null, text: string}[]} */
   const parts = [];
   /** @type {string | null} */
@@ -336,10 +341,8 @@ export function updatePromptAndActions() {
     }
   }
   const canSlapNow = !!ctx && touchable(ctx) && inSlapRange() && R.canSlap(game, ctx.id);
-  const thrown = game.stash[0];
-  const canThrowNow = !!ctx && touchable(ctx) && !!thrown;
   if (ctx && canSlapNow) parts.push({ key: keyLabel('slap'), text: t('prompt.slap', { name: name(ctx.id) }) });
-  if (ctx && canThrowNow) parts.push({ key: keyLabel('pelt'), text: t('prompt.pelt', { name: name(ctx.id), item: t('items.' + thrown) }) });
+  if (thrown && thrownTo) parts.push({ key: keyLabel('pelt'), text: t('prompt.pelt', { name: name(thrownTo), item: t('items.' + thrown) }) });
   // with the pistol in hand, anybody in the crosshairs can be shot (and the key fires it at nobody, too)
   const armed = S.running && !frozen() && game.gun.held;
   if (ctx && armed && touchable(ctx)) parts.push({ key: keyLabel('fire'), text: t('prompt.fire', { name: name(ctx.id) }) });
@@ -352,8 +355,8 @@ export function updatePromptAndActions() {
   if (showDiscipline) setButton(el.actDiscipline, keyLabel('discipline'), t('actions.discipline'));
   el.actSlap.hidden = !canSlapNow;
   if (canSlapNow) setButton(el.actSlap, keyLabel('slap'), t('actions.slap'));
-  el.actPelt.hidden = !canThrowNow;
-  if (canThrowNow) setButton(el.actPelt, keyLabel('pelt'), t('actions.pelt') + ' ' + t('items.' + thrown));
+  el.actPelt.hidden = !thrown;
+  if (thrown) setButton(el.actPelt, keyLabel('pelt'), t('actions.pelt') + ' ' + t('items.' + thrown));
   el.actFire.hidden = !armed;
   if (armed) setButton(el.actFire, keyLabel('fire'), t('actions.fire'));
   el.actRollCall.hidden = !canAsk;

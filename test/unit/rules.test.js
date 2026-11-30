@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   adjacentFriend, argueReady, callName, canCall, chaos, classReacts, collectItem, discipline, disciplineEligibility, disciplineMenu,
-  atTheDesk, dismiss, escalationRate, escapedStudents, freeHands, hands, help, interventions, nextName, pelt, removedStudents, report, shoutAt, slap, summon, swapSeats, takeFromDesk, takeGun, tick,
+  atTheDesk, dismiss, escalationRate, escapedStudents, freeHands, hands, help, interventions, landItem, nextName, pelt, removedStudents, report, shoutAt, slap, summon, swapSeats, takeFromDesk, takeGun, throwItem, tick,
   timeUntilArgueReady,
 } from '../../src/rules.js';
 import { DESK_ITEMS, STUDENTS, TUNING } from '../../src/data.js';
@@ -826,7 +826,7 @@ describe('hands-on teaching: slaps and thrown things', () => {
   test('you can only throw what you carry: confiscated things, or ones that hit you', () => {
     const game = newGame();
     noSpawns(game);
-    assert.equal(pelt(game, 'steve'), false, 'nothing to throw');
+    assert.equal(throwItem(game), null, 'nothing to throw');
     game.students.dixieNormous.items = game.students.dixieNormous.items.slice(1);
     game.throw = { id: 'dixieNormous', phase: 'windup', t: 0, item: game.kit[0] };
     run(game, TUNING.throwWindup + TUNING.throwFlight + 0.05, { facingBoard: false });
@@ -844,11 +844,43 @@ describe('hands-on teaching: slaps and thrown things', () => {
     noSpawns(game);
     game.stash.push('apple');
     activateNow(game, 'mikeOxlong', 80);
-    assert.equal(pelt(game, 'mikeOxlong'), true);
+    assert.equal(throwItem(game), 'apple');
+    assert.deepEqual(game.stash, [], 'it has left the hand');
+    assert.deepEqual(eventsOf(game, 'thrown').map((e) => [e.item, e.hand]), [['apple', 'right']]);
+    assert.equal(game.counters.pelts, 0, 'nobody has been hit yet');
+    assert.equal(pelt(game, 'mikeOxlong', 'apple'), true);
     assert.equal(game.students.mikeOxlong.escalation, 80 - TUNING.peltCalm);
-    assert.deepEqual(game.stash, []);
     assert.equal(eventsOf(game, 'teacherHit')[0].item, 'apple');
     assert.ok(report(game).deductions.some((d) => d.kind === 'pelts'));
+  });
+
+  test('a throw is a throw whether or not anybody is in the way: what misses lies on the floor, to be picked up again', () => {
+    const game = newGame();
+    noSpawns(game);
+    game.stash.push('apple', 'mug');
+    assert.equal(throwItem(game), 'apple');
+    // nobody was hit: no points lost, nobody upset, and it is on the floor
+    landItem(game, 'apple');
+    assert.equal(game.counters.pelts, 0);
+    assert.equal(eventsOf(game, 'teacherHit').length, 0);
+    assert.equal(report(game).deductions.some((d) => d.kind === 'pelts'), false);
+    assert.deepEqual(game.floor, [{ id: null, item: 'apple' }]);
+    assert.equal(collectItem(game, 'apple'), true);
+    assert.deepEqual(game.stash, ['mug', 'apple']);
+    assert.deepEqual(game.floor, []);
+    // one that does hit somebody who was behaving upsets them, as it always did
+    throwItem(game);
+    assert.equal(pelt(game, 'steve', 'mug'), true);
+    assert.equal(game.students.steve.active, true);
+    assert.equal(eventsOf(game, 'teacherHit')[0].angry, true);
+    assert.equal(game.counters.pelts, 1);
+    // and nothing is thrown, and nobody hit, once the period is over or the student is gone
+    game.students.moeLester.removed = true;
+    assert.equal(pelt(game, 'moeLester', 'apple'), false);
+    game.phase = 'over';
+    assert.equal(throwItem(game), null);
+    assert.equal(pelt(game, 'steve', 'apple'), false);
+    assert.deepEqual(game.stash, ['apple']);
   });
 
   test('the teacher carries one thing in each hand, and no more', () => {
@@ -872,7 +904,7 @@ describe('the teacher’s two hands', () => {
     assert.deepEqual(hands(game), { left: 'apple', right: 'mug' });
     assert.equal(freeHands(game), 0);
     // the right hand throws, and what the left had is passed across to it
-    assert.equal(pelt(game, 'steve'), true);
+    assert.equal(throwItem(game), 'mug');
     assert.deepEqual(hands(game), { left: null, right: 'apple' });
   });
 
@@ -905,7 +937,8 @@ describe('the teacher’s two hands', () => {
     game.floor.push({ id: 'steve', item: 'pencil' });
     assert.equal(collectItem(game, 'pencil'), false);
     assert.equal(game.floor.length, 1);
-    assert.equal(pelt(game, 'steve'), true, 'the left hand throws');
+    assert.equal(throwItem(game), 'mug');
+    assert.equal(eventsOf(game, 'thrown')[0].hand, 'left', 'the left hand throws');
     assert.deepEqual(hands(game), { left: null, right: 'gun' });
     assert.equal(eventsOf(game, 'dropped').length, 0);
   });
@@ -941,7 +974,7 @@ describe('the teacher’s two hands', () => {
     assert.deepEqual(game.stash, ['mug', 'apple']);
     assert.deepEqual(game.floor, [{ id: 'dixieNormous', item: game.kit[0] }]);
     // (with a hand free it is kept, as before)
-    pelt(game, 'steve');
+    throwItem(game);
     game.throw = { id: 'steve', phase: 'windup', t: 0, item: game.kit[1] };
     run(game, TUNING.throwWindup + TUNING.throwFlight + 0.05, { facingBoard: false });
     assert.equal(eventsOf(game, 'caught')[1].kept, true);
@@ -962,8 +995,9 @@ describe('the things on the teacher’s own desk', () => {
     assert.equal(takeFromDesk(game, mug), false, 'it is not there to take twice');
     assert.equal(takeFromDesk(game, 99), false);
     activateNow(game, 'steve', 60);
-    assert.equal(pelt(game, 'steve'), true);
+    assert.equal(throwItem(game), 'mug');
     assert.deepEqual(game.stash, []);
+    assert.equal(pelt(game, 'steve', 'mug'), true);
     assert.equal(eventsOf(game, 'teacherHit')[0].item, 'mug');
   });
 
