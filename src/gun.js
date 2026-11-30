@@ -1,6 +1,6 @@
 // The pistol. One of the men at the protest has one, held up in his fist where the others have a
-// sign: the same man every period, in front of the third window. Open a window and ask him for
-// it ("Can I have that?") and he hands it in. After that it is in the teacher's right hand, with
+// sign: the same man every period, in front of the third window. Open that window and ask him for
+// it ("Can I have that?", "Give me that") and he hands it in. After that it is in the teacher's right hand, with
 // six rounds in it, and the fire key fires it at whoever is in the crosshairs.
 // It is a cartoon: there is a bang and a flash, and a student who is hit goes over backwards and
 // lies there with their eyes going round for the rest of the period (yell.js lays them out). No
@@ -12,7 +12,7 @@ import { ROOM, STUDENTS } from './data.js';
 import { S, frozen, name } from './session.js';
 import { camera, scene, world } from './world.js';
 import { armedProtester, chanting } from './protest.js';
-import { openWindowNear } from './crowd.js';
+import { windowNear } from './crowd.js';
 import { handAction, holdInRightHand } from './hands.js';
 import { layOut } from './yell.js';
 import { currentContext, watchedStudent } from './aim.js';
@@ -108,10 +108,17 @@ export function buildGun() {
 
 /* ---------------- asking for it ---------------- */
 
-/** Whether asking would get it: he still has it, he is still a protester, and there is a window open to pass it through. */
-export function canAskForGun() {
+/**
+ * Whether asking would get it: he still has it, he is still a protester, and the window he is
+ * standing at (the third from the board) is open for it to be passed through. No other window
+ * will do: he is not at them.
+ * @param {number} [at] the window the teacher is at, when the asking is done by looking at one
+ */
+export function canAskForGun(at) {
   const hand = armedProtester();
-  return gun.where === 'outside' && !!made && !!hand && S.running && !frozen() && S.game.phase !== 'over' && chanting() >= 1 && !!openWindowNear(hand.at.z);
+  if (gun.where !== 'outside' || !made || !hand || !S.running || frozen() || S.game.phase === 'over' || chanting() < 1) return false;
+  const his = windowNear(hand.at.z);
+  return his.open && (at === undefined || at === his.index);
 }
 
 /** @param {string} key */
@@ -124,11 +131,9 @@ function lines(key) {
 function askForGun() {
   const hand = armedProtester();
   if (!canAskForGun() || !hand) return false;
-  const way = openWindowNear(hand.at.z);
-  if (!way) return false;
   gun.where = 'asked';
   gun.t = 0;
-  gun.by = way.z;
+  gun.by = windowNear(hand.at.z).z;
   const says = lines('gun.sure');
   const line = says[Math.floor(Math.random() * says.length)] || '';
   pushLog(t('log.gunAsked', { line }));
@@ -279,11 +284,11 @@ export function gunNow() {
 }
 
 export function setupGun() {
-  // the words, with a window open and the pistol still his (the microphone hears them whenever they are said)
+  // the words, with his window open and the pistol still his (the microphone hears them whenever they are said)
   onPhrase((heard) => canAskForGun() && asksForIt(heard) && askForGun());
-  // without a microphone: the call key, looking at an open window from close by
+  // without a microphone: the call key, looking at his window from close by, with it open
   onCallKey(() => {
     const ctx = currentContext();
-    return !!ctx && ctx.kind === 'window' && askForGun();
+    return !!ctx && ctx.kind === 'window' && canAskForGun(Number(ctx.id)) && askForGun();
   });
 }

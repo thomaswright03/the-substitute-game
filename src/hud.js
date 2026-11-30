@@ -232,7 +232,7 @@ export function updatePromptAndActions() {
   // the button (like its key) is held to mute; without one, the button does the talking
   const voice = callsByVoice();
   // (at an open window, with a man outside who has a pistol, it is how he is asked for it)
-  const askGun = !!ctx && ctx.kind === 'window' && canAskForGun();
+  const askGun = !!ctx && ctx.kind === 'window' && canAskForGun(Number(ctx.id));
   const canAsk = S.running && (voice || (!frozen() && (game.phase === 'attendance' || touchable(ctx) || asideWaiting() || askGun || (!!ctx && (ctx.kind === 'seated' || ctx.kind === 'visitor')))));
   // a pill shows what the microphone is making of the teacher's words, who they are being said
   // to, and when it is muted (during the roll the attendance panel shows all that)

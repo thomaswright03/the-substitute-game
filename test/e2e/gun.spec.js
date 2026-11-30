@@ -28,10 +28,11 @@ async function quietClass(page) {
   });
 }
 
-// Stands the teacher close to the third window, looking at its sash.
-async function atTheWindow(page) {
-  await hooks(page, async (s) => { s.lookAt(4.76, 1.5, 1, 3.4, 1); await s.advance(100); await s.advance(100); });
-  expect(await hooks(page, (s) => ({ ...s.context() }))).toEqual({ kind: 'window', id: '2' });
+// Stands the teacher close to a window, looking at its sash: the third from the board (the one
+// the man with the pistol is standing at) unless another is asked for.
+async function atTheWindow(page, index = 2) {
+  await hooks(page, async (s, z) => { s.lookAt(4.76, 1.5, z, 3.4, z); await s.advance(100); await s.advance(100); }, [-4.4, -1.7, 1, 3.7][index]);
+  expect(await hooks(page, (s) => ({ ...s.context() }))).toEqual({ kind: 'window', id: String(index) });
 }
 
 // Looks at a student from well across the room, with nobody else in the line of fire: the front
@@ -85,7 +86,25 @@ test('asked for at an open window, the protester hands his pistol in; it fires s
   await play(page, 0.5);
   expect((await gun(page)).where).toBe('outside');
 
-  // open, there is: on the call key, for want of a microphone
+  // nor through any window but his: the one next to it, open, offers nothing and gets nothing
+  await atTheWindow(page, 1);
+  await page.keyboard.press('e');
+  await play(page, 1);
+  expect(await hooks(page, (s) => s.crowd().open)).toEqual([false, true, false, false]);
+  expect((await gun(page)).canAsk).toBe(false);
+  await expect(page.locator('#prompt')).toHaveText('EClose the window');
+  await expect(page.locator('#actRollCall')).not.toHaveText('QAsk for his gun');
+  await page.keyboard.press('q');
+  await play(page, 0.5);
+  expect((await gun(page)).where).toBe('outside');
+  // (and with that one open, his own, still shut, does not offer it either)
+  await atTheWindow(page);
+  await expect(page.locator('#prompt')).toHaveText('EOpen the window');
+  await page.keyboard.press('q');
+  await play(page, 0.5);
+  expect((await gun(page)).where).toBe('outside');
+
+  // his, open, does: on the call key, for want of a microphone
   await page.keyboard.press('e');
   await play(page, 1);
   expect((await gun(page)).canAsk).toBe(true);
@@ -201,7 +220,7 @@ test('asked for at an open window, the protester hands his pistol in; it fires s
     .toMatchObject({ knocked: [], shot: 0 });
 });
 
-test('with a microphone the words do it: “Can I have that?”, but only with a window open and while he still has it', async ({ page }) => {
+test('with a microphone the words do it: “Can I have that?” or “Give me that”, but only with his window open and while he still has it', async ({ page }) => {
   await fakeMicrophone(page);
   await fakeSpeech(page);
   await openGame(page);
@@ -214,7 +233,16 @@ test('with a microphone the words do it: “Can I have that?”, but only with a
   await play(page, 0.5);
   expect((await gun(page)).where).toBe('outside');
 
-  // with one open the prompt says what to say, and ordinary talk is still just talk
+  // nor with some other window open: he is not at that one
+  await atTheWindow(page, 3);
+  await page.keyboard.press('e');
+  await play(page, 1);
+  await expect(page.locator('#prompt')).toHaveText('EClose the window');
+  await page.evaluate(() => window.__mic.say('give me that'));
+  await play(page, 0.5);
+  expect(await gun(page)).toMatchObject({ where: 'outside', canAsk: false });
+
+  // with his open the prompt says what to say, and ordinary talk is still just talk
   await atTheWindow(page);
   await page.keyboard.press('e');
   await play(page, 1);
@@ -224,7 +252,7 @@ test('with a microphone the words do it: “Can I have that?”, but only with a
   expect((await gun(page)).where).toBe('outside');
   // ...from anywhere in the room, however the recogniser writes it down
   await hooks(page, async (s) => { s.lookAt(0, 1.5, 6, -3, -2); await s.advance(100); });
-  await page.evaluate(() => window.__mic.say('could I get that please', 'could i get that, please?'));
+  await page.evaluate(() => window.__mic.say('give me that', 'Give me that.'));
   expect((await gun(page)).where).toBe('asked');
   await expect(page.locator('#log')).toContainText('You ask the man at the window for his pistol.');
   // (it was not taken for somebody's name, or shouted at anybody)
