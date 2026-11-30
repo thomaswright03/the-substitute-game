@@ -74,7 +74,7 @@
 
     <header class="hud" id="hud">
       <div class="badge clock">
-        <div class="label" data-i18n="hud.clock">Bell Schedule</div>
+        <div class="label" id="clockLabel" data-i18n="hud.clock">Bell Schedule</div>
         <div class="value" id="clockValue">9:05</div>
         <div class="track"><div class="fill" id="clockFill"></div></div>
       </div>
@@ -324,6 +324,7 @@
             <button class="btn secondary small" id="pauseSettingsBtn" type="button" data-open="settingsOverlay"><svg class="ico" aria-hidden="true"><use href="#i-gear"></use></svg><span data-i18n="settings.title">Settings</span></button>
           </div>
           <div class="linkRow">
+            <button class="linkBtn" id="pauseSummaryBtn" type="button" data-i18n="pause.summary" hidden>See period summary</button>
             <button class="linkBtn" id="restartFromPause" type="button" data-i18n="pause.restart">Restart the period</button>
             <button class="linkBtn" id="pauseMenuBtn" type="button" data-i18n="pause.menu">Back to menu</button>
           </div>
@@ -338,6 +339,18 @@
         <div class="btnStack">
           <button class="btn danger" id="confirmYes" type="button"></button>
           <button class="btn secondary" id="confirmNo" type="button"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- the bell: stay on past it, or see how the period went (round.js) -->
+    <div class="overlay" id="bellOverlay" role="alertdialog" aria-modal="true" aria-labelledby="bellTitle" aria-describedby="bellBody" hidden>
+      <div class="panel confirmPanel" id="bellPanel" tabindex="-1">
+        <h2 id="bellTitle" data-i18n="bell.title">Class finished!</h2>
+        <p id="bellBody" data-i18n="bell.body">The bell has rung. Keep going for as long as you like, or see how the period went.</p>
+        <div class="btnStack">
+          <button class="btn" id="bellStayBtn" type="button" data-i18n="bell.stay">Keep going</button>
+          <button class="btn secondary" id="bellSummaryBtn" type="button" data-i18n="bell.summary">See period summary</button>
         </div>
       </div>
     </div>

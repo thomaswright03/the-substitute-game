@@ -660,7 +660,7 @@ test('until he hands it over, the man outside fires it into the air: a few shots
   expect((await gun(page)).outsideShots).toBe(before);
 });
 
-test('when the last student in the room goes down, there is nobody left to teach', async ({ page }) => {
+test('when the last student in the room goes down, the period still runs on to the bell', async ({ page }) => {
   await openGame(page);
   await startRound(page);
   await quietClass(page);
@@ -682,10 +682,15 @@ test('when the last student in the room goes down, there is nobody left to teach
   await page.keyboard.press('x');
   await hooks(page, (s) => s.advance(30));
   expect(await hooks(page, (s, id) => s.game.students[id].shot, last)).toBe(true);
-  await hooks(page, (s) => s.fastForward(s.game.tuning.emptyRoomDelay + 1));
+  // an empty room is still a period: nothing ends until the bell
+  await hooks(page, (s) => s.fastForward(20));
+  await play(page, 0.5);
+  expect(await hooks(page, (s) => ({ phase: s.game.phase, running: s.running }))).toEqual({ phase: 'lesson', running: true });
+  await expect(page.locator('#endOverlay')).toBeHidden();
+  await hooks(page, (s) => s.fastForward(s.game.tuning.period));
   await expect(page.locator('#endOverlay')).toBeVisible();
-  await expect(page.locator('#endTitle')).toHaveText('Nobody Left to Teach');
-  expect(await hooks(page, (s) => s.game.outcome)).toMatchObject({ won: false, reason: 'empty' });
+  await expect(page.locator('#endTitle')).toHaveText('You Made It');
+  expect(await hooks(page, (s) => s.game.outcome)).toEqual({ won: true, reason: 'bell' });
   await page.locator('#endTitle').click();
   await expect(page.locator('#statShot')).toHaveText('8');
 });

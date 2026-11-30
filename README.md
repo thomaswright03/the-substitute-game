@@ -52,7 +52,8 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
    gently than later on). Each one has a physical tell and a ring that fills as they
    escalate. Walk over and **help** (E). Anyone who reaches 100% leaves: they dive out of a window
    (the glass goes with them), race out of the door, or open a portal in the wall and step through
-   it. Each one costs points on the report card, and if the whole class goes the period is lost.
+   it. Each one costs points on the report card. (Even with nobody left in the room, the period
+   runs on to the bell.)
    - The phone takes two presses: a warning, then taking the phone.
    - The arguer can only be calmed while he pauses for breath (his ring glows green).
      Interrupting him makes it worse.
@@ -123,8 +124,11 @@ back. Getting up (E, or walking off) ends the conversation, so the game asks fir
 your desk is no trouble, but the
 rest of the class carries on behind them.
 
-Reach the bell and you get a report card (A to D). Points come off for hits taken, heavy
-discipline and close calls.
+When the bell goes the game stops and asks, **Class finished!**: *Keep going* carries on with
+the same period and no time limit (the clock runs past 9:50, and the pause menu gains *See
+period summary* to end it whenever you like); *See period summary* ends it there. Either way
+the summary judges the period as it stands when you open it, and gives you a report card (A to
+D). Points come off for hits taken, heavy discipline and close calls.
 
 ### Controls
 
@@ -321,6 +325,14 @@ their own voice where the device has several and always their own pitch and spee
 the first tap, click or key press. Sound can be switched off and the volume set on the start
 and pause screens' Settings sheet, with the HUD speaker button or with M, and "Student voices"
 turns off just the speaking; the choices are kept in the browser's local storage.
+
+Pausing stops every sound of the period where it is, and resuming carries each one on from
+there: all of them are made on one audio context, which the pause suspends (the browser's
+speech voice has its own pause). While the game is paused only the interface makes a sound
+(the Voice studio playing a line back, the bell behind "Class finished!"), on a second context
+of its own. Restarting the period or going back to the menu throws the old period's sounds
+away, paused, playing or still to come: the mix they were on is disconnected, loops are
+stopped and a line half said is cancelled.
 
 **Text and translation.** The game is in English, Spanish and French. Static page text is
 tagged with `data-i18n` and filled from `src/strings.js`, and all text built during play

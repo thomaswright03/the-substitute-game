@@ -47,6 +47,7 @@ export default {
   },
   hud: {
     clock: 'Emploi du temps',
+    clockOver: 'Après la sonnerie',
     culprit: 'Coupable',
     rounds: 'Pistolet : {count} balles restantes',
     title: 'Le Remplaçant',
@@ -73,7 +74,7 @@ export default {
       },
       {
         lead: 'La classe n’attend pas.',
-        body: 'Les élèves commencent aussi à chahuter pendant l’appel. Allez les aider avant que leur anneau se remplisse. Celui qui atteint 100 % s’en va : par une fenêtre, par la porte ou par un trou dans le mur. Cela vous coûte des points, et si toute la classe part, le cours est fini.',
+        body: 'Les élèves commencent aussi à chahuter pendant l’appel. Allez les aider avant que leur anneau se remplisse. Celui qui atteint 100 % s’en va : par une fenêtre, par la porte ou par un trou dans le mur. Cela vous coûte des points.',
       },
       {
         lead: 'Surveillez vos arrières.',
@@ -160,6 +161,13 @@ export default {
     resume: 'Reprendre',
     restart: 'Recommencer le cours',
     menu: 'Retour au menu',
+    summary: 'Voir le bilan du cours',
+  },
+  bell: {
+    title: 'Cours terminé !',
+    body: 'La sonnerie a retenti. Continuez aussi longtemps que vous voulez, ou voyez comment le cours s’est passé.',
+    stay: 'Continuer',
+    summary: 'Voir le bilan du cours',
   },
   confirm: {
     restartTitle: 'Recommencer le cours ?',
@@ -177,9 +185,6 @@ export default {
   end: {
     wonKicker: 'La sonnerie · 9 h 50',
     wonTitle: 'Vous avez tenu',
-    emptyKicker: 'Salle 204 · Vide',
-    emptyTitle: 'Plus personne à qui faire cours',
-    emptyText: 'Le dernier élève est parti : par les fenêtres, par la porte et par des trous dans le mur qui n’y sont plus. Le cours continue sans eux.',
     tripleTKicker: 'Vous avez dit les mots',
     tripleTTitle: 'Triple T était dans la place',
     tripleTText: 'La porte n’avait aucune chance, et personne d’autre non plus. Une classe de plus tombe devant Tung, tung, tung Sahur.',
@@ -243,15 +248,6 @@ export default {
     tip: {
       attendance: 'Faites l’appel en parcourant la salle. Un élève ne répond que s’il vous entend : plus la classe est bruyante, plus il faut être près, et celui qui chahute n’entend rien du tout.',
       attendanceTouch: 'Faites l’appel en parcourant la salle. Un élève ne répond que s’il vous entend : plus la classe est bruyante, plus il faut être près, et celui qui chahute n’entend rien du tout.',
-      notes: 'L’autrice de mots s’agite lentement, mais sans s’arrêter. Une aide la calme ; allez-y avant que son anneau vire au rouge.',
-      phone: 'Le téléphone demande deux appuis sur Aider : un avertissement, puis la confiscation. Appuyez à nouveau avant que l’avertissement ne s’estompe.',
-      phoneTouch: 'Le téléphone demande deux touchers sur Aider : un avertissement, puis la confiscation. Touchez à nouveau avant que l’avertissement ne s’estompe.',
-      plane: 'Le plieur d’avions s’agite plus vite que tout le monde. Aidez-le dès que son anneau apparaît.',
-      tip: 'Le balanceur de chaise est rapide, et plus encore à côté de son ami. Changez-les de place pour les séparer.',
-      argue: 'Le râleur n’écoute que pendant une pause : attendez la lueur verte autour de son anneau, puis aidez. L’aider en pleine tirade empire les choses.',
-      sleep: 'La dormeuse s’agite lentement, et on l’oublie facilement. Jetez un œil à la salle entre deux noms.',
-      snack: 'La grignoteuse s’agite sans relâche. Une aide rapide la calme ; ne laissez pas son anneau dépasser la moitié pendant que vous faites l’appel.',
-      spin: 'La tourneuse de chaise est rapide, et plus encore à côté de son amie. Changez-les de place pour les séparer.',
     },
   },
   attendance: {
@@ -397,7 +393,7 @@ export default {
     sheetTitle: 'En mon absence :',
     sheetItems: ['Faites l’appel', 'Laissez Steve jouer son solo de flûte', 'Sanctionnez si besoin :'],
     sheetOptions: ['le proviseur', 'la foudre', 'leur hurler dessus ! (de préférence)', 'etc.'],
-    sheetMore: ['Essayez de maintenir le calme', 'Répondez aux questions des élèves', 'Ignorez les manifestants dehors'],
+    sheetMore: ['Essayez de maintenir le calme', 'Ignorez les manifestants dehors'],
     sheetCode: 'Code d’urgence : {code}',
     sheetNever: 'Quoi qu’il arrive,',
     sheetNeverLoud: 'NE PARLEZ PAS DE TRIPLE T',
@@ -424,8 +420,6 @@ export default {
       'Ben, je crois que le manteau du remplaçant est en fait un tapis. Réponds. Ne le montre PAS à Mike.',
     ],
   },
-  // an interruption the teacher answers out loud: a question with a catch in it (asides.js). The
-  // answers are what the microphone might make of the reply the class is fishing for.
   hangman: {
     typeHere: 'Le mot du pendu, puis Entrée',
     typeLabel: 'Le mot du pendu',
@@ -479,28 +473,9 @@ export default {
     dismissals: ['va t’asseoir', 'assieds-toi', 'retourne t’asseoir', 'retourne à ta place', 'à ta place', 'tu peux y aller', 'tu peux partir', 'c’est tout', 'ce sera tout', 'laisse tomber'],
   },
   asides: {
-    asksKicker: '{name} a une question',
     readHint: 'Lisez-le à voix haute, mot pour mot. Ou {skipKey} pour le ranger sans le lire.',
     readHintTouch: 'Lisez-le à voix haute, mot pour mot.',
     readProgress: 'Continuez… {percent} %',
-    answerHint: 'Allez, répondez… si vous osez.',
-    answerHintTouch: 'Maintenez Appeler et répondez… si vous osez.',
-    answerHintKey: 'Appuyez sur {rollCallKey} pour répondre… si vous osez.',
-    answerHintKeyTouch: 'Touchez Appeler pour répondre… si vous osez.',
-    asks: [
-      'Vous connaissez Paul ?',
-      'On demande Eva à l’accueil.',
-      'Et Yvon, il est où ?',
-      'Vous avez vu Laure ?',
-    ],
-    answers: [
-      ['paul qui', 'quel paul', 'qui est paul', 'c’est qui paul', 'qui ça paul', 'pol qui'],
-      ['eva qui', 'quelle eva', 'qui est eva', 'c’est qui eva', 'qui ça eva', 'éva qui'],
-      ['yvon qui', 'quel yvon', 'qui est yvon', 'c’est qui yvon', 'qui ça yvon', 'ils vont qui'],
-      ['laure qui', 'quelle laure', 'qui est laure', 'c’est qui laure', 'qui ça laure', 'l’or qui'],
-    ],
-    replies: ['Paul qui ?', 'Eva qui ?', 'Yvon qui ?', 'Laure qui ?'],
-    punchlines: ['Paul Ochon !', 'Eva Nouir !', 'Yvon Partir !', 'Laure Eiller !'],
   },
   seating: {
     title: 'Plan de classe',
@@ -574,9 +549,6 @@ export default {
     },
   },
   log: {
-    prankAsked: '{name} lève la main. Ça promet.',
-    prankFell: 'Vous êtes tombé en plein dedans. La classe hurle de rire.',
-    prankDodged: 'Vous ne dites rien. {name} a l’air déçu.',
     noteReadOut: 'Vous lisez chaque mot à voix haute. La classe est ravie.',
     noteMumbled: 'Vous marmonnez. Lisez-le avec conviction !',
     noteSkipped: 'Vous vous ravisez et rangez le mot sans le lire.',
@@ -609,12 +581,14 @@ export default {
     alienTaken: '{name} monte dans la lumière.',
     alienYou: 'La lumière glisse vers vous.',
     bell: 'La sonnerie retentit. Faites l’appel : la classe s’agite déjà.',
+    overtime: 'La sonnerie a retenti et vous continuez. Le bilan du cours est dans le menu de pause quand vous le voudrez.',
     calledBusy: '{name} est trop occupé à chahuter pour entendre son nom. Calmez-le d’abord.',
     calledUnheard: '{name} ne vous entend pas avec ce bruit. Approchez-vous, ou calmez la classe.',
     calledAlready: '{name} est déjà noté présent.',
     soloCalled: 'Steve prend sa flûte et vient devant la classe.',
     soloNotYet: 'Pas encore : toute la classe doit être assise et silencieuse. Calmez d’abord {names}.',
     soloBags: '*toc toc* : le proviseur, avec un sac pour chacun.',
+    soloAlone: '*toc toc* : le proviseur. Il ne reste personne pour lancer quoi que ce soit, alors il a apporté les tomates lui-même.',
     soloVerdict: 'Le proviseur s’arrête à la porte. « Steve. Tu es un perdant. »',
     soloOver: 'Steve retourne à sa place. Il ne s’essuie pas.',
     summoned: 'Vous appelez {name} à votre bureau.',

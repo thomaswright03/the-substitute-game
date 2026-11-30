@@ -1,9 +1,9 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  adjacentFriend, argueReady, callName, canCall, canMisbehave, chaos, classReacts, collectItem, detainedStudents, discipline, disciplineEligibility, disciplineMenu,
-  atTheDesk, dismiss, escalationRate, escapedStudents, help, interventions, nextName, pelt, removedStudents, report, shoutAt, slap, summon, swapSeats, takeFromDesk, tick,
-  timeUntilArgueReady,
+  adjacentFriend, argueReady, callName, canCall, canMisbehave, chaos, collectItem, detainedStudents, discipline, disciplineEligibility, disciplineMenu,
+  atTheDesk, dismiss, endPeriod, escalationRate, escapedStudents, help, interventions, nextName, pelt, removedStudents, report, shoutAt, slap, stayOn, summon, swapSeats, takeFromDesk, tick,
+  timeUntilArgueReady, verdict,
 } from '../../src/rules.js';
 import { DESK_ITEMS, STUDENTS, TUNING } from '../../src/data.js';
 import { callFrom, eventsOf, finishAttendance, newGame, run } from './helpers.js';
@@ -272,18 +272,18 @@ describe('escalation', () => {
     assert.deepEqual(eventsOf(game, 'markedByOffice').map((e) => e.id), ['steve']);
   });
 
-  test('when the last student has gone, the period is lost a moment later', () => {
+  test('when the last student has gone, the period carries on to the bell all the same', () => {
     const game = newGame();
     finishAttendance(game);
     noSpawns(game);
     for (const s of game.roster) activateNow(game, s.id, 99.9);
     run(game, 1);
     assert.equal(game.counters.escapes, game.roster.length);
-    assert.notEqual(game.phase, 'over', 'the last one is still on their way out');
-    run(game, TUNING.emptyRoomDelay);
-    assert.equal(game.outcome.won, false);
-    assert.equal(game.outcome.reason, 'empty');
-    assert.ok(game.roster.some((s) => s.id === game.outcome.lastId));
+    run(game, 30);
+    assert.equal(game.phase, 'lesson', 'an empty room is still a period');
+    assert.equal(eventsOf(game, 'over').length, 0);
+    run(game, TUNING.period);
+    assert.deepEqual(game.outcome, { won: true, reason: 'bell' });
   });
 
   test('chaos is the worst escalation among students acting up', () => {
@@ -992,12 +992,119 @@ describe('ticking', () => {
       finishAttendance(game);
       noSpawns(game);
       let t = 0;
-      while (game.phase !== 'over') {
+      while (!game.bell) {
         tick(game, step);
         t += step;
       }
-      assert.ok(Math.abs(t - TUNING.period) <= step + 1e-6, `step ${step}: ended after ${t}s`);
+      assert.ok(Math.abs(t - TUNING.period) <= step + 1e-6, `step ${step}: the bell went after ${t}s`);
     }
+  });
+});
+
+describe('the bell', () => {
+  // up to the bell by the clock, without answering it
+  function toTheBell(game) {
+    for (let i = 0; i < 1e5 && !game.bell; i++) tick(game, 0.1);
+  }
+
+  test('when the time is up the bell rings once, the period is not over, and nothing moves until the teacher answers', () => {
+    const game = newGame();
+    finishAttendance(game);
+    noSpawns(game);
+    activateNow(game, 'steve', 20);
+    toTheBell(game);
+    assert.equal(game.bell, 'ringing');
+    assert.equal(game.phase, 'lesson');
+    assert.equal(game.outcome, null);
+    assert.equal(game.elapsed, TUNING.period);
+    assert.equal(eventsOf(game, 'bell').length, 1);
+    assert.equal(eventsOf(game, 'over').length, 0);
+    const before = game.students.steve.escalation;
+    for (let i = 0; i < 100; i++) tick(game, 1);
+    assert.equal(game.elapsed, TUNING.period, 'the clock waits');
+    assert.equal(game.students.steve.escalation, before, 'and so does the class');
+    assert.equal(eventsOf(game, 'bell').length, 1);
+  });
+
+  test('there is no ending a period before its bell', () => {
+    const game = newGame();
+    finishAttendance(game);
+    run(game, 10);
+    assert.equal(endPeriod(game), false);
+    assert.equal(stayOn(game), false);
+    assert.equal(game.phase, 'lesson');
+    assert.equal(game.bell, null);
+  });
+
+  test('"See period summary" at the bell: won with the roll taken, lost without it', () => {
+    const taken = newGame();
+    finishAttendance(taken);
+    noSpawns(taken);
+    toTheBell(taken);
+    assert.deepEqual(verdict(taken), { won: true, reason: 'bell' });
+    assert.equal(endPeriod(taken), true);
+    assert.equal(taken.phase, 'over');
+    assert.deepEqual(taken.outcome, { won: true, reason: 'bell' });
+    assert.deepEqual(eventsOf(taken, 'over').map((e) => e.outcome), [{ won: true, reason: 'bell' }]);
+    assert.equal(endPeriod(taken), false, 'it ends once');
+    assert.equal(stayOn(taken), false, 'and there is no staying on in a period that is over');
+
+    const untaken = newGame();
+    noSpawns(untaken);
+    untaken.tuning.throwChanceAttendance = 0;
+    callFrom(untaken, 'steve');
+    toTheBell(untaken);
+    assert.equal(endPeriod(untaken), true);
+    assert.deepEqual(untaken.outcome, { won: false, reason: 'attendance', unmarked: STUDENTS.length - 1 });
+  });
+
+  test('"Keep going": the same period runs on past the bell with no time limit, until the teacher ends it', () => {
+    const game = newGame();
+    finishAttendance(game);
+    noSpawns(game);
+    game.tuning.throwChanceLesson = 0;
+    toTheBell(game);
+    assert.equal(stayOn(game), true);
+    assert.equal(game.bell, 'overtime');
+    assert.equal(stayOn(game), false, 'asked once');
+    activateNow(game, 'steve', 10);
+    for (let i = 0; i < 4; i++) tick(game, 0.5);
+    assert.ok(Math.abs(game.elapsed - (TUNING.period + 2)) < 1e-6, `the clock runs past the bell: ${game.elapsed}`);
+    assert.ok(game.students.steve.escalation > 10, 'the class goes on as it was');
+    assert.ok(help(game, 'steve'), 'and can be helped as before');
+    // three more periods' worth of it, and still nothing has ended it
+    for (let i = 0; i < TUNING.period * 3; i++) tick(game, 1);
+    assert.equal(game.phase, 'lesson');
+    assert.equal(eventsOf(game, 'bell').length, 1, 'the bell does not ring twice');
+    assert.equal(eventsOf(game, 'over').length, 0);
+    // ...and misbehaviour still starts by itself, no faster than it did at the bell
+    game.spawnTimer = 0;
+    tick(game, 0.1);
+    assert.ok(game.roster.some((s) => game.students[s.id].active));
+    assert.ok(game.spawnTimer > 0 && Number.isFinite(game.spawnTimer));
+    assert.equal(game.spawnTimer, game.tuning.spawnIntervalStart - game.tuning.spawnIntervalShrink);
+
+    // the summary is worked out from the period as it stands when it is asked for
+    slap(game, 'dixieNormous');
+    assert.equal(endPeriod(game), true);
+    assert.deepEqual(game.outcome, { won: true, reason: 'bell' });
+    assert.deepEqual(report(game).deductions.find((d) => d.kind === 'slaps'), { kind: 'slaps', count: 1, points: TUNING.report.slap });
+  });
+
+  test('a roll finished after the bell is a roll taken: the verdict is the one at the moment of asking', () => {
+    const game = newGame();
+    noSpawns(game);
+    game.tuning.throwChanceAttendance = 0;
+    toTheBell(game);
+    assert.equal(game.phase, 'attendance');
+    assert.deepEqual(verdict(game), { won: false, reason: 'attendance', unmarked: STUDENTS.length });
+    stayOn(game);
+    finishAttendance(game);
+    assert.equal(game.phase, 'lesson');
+    tick(game, 1);
+    assert.deepEqual(verdict(game), { won: true, reason: 'bell' });
+    endPeriod(game);
+    assert.deepEqual(game.outcome, { won: true, reason: 'bell' });
   });
 });
 
@@ -1012,22 +1119,5 @@ describe('messages', () => {
     }
     run(game, 1);
     assert.equal(eventsOf(game, 'eggedOn').length, 1);
-  });
-});
-
-describe('the class reacting to something the teacher said', () => {
-  test('a howl winds up everyone acting up, respect settles them, and the calm are left alone', () => {
-    const game = newGame();
-    const [a, b, c] = game.roster.map((s) => s.id);
-    for (const id of [a, b]) Object.assign(game.students[id], { active: true, escalation: 30 });
-    classReacts(game, 6);
-    assert.equal(game.students[a].escalation, 36);
-    assert.equal(game.students[b].escalation, 36);
-    assert.equal(game.students[c].escalation, 0);
-    classReacts(game, -4);
-    assert.equal(game.students[a].escalation, 32);
-    game.phase = 'over';
-    classReacts(game, 50);
-    assert.equal(game.students[a].escalation, 32);
   });
 });

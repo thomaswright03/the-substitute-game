@@ -13,7 +13,7 @@ import { invalidateAttendancePanel } from './hud.js';
 import { clearSpeech } from './rollcall.js';
 import { clearShout } from './shout.js';
 import { clearAsides } from './asides.js';
-import { silenceVoices } from './voice.js';
+import { forgetVoices, holdVoices, silenceVoices } from './voice.js';
 import { closeSeatChartForRoundEnd } from './seating.js';
 import { clearFloor, clearHandsOn, clearProjectile } from './effects.js';
 import { clearLightning } from './lightning.js';
@@ -33,7 +33,7 @@ import { resetConverse } from './converse.js';
 import { updateCalling } from './call.js';
 import { releaseLook, requestLook, stopHoverLook } from './pointer.js';
 import { on } from './bus.js';
-import { play } from './audio.js';
+import { dropSounds, holdSounds, play } from './audio.js';
 import { cancelBreakdown, setupBreakdown, showBreakdown } from './breakdown.js';
 import { difficulty, onDifficultyChange } from './settings.js';
 
@@ -100,16 +100,35 @@ function setIcon(button, icon) {
   use.setAttribute('href', '#i-' + icon);
 }
 
+// Pausing stops every sound of the period where it is, said or played, and resuming carries each
+// one on from there (audio.js, voice.js). Only the interface makes a sound meanwhile.
+/** @param {boolean} on */
+function holdPeriodSounds(on) {
+  holdVoices(on);
+  holdSounds(on);
+}
+
+// ...and when a period is done with (a new one, or back to the menu) every sound of it goes:
+// the ones playing, the ones a pause had stopped, and the ones still to come.
+function dropPeriodSounds() {
+  forgetVoices();
+  holdVoices(false);
+  dropSounds();
+}
+
 /** @param {boolean} p */
 export function setPaused(p) {
-  if (!S.running || S.paused === p) return;
+  // (while the bell's question is up the period waits for its answer, and nothing else unpauses it)
+  if (!S.running || S.paused === p || bellAsked) return;
   S.paused = p;
   refreshButtonLabels();
   releaseKeys();
+  holdPeriodSounds(p);
   if (p) {
-    silenceVoices();
     releaseLook();
     stopHoverLook();
+    // past the bell, the way out of the period is here
+    el.pauseSummaryBtn.hidden = S.game.bell !== 'overtime';
     openDialog(el.pauseOverlay, el.resumeBtn);
   } else {
     closeDialog(el.pauseOverlay);
@@ -117,6 +136,62 @@ export function setPaused(p) {
   }
   // (the microphone shuts while the game is paused, and opens again with it)
   updateCalling();
+}
+
+/* ---------------- the bell ---------------- */
+
+let bellAsked = false; // "Class finished!" is on screen, waiting for its answer
+
+// The bell has gone (rules.js holds the period where it is). The game stops behind the question:
+// keep going, or see how the period went. Nothing on the panel has the focus but the panel
+// itself, so a key that was on its way to the class when the bell rang answers nothing.
+export function classFinished() {
+  if (!S.running || bellAsked) return;
+  bellAsked = true;
+  closeSeatChartForRoundEnd();
+  cancelConfirm(true);
+  if (S.paused) closeDialog(el.pauseOverlay);
+  else {
+    S.paused = true;
+    refreshButtonLabels();
+    releaseKeys();
+    holdPeriodSounds(true);
+    releaseLook();
+    stopHoverLook();
+  }
+  // (the bell itself is the interface's: it rings over the stopped classroom)
+  play('bell', { long: true, ui: true });
+  openDialog(el.bellOverlay, el.bellPanel);
+  updateCalling();
+}
+
+/** The question is taken down, unanswered (the period it was asked of is over, or gone). */
+function dropBellQuestion() {
+  if (!bellAsked) return;
+  bellAsked = false;
+  closeDialog(el.bellOverlay);
+}
+
+// "Keep going": the same period, with no time limit. The pause menu ends it from here on.
+function keepGoing() {
+  if (!bellAsked) return;
+  R.stayOn(S.game);
+  dropBellQuestion();
+  pushLog(t('log.overtime'));
+  setPaused(false);
+}
+
+/**
+ * "See period summary", from the bell's question or (past the bell) from the pause menu: the
+ * period ends as it stands, and the frame loop brings the end screen up (events.js).
+ */
+export function seeSummary() {
+  R.endPeriod(S.game);
+}
+
+/** Whether the bell's question is waiting for its answer (for the tests). */
+export function bellNow() {
+  return bellAsked;
 }
 
 /* ---------------- start and end ---------------- */
@@ -147,7 +222,7 @@ function resetVisuals() {
   clearSpeech();
   clearShout();
   clearAsides();
-  silenceVoices();
+  dropPeriodSounds();
   clearLog();
   closeSeatChartForRoundEnd();
   S.principalSeq = null;
@@ -161,7 +236,8 @@ function startRound() {
   S.paused = false;
   S.disciplineTarget = null;
   S.running = true;
-  for (const node of [el.confirmOverlay, el.startOverlay, el.endOverlay, el.pauseOverlay, el.discOverlay]) {
+  bellAsked = false;
+  for (const node of [el.confirmOverlay, el.bellOverlay, el.startOverlay, el.endOverlay, el.pauseOverlay, el.discOverlay]) {
     if (!node.hidden) closeDialog(node);
   }
   el.canvas.focus({ preventScroll: true });
@@ -247,10 +323,15 @@ function showReportCard(game) {
 export function endRound(outcome) {
   const game = S.game;
   S.running = false;
-  silenceVoices();
+  // (ended from a pause, or from the bell's question: what the pause had stopped is not let go
+  // on over the summary. Ended in full flight, the room's last sounds ring out as they always did)
+  if (S.paused) dropPeriodSounds();
+  else silenceVoices();
   if (S.disciplineTarget !== null) { S.disciplineTarget = null; closeDialog(el.discOverlay); }
   cancelConfirm(true);
-  if (!el.pauseOverlay.hidden) { S.paused = false; closeDialog(el.pauseOverlay); }
+  dropBellQuestion();
+  if (!el.pauseOverlay.hidden) closeDialog(el.pauseOverlay);
+  S.paused = false;
   closeSeatChartForRoundEnd();
   el.attPanel.hidden = true;
   clearProjectile();
@@ -260,9 +341,8 @@ export function endRound(outcome) {
   const emoji = $('endEmoji'), kicker = $('endKicker'), title = $('endTitle'), text = $('endText');
   const reportCard = $('reportCard');
   fillStats(game);
-  // a lost round says what would have helped: for the clock, or for this kind of student
-  const tip = outcome.reason === 'attendance' ? 'end.tip.attendance'
-    : outcome.reason === 'empty' && outcome.lastId ? 'end.tip.' + student(outcome.lastId).type : '';
+  // a period lost to the clock says what would have helped
+  const tip = outcome.reason === 'attendance' ? 'end.tip.attendance' : '';
   $('endTip').hidden = !tip;
   $('endTipText').textContent = tip ? t(tip) : '';
 
@@ -280,17 +360,11 @@ export function endRound(outcome) {
     title.textContent = t('end.lostAttendanceTitle');
     text.textContent = t('end.lostAttendanceText', { count: outcome.unmarked, students: plural(outcome.unmarked, 'end.student', 'end.students') });
     reportCard.hidden = true;
-  } else if (outcome.reason === 'tripleT' || outcome.reason === 'abducted') {
+  } else {
     emoji.textContent = outcome.reason === 'tripleT' ? '🥁' : '🛸';
     kicker.textContent = t('end.' + outcome.reason + 'Kicker');
     title.textContent = t('end.' + outcome.reason + 'Title');
     text.textContent = t('end.' + outcome.reason + 'Text');
-    reportCard.hidden = true;
-  } else if (outcome.reason === 'empty') {
-    emoji.textContent = '🪟';
-    kicker.textContent = t('end.emptyKicker');
-    title.textContent = t('end.emptyTitle');
-    text.textContent = t('end.emptyText');
     reportCard.hidden = true;
   }
   showBest();
@@ -308,7 +382,8 @@ function backToMenu() {
   S.running = false;
   S.paused = false;
   S.disciplineTarget = null;
-  for (const node of [el.confirmOverlay, el.pauseOverlay, el.endOverlay, el.discOverlay]) {
+  bellAsked = false;
+  for (const node of [el.confirmOverlay, el.bellOverlay, el.pauseOverlay, el.endOverlay, el.discOverlay]) {
     if (!node.hidden) closeDialog(node);
   }
   releaseLook();
@@ -350,6 +425,9 @@ export function setupRound() {
   el.endMenuBtn.addEventListener('click', backToMenu);
   el.restartFromPause.addEventListener('click', () => confirmLeaving('restart', restartPeriod));
   el.pauseMenuBtn.addEventListener('click', () => confirmLeaving('menu', backToMenu));
+  el.pauseSummaryBtn.addEventListener('click', seeSummary);
+  el.bellStayBtn.addEventListener('click', keepGoing);
+  el.bellSummaryBtn.addEventListener('click', seeSummary);
   setupConfirm();
   on('pauseRequested', () => setPaused(true));
   document.addEventListener('visibilitychange', () => {

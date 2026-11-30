@@ -129,14 +129,14 @@ describe('lines the teacher says out loud', () => {
     assert.equal(shareSaid('anything', ''), 0);
   });
 
-  test('an answer is caught wherever it turns up in the sentence, by sound', async () => {
+  test('a phrase is caught wherever it turns up in the sentence, by sound', async () => {
     const { saidAnyOf } = await import('../../src/hearing.js');
-    assert.equal(saidAnyOf('um, under where?', ['under where', 'underwear']), true);
-    assert.equal(saidAnyOf("What's updog", ['what’s updog']), true);
-    assert.equal(saidAnyOf('I see you pee', ['i c u p', 'i see you pee']), true);
-    assert.equal(saidAnyOf('I need a bath', ['anita bath', 'i need a bath']), true);
-    assert.equal(saidAnyOf('sit down please', ['under where']), false);
-    assert.equal(saidAnyOf('wonder where', ['under where']), false);
+    assert.equal(saidAnyOf('okay, go sit down now', ['go sit down', 'sit down']), true);
+    assert.equal(saidAnyOf("That's all", ['that’s all']), true);
+    assert.equal(saidAnyOf('You may go', ['you can go', 'you may go']), true);
+    assert.equal(saidAnyOf('stand up please', ['sit down']), false);
+    assert.equal(saidAnyOf('you may not go', ['you may go']), false);
+    assert.equal(saidAnyOf('sit', ['sit down']), false);
     assert.equal(saidAnyOf('anything', ['']), false);
   });
 });

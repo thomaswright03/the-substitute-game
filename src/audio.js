@@ -13,11 +13,19 @@ const DEFAULT_PREFS = { muted: false, volume: 0.7, voices: true };
 
 /**
  * The audio graph, once the first gesture has created it: the context, the master volume every
- * cue goes through, and a second of white noise the noisy cues filter.
- * @typedef {{ctx: AudioContext, master: GainNode, noise: AudioBuffer}} Engine
+ * cue goes through, the `bus` the sounds of the period in play are mixed on (it is thrown away
+ * with them when the period is: see dropSounds), and a second of white noise the noisy cues filter.
+ * @typedef {{ctx: AudioContext, master: GainNode, bus: GainNode, noise: AudioBuffer}} Engine
  */
 /** @type {Engine | null} */
 let engine = null;
+/** @type {Engine | null} a second graph, for the sounds of the interface while the first is stopped by a pause */
+let aside = null;
+let held = false; // the game is paused: the period's sounds are stopped where they were
+let waking = false; // ...and has just been told to carry on (the context takes a moment to say it is running)
+let wakes = 0;
+let period = 0; // goes up each time a period's sounds are thrown away
+let refused = 0; // sounds asked for while the game was paused, and not made (for tests and diagnostics)
 const prefs = loadPrefs();
 /** @type {((prefs: AudioPrefs) => void)[]} */
 const listeners = [];
@@ -110,6 +118,8 @@ export function onAudioPrefsChange(fn) {
 
 function applyPrefs() {
   if (engine) engine.master.gain.setTargetAtTime(prefs.muted ? 0 : prefs.volume, engine.ctx.currentTime, 0.02);
+  // (the first graph may be stopped by a pause, and hears of it when it starts again; the second is set at once)
+  if (aside) aside.master.gain.value = prefs.muted ? 0 : prefs.volume;
   savePrefs();
   for (const fn of listeners) fn(audioPrefs());
 }
@@ -137,31 +147,126 @@ export function audioStarted() {
   return !!engine;
 }
 
-// Creates (or wakes) the audio graph. Only ever called from a user gesture.
-function unlock() {
+/** A new audio graph: a context, its master volume behind a limiter, and its noise. */
+function createEngine() {
   // older Safari has only the prefixed constructor
   /** @type {typeof AudioContext | undefined} */
   const Ctor = window.AudioContext || /** @type {{webkitAudioContext?: typeof AudioContext}} */ (window).webkitAudioContext;
-  if (!Ctor) return;
+  if (!Ctor) return null;
+  const ctx = new Ctor();
+  const master = ctx.createGain();
+  master.gain.value = prefs.muted ? 0 : prefs.volume;
+  // (a limiter: the loud kid, close to and looked at, would otherwise clip)
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -8;
+  limiter.knee.value = 6;
+  limiter.ratio.value = 12;
+  limiter.attack.value = 0.003;
+  limiter.release.value = 0.2;
+  master.connect(limiter).connect(ctx.destination);
+  const bus = ctx.createGain();
+  bus.connect(master);
+  const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  return { ctx, master, bus, noise };
+}
+
+// Creates (or wakes) the audio graph. Only ever called from a user gesture.
+function unlock() {
   if (!engine) {
-    const ctx = new Ctor();
-    const master = ctx.createGain();
-    master.gain.value = prefs.muted ? 0 : prefs.volume;
-    // (a limiter: the loud kid, close to and looked at, would otherwise clip)
-    const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -8;
-    limiter.knee.value = 6;
-    limiter.ratio.value = 12;
-    limiter.attack.value = 0.003;
-    limiter.release.value = 0.2;
-    master.connect(limiter).connect(ctx.destination);
-    const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-    const data = noise.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    engine = { ctx, master, noise };
+    engine = createEngine();
+    if (!engine) return;
     decodeRecorded();
   }
-  if (engine.ctx.state === 'suspended') engine.ctx.resume().catch(() => { /* retried on the next gesture */ });
+  // (a click on the pause menu is not a reason for the paused period to be heard again)
+  if (!held && engine.ctx.state === 'suspended') engine.ctx.resume().catch(() => { /* retried on the next gesture */ });
+  // the second graph, for the interface's sounds during a pause, is made on a gesture too: some
+  // browsers start a context nowhere else
+  if (!aside) aside = createEngine();
+  if (aside && aside.ctx.state === 'suspended') aside.ctx.resume().catch(() => { /* retried on the next gesture */ });
+}
+
+/* ---------------- pausing, and starting afresh ---------------- */
+
+// Every sound of the period in play is made on the one audio context, so stopping that context
+// stops all of them exactly where they are (recordings, synthesized cues, loops, lines being
+// said, and whatever was scheduled to follow), and starting it again carries every one of them on
+// from there. While it is stopped, nothing of the period's is started: only a sound asked for
+// as the interface's own (`ui`) is made, on a second context of its own.
+
+/**
+ * The game is paused (`on`), or goes on again.
+ * @param {boolean} on
+ */
+export function holdSounds(on) {
+  held = on;
+  const a = engine;
+  if (!a) return;
+  if (on) {
+    waking = false;
+    a.ctx.suspend().catch(() => { /* a context that won't stop is one the pause can't quiet */ });
+  } else wake(a);
+}
+
+// (Always asked, even of a context that still says it is running: a pause a moment ago may not
+// have taken effect yet, and would otherwise be the last word.)
+/** @param {Engine} a */
+function wake(a) {
+  const mine = ++wakes;
+  waking = true;
+  const done = () => { if (wakes === mine) waking = false; };
+  a.ctx.resume().then(done, done);
+  setTimeout(done, 1500); // (a context that never answers is not waited on for ever)
+}
+
+/** Whether the period's sounds can be made right now. @param {Engine} a */
+function sounding(a) {
+  return !held && (a.ctx.state === 'running' || waking);
+}
+
+/**
+ * The period is over and done with (a new one is starting, or it is back to the menu): every
+ * sound of it stops and is thrown away, the ones a pause had stopped and the ones still to come
+ * included. Whatever is played next starts from silence.
+ */
+export function dropSounds() {
+  period++;
+  held = false;
+  placed.length = 0;
+  const a = engine;
+  for (const loop of loops.values()) {
+    if (loop.nodes && a) try { loop.nodes.stop(a.ctx.currentTime); } catch { /* it had not started */ }
+  }
+  loops.clear();
+  if (!a) return;
+  const old = a.bus;
+  a.bus = a.ctx.createGain();
+  a.bus.connect(a.master);
+  if (a.ctx.state === 'running') {
+    // still sounding: a quick fade, not a click
+    old.gain.setTargetAtTime(0, a.ctx.currentTime, 0.012);
+    setTimeout(() => old.disconnect(), 120);
+  } else old.disconnect(); // (stopped by a pause: not another sample of it is heard)
+  wake(a);
+}
+
+/** The second graph, for what the interface has to say during a pause (see unlock). */
+function interfaceEngine() {
+  return aside && aside.ctx.state === 'running' ? aside : null;
+}
+
+/** What the sound is doing (for tests and diagnostics). */
+export function audioState() {
+  return {
+    context: engine ? engine.ctx.state : null,
+    time: engine ? engine.ctx.currentTime : 0,
+    held,
+    period,
+    refused,
+    loops: [...loops.keys()],
+    interface: aside ? aside.ctx.state : null,
+  };
 }
 
 /* ---------------- recorded sounds ---------------- */
@@ -300,15 +405,16 @@ function envelope(a, at, peak, attack, hold, release) {
  * @returns {AudioNode}
  */
 function output(a, { pan = 0, from = null, who = null }, until = a.ctx.currentTime + 8) {
-  if (from) {
+  // (only the period's own sounds come from somewhere in the room)
+  if (from && a === engine) {
     const h = heard(from, who);
     const level = a.ctx.createGain();
     level.gain.value = h.gain;
     const side = a.ctx.createStereoPanner ? a.ctx.createStereoPanner() : null;
     if (side) {
       side.pan.value = h.pan;
-      level.connect(side).connect(a.master);
-    } else level.connect(a.master);
+      level.connect(side).connect(a.bus);
+    } else level.connect(a.bus);
     placed.push({ from, level, side, boost: h.loud ? LOUD.gain : 1, until: until + 0.5 });
     if (!h.loud) return level;
     const bass = a.ctx.createBiquadFilter();
@@ -318,10 +424,10 @@ function output(a, { pan = 0, from = null, who = null }, until = a.ctx.currentTi
     bass.connect(level);
     return bass;
   }
-  if (!pan || !a.ctx.createStereoPanner) return a.master;
+  if (!pan || !a.ctx.createStereoPanner) return a.bus;
   const p = a.ctx.createStereoPanner();
   p.pan.value = Math.max(-1, Math.min(1, pan));
-  p.connect(a.master);
+  p.connect(a.bus);
   return p;
 }
 
@@ -402,7 +508,10 @@ function voiced(a, dest, at, { pitch, contour, dur, vowel = [640, 1190], peak = 
 
 /* ---------------- the cues ---------------- */
 
-/** @typedef {{long?: boolean, pitch?: number, delay?: number, loud?: number, rate?: number, dur?: number, loop?: boolean, fadeIn?: number, fadeOut?: number}} CueOptions */
+/**
+ * `ui`: a sound of the interface's own, not of the period in play: it is made even while the game is paused.
+ * @typedef {{long?: boolean, pitch?: number, delay?: number, loud?: number, rate?: number, dur?: number, loop?: boolean, fadeIn?: number, fadeOut?: number, ui?: boolean}} CueOptions
+ */
 /** @typedef {(a: Engine, dest: AudioNode, at: number, options: CueOptions) => void} Cue */
 /** @type {Record<string, Cue>} */
 const CUES = {
@@ -799,11 +908,15 @@ const CUES = {
 export function play(name, { pan = 0, from = null, who = null, ...opts } = {}) {
   playedCues.push(name);
   if (playedCues.length > 50) playedCues.shift();
-  const a = engine;
-  if (!a || a.ctx.state !== 'running' || prefs.muted || !CUES[name]) return () => {};
+  // (while the game is paused only the interface makes a sound, and it has a graph of its own)
+  const a = held ? (opts.ui ? interfaceEngine() : null) : engine;
+  if (held && !opts.ui) refused++;
+  if (!a || (a === engine && !sounding(a)) || prefs.muted || !CUES[name]) return () => {};
   const cut = a.ctx.createGain();
+  const mine = period;
   const sound = () => {
-    if (engine !== a || a.ctx.state !== 'running' || prefs.muted) return;
+    // (not if the period it was for has gone meanwhile; one a pause has caught waits the pause out)
+    if (period !== mine || prefs.muted || (a === engine && !held && !sounding(a))) return;
     const at = a.ctx.currentTime + 0.01 + (opts.delay || 0);
     if (playRecorded(a, name, { pan, from, who }, at, opts, cut)) return;
     cut.connect(output(a, { pan, from, who }, at + 8));
@@ -952,8 +1065,8 @@ function startLoop(a, name, mix) {
   const side = a.ctx.createStereoPanner ? a.ctx.createStereoPanner() : null;
   if (side) {
     side.pan.value = mix.pan;
-    muffle.connect(level).connect(side).connect(a.master);
-  } else muffle.connect(level).connect(a.master);
+    muffle.connect(level).connect(side).connect(a.bus);
+  } else muffle.connect(level).connect(a.bus);
   if (!buffer) return { stop: LOOPS[sound](a, muffle), level, side, muffle };
   const src = a.ctx.createBufferSource();
   src.buffer = seamless(a, buffer);
@@ -973,7 +1086,7 @@ export function setLoop(name, mix) {
   const loop = loops.get(name) || { gain: 0, pan: 0, cutoff: 20000, nodes: null };
   loops.set(name, Object.assign(loop, mix));
   const a = engine;
-  if (!a || a.ctx.state !== 'running') return;
+  if (!a || !sounding(a)) return;
   if (!loop.nodes && loop.gain > 0) loop.nodes = startLoop(a, name, loop);
   if (!loop.nodes) return;
   const now = a.ctx.currentTime;
@@ -1015,14 +1128,16 @@ export function decodeAudio(data) {
 /**
  * Plays a decoded recording through the master volume, from a place in the room (`from`, made
  * by `who`) or placed from -1 (left) to 1 (right). Nothing plays when muted or before the first
- * gesture. Returns the playing source, or null.
+ * gesture, and while the game is paused only what the interface asks for (`ui`) does. Returns
+ * the playing source, or null.
  * @param {AudioBuffer} buffer
- * @param {Where & {gain?: number, onEnd?: () => void}} [options]
+ * @param {Where & {gain?: number, onEnd?: () => void, ui?: boolean}} [options]
  * @returns {AudioBufferSourceNode | null}
  */
-export function playBuffer(buffer, { pan = 0, from = null, who = null, gain = 1, onEnd } = {}) {
-  const a = engine;
-  if (!a || a.ctx.state !== 'running' || prefs.muted) return null;
+export function playBuffer(buffer, { pan = 0, from = null, who = null, gain = 1, onEnd, ui = false } = {}) {
+  const a = held ? (ui ? interfaceEngine() : null) : engine;
+  if (held && !ui) refused++;
+  if (!a || (a === engine && !sounding(a)) || prefs.muted) return null;
   const src = a.ctx.createBufferSource();
   src.buffer = buffer;
   const level = a.ctx.createGain();

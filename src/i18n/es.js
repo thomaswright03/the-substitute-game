@@ -47,6 +47,7 @@ export default {
   },
   hud: {
     clock: 'Horario',
+    clockOver: 'Después del timbre',
     culprit: 'Culpable',
     rounds: 'Pistola: quedan {count} balas',
     title: 'El Sustituto',
@@ -73,7 +74,7 @@ export default {
       },
       {
         lead: 'La clase no espera.',
-        body: 'Los alumnos también empiezan a portarse mal mientras pasas lista. Acércate y ayúdalos antes de que se llene su anillo. Quien llega al 100 % se va: por una ventana, por la puerta o por un agujero en la pared. Te baja la nota, y si se va toda la clase, se acabó.',
+        body: 'Los alumnos también empiezan a portarse mal mientras pasas lista. Acércate y ayúdalos antes de que se llene su anillo. Quien llega al 100 % se va: por una ventana, por la puerta o por un agujero en la pared. Te baja la nota.',
       },
       {
         lead: 'Cuidado con la espalda.',
@@ -160,6 +161,13 @@ export default {
     resume: 'Continuar',
     restart: 'Reiniciar la clase',
     menu: 'Volver al menú',
+    summary: 'Ver el resumen de la clase',
+  },
+  bell: {
+    title: '¡Clase terminada!',
+    body: 'Ha sonado el timbre. Sigue todo el tiempo que quieras, o mira cómo ha ido la clase.',
+    stay: 'Seguir',
+    summary: 'Ver el resumen de la clase',
   },
   confirm: {
     restartTitle: '¿Reiniciar la clase?',
@@ -177,9 +185,6 @@ export default {
   end: {
     wonKicker: 'Suena el timbre · 9:50',
     wonTitle: 'Lo has conseguido',
-    emptyKicker: 'Aula 204 · Vacía',
-    emptyTitle: 'No queda nadie a quien dar clase',
-    emptyText: 'El último de la clase se ha ido: por las ventanas, por la puerta y por agujeros en la pared que ya no están. La clase sigue sin ellos.',
     tripleTKicker: 'Has dicho las palabras',
     tripleTTitle: 'Triple T estaba en la casa',
     tripleTText: 'La puerta no tuvo ninguna oportunidad, y nadie más tampoco. Otra clase cae ante Tung, tung, tung Sahur.',
@@ -243,15 +248,6 @@ export default {
     tip: {
       attendance: 'Ve llamando a los alumnos mientras recorres el aula. Un alumno solo contesta si te oye: cuanto más alboroto hay, más cerca tienes que estar, y el que se está portando mal no oye nada.',
       attendanceTouch: 'Ve llamando a los alumnos mientras recorres el aula. Un alumno solo contesta si te oye: cuanto más alboroto hay, más cerca tienes que estar, y el que se está portando mal no oye nada.',
-      notes: 'La de las notas se altera despacio, pero no para. Una ayuda la calma; ve antes de que su anillo se ponga rojo.',
-      phone: 'El móvil necesita dos pulsaciones de Ayudar: un aviso y luego quitárselo. Pulsa otra vez antes de que pase el aviso.',
-      phoneTouch: 'El móvil necesita dos toques de Ayudar: un aviso y luego quitárselo. Toca otra vez antes de que pase el aviso.',
-      plane: 'El de los aviones se altera más rápido que nadie. Ayúdalo en cuanto aparezca su anillo.',
-      tip: 'El que se balancea en la silla es rápido, y más aún junto a su amigo. Cámbialos de sitio para separarlos.',
-      argue: 'El que discute solo escucha en una pausa: espera al brillo verde de su anillo y ayuda. Ayudar en plena queja lo empeora.',
-      sleep: 'La dormilona se altera despacio, y por eso es fácil olvidarla. Echa un vistazo al aula entre nombre y nombre.',
-      snack: 'La de los aperitivos se altera sin parar. Una ayuda rápida la calma; que su anillo no pase de la mitad mientras pasas lista.',
-      spin: 'La que gira en la silla es rápida, y más aún junto a su amiga. Cámbialas de sitio para separarlas.',
     },
   },
   attendance: {
@@ -397,7 +393,7 @@ export default {
     sheetTitle: 'Mientras no estoy:',
     sheetItems: ['Pasa lista', 'Deja que Steve toque su solo de flauta', 'Aplica medidas disciplinarias si hace falta:'],
     sheetOptions: ['el director', 'un rayo', '¡gritarles! (mejor)', 'etc.'],
-    sheetMore: ['Intenta mantener la paz', 'Responde a las preguntas de los alumnos', 'Ignora a los manifestantes de fuera'],
+    sheetMore: ['Intenta mantener la paz', 'Ignora a los manifestantes de fuera'],
     sheetCode: 'Código de emergencia: {code}',
     sheetNever: 'Hagas lo que hagas,',
     sheetNeverLoud: 'NO MENCIONES A TRIPLE T',
@@ -424,8 +420,6 @@ export default {
       'Ben, creo que el abrigo del suplente es en realidad una alfombra. Contesta. NO se lo enseñes a Mike.',
     ],
   },
-  // an interruption the teacher answers out loud: a question with a catch in it (asides.js). The
-  // answers are what the microphone might make of the reply the class is fishing for.
   hangman: {
     typeHere: 'La palabra del ahorcado y Enter',
     typeLabel: 'La palabra del ahorcado',
@@ -479,28 +473,9 @@ export default {
     dismissals: ['siéntate', 've a sentarte', 'vuelve a tu sitio', 'a tu sitio', 'puedes irte', 'ya puedes irte', 'eso es todo', 'nada más', 'puedes retirarte', 'olvídalo'],
   },
   asides: {
-    asksKicker: '{name} tiene una pregunta',
     readHint: 'Léela en voz alta, palabra por palabra. O {skipKey} para guardarla sin leer.',
     readHintTouch: 'Léela en voz alta, palabra por palabra.',
     readProgress: 'Sigue… {percent} %',
-    answerHint: 'Venga, responde… si te atreves.',
-    answerHintTouch: 'Mantén Llamar y responde… si te atreves.',
-    answerHintKey: 'Pulsa {rollCallKey} para responder… si te atreves.',
-    answerHintKeyTouch: 'Toca Llamar para responder… si te atreves.',
-    asks: [
-      'Profe, ¿ha visto a Elvis?',
-      'Profe, preguntan por Lola.',
-      'Profe, ¿y Aquiles dónde está?',
-      'Profe, ha venido Alan.',
-    ],
-    answers: [
-      ['qué elvis', 'elvis qué', 'quién es elvis', 'cuál elvis', 'qué elbis', 'quién elvis'],
-      ['qué lola', 'lola qué', 'quién es lola', 'cuál lola', 'qué lolas', 'quién lola'],
-      ['qué aquiles', 'aquiles qué', 'quién es aquiles', 'cuál aquiles', 'qué aquí les', 'quién aquiles'],
-      ['qué alan', 'alan qué', 'quién es alan', 'cuál alan', 'qué alán', 'quién alan'],
-    ],
-    replies: ['¿Qué Elvis?', '¿Qué Lola?', '¿Qué Aquiles?', '¿Qué Alan?'],
-    punchlines: ['¡Elvis Tek, con patatas!', '¡Lola Mento mucho!', '¡Aquiles Baeza!', '¡Alan Brito Delgado!'],
   },
   seating: {
     title: 'Plano de asientos',
@@ -574,9 +549,6 @@ export default {
     },
   },
   log: {
-    prankAsked: '{name} levanta la mano. Esto promete.',
-    prankFell: 'Has caído de lleno. La clase se parte de risa.',
-    prankDodged: 'No dices nada. {name} se queda con las ganas.',
     noteReadOut: 'Lees cada palabra en voz alta. La clase está encantada.',
     noteMumbled: 'Farfullas. ¡Léela con ganas!',
     noteSkipped: 'Te lo piensas mejor y guardas la nota sin leerla.',
@@ -609,12 +581,14 @@ export default {
     alienTaken: '{name} sube hacia la luz.',
     alienYou: 'La luz gira hacia ti.',
     bell: 'Suena el timbre. Pasa lista: la clase ya está inquieta.',
+    overtime: 'Ha sonado el timbre y tú sigues. El resumen de la clase está en el menú de pausa cuando lo quieras.',
     calledBusy: '{name} está demasiado ocupado portándose mal para oír su nombre. Cálmalo primero.',
     calledUnheard: '{name} no te oye con tanto ruido. Acércate o calma a la clase.',
     calledAlready: '{name} ya está marcado como presente.',
     soloCalled: 'Steve coge su flauta y sale al frente.',
     soloNotYet: 'Todavía no: toda la clase tiene que estar sentada y en silencio. Primero calma a {names}.',
     soloBags: '*toc, toc*: el director, con una bolsa para cada uno.',
+    soloAlone: '*toc, toc*: el director. No queda nadie para tirar nada, así que ha traído los tomates él mismo.',
     soloVerdict: 'El director se para en la puerta. «Steve. Eres un perdedor.»',
     soloOver: 'Steve vuelve a su sitio. No se limpia nada.',
     summoned: 'Llamas a {name} a tu mesa.',

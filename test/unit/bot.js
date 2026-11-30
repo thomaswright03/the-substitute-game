@@ -10,7 +10,7 @@
 // is out of its sight (so they may throw); it reacts to misbehaviour after a delay, and only
 // disciplines a thrower it has caught.
 import {
-  argueReady, callName, canCall, discipline, help, nextName, phoneWarned, swapSeats, tick,
+  argueReady, callName, canCall, discipline, endPeriod, help, nextName, phoneWarned, swapSeats, tick,
 } from '../../src/rules.js';
 import { ROOM, TEACHER } from '../../src/data.js';
 import { seeded } from './helpers.js';
@@ -61,6 +61,8 @@ export function playWell(game, opts = {}) {
       // (it sees a throw coming from in front, and looks at whoever is winding up: that catches it)
       const watched = watching && game.throw && game.throw.id === watching.id && game.elapsed >= watching.from ? watching.id : null;
       tick(game, DT, { unseen: unseen(), watched });
+      // (the bell: this player has had enough, and asks for the summary)
+      if (game.bell === 'ringing') endPeriod(game);
       for (const e of game.events.slice(before)) {
         if (e.type === 'caught') caught = e.id;
         if (e.type === 'throwWindup' && e.brazen) watching = { id: e.id, from: game.elapsed + o.aim + o.reaction };

@@ -4,7 +4,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   atTheDesk, breakdown, callName, canMisbehave, discipline, disciplineEligibility, fire, interventions, removedStudents, report, shotStudents,
-  slap, summon, takeGun, tick,
+  slap, summon, takeGun,
 } from '../../src/rules.js';
 import { TUNING } from '../../src/data.js';
 import { eventsOf, finishAttendance, newGame, run } from './helpers.js';
@@ -127,21 +127,17 @@ describe('the pistol', () => {
     assert.notEqual(callName(game, 'steve', 1), 'present');
   });
 
-  test('when the last student in the room goes down there is nobody left to teach', () => {
+  test('when the last student in the room goes down the period still runs to the bell', () => {
     const game = quietGame();
     game.tuning.gunRounds = 8;
     takeGun(game);
     const ids = game.roster.map((s) => s.id);
-    for (const id of ids.slice(0, -1)) fire(game, id);
-    assert.equal(game.emptyAt, null);
-    tick(game, 1);
-    assert.equal(game.phase, 'lesson');
-    const last = ids[ids.length - 1];
-    assert.equal(fire(game, last), 'hit');
-    assert.notEqual(game.emptyAt, null);
-    run(game, TUNING.emptyRoomDelay + 0.5);
+    for (const id of ids) assert.equal(fire(game, id), 'hit');
+    run(game, 30);
+    assert.equal(game.phase, 'lesson', 'nobody left to teach, and the clock runs on');
+    run(game, TUNING.period);
     assert.equal(game.phase, 'over');
-    assert.deepEqual(game.outcome, { won: false, reason: 'empty', lastId: last });
+    assert.deepEqual(game.outcome, { won: true, reason: 'bell' });
     assert.equal(fire(game, null), null, 'and nothing fires once the period is over');
   });
 

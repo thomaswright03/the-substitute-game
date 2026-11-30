@@ -548,12 +548,6 @@ select:hover { border-color: color-mix(in srgb, var(--chalk) 45%, transparent); 
 .noteCard .noteKicker { font-family: var(--font-body); font-weight: 800; font-size: var(--fs-1); letter-spacing: 0.08em; text-transform: uppercase; color: var(--marker-red); margin-bottom: var(--space-3); }
 .noteCard p { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: var(--fs-3); line-height: calc(24 * var(--px)); text-wrap: pretty; }
 .noteCard .noteHint { margin-top: var(--space-4); font-family: var(--font-body); font-weight: 800; font-size: var(--fs-1); line-height: calc(24 * var(--px)); color: var(--marker-red); }
-/* a question from a desk, or the office on the intercom: a card off the board, not out of a pocket */
-.noteCard.ask {
-  transform: translateX(-50%); background: color-mix(in srgb, var(--board-deep) 90%, transparent); color: var(--chalk); border-radius: var(--radius-s);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chalk) 16%, transparent), 0 10px 28px color-mix(in srgb, var(--shadow) 50%, transparent);
-}
-.noteCard.ask .noteKicker, .noteCard.ask .noteHint { color: var(--pencil-yellow); }
 .speechBubble .bubbleText::after {
   content: ''; position: absolute; left: calc(50% + var(--tail, 0px)); top: 100%; transform: translateX(-50%);
   border: calc(7 * var(--px)) solid transparent; border-top-color: var(--white);
@@ -1032,6 +1026,8 @@ body.touch .log div:nth-last-child(n+3) { display: none; }
 .confirmPanel h2 { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-5); margin: 0 0 var(--space-4); }
 .confirmPanel p { font-size: var(--fs-2); line-height: 1.55; color: var(--chalk-dim); margin: 0 auto var(--space-8); max-width: 36ch; }
 .confirmPanel .btn { min-width: min(100%, 240px); }
+/* (the bell's question: the panel itself holds the focus until Tab moves it to an answer) */
+.confirmPanel[tabindex] { outline: none; }
 
 /* ================= the voice studio ================= */
 .studioTabs { display: flex; gap: var(--space-3); overflow-x: auto; padding: var(--space-2) var(--space-9) var(--space-5); scrollbar-width: thin; }

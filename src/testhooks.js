@@ -14,7 +14,7 @@ import { drainEvents } from './events.js';
 import { renderControlsLists } from './input.js';
 import { deskNow, tellVisitor } from './deskside.js';
 import { soloNow, updateSolo } from './solo.js';
-import { audioStarted, heard, playedCues } from './audio.js';
+import { audioStarted, audioState, heard, playedCues } from './audio.js';
 import { playedClips, spokenLines } from './voice.js';
 import { currentShout } from './shout.js';
 import { stormsNow } from './lightning.js';
@@ -22,11 +22,12 @@ import { tripleTNow } from './triplet.js';
 import { getawaysNow, updateGetaways } from './getaway.js';
 import { aliensNow } from './aliens.js';
 import { alarmState } from './alarm.js';
-import { asideNow, startAside } from './asides.js';
+import { asideNow } from './asides.js';
 import { calling, callsByVoice } from './call.js';
 import { chatNow } from './converse.js';
 import { updatePrincipal } from './principal.js';
 import { breakdownNow } from './breakdown.js';
+import { bellNow, seeSummary } from './round.js';
 import { crowdNow } from './crowd.js';
 import { hangmanLuck, hangmanNow } from './hangman.js';
 import { registerNow } from './register.js';
@@ -97,7 +98,7 @@ export function exposeTestHooks() {
     camera,
     get scene() { return scene; },
     context: currentContext,
-    audio: { started: audioStarted, cues: () => [...playedCues], hears: (/** @type {string} */ id) => heard(world.students[id].position, id) },
+    audio: { started: audioStarted, state: audioState, cues: () => [...playedCues], hears: (/** @type {string} */ id) => heard(world.students[id].position, id) },
     voice: { lines: () => spokenLines.map((l) => ({ ...l })), clips: () => [...playedClips] },
     shout: currentShout,
     storms: stormsNow,
@@ -131,19 +132,27 @@ export function exposeTestHooks() {
     yell: yellNow,
     culprit: culpritNow,
     hangmanLuck,
-    startAside,
     calling: () => ({ ...calling, byVoice: callsByVoice() }),
     chat: () => chatNow(),
-    // run the rules forward as if `seconds` of unpaused play had passed
+    // Run the rules forward as if `seconds` of unpaused play had passed. A period that reaches its
+    // bell on the way goes straight on to its summary, as if "See period summary" had been
+    // chosen (most tests that run a period out want its end screen); with `atBell` 'ask' it stops
+    // there instead, with the question on screen for the test to answer.
     /**
      * @param {number} seconds
      * @param {{facingBoard?: boolean}} [view]
+     * @param {'summary' | 'ask'} [atBell]
      */
-    fastForward(seconds, view = {}) {
+    fastForward(seconds, view = {}, atBell = 'summary') {
       const step = 1 / 20;
-      for (let s = 0; s < seconds && S.game.phase !== 'over'; s += step) R.tick(S.game, step, view);
+      for (let s = 0; s < seconds && S.game.phase !== 'over' && S.game.bell !== 'ringing'; s += step) R.tick(S.game, step, view);
       drainEvents();
+      if (bellNow() && atBell === 'summary') {
+        seeSummary();
+        drainEvents();
+      }
     },
+    bell: bellNow,
     // stand the teacher somewhere, looking at a world point
     /**
      * @param {number} x
