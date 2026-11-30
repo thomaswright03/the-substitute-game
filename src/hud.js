@@ -14,7 +14,7 @@ import { calling, callsByVoice, startCalling, stopCalling } from './call.js';
 import { toggleSeatChart } from './seating.js';
 import { alarmState } from './alarm.js';
 import { windowOpen } from './crowd.js';
-import { canAskForGun, fireAction, gunKey, gunTarget } from './gun.js';
+import { canAskForGun, fireAction, gunKey, gunReady, gunTarget } from './gun.js';
 import { asideWaiting } from './asides.js';
 import { keyLabel, keyLabelsVersion } from './keys.js';
 
@@ -392,7 +392,7 @@ export function updatePromptAndActions() {
   if (ctx && canSlapNow) parts.push({ key: keyLabel('slap'), text: t('prompt.slap', { name: name(ctx.id) }) });
   if (thrown && thrownTo) parts.push({ key: keyLabel('pelt'), text: t('prompt.pelt', { name: name(thrownTo), item: t('items.' + thrown) }) });
   // with the pistol in hand, whoever the crosshairs are on can be shot, from any distance (and the key fires it at nobody, too)
-  const armed = S.running && !frozen() && game.gun.held;
+  const armed = gunReady();
   const inSights = armed ? gunTarget() : null;
   if (inSights) parts.push({ key: keyLabel('fire'), text: t('prompt.fire', { name: name(inSights) }) });
   renderPrompt(parts);

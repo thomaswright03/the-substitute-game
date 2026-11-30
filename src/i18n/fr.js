@@ -580,6 +580,7 @@ export default {
       answer: 'Quand vous dites leur nom et qu’ils sont sages',
       zapFear: 'Quand l’orage se forme au-dessus d’eux',
       nearlyLost: 'Sur le point d’exploser',
+      tripleT: 'Quand Triple T est à la porte',
       rollcall: 'Réponse à l’appel',
     },
   },
@@ -604,6 +605,8 @@ export default {
     gunTaken: 'Il vous le passe par la fenêtre. Vous avez un pistolet : {count} balles.',
     gunHit: 'PAN ! {name} tombe par terre, et y reste jusqu’à la fin du cours.',
     gunMissed: 'PAN ! Raté : personne n’est touché.',
+    gunTripleT: 'PAN ! Triple T vacille en arrière. Maintenant, c’est vous qu’il veut.',
+    gunTripleTAgain: 'PAN ! Triple T vacille, et continue de vous regarder.',
     gunGlass: 'PAN ! La vitre l’arrête : dehors, personne n’est touché.',
     gunProtester: 'PAN ! Un des hommes dehors tombe par terre, et y reste.',
     gunEmpty: 'Clic. Il est vide.',
@@ -638,6 +641,7 @@ export default {
     tripleTDark: 'Les lumières s’éteignent. Quelque chose tambourine dans le couloir.',
     tripleTEnters: 'La porte sort de ses gonds. Triple T est dans la place !',
     tripleTBonk: 'TUNG ! Triple T aplatit {name}.',
+    tripleTMiss: '{name} esquive Triple T. La batte ne trouve rien.',
     tripleTYou: 'Triple T se tourne vers vous.',
     tripleTEyes: 'Ses yeux s’éteignent.',
     markedByOffice: 'Le secrétariat note {name} présent. Un nom de moins à appeler.',
@@ -723,6 +727,7 @@ export default {
     answer: ['Quoi ?', 'Oui ?', 'Qu’est-ce qu’il y a, prof ?'],
     zapFear: ['Oh oh.', 'C’est… un nuage ?', 'Attendez, attendez, attendez !'],
     nearlyLost: ['J’en peux plus !', 'Je vais craquer !', 'Moi, je me casse !'],
+    tripleT: ['Qu’est-ce que vous avez fait ?!'],
   },
   students: {
     dixieNormous: {

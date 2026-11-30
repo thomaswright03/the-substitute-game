@@ -283,6 +283,11 @@ export function silenceVoices() {
   stopCurrent();
 }
 
+/** Whether somebody is in the middle of saying something. */
+export function voiceBusy() {
+  return !!current && current.playing();
+}
+
 /**
  * ...and whatever a pause was keeping to be said later, too: the period it belonged to is over
  * (or a new one is starting, or the sound has been switched off).

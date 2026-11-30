@@ -108,6 +108,173 @@ test('the keypad closes on Escape and leaves the panel locked', async ({ page })
   expect(await hooks(page, (s) => ({ unlocked: s.alarm().unlocked, paused: s.paused, running: s.running }))).toEqual({ unlocked: false, paused: false, running: true });
 });
 
+test('in the corridor: the bat, a long quiet, one frightened voice, four seconds of nothing, and then the door', async ({ page }) => {
+  test.slow();
+  await fakeMicrophone(page);
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await hooks(page, (s) => s.holdTime());
+  // two of the class are not here to say anything: one has left, and one has been shot
+  await hooks(page, (s) => {
+    for (const id of Object.keys(s.game.students)) if (!['steve', 'gabeIches'].includes(id)) s.game.students[id].removed = true;
+    s.game.students.benDover.shot = true;
+  });
+  await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  await page.evaluate(() => window.__mic.say('triple tea is in the house'));
+  expect(await hooks(page, (s) => s.tripleT().act)).toBe('knock');
+
+  // a tenth of a second at a time, noting when each thing is heard (seconds from the words)
+  const heard = await hooks(page, async (s) => {
+    const at = {}, beats = [], doors = new Set();
+    // (the game keeps only its last fifty sounds: what is new is whatever comes after the part already seen)
+    const fresh = (seen, all) => {
+      for (let gone = 0; gone <= seen.length; gone++) if (seen.slice(gone).every((cue, i) => all[i] === cue)) return all.slice(seen.length - gone);
+      return all;
+    };
+    let cues = s.audio.cues();
+    for (let i = 1; i <= 300 && s.tripleT().act === 'knock'; i++) {
+      await s.advance(100);
+      const t = i / 10, all = s.audio.cues();
+      for (const cue of fresh(cues, all)) {
+        if (cue === 'heartbeat') beats.push(t);
+        else if (at[cue] === undefined) at[cue] = t;
+      }
+      cues = all;
+      const said = s.voice.lines().find((l) => l.text === 'What have you done?!');
+      if (said && at.said === undefined) Object.assign(at, { said: t, who: said.id, bubble: s.shout() });
+      // (the door hangs where it was hung for as long as he is outside it)
+      if (s.tripleT().act === 'hunting') Object.assign(at, { door: t, flying: s.tripleT().door });
+      else doors.add(s.tripleT().door);
+    }
+    return { at, beats, doors: [...doors] };
+  });
+  const { at, beats } = heard;
+  // the drums, then the bat dragged up to the door (two seconds of it), and then nothing: longer than it used to be
+  // (times are compared with each other: the first frame of all can be a long one on a busy machine)
+  expect(at.batDrag - at.tungFar).toBeCloseTo(3.1, 1);
+  expect(at.said - at.batDrag).toBeGreaterThan(4);
+  // one of the two who are still here says it, with their name over their head
+  expect(['steve', 'gabeIches']).toContain(at.who);
+  expect(at.bubble).toMatchObject({ id: at.who, text: 'What have you done?!' });
+  // and from their last word, four full seconds of silence: not a drum, not a heartbeat. Then the door
+  expect(at.door - at.said).toBeGreaterThanOrEqual(5.1);
+  expect(at.door - at.said).toBeLessThanOrEqual(7.6);
+  expect(at.crash).toBe(at.door);
+  expect(at.stinger).toBe(at.door);
+  expect(beats.filter((t) => t < at.said).length).toBeGreaterThan(8);
+  expect(beats.filter((t) => t > at.door - 3.9 && t < at.door)).toEqual([]);
+  expect(Math.max(...beats.filter((t) => t < at.door))).toBeLessThan(at.door - 3.9);
+  // the door leaves its hinges on the kick, not before and not after
+  expect(heard.doors).toEqual(['hung']);
+  expect(at.flying).toBe('flying');
+  await expect(page.locator('#log')).toContainText('The door comes off its hinges.');
+  await hooks(page, async (s) => {
+    for (let i = 0; i < 12; i++) await s.advance(250);
+  });
+  expect(await hooks(page, (s) => s.tripleT().door)).toBe('down');
+});
+
+test('with the pistol in hand, a student can be shot during his visit, and a round in Triple T brings him straight for the teacher', async ({ page }) => {
+  test.slow();
+  await fakeMicrophone(page);
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await hooks(page, (s) => { s.holdTime(); s.rules.takeGun(s.game); });
+  const frames = (ms, n = 1) => hooks(page, async (s, [each, times]) => { for (let i = 0; i < times; i++) await s.advance(each); }, [ms, n]);
+  await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  await page.evaluate(() => window.__mic.say('triple tea is in the house'));
+  await frames(250, 12);
+
+  // while he is still in the corridor there is nothing to aim at, and the pistol stays as it is
+  expect(await hooks(page, (s) => s.tripleT().act)).toBe('knock');
+  await expect(page.locator('#stage')).not.toHaveClass(/fightBack/);
+  await expect(page.locator('#crosshair')).toBeHidden();
+  await page.keyboard.press('x');
+  await frames(0, 2);
+  expect(await hooks(page, (s) => s.game.gun.rounds)).toBe(6);
+
+  // the door goes: the crosshairs are back, for as long as there is a pistol to point
+  await hooks(page, async (s) => {
+    for (let i = 0; i < 90 && s.tripleT().act === 'knock'; i++) await s.advance(250);
+  });
+  await frames(250, 4);
+  expect(await hooks(page, (s) => s.tripleT())).toMatchObject({ act: 'hunting', floored: [], after: null });
+  await expect(page.locator('#stage')).toHaveClass(/fightBack/);
+  await expect(page.locator('#crosshair')).toBeVisible();
+
+  // a student, shot as they run: down like any other, out for the period, and not his to chase
+  await hooks(page, async (s) => {
+    const head = s.world.students.steve.userData.headWorld;
+    s.lookAt(head.x, head.y - 0.3, head.z, head.x + (head.x > 0 ? -1.1 : 1.1), head.z);
+    await s.advance(0);
+    await s.advance(0);
+  });
+  await page.keyboard.press('x');
+  await frames(0, 2);
+  expect(await hooks(page, (s) => ({ rounds: s.game.gun.rounds, steve: { shot: s.game.students.steve.shot, removed: s.game.students.steve.removed }, act: s.tripleT().act }))).toEqual({ rounds: 5, steve: { shot: true, removed: true }, act: 'hunting' });
+  await expect(page.locator('#log')).toContainText('BANG. Steve goes down, and is out for the period.');
+
+  // and a round in him, where he stands in the doorway: he rocks back, and it is the teacher he wants now
+  const upright = await hooks(page, (s) => s.scene.getObjectByName('tripleT').rotation.x);
+  await hooks(page, async (s) => {
+    const him = s.tripleT().at;
+    s.lookAt(him.x, 1.05, him.z, him.x, him.z - 2.6);
+    await s.advance(0);
+    await s.advance(0);
+  });
+  await page.keyboard.press('x');
+  await frames(0, 2);
+  await frames(100, 2);
+  const hit = await hooks(page, (s) => ({ now: s.tripleT(), rounds: s.game.gun.rounds, lean: s.scene.getObjectByName('tripleT').rotation.x, cues: s.audio.cues().slice(-4) }));
+  expect(hit.now).toMatchObject({ act: 'teacher', floored: [], after: null });
+  expect(hit.rounds).toBe(4);
+  expect(hit.lean).toBeLessThan(upright - 0.2);
+  expect(hit.cues).toEqual(expect.arrayContaining(['gunshot', 'stinger']));
+  expect(hit.now.at.z).toBeLessThanOrEqual(6.2 - 1);
+  await expect(page.locator('#log')).toContainText('BANG. Triple T rocks back on his heels. Now it is you he wants.');
+  await expect(page.locator('#log')).not.toContainText('Triple T flattens');
+
+  // the class is left standing, and keeps well away from him; he is upright again, and only looks
+  await frames(250, 12);
+  const after = await hooks(page, (s) => {
+    const him = s.tripleT().at;
+    return {
+      now: s.tripleT(),
+      lean: s.scene.getObjectByName('tripleT').rotation.x,
+      apart: Object.entries(s.world.students).filter(([id]) => !s.game.students[id].removed).map(([, g]) => Math.hypot(g.position.x - him.x, g.position.z - him.z)),
+    };
+  });
+  expect(after.now).toMatchObject({ act: 'teacher', floored: [] });
+  expect(after.lean).toBeCloseTo(upright, 5);
+  expect(after.apart).toHaveLength(7);
+  expect(Math.min(...after.apart)).toBeGreaterThan(3);
+
+  // another round changes nothing but the count: he is coming for the teacher already
+  await hooks(page, async (s) => {
+    const him = s.tripleT().at;
+    s.lookAt(him.x, 1.05, him.z, him.x, him.z - 2.6);
+    await s.advance(0);
+    await s.advance(0);
+  });
+  await page.keyboard.press('x');
+  await frames(0, 2);
+  expect(await hooks(page, (s) => ({ act: s.tripleT().act, rounds: s.game.gun.rounds }))).toEqual({ act: 'teacher', rounds: 3 });
+  await expect(page.locator('#log')).toContainText('BANG. Triple T rocks back, and goes on looking at you.');
+
+  // and then it ends the way it always ends (once his eyes are out there is nothing to aim at)
+  await frames(250, 56);
+  await expect(page.locator('#stage')).toHaveClass(/blackout/);
+  await expect(page.locator('#stage')).not.toHaveClass(/fightBack/);
+  await page.keyboard.press('x');
+  await frames(0, 2);
+  expect(await hooks(page, (s) => s.game.gun.rounds)).toBe(3);
+  await playToTheEnd(page);
+  await expect(page.locator('#endTitle')).toHaveText('Triple T Was in the House');
+  expect(await hooks(page, (s) => s.game.outcome.reason)).toBe('tripleT');
+});
+
 test('saying the words brings Triple T through the door, and nobody is left standing', async ({ page }) => {
   test.slow();
   await fakeMicrophone(page);
@@ -135,7 +302,7 @@ test('saying the words brings Triple T through the door, and nobody is left stan
     return { turned: protest.userData.turned, men: protest.children.filter((c) => c.children.length === 2).map((c) => c.children.map((part) => part.visible)) };
   })).toEqual({ turned: 3, men: [[false, true], [false, true], [false, true]] });
   await hooks(page, async (s) => {
-    for (let i = 0; i < 40 && s.tripleT().act === 'knock'; i++) await s.advance(250);
+    for (let i = 0; i < 70 && s.tripleT().act === 'knock'; i++) await s.advance(250);
   });
   expect(await hooks(page, (s) => s.audio.cues())).toEqual(expect.arrayContaining(['batDrag', 'crash', 'stinger']));
   // the teacher can still look about (and run), though there is nowhere to go
@@ -144,11 +311,36 @@ test('saying the words brings Triple T through the door, and nobody is left stan
   await page.mouse.move(700, 360);
   expect(await hooks(page, (s) => s.player.yaw)).not.toBe(yaw);
 
-  // when the last of them is down he turns to the teacher, and only looks, for a long time
-  await hooks(page, async (s) => {
-    for (let i = 0; i < 500 && s.tripleT().act !== 'teacher'; i++) await s.advance(250);
+  // the class runs from him, every one of them: in the time he stands in the doorway, nobody has come nearer
+  const howFar = () => hooks(page, (s) => {
+    const him = s.tripleT().at;
+    return Object.fromEntries(Object.entries(s.world.students).map(([id, g]) => [id, Math.hypot(g.position.x - him.x, g.position.z - him.z)]));
   });
+  const atFirst = await howFar();
+  await hooks(page, async (s) => {
+    for (let i = 0; i < 6; i++) await s.advance(250);
+  });
+  expect(await hooks(page, (s) => s.tripleT())).toMatchObject({ act: 'hunting', floored: [], after: null });
+  const scattered = await howFar();
+  expect(Object.keys(atFirst)).toHaveLength(8);
+  for (const id of Object.keys(atFirst)) expect(scattered[id], id).toBeGreaterThan(atFirst[id] + 0.3);
+
+  // he goes after them one at a time; cornered, they make a dash past him, and some of them make it for now.
+  // When the last of them is down he turns to the teacher, and only looks, for a long time
+  const hunt = await hooks(page, async (s) => {
+    const dashed = new Set(), chased = new Set();
+    for (let i = 0; i < 500 && s.tripleT().act !== 'teacher'; i++) {
+      await s.advance(250);
+      const now = s.tripleT();
+      now.dashing.forEach((id) => dashed.add(id));
+      if (now.after) chased.add(now.after);
+    }
+    return { dashed: dashed.size, chased: chased.size };
+  });
+  expect(hunt.dashed).toBeGreaterThan(0);
+  expect(hunt.chased).toBeGreaterThan(3);
   expect(await hooks(page, (s) => s.tripleT().floored.length)).toBe(8);
+  await expect(page.locator('#log')).toContainText('Triple T turns to you.');
   await hooks(page, async (s) => {
     for (let i = 0; i < 44; i++) await s.advance(250);
   });

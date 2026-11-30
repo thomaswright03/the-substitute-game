@@ -80,6 +80,7 @@ const MOOD = {
   shouted: 'defensive',
   wrongStudent: 'offended',
   nearlyLost: 'panicking',
+  tripleT: 'scared',
   call: 'questioning',
   shout: 'stern',
   verdict: 'contemptuous',

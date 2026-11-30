@@ -609,6 +609,7 @@ const EN = {
       answer: 'When you say their name and they’re behaving',
       zapFear: 'As the storm gathers over them',
       nearlyLost: 'About to lose it',
+      tripleT: 'When Triple T is at the door',
       rollcall: 'Roll-call answer',
     },
   },
@@ -633,6 +634,8 @@ const EN = {
     gunTaken: 'He hands it in through the window. You have a pistol: {count} rounds.',
     gunHit: 'BANG. {name} goes down, and is out for the period.',
     gunMissed: 'BANG. A miss: nobody is hit.',
+    gunTripleT: 'BANG. Triple T rocks back on his heels. Now it is you he wants.',
+    gunTripleTAgain: 'BANG. Triple T rocks back, and goes on looking at you.',
     gunGlass: 'BANG. The window glass stops it: nobody out there is hit.',
     gunProtester: 'BANG. One of the men outside goes down, and stays down.',
     gunEmpty: 'Click. It’s empty.',
@@ -667,6 +670,7 @@ const EN = {
     tripleTDark: 'The lights go out. Something is drumming in the corridor.',
     tripleTEnters: 'The door comes off its hinges. Triple T is in the house!',
     tripleTBonk: 'TUNG! Triple T flattens {name}.',
+    tripleTMiss: '{name} ducks round Triple T. The bat finds nothing.',
     tripleTYou: 'Triple T turns to you.',
     tripleTEyes: 'His eyes go out.',
     markedByOffice: 'The office marks {name} as present. One less name to call.',
@@ -753,6 +757,7 @@ const EN = {
     answer: ['What?', 'Yes?', 'What’s up, Teach?'],
     zapFear: ['Uh oh.', 'Is that… a cloud?', 'Wait, wait, wait!'],
     nearlyLost: ['I can’t take this anymore!', 'I’m about to lose it!', 'I’m so out of here!'],
+    tripleT: ['What have you done?!'],
   },
   students: {
     dixieNormous: {

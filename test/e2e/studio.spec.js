@@ -47,11 +47,11 @@ test('the Voice studio lists every line, for each student and for the whole clas
   await expect(page.locator('#studioTabs .studioTab')).toHaveCount(9);
   await expect(tab(page, 'Whole class')).toHaveAttribute('aria-selected', 'false');
   await expect(tab(page, 'Dixie Normous')).toHaveAttribute('aria-selected', 'true');
-  // the 8 ways of acting up have 3 lines each, so a student has their own 3, the 11 shared kinds, and the roll call (and the note-passer, whose notes get read out, 3 more)
-  await expect(page.locator('#studioLines .lineRow')).toHaveCount(62);
+  // the 8 ways of acting up have 3 lines each, so a student has their own 3, the 11 shared kinds, the one thing said when Triple T is at the door, and the roll call (and the note-passer, whose notes get read out, 3 more)
+  await expect(page.locator('#studioLines .lineRow')).toHaveCount(63);
   await expect(row(page, 'active.notes.0')).toContainText('Pass it on, pass it on!');
   await expect(row(page, 'active.notes.0')).toContainText('Placeholder voice');
-  await expect(page.locator('#studioCount')).toHaveText('0 of 62 lines recorded');
+  await expect(page.locator('#studioCount')).toHaveText('0 of 63 lines recorded');
 
   await tab(page, 'Moe Lester').click();
   await expect(row(page, 'active.plane.0')).toContainText('Incoming!');
@@ -70,8 +70,8 @@ test('an uploaded recording is that line’s voice, and is remembered between vi
   await expect(row(page, 'talk.1')).toContainText('Your recording');
   await expect(row(page, 'talk.1')).toContainText('whatever.wav');
   await expect(row(page, 'talk.1')).toHaveClass(/recorded/);
-  await expect(page.locator('#studioCount')).toHaveText('1 of 59 lines recorded');
-  await expect(tab(page, 'Steve')).toContainText('1/59');
+  await expect(page.locator('#studioCount')).toHaveText('1 of 60 lines recorded');
+  await expect(tab(page, 'Steve')).toContainText('1/60');
   // another student still has the placeholder
   await tab(page, 'Ben Dover').click();
   await expect(row(page, 'talk.1')).toContainText('Placeholder voice');
@@ -93,16 +93,16 @@ test('replacing and removing a recording', async ({ page }) => {
   await expect(row(page, 'calm.0')).not.toContainText('first.wav');
   await row(page, 'calm.0').locator('[data-tool="remove"]').click();
   await expect(row(page, 'calm.0')).toContainText('Placeholder voice');
-  await expect(page.locator('#studioCount')).toHaveText('0 of 62 lines recorded');
+  await expect(page.locator('#studioCount')).toHaveText('0 of 63 lines recorded');
 
   // all of a student's recordings can go at once, after a second press
   await upload(page, 'calm.0', sound('a.wav'));
   await upload(page, 'calm.1', sound('b.wav'));
-  await expect(page.locator('#studioCount')).toHaveText('2 of 62 lines recorded');
+  await expect(page.locator('#studioCount')).toHaveText('2 of 63 lines recorded');
   await page.locator('#studioClear').click();
   await expect(page.locator('#studioClear')).toContainText('Tap again');
   await page.locator('#studioClear').click();
-  await expect(page.locator('#studioCount')).toHaveText('0 of 62 lines recorded');
+  await expect(page.locator('#studioCount')).toHaveText('0 of 63 lines recorded');
   await expect(page.locator('#studioClear')).toBeDisabled();
 });
 
@@ -114,7 +114,7 @@ test('a file that isn’t a sound, or is too big, is turned away and nothing is 
   await expect(row(page, 'zap.0')).toContainText('Placeholder voice');
   await upload(page, 'zap.1', { name: 'huge.wav', mimeType: 'audio/wav', buffer: Buffer.alloc(6 * 1024 * 1024 + 1) });
   await expect(row(page, 'zap.1').locator('.lineError')).toContainText('too big');
-  await expect(page.locator('#studioCount')).toHaveText('0 of 62 lines recorded');
+  await expect(page.locator('#studioCount')).toHaveText('0 of 63 lines recorded');
 });
 
 test('a line with a recording plays it, and the speech voice stays quiet', async ({ page }) => {

@@ -1,6 +1,7 @@
 // An easter egg. Say "Triple T is in the house" out loud and he is. First the lights: they
 // stutter and die, and the room is left with its own heartbeat. Then a drum in the corridor,
-// three beats, nearer each time, and the door shaking with it. Then no door. A wooden fellow
+// three beats, nearer each time, and the door shaking with it; a bat dragged up to the door;
+// a long quiet, one frightened voice, and a longer quiet. Then no door. A wooden fellow
 // with a bat and eyes like coals comes through where it was, the class scatters in the dark,
 // and he lays everyone out one by one, the teacher last. There is no winning this period.
 // He is made here, in code, like everyone else.
@@ -8,7 +9,7 @@ import * as THREE from 'three';
 import './three-setup.js';
 import * as R from './rules.js';
 import { ROOM, STUDENTS } from './data.js';
-import { S, frozen, name } from './session.js';
+import { S, frozen, name, teacherFree } from './session.js';
 import { camera, flashPose, scene, world } from './world.js';
 import { EYE_HEIGHT, player } from './player.js';
 import { doorObject } from './decor.js';
@@ -21,16 +22,14 @@ import { saidTripleT } from './hearing.js';
 import { pushLog } from './log.js';
 import { t } from './strings.js';
 import { play } from './audio.js';
-import { silenceVoices } from './voice.js';
+import { silenceVoices, voiceBusy } from './voice.js';
+import { studentReacts } from './shout.js';
 import { emit } from './bus.js';
 import { el, restartAnimation } from './dom.js';
+import { callOff, charging, newHunt, stepHunt } from './hunt.js';
+import { isDashing } from './roam.js';
 
-// metres a second. He takes his time: he walks at whoever is next, and only breaks into a run
-// when they have had long enough to think about it. (A student runs at about 2.5; the teacher
-// at a little over 3.)
-const STALK = 1.2, CHARGE = 2.9;
-const STALKS_FOR = 1.6; // seconds of walking before each charge
-const STANDS = 1.8; // seconds he stands over each one he has laid out, choosing the next
+// (How he goes about the class, who he is after and when the bat comes down, is hunt.js.)
 // the end, in seconds from the last student going down
 const STARES = 12; // he stands where he is and looks at you, eyes lit
 // ...then fifteen seconds of dark, counted from the moment his eyes begin to fail:
@@ -42,14 +41,16 @@ const EYES_BACK = STARES + DARK; // and then two eyes, a hand's breadth from you
 const EYES = 1; // how brightly they burn. No brighter: past this the screen turns a hot red to orange, and they are red
 const BAT_LANDS = EYES_BACK + 0.95;
 const FACE_TO_FACE = 0.85; // metres
-const REACH = 0.85;
 // the build-up, in seconds from the words being said
 const LIGHTS_OUT = 1.7; // the lights stop stuttering and stay off
 const BLINKS = [0.0, 0.14, 0.5, 0.62, 1.0, 1.1, 1.45, 1.55]; // off, on, off, on... (slow enough to be safe to watch)
 const TURNS = [0.5, 1.0, 1.45]; // each time the lights drop, more of the crowd outside has become him
 const DRUMS = [[3.6, 0.2], [4.8, 0.55], [6.0, 1]]; // when his drum is heard, and how near it sounds
-const BAT_DRAGS = 6.7; // after the last drum: a bat, dragged along the corridor floor to the door
-const DOOR_GOES = 9;
+const BAT_DRAGS = 6.7; // after the last drum: a bat, dragged along the corridor floor to the door (two seconds of it)
+const ASKS = 11.2; // ...and when it stops, nothing, for long enough to hope. Then somebody in the class finds their voice
+const SAYS = [1.2, 3.5]; // seconds it takes them to get it out: at the least, and at the most
+const FLINCH = 0.55; // seconds he takes to rock back from something that has hit him, and come upright again
+const HUSH = 4; // ...and after their last word, nothing at all for this long: not even a heartbeat. Then the door goes
 const reducedMotion = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
 /**
@@ -61,9 +62,8 @@ const reducedMotion = typeof window !== 'undefined' && window.matchMedia ? windo
  * @property {number} lit seconds of light left: a lamp gasping, or the flash of a blow landing
  * @property {number} gasp seconds until a lamp next tries to come back on
  * @property {number} pulse how brightly the corridor glows behind the door, fading
- * @property {number} rest seconds he stands where he is: in the doorway, or over somebody
- * @property {number} after seconds he has been after the one he is after now
- * @property {string | null} target who that is
+ * @property {number} kick when the door goes, in seconds from the words: not known until whoever speaks up has finished
+ * @property {import('./hunt.js').Hunt | null} hunt his way round the class, once he is in the room
  * @property {THREE.MeshStandardMaterial} eyes
  * @property {THREE.PointLight} glow the light he brings with him
  * @property {THREE.PointLight} torch the light under his chin, for the last look you get at him
@@ -71,6 +71,7 @@ const reducedMotion = typeof window !== 'undefined' && window.matchMedia ? windo
  * @property {THREE.Object3D} batArm
  * @property {THREE.Object3D[]} legs
  * @property {number} swing seconds left of a swing of the bat
+ * @property {number} flinch seconds left of rocking back from a hit
  * @property {number} drum seconds until the next "tung tung tung"
  * @property {{v: THREE.Vector3, spin: number} | null} door the door's flight across the room
  */
@@ -86,6 +87,7 @@ const mat = (colour, roughness = 0.7) => new THREE.MeshStandardMaterial({ color:
 // and a bat that has seen use.
 function build() {
   const g = new THREE.Group();
+  g.name = 'tripleT';
   g.rotation.order = 'YXZ';
   const wood = mat(0x9a6a3c), pale = mat(0xd9b07a, 0.6), dark = mat(0x4a2f1d);
   /** @param {THREE.Object3D} parent @param {THREE.BufferGeometry} geo @param {THREE.Material} m @param {number} x @param {number} y @param {number} z */
@@ -150,7 +152,7 @@ export function summonTripleT() {
   made.body.position.set(ROOM.doorX, 0, ROOM.backZ + 1.2);
   made.body.rotation.y = Math.PI;
   scene.add(made.body);
-  visit = { act: 'knock', t: 0, was: -1, beat: 0, lit: 0, gasp: 2, pulse: 0, rest: 0, after: 0, target: null, ...made, swing: 0, drum: 0, door: null };
+  visit = { act: 'knock', t: 0, was: -1, beat: 0, lit: 0, gasp: 2, pulse: 0, kick: Infinity, hunt: null, ...made, swing: 0, flinch: 0, drum: 0, door: null };
   S.cutscene = 'tripleT';
   R.noteVisitor(S.game, 'tripleT'); // (the breakdown at the end of the period counts him)
   S.dreading = true; // nobody moves
@@ -159,37 +161,15 @@ export function summonTripleT() {
   emit('rulesChanged');
 }
 
-/** @returns {string | null} the nearest student still on their feet */
-function nextTarget() {
-  if (!visit) return null;
-  let best = null, bestD = Infinity;
+/** Everybody who is still on their feet, and where. */
+function standing() {
+  const up = [];
   for (const s of STUDENTS) {
     const g = world.students[s.id];
     if (S.floored.has(s.id) || S.game.students[s.id].removed || !g.visible) continue;
-    const d = Math.hypot(g.position.x - visit.body.position.x, g.position.z - visit.body.position.z);
-    if (d < bestD) { bestD = d; best = s.id; }
+    up.push({ id: s.id, x: g.position.x, z: g.position.z });
   }
-  return best;
-}
-
-/**
- * Walks him toward a point. Returns how far off it still is.
- * @param {number} x
- * @param {number} z
- * @param {number} dt
- * @param {number} speed
- */
-function chase(x, z, dt, speed) {
-  if (!visit) return 0;
-  const p = visit.body.position;
-  const dx = x - p.x, dz = z - p.z, dist = Math.hypot(dx, dz);
-  if (dist > 0.01) {
-    const step = Math.min(dist, speed * dt);
-    p.x += (dx / dist) * step;
-    p.z += (dz / dist) * step;
-    visit.body.rotation.y = Math.atan2(dx, dz);
-  }
-  return dist;
+  return up;
 }
 
 // The build-up: the lights fail, the dark settles, and something comes down the corridor.
@@ -215,9 +195,9 @@ function omen(v, dt) {
     setBoardScrawl(true);
   }
   if (reached(LIGHTS_OUT + 0.7)) play('drone');
-  // a heart, somebody's, getting faster
+  // a heart, somebody's, getting faster (and stopping dead for the last of it)
   v.beat -= dt;
-  if (v.t > LIGHTS_OUT + 0.5 && v.beat <= 0) {
+  if (v.t > LIGHTS_OUT + 0.5 && v.beat <= 0 && v.kick === Infinity) {
     play('heartbeat');
     v.beat = Math.max(0.5, 1.1 - (v.t - LIGHTS_OUT) * 0.11);
   }
@@ -232,12 +212,19 @@ function omen(v, dt) {
   v.glow.intensity = v.pulse * 26;
   if (leaf && !leaf.userData.broken) leaf.rotation.y = Math.sin(v.t * 75) * 0.035 * v.pulse;
   if (reached(BAT_DRAGS)) play('batDrag');
-  // and then a breath of nothing at all, before the door goes
-  if (v.t < DOOR_GOES) return;
+  // the scraping stops at the door, and nothing happens. Then one of them says it: whoever is
+  // still in the room (not one who has left it, or been shot)
+  if (reached(ASKS)) {
+    const here = STUDENTS.filter((s) => !S.game.students[s.id].removed && world.students[s.id].visible);
+    if (here.length) studentReacts(here[Math.floor(Math.random() * here.length)].id, 'tripleT');
+  }
+  // and from their last word, four seconds of nothing at all, before the door goes
+  if (v.kick === Infinity && (v.t >= ASKS + SAYS[1] || (v.t >= ASKS + SAYS[0] && !voiceBusy()))) v.kick = v.t + HUSH;
+  if (v.t < v.kick) return;
   v.act = 'hunting';
   v.t = 0;
   v.lit = 0.45;
-  v.rest = STANDS; // a moment in the doorway, to be looked at
+  v.hunt = newHunt(v.body.position.x, v.body.position.z); // (with a moment in the doorway first, to be looked at)
   S.dreading = false;
   if (leaf) {
     leaf.rotation.y = 0;
@@ -342,11 +329,18 @@ export function updateTripleT(dt) {
     omen(v, dt);
     return;
   }
-  S.threat = v.act === 'hunting' ? v.body.position : null; // (what the class is running from)
+  const h = v.act === 'hunting' ? v.hunt : null;
+  // what the class is running from (and, if he has turned on the teacher with some of them still
+  // on their feet, what they go on keeping well away from)
+  S.threat = v.hunt && (h || v.act === 'teacher') ? v.hunt.threat : null;
+  // with a pistol in the teacher's hand there is something to aim (the crosshairs come back)
+  el.stage.classList.toggle('fightBack', tripleTAbout() && S.game.gun.held);
+  // (hit, he rocks back on his heels and comes upright again)
+  v.flinch = Math.max(0, v.flinch - dt);
+  if (v.act !== 'done' && !S.pinned) v.body.rotation.x = -0.5 * Math.sin(Math.PI * Math.sqrt(1 - v.flinch / FLINCH));
   // the waddle, the swinging legs, and the bat coming down
-  v.rest = Math.max(0, v.rest - dt);
-  const walking = v.rest <= 0 && v.act === 'hunting';
-  const pace = v.after > STALKS_FOR ? 14 : 7;
+  const walking = !!h && h.rest <= 0;
+  const pace = h && charging(h) ? 14 : 7;
   const stride = walking ? Math.sin(v.t * pace) : 0;
   v.body.rotation.z = stride * 0.07;
   v.body.position.y = walking ? Math.abs(Math.cos(v.t * pace)) * 0.04 : 0;
@@ -394,15 +388,13 @@ export function updateTripleT(dt) {
     }
   }
 
-  if (v.act === 'hunting') {
-    if (v.rest > 0) return;
-    // he keeps after one until they are down, then looks for whoever is nearest
-    if (!v.target || S.floored.has(v.target)) {
-      v.target = nextTarget();
-      v.after = 0;
-    }
-    const id = v.target;
-    if (!id) {
+  if (h) {
+    // round the class, one at a time (hunt.js), until there is nobody left to go round
+    const found = stepHunt(h, standing(), dt);
+    v.body.position.x = h.x;
+    v.body.position.z = h.z;
+    v.body.rotation.y = h.yaw;
+    if (found.nobody) {
       v.act = 'teacher';
       v.t = 0;
       v.was = -1;
@@ -411,19 +403,16 @@ export function updateTripleT(dt) {
       pushLog(t('log.tripleTYou'));
       return;
     }
-    v.after += dt;
-    const g = world.students[id];
-    if (chase(g.position.x, g.position.z, dt, v.after > STALKS_FOR ? CHARGE : STALK) < REACH && v.swing <= 0) {
-      v.swing = 0.3;
-      v.rest = STANDS;
-      v.target = null;
+    const id = found.down || found.missed;
+    if (id) v.swing = 0.3;
+    if (found.down) {
       v.lit = 0.16; // (the blow is seen)
-      S.floored.add(id);
-      flashPose(id, 'smacked', 1.2);
+      S.floored.add(found.down);
+      flashPose(found.down, 'smacked', 1.2);
       play('batHit');
       restartAnimation(el.stage, 'hit');
-      pushLog(t('log.tripleTBonk', { name: name(id) }));
-    }
+      pushLog(t('log.tripleTBonk', { name: name(found.down) }));
+    } else if (found.missed) pushLog(t('log.tripleTMiss', { name: name(found.missed) })); // (one who made a dash for it, and made it)
     return;
   }
   if (v.act === 'teacher') {
@@ -435,6 +424,53 @@ export function updateTripleT(dt) {
     R.endSpecial(S.game, 'tripleT');
     emit('rulesChanged');
   }
+}
+
+/**
+ * Whether he is in the room, to be seen and to be hit, with the teacher's hands still their own:
+ * from the door going until his eyes go out.
+ */
+export function tripleTAbout() {
+  const v = visit;
+  return !!v && S.cutscene === 'tripleT' && teacherFree() && v.body.visible && (v.act === 'hunting' || (v.act === 'teacher' && v.t < STARES));
+}
+
+/** @type {THREE.Intersection[]} */
+const met = [];
+
+/**
+ * How far along a line of sight his body is: the wood of him, his arms and legs, and the bat.
+ * Infinity when the line goes by him, or he is not there to be hit.
+ * @param {THREE.Raycaster} sight
+ */
+export function tripleTOnLine(sight) {
+  if (!visit || !tripleTAbout()) return Infinity;
+  met.length = 0;
+  sight.intersectObject(visit.body, true, met);
+  return met.length ? met[0].distance : Infinity;
+}
+
+/**
+ * A round has found him. It does not put him down. He rocks back, and whoever he was after is
+ * forgotten: it is the teacher he wants now, and the rest of the class is left standing.
+ * @returns {boolean} whether this is the shot that turned him (false: he had turned already)
+ */
+export function shootTripleT() {
+  const v = visit;
+  if (!v || !tripleTAbout()) return false;
+  v.flinch = FLINCH;
+  v.lit = Math.max(v.lit, 0.2); // (the hit is seen)
+  restartAnimation(el.stage, 'hit');
+  if (v.act !== 'hunting') return false;
+  if (v.hunt) callOff(v.hunt);
+  v.act = 'teacher';
+  v.t = 0;
+  v.was = -1;
+  // (hit while he was still in the doorway, he comes in all the same: he is not going to stare through a wall)
+  v.body.position.z = Math.min(v.body.position.z, ROOM.backZ - 1);
+  if (v.hunt) v.hunt.threat.z = v.hunt.z = v.body.position.z;
+  play('stinger');
+  return true;
 }
 
 /** Sends him home and hangs the door back up (a new period). */
@@ -452,7 +488,7 @@ export function clearTripleT() {
   darken(0);
   setBoardScrawl(false);
   el.hitVignette.classList.remove('dread');
-  el.stage.classList.remove('cutscene', 'blackout');
+  el.stage.classList.remove('cutscene', 'blackout', 'fightBack');
   const leaf = doorObject();
   if (leaf && leaf.userData.broken) {
     leaf.userData.broken = false;
@@ -480,7 +516,10 @@ export function setupTripleT() {
   }, { always: true });
 }
 
-/** Whether he is in the building (for the tests). */
+/** Whether he is in the building: where, who he is after, who is making a dash past him, and what has become of the door (for the tests). */
 export function tripleTNow() {
-  return visit ? { act: visit.act, floored: [...S.floored] } : null;
+  if (!visit) return null;
+  const at = visit.body.position, leaf = doorObject();
+  const door = visit.door ? 'flying' : leaf && leaf.userData.broken ? 'down' : 'hung';
+  return { act: visit.act, floored: [...S.floored], at: { x: at.x, z: at.z }, after: visit.hunt ? visit.hunt.target : null, dashing: STUDENTS.filter((s) => isDashing(s.id)).map((s) => s.id), door };
 }

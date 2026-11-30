@@ -580,6 +580,7 @@ export default {
       answer: 'Cuando dices su nombre y se está portando bien',
       zapFear: 'Cuando la tormenta se forma sobre ellos',
       nearlyLost: 'A punto de explotar',
+      tripleT: 'Cuando Triple T está en la puerta',
       rollcall: 'Respuesta al pasar lista',
     },
   },
@@ -604,6 +605,8 @@ export default {
     gunTaken: 'Te la pasa por la ventana. Tienes una pistola: {count} balas.',
     gunHit: '¡PUM! {name} cae al suelo, y ahí se queda el resto de la clase.',
     gunMissed: '¡PUM! Fallas: no le das a nadie.',
+    gunTripleT: '¡PUM! Triple T se tambalea hacia atrás. Ahora es a ti a quien quiere.',
+    gunTripleTAgain: '¡PUM! Triple T se tambalea, y te sigue mirando.',
     gunGlass: '¡PUM! El cristal de la ventana la para: fuera no le das a nadie.',
     gunProtester: '¡PUM! Uno de los hombres de fuera cae al suelo, y ahí se queda.',
     gunEmpty: 'Clic. Está vacía.',
@@ -638,6 +641,7 @@ export default {
     tripleTDark: 'Se apagan las luces. Algo tamborilea en el pasillo.',
     tripleTEnters: 'La puerta sale de sus bisagras. ¡Triple T está en la casa!',
     tripleTBonk: '¡TUNG! Triple T deja a {name} en el suelo.',
+    tripleTMiss: '{name} esquiva a Triple T. El bate no encuentra nada.',
     tripleTYou: 'Triple T se vuelve hacia ti.',
     tripleTEyes: 'Sus ojos se apagan.',
     markedByOffice: 'La secretaría marca a {name} como presente. Un nombre menos que llamar.',
@@ -723,6 +727,7 @@ export default {
     answer: ['¿Qué?', '¿Sí?', '¿Qué pasa, profe?'],
     zapFear: ['Ay, ay.', '¿Eso es… una nube?', '¡Espera, espera, espera!'],
     nearlyLost: ['¡No aguanto más!', '¡Estoy a punto de estallar!', '¡Yo me largo!'],
+    tripleT: ['¡¿Qué has hecho?!'],
   },
   students: {
     dixieNormous: {
