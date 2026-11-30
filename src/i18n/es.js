@@ -177,9 +177,6 @@ export default {
   end: {
     wonKicker: 'Suena el timbre · 9:50',
     wonTitle: 'Lo has conseguido',
-    emptyKicker: 'Aula 204 · Vacía',
-    emptyTitle: 'No queda nadie a quien dar clase',
-    emptyText: 'El último de la clase se ha ido: por las ventanas, por la puerta y por agujeros en la pared que ya no están. La clase sigue sin ellos.',
     tripleTKicker: 'Has dicho las palabras',
     tripleTTitle: 'Triple T estaba en la casa',
     tripleTText: 'La puerta no tuvo ninguna oportunidad, y nadie más tampoco. Otra clase cae ante Tung, tung, tung Sahur.',
@@ -243,15 +240,6 @@ export default {
     tip: {
       attendance: 'Ve llamando a los alumnos mientras recorres el aula. Un alumno solo contesta si te oye: cuanto más alboroto hay, más cerca tienes que estar, y el que se está portando mal no oye nada.',
       attendanceTouch: 'Ve llamando a los alumnos mientras recorres el aula. Un alumno solo contesta si te oye: cuanto más alboroto hay, más cerca tienes que estar, y el que se está portando mal no oye nada.',
-      notes: 'La de las notas se altera despacio, pero no para. Una ayuda la calma; ve antes de que su anillo se ponga rojo.',
-      phone: 'El móvil necesita dos pulsaciones de Ayudar: un aviso y luego quitárselo. Pulsa otra vez antes de que pase el aviso.',
-      phoneTouch: 'El móvil necesita dos toques de Ayudar: un aviso y luego quitárselo. Toca otra vez antes de que pase el aviso.',
-      plane: 'El de los aviones se altera más rápido que nadie. Ayúdalo en cuanto aparezca su anillo.',
-      tip: 'El que se balancea en la silla es rápido, y más aún junto a su amigo. Cámbialos de sitio para separarlos.',
-      argue: 'El que discute solo escucha en una pausa: espera al brillo verde de su anillo y ayuda. Ayudar en plena queja lo empeora.',
-      sleep: 'La dormilona se altera despacio, y por eso es fácil olvidarla. Echa un vistazo al aula entre nombre y nombre.',
-      snack: 'La de los aperitivos se altera sin parar. Una ayuda rápida la calma; que su anillo no pase de la mitad mientras pasas lista.',
-      spin: 'La que gira en la silla es rápida, y más aún junto a su amiga. Cámbialas de sitio para separarlas.',
     },
   },
   attendance: {

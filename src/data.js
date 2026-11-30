@@ -212,10 +212,8 @@ export const TUNING = {
   asideHowl: 6,
   asideSettle: 4,
   // A student who reaches failAt leaves (by a window, the door, or a hole in the wall). Everyone
-  // still acting up gets worse by this much for having watched; and when the last student has
-  // gone, the period is over this many seconds later.
+  // still acting up gets worse by this much for having watched.
   escapeClassBump: 6,
-  emptyRoomDelay: 4,
   // What walking out is worth when the breakdown names the biggest nuisance: this many seconds
   // of acting up, on top of the time they really spent at it.
   escapeTrouble: 30,

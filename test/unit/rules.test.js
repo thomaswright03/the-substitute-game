@@ -272,18 +272,18 @@ describe('escalation', () => {
     assert.deepEqual(eventsOf(game, 'markedByOffice').map((e) => e.id), ['steve']);
   });
 
-  test('when the last student has gone, the period is lost a moment later', () => {
+  test('when the last student has gone, the period carries on to the bell all the same', () => {
     const game = newGame();
     finishAttendance(game);
     noSpawns(game);
     for (const s of game.roster) activateNow(game, s.id, 99.9);
     run(game, 1);
     assert.equal(game.counters.escapes, game.roster.length);
-    assert.notEqual(game.phase, 'over', 'the last one is still on their way out');
-    run(game, TUNING.emptyRoomDelay);
-    assert.equal(game.outcome.won, false);
-    assert.equal(game.outcome.reason, 'empty');
-    assert.ok(game.roster.some((s) => s.id === game.outcome.lastId));
+    run(game, 30);
+    assert.equal(game.phase, 'lesson', 'an empty room is still a period');
+    assert.equal(eventsOf(game, 'over').length, 0);
+    run(game, TUNING.period);
+    assert.deepEqual(game.outcome, { won: true, reason: 'bell' });
   });
 
   test('chaos is the worst escalation among students acting up', () => {

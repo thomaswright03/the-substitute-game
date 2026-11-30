@@ -192,9 +192,6 @@ const EN = {
   end: {
     wonKicker: 'Bell Rings · 9:50',
     wonTitle: 'You Made It',
-    emptyKicker: 'Rm 204 · Empty',
-    emptyTitle: 'Nobody Left to Teach',
-    emptyText: 'The last of the class has gone: out of the windows, out of the door, and through holes in the wall that are no longer there. The period carries on without them.',
     tripleTKicker: 'You Said the Words',
     tripleTTitle: 'Triple T Was in the House',
     tripleTText: 'The door never stood a chance, and neither did anyone else. Another classroom falls to Tung, tung, tung Sahur.',
@@ -256,19 +253,10 @@ const EN = {
     best: 'Best grade · {difficulty}',
     newBest: 'New personal best!',
     tipLabel: 'Tip:',
-    // shown on a lost round: for running out of time, or for the kind of student who was lost
+    // shown on a period lost to the clock
     tip: {
       attendance: 'Call names as you walk the room. A student only answers if they can hear you: the rowdier the class, the closer you have to be, and one who is acting up won’t hear at all.',
       attendanceTouch: 'Call names as you walk the room. A student only answers if they can hear you: the rowdier the class, the closer you have to be, and one who is acting up won’t hear at all.',
-      notes: 'The note-writer builds up slowly but never stops. One Help settles her; go before her ring turns red.',
-      phone: 'The phone takes two presses of Help: a warning, then taking it. Press again before the warning wears off.',
-      phoneTouch: 'The phone takes two taps of Help: a warning, then taking it. Tap again before the warning wears off.',
-      plane: 'The plane-folder winds up faster than anyone. Help him as soon as his ring appears.',
-      tip: 'The chair-tipper is quick, and quicker next to his friend. Swap seats to split them up.',
-      argue: 'The arguer only listens in a pause: wait for the green glow around his ring, then help. Helping mid-rant makes it worse.',
-      sleep: 'The sleeper builds up slowly, which makes her easy to forget. Look around the room between names.',
-      snack: 'The snacker builds up steadily. A quick Help settles her; don’t let her ring pass half while you are calling names.',
-      spin: 'The spinner is quick, and quicker next to her friend. Swap seats to split them up.',
     },
   },
   attendance: {

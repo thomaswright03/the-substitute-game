@@ -177,9 +177,6 @@ export default {
   end: {
     wonKicker: 'La sonnerie · 9 h 50',
     wonTitle: 'Vous avez tenu',
-    emptyKicker: 'Salle 204 · Vide',
-    emptyTitle: 'Plus personne à qui faire cours',
-    emptyText: 'Le dernier élève est parti : par les fenêtres, par la porte et par des trous dans le mur qui n’y sont plus. Le cours continue sans eux.',
     tripleTKicker: 'Vous avez dit les mots',
     tripleTTitle: 'Triple T était dans la place',
     tripleTText: 'La porte n’avait aucune chance, et personne d’autre non plus. Une classe de plus tombe devant Tung, tung, tung Sahur.',
@@ -243,15 +240,6 @@ export default {
     tip: {
       attendance: 'Faites l’appel en parcourant la salle. Un élève ne répond que s’il vous entend : plus la classe est bruyante, plus il faut être près, et celui qui chahute n’entend rien du tout.',
       attendanceTouch: 'Faites l’appel en parcourant la salle. Un élève ne répond que s’il vous entend : plus la classe est bruyante, plus il faut être près, et celui qui chahute n’entend rien du tout.',
-      notes: 'L’autrice de mots s’agite lentement, mais sans s’arrêter. Une aide la calme ; allez-y avant que son anneau vire au rouge.',
-      phone: 'Le téléphone demande deux appuis sur Aider : un avertissement, puis la confiscation. Appuyez à nouveau avant que l’avertissement ne s’estompe.',
-      phoneTouch: 'Le téléphone demande deux touchers sur Aider : un avertissement, puis la confiscation. Touchez à nouveau avant que l’avertissement ne s’estompe.',
-      plane: 'Le plieur d’avions s’agite plus vite que tout le monde. Aidez-le dès que son anneau apparaît.',
-      tip: 'Le balanceur de chaise est rapide, et plus encore à côté de son ami. Changez-les de place pour les séparer.',
-      argue: 'Le râleur n’écoute que pendant une pause : attendez la lueur verte autour de son anneau, puis aidez. L’aider en pleine tirade empire les choses.',
-      sleep: 'La dormeuse s’agite lentement, et on l’oublie facilement. Jetez un œil à la salle entre deux noms.',
-      snack: 'La grignoteuse s’agite sans relâche. Une aide rapide la calme ; ne laissez pas son anneau dépasser la moitié pendant que vous faites l’appel.',
-      spin: 'La tourneuse de chaise est rapide, et plus encore à côté de son amie. Changez-les de place pour les séparer.',
     },
   },
   attendance: {

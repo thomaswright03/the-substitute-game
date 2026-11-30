@@ -260,9 +260,8 @@ export function endRound(outcome) {
   const emoji = $('endEmoji'), kicker = $('endKicker'), title = $('endTitle'), text = $('endText');
   const reportCard = $('reportCard');
   fillStats(game);
-  // a lost round says what would have helped: for the clock, or for this kind of student
-  const tip = outcome.reason === 'attendance' ? 'end.tip.attendance'
-    : outcome.reason === 'empty' && outcome.lastId ? 'end.tip.' + student(outcome.lastId).type : '';
+  // a period lost to the clock says what would have helped
+  const tip = outcome.reason === 'attendance' ? 'end.tip.attendance' : '';
   $('endTip').hidden = !tip;
   $('endTipText').textContent = tip ? t(tip) : '';
 
@@ -280,17 +279,11 @@ export function endRound(outcome) {
     title.textContent = t('end.lostAttendanceTitle');
     text.textContent = t('end.lostAttendanceText', { count: outcome.unmarked, students: plural(outcome.unmarked, 'end.student', 'end.students') });
     reportCard.hidden = true;
-  } else if (outcome.reason === 'tripleT' || outcome.reason === 'abducted') {
+  } else {
     emoji.textContent = outcome.reason === 'tripleT' ? '🥁' : '🛸';
     kicker.textContent = t('end.' + outcome.reason + 'Kicker');
     title.textContent = t('end.' + outcome.reason + 'Title');
     text.textContent = t('end.' + outcome.reason + 'Text');
-    reportCard.hidden = true;
-  } else if (outcome.reason === 'empty') {
-    emoji.textContent = '🪟';
-    kicker.textContent = t('end.emptyKicker');
-    title.textContent = t('end.emptyTitle');
-    text.textContent = t('end.emptyText');
     reportCard.hidden = true;
   }
   showBest();

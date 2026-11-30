@@ -85,18 +85,21 @@ test('students who lose it leave by a window, the door or a hole in the wall, an
   expect(await hooks(page, (s) => ({ ...s.getaways(), escapes: s.game.counters.escapes }))).toEqual({ brokenWindows: [], portals: [], leaving: [], escapes: 0 });
 });
 
-test('when the whole class has gone there is nobody left to teach, and that is the period', async ({ page }) => {
+test('when the whole class has gone the period is not over: the empty room runs on to the bell', async ({ page }) => {
   test.slow();
   await hooks(page, async (s) => {
+    s.game.spawnTimer = Infinity;
     for (const st of Object.values(s.game.students)) {
       st.active = true;
       st.escalation = 100;
       st.activatedAt = s.game.elapsed;
     }
-    for (let i = 0; i < 400 && s.game.phase !== 'over'; i++) await s.advance(100);
+    await s.advance(100);
+    // (well short of the bell, and long enough for the old ending to have come and gone)
+    s.game.elapsed = 10;
+    for (let i = 0; i < 60; i++) await s.advance(100);
   });
-  await expect(page.locator('#endOverlay')).toBeVisible();
-  await expect(page.locator('#endTitle')).toHaveText('Nobody Left to Teach');
-  expect(await hooks(page, (s) => ({ reason: s.game.outcome.reason, escapes: s.game.counters.escapes }))).toEqual({ reason: 'empty', escapes: 8 });
-  await expect(page.locator('#reportCard')).toBeHidden();
+  expect(await hooks(page, (s) => ({ phase: s.game.phase, running: s.running, escapes: s.game.counters.escapes, over: s.game.events.some((e) => e.type === 'over') })))
+    .toEqual({ phase: 'lesson', running: true, escapes: 8, over: false }); // (the office marked each of them as they went)
+  await expect(page.locator('#endOverlay')).toBeHidden();
 });

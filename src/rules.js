@@ -41,8 +41,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * How a period ended.
  * @typedef {{won: true, reason: 'bell'}
  *   | {won: false, reason: 'attendance', unmarked: number}
- *   | {won: false, reason: 'tripleT' | 'abducted'}
- *   | {won: false, reason: 'empty', lastId: string}} Outcome
+ *   | {won: false, reason: 'tripleT' | 'abducted'}} Outcome
  */
 
 /**
@@ -105,8 +104,6 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {(import('./data.js').ItemId | null)[]} desk what is still on the teacher's own desk, place by place (null: taken)
  * @property {number} slapReadyAt
  * @property {number} maxChaos the highest chaos this period
- * @property {number | null} emptyAt game time the period ends because the last student has left (null: someone is still here)
- * @property {string} [lastOut] the last one out
  * @property {GameEvent[]} events
  */
 
@@ -151,7 +148,6 @@ export function createGame(options = {}) {
     desk: [...DESK_ITEMS],
     slapReadyAt: 0,
     maxChaos: 0,
-    emptyAt: null,
     events: [],
   };
   for (const s of roster) {
@@ -313,12 +309,6 @@ function emit(game, event) {
   game.events.push({ ...event, t: game.elapsed });
 }
 
-// Whether the period has ended (asked again after a call that may have ended it).
-/** @param {Game} game */
-function isOver(game) {
-  return game.phase === 'over';
-}
-
 /**
  * @param {Game} game
  * @param {string} id
@@ -397,8 +387,8 @@ function checkFail(game, id) {
 
 // A student who loses it doesn't end the period any more: they end their own. Out of a window,
 // out of the door, or through a hole in the wall that wasn't there a moment ago (world.js and
-// roam.js see to how). The class enjoys it, the report card doesn't, and when the last of them
-// has gone there is nobody left to teach.
+// roam.js see to how). The class enjoys it, the report card doesn't. Even when the last of them
+// has gone the period runs on to the bell: an empty room is still a room to mind.
 /**
  * @param {Game} game
  * @param {string} id
@@ -414,10 +404,6 @@ function leave(game, id) {
   emit(game, { type: 'escaped', id });
   bumpOthers(game, id, t.escapeClassBump);
   resolveAttendanceForRemoved(game, id);
-  if (game.emptyAt === null && game.roster.every((s) => game.students[s.id].removed)) {
-    game.emptyAt = game.elapsed + t.emptyRoomDelay;
-    game.lastOut = id;
-  }
 }
 
 /**
@@ -515,13 +501,6 @@ export function tick(game, dt, view = {}) {
     if (game.elapsed < st.frozenUntil) continue;
     st.escalation += escalationRate(game, s.id) * dt;
     checkFail(game, s.id);
-    if (isOver(game)) return;
-  }
-
-  // the last of them has gone, and has had time to be seen going
-  if (game.emptyAt !== null && game.elapsed >= game.emptyAt) {
-    finish(game, { won: false, reason: 'empty', lastId: game.lastOut || '' });
-    return;
   }
 
   // the bolt lands: the commotion sets someone else off
@@ -535,15 +514,11 @@ export function tick(game, dt, view = {}) {
   }
 
   updateThrow(game, dt, view);
-  if (isOver(game)) return;
 
   game.maxChaos = Math.max(game.maxChaos, chaos(game));
 
   if (game.elapsed >= t.period) {
-    // (an empty room at the bell is still an empty room, whatever the office marked on the sheet)
-    if (game.emptyAt !== null) {
-      finish(game, { won: false, reason: 'empty', lastId: game.lastOut || '' });
-    } else if (game.phase === 'attendance') {
+    if (game.phase === 'attendance') {
       finish(game, { won: false, reason: 'attendance', unmarked: game.roster.length - game.attendance.delivered });
     } else {
       finish(game, { won: true, reason: 'bell' });
@@ -1165,8 +1140,8 @@ export function takeGun(game) {
  * it: 'hit' (that student is out for the period, flat on the floor), 'missed' (a round gone, and
  * nobody the worse for it), 'empty' (a click), or null when there is no pistol to fire.
  * A student who is hit is gone from the class as far as every other rule goes: no misbehaving,
- * no roll call, no desk, no game. If they were the last one in the room, there is nobody left
- * to teach, and the period ends as it does when the last of them walks out.
+ * no roll call, no desk, no game. If they were the last one in the room, the period still runs
+ * on to the bell, as it does when the last of them walks out.
  * @param {Game} game
  * @param {string | null} id
  * @returns {'hit' | 'missed' | 'empty' | null}
@@ -1196,10 +1171,6 @@ export function fire(game, id) {
   emit(game, { type: 'shot', id, left: game.gun.rounds });
   bumpOthers(game, id, -t.gunClassCalm);
   resolveAttendanceForRemoved(game, id);
-  if (game.emptyAt === null && game.roster.every((s) => game.students[s.id].removed)) {
-    game.emptyAt = game.elapsed + t.emptyRoomDelay;
-    game.lastOut = id;
-  }
   return 'hit';
 }
 
