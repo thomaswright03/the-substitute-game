@@ -25,7 +25,7 @@ import { lookup, t } from './strings.js';
 import { emit } from './bus.js';
 import { asksForIt } from './asking.js';
 
-const HIS_SIZE = 3.4; // held up outside, it is drawn this much over life size, to be seen from the room
+const HIS_SIZE = 1.25; // held up outside, it is drawn a little over life size: smaller than his head, and still to be seen from the room
 const ANSWER = 1.1; // seconds from the asking to his handing it over
 const PASS = 0.75; // ...and for it to come in through the window to the teacher's hand
 const FLASH = 0.07; // seconds the muzzle flash shows
@@ -278,6 +278,7 @@ export function gunNow() {
     // his: whether it can be seen in his fist, and where that is
     outside: !!made && made.his.visible && !!hand && made.his.parent === hand.parent,
     at: made ? made.his.getWorldPosition(new THREE.Vector3()).toArray() : null,
+    long: made ? 0.2 * made.his.scale.x : 0, // metres, muzzle to the back of the slide
     inHand: !!made && !!made.mine.parent,
     flash: gun.flash > 0,
   };

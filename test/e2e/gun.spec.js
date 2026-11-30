@@ -72,6 +72,9 @@ test('asked for at an open window, the protester hands his pistol in; it fires s
   expect(first.at[1]).toBeLessThan(2.6);
   expect(first.at[2]).toBeGreaterThan(0);
   expect(first.at[2]).toBeLessThan(2);
+  // (and no bigger than a pistol would be in his hand: shorter than his head is tall)
+  expect(first.long).toBeGreaterThan(0.2);
+  expect(first.long).toBeLessThan(0.3);
   expect((await pips(page)).hidden).toBe(true);
   await expect(page.locator('#actFire')).toBeHidden();
   // (the fire key is nothing without it)
