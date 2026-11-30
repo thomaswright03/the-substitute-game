@@ -14,7 +14,7 @@ import { talkingTo } from './converse.js';
 import { toggleSeatChart } from './seating.js';
 import { alarmState } from './alarm.js';
 import { windowOpen } from './crowd.js';
-import { canAskForGun, fireAction, gunKey } from './gun.js';
+import { canAskForGun, fireAction, gunKey, gunTarget } from './gun.js';
 import { asideWaiting } from './asides.js';
 import { keyLabel, keyLabelsVersion } from './keys.js';
 
@@ -232,7 +232,7 @@ export function updatePromptAndActions() {
   // the button (like its key) is held to mute; without one, the button does the talking
   const voice = callsByVoice();
   // (at an open window, with a man outside who has a pistol, it is how he is asked for it)
-  const askGun = !!ctx && ctx.kind === 'window' && canAskForGun();
+  const askGun = !!ctx && ctx.kind === 'window' && canAskForGun(Number(ctx.id));
   const canAsk = S.running && (voice || (!frozen() && (game.phase === 'attendance' || touchable(ctx) || asideWaiting() || askGun || (!!ctx && (ctx.kind === 'seated' || ctx.kind === 'visitor')))));
   // a pill shows what the microphone is making of the teacher's words, who they are being said
   // to, and when it is muted (during the roll the attendance panel shows all that)
@@ -336,9 +336,10 @@ export function updatePromptAndActions() {
   const canThrowNow = !!ctx && touchable(ctx) && !!thrown;
   if (ctx && canSlapNow) parts.push({ key: keyLabel('slap'), text: t('prompt.slap', { name: name(ctx.id) }) });
   if (ctx && canThrowNow) parts.push({ key: keyLabel('pelt'), text: t('prompt.pelt', { name: name(ctx.id), item: t('items.' + thrown) }) });
-  // with the pistol in hand, anybody in the crosshairs can be shot (and the key fires it at nobody, too)
+  // with the pistol in hand, whoever the crosshairs are on can be shot, from any distance (and the key fires it at nobody, too)
   const armed = S.running && !frozen() && game.gun.held;
-  if (ctx && armed && touchable(ctx)) parts.push({ key: keyLabel('fire'), text: t('prompt.fire', { name: name(ctx.id) }) });
+  const inSights = armed ? gunTarget() : null;
+  if (inSights) parts.push({ key: keyLabel('fire'), text: t('prompt.fire', { name: name(inSights) }) });
   renderPrompt(parts);
   el.crosshair.classList.toggle('target', !!ctx && ctx.kind !== 'calm' && ctx.kind !== 'detained');
 

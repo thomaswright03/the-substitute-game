@@ -1,7 +1,14 @@
 // The pistol. One of the men at the protest has one, held up in his fist where the others have a
-// sign: the same man every period, in front of the third window. Open a window and ask him for
-// it ("Can I have that?") and he hands it in. After that it is in the teacher's right hand, with
-// six rounds in it, and the fire key fires it at whoever is in the crosshairs.
+// sign: the same man every period, in front of the third window. Open that window and ask him for
+// it ("Can I have that?", "Give me that") and he hands it in. After that it is in the teacher's right hand, with
+// six rounds in it, and the fire key fires it at whoever is in the crosshairs: the line from the
+// teacher's eye through the middle of the screen has to meet a student's body, with no desk in
+// the way. Anything else is a miss.
+// The men outside can be shot as well, through an open window (the gap under a raised sash, or a
+// window with no glass left in it): the one the line meets first drops, and stays down. Glass
+// stops a bullet.
+// Until then he does not just hold it: every so often he fires it into the air, a few shots at a
+// time (volley.js is when), which is heard in the room, and better with a window open.
 // It is a cartoon: there is a bang and a flash, and a student who is hit goes over backwards and
 // lies there with their eyes going round for the rest of the period (yell.js lays them out). No
 // more than that. The rules of it (the rounds, who is out, what the report says) are in rules.js.
@@ -11,24 +18,33 @@ import * as R from './rules.js';
 import { ROOM, STUDENTS } from './data.js';
 import { S, frozen, name } from './session.js';
 import { camera, scene, world } from './world.js';
-import { armedProtester, chanting } from './protest.js';
-import { openWindowNear } from './crowd.js';
+import { armedProtester, chanting, dropProtester, frontRow, protesterDown, protesterOnLine, resetProtesters } from './protest.js';
+import { lettingIn, wallAt, windowNear } from './crowd.js';
 import { handAction, holdInRightHand } from './hands.js';
 import { layOut } from './yell.js';
-import { currentContext, watchedStudent } from './aim.js';
+import { currentContext } from './aim.js';
 import { onCallKey, onPhrase } from './call.js';
 import { heckle } from './voice.js';
+import { characterData } from './characters.js';
 import { play } from './audio.js';
 import { $ } from './dom.js';
 import { pushLog } from './log.js';
 import { lookup, t } from './strings.js';
 import { emit } from './bus.js';
 import { asksForIt } from './asking.js';
+import { newVolleys, stepVolleys } from './volley.js';
+import { crossesWall } from './sightline.js';
 
-const HIS_SIZE = 3.4; // held up outside, it is drawn this much over life size, to be seen from the room
+const HIS_SIZE = 1.25; // held up outside, it is drawn a little over life size: smaller than his head, and still to be seen from the room
 const ANSWER = 1.1; // seconds from the asking to his handing it over
 const PASS = 0.75; // ...and for it to come in through the window to the teacher's hand
 const FLASH = 0.07; // seconds the muzzle flash shows
+const HIS_FLASH = 0.11; // ...and his, which has to be seen from across a room and through a window
+const HIS_AIM = -1.2; // radians: how he holds it, the barrel up in the air
+const KICK = 0.3; // seconds his hand takes to come back from a shot
+const THROUGH_GLASS = 0; // how loud his shots are with every window shut (0 to 1: audio.js makes a quarter of full of 0)
+const THROUGH_OPEN = 0.9; // ...and with one wide open
+const WALL_DEEP = 0.28; // metres through the window wall: a shot has to clear the opening on both faces of it
 
 /** @typedef {'outside' | 'asked' | 'passing' | 'held'} Where */
 const gun = {
@@ -36,12 +52,23 @@ const gun = {
   where: 'outside',
   t: 0, // seconds since it was asked for, or since he let go of it
   flash: 0, // seconds of muzzle flash left
+  hisFlash: 0, // ...and of his, outside
+  kick: 0, // seconds left of his hand's jump at a shot
+  outside: 0, // shots he has fired into the air this period
+  loud: 0, // how loud the last of them was made (0 to 1)
   /** @type {number} which window it comes in by */
   by: 0,
   shown: -1, // the rounds the pips were last drawn for
+  /** @type {string | null} the student the pistol is pointing at this frame, while the teacher has it */
+  target: null,
+  /** @type {'protester' | 'glass' | null} what the last shot that hit no student hit instead, until the log has said so */
+  struck: null,
+  dropped: 0, // protesters shot this period
 };
-/** @type {{his: THREE.Group, mine: THREE.Group, flash: THREE.Object3D, from: THREE.Vector3} | null} the one he holds, the one the teacher does, and where the pass set off from */
+/** @type {{his: THREE.Group, mine: THREE.Group, flash: THREE.Object3D, hisFlash: THREE.Object3D, from: THREE.Vector3} | null} the one he holds, the one the teacher does, the flash at the muzzle of each, and where the pass set off from */
 let made = null;
+/** When he next fires into the air (volley.js). */
+let volleys = newVolleys();
 const tmp = new THREE.Vector3(), sill = new THREE.Vector3();
 
 /** A pistol, life size: its grip at the origin going down, its barrel pointing down -z. */
@@ -67,17 +94,27 @@ function pistol() {
   return g;
 }
 
-/** The flash at the muzzle: a burst of light, there and gone. */
-function muzzleFlash() {
+/**
+ * The flash at the muzzle: a burst of light, there and gone.
+ * @param {boolean} lit whether it lights what is round it (in the room it does; outside, in daylight, there is no need)
+ * @param {number} [size] how big it is drawn, 1 for the teacher's
+ */
+function muzzleFlash(lit, size = 1) {
   const g = new THREE.Group();
   const fire = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.4, 1.1), transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false });
   for (let i = 0; i < 3; i++) {
-    const blade = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.05), fire);
+    const blade = new THREE.Mesh(new THREE.PlaneGeometry(0.16 * size, 0.05 * size), fire);
     blade.rotation.z = (i / 3) * Math.PI;
     g.add(blade);
   }
-  const light = new THREE.PointLight(0xffd58a, 2.5, 6, 2);
-  g.add(light);
+  // (seen from the side, as his is, the flash is a tongue of it out of the barrel)
+  if (!lit) {
+    const tongue = new THREE.Mesh(new THREE.PlaneGeometry(0.07 * size, 0.2 * size), fire);
+    tongue.rotation.set(Math.PI / 2, Math.PI / 2, 0);
+    tongue.position.z = -0.08 * size;
+    g.add(tongue);
+  }
+  if (lit) g.add(new THREE.PointLight(0xffd58a, 2.5, 6, 2));
   g.position.set(0, 0.048, -0.2);
   g.visible = false;
   g.traverse((o) => { o.frustumCulled = false; o.userData.noAO = true; });
@@ -90,8 +127,8 @@ function backOutside() {
   if (!made || !hand) return;
   hand.parent.add(made.his);
   made.his.position.copy(hand.at);
-  // seen side-on from the classroom, pointing along the wall and up a little, the way it is waved about
-  made.his.rotation.set(0.35, Math.PI, 0);
+  // seen side-on from the classroom, the barrel up in the air
+  made.his.rotation.set(HIS_AIM, Math.PI, 0);
   made.his.scale.setScalar(HIS_SIZE);
   made.his.visible = true;
 }
@@ -99,19 +136,27 @@ function backOutside() {
 /** Builds the two pistols: his, up in his fist outside, and the one for the teacher's hand. */
 export function buildGun() {
   const his = pistol(), mine = pistol();
-  const flash = muzzleFlash();
+  const flash = muzzleFlash(true), hisFlash = muzzleFlash(false, 2.2);
   mine.add(flash);
+  his.add(hisFlash);
   for (const model of [his, mine]) model.traverse((o) => { o.raycast = () => {}; o.userData.noAO = true; });
-  made = { his, mine, flash, from: new THREE.Vector3() };
+  made = { his, mine, flash, hisFlash, from: new THREE.Vector3() };
   backOutside();
 }
 
 /* ---------------- asking for it ---------------- */
 
-/** Whether asking would get it: he still has it, he is still a protester, and there is a window open to pass it through. */
-export function canAskForGun() {
+/**
+ * Whether asking would get it: he still has it, he is still a protester, and the window he is
+ * standing at (the third from the board) is open for it to be passed through. No other window
+ * will do: he is not at them.
+ * @param {number} [at] the window the teacher is at, when the asking is done by looking at one
+ */
+export function canAskForGun(at) {
   const hand = armedProtester();
-  return gun.where === 'outside' && !!made && !!hand && S.running && !frozen() && S.game.phase !== 'over' && chanting() >= 1 && !!openWindowNear(hand.at.z);
+  if (gun.where !== 'outside' || !made || !hand || protesterDown(hand.index) || !S.running || frozen() || S.game.phase === 'over' || chanting() < 1) return false;
+  const his = windowNear(hand.at.z);
+  return his.open && (at === undefined || at === his.index);
 }
 
 /** @param {string} key */
@@ -124,11 +169,9 @@ function lines(key) {
 function askForGun() {
   const hand = armedProtester();
   if (!canAskForGun() || !hand) return false;
-  const way = openWindowNear(hand.at.z);
-  if (!way) return false;
   gun.where = 'asked';
   gun.t = 0;
-  gun.by = way.z;
+  gun.by = windowNear(hand.at.z).z;
   const says = lines('gun.sure');
   const line = says[Math.floor(Math.random() * says.length)] || '';
   pushLog(t('log.gunAsked', { line }));
@@ -137,12 +180,150 @@ function askForGun() {
   return true;
 }
 
+/* ---------------- what he does with it ---------------- */
+
+/** Whether he is out there with it in his hand, able to fire it: not while he is handing it over, or once he has, or once he is somebody else. */
+function hisToFire() {
+  const hand = armedProtester();
+  return gun.where === 'outside' && !!made && !!hand && hand.parent.visible && !protesterDown(hand.index) && S.game.phase !== 'over';
+}
+
+/** One shot into the air. @param {boolean} first whether it is the first of a burst */
+function fireInTheAir(first) {
+  const hand = armedProtester();
+  if (!hand) return;
+  gun.outside++;
+  gun.hisFlash = HIS_FLASH;
+  gun.kick = KICK;
+  if (made) made.hisFlash.visible = true;
+  // heard from where he stands: through the glass it is a pop, with a window open it is a gunshot
+  gun.loud = THROUGH_GLASS + (THROUGH_OPEN - THROUGH_GLASS) * lettingIn();
+  play('gunshot', { from: { x: hand.at.x, z: hand.at.z }, loud: gun.loud });
+  if (first) pushLog(t('log.gunOutside'));
+}
+
 /* ---------------- using it ---------------- */
 
-/** The fire key: at whoever is in the crosshairs (from any distance), or at nothing. */
+const sight = new THREE.Raycaster();
+sight.camera = camera;
+/** @type {THREE.Intersection[]} */
+const met = [];
+/** @type {THREE.Object3D | null | undefined} the students' desks and chairs (scene.js welds them into one object) */
+let desks;
+
+/**
+ * Whether part of a student is one a bullet can hit: it can be seen, and it is them, not the
+ * things on their desk or a line drawn round them.
+ * @param {THREE.Object3D} part
+ * @param {THREE.Object3D} student
+ */
+function ofTheBody(part, student) {
+  const mesh = /** @type {THREE.Mesh} */ (part);
+  if (!mesh.isMesh || Array.isArray(mesh.material) || mesh.material.side === THREE.BackSide) return false;
+  const skip = characterData(student).parts.deskItems;
+  /** @type {THREE.Object3D | null} */
+  let o = part;
+  while (o && o !== student) {
+    if (!o.visible || o === skip) return false;
+    o = o.parent;
+  }
+  return !!o && o.visible;
+}
+
+/** Points the line of fire where the teacher is looking: from their eye, through the crosshairs. */
+function takeAim() {
+  camera.getWorldDirection(sight.ray.direction);
+  sight.ray.origin.copy(camera.position);
+}
+
+/**
+ * The student whose body the line of fire meets first, at any distance, and how far off that is.
+ * @returns {{id: string, far: number} | null}
+ */
+function studentOnLine() {
+  let who = null, far = Infinity;
+  for (const s of STUDENTS) {
+    const g = world.students[s.id];
+    if (!g || !g.visible) continue;
+    met.length = 0;
+    sight.intersectObject(g, true, met);
+    const hit = met.find((m) => ofTheBody(m.object, g));
+    if (hit && hit.distance < far) {
+      far = hit.distance;
+      who = s.id;
+    }
+  }
+  return who ? { id: who, far } : null;
+}
+
+/** How far along the line of fire the first desk or chair is (Infinity: none). */
+function deskOnLine() {
+  if (desks === undefined) desks = scene.getObjectByName('desks') || null;
+  if (!desks) return Infinity;
+  met.length = 0;
+  sight.intersectObject(desks, true, met);
+  return met.length ? met[0].distance : Infinity;
+}
+
+/**
+ * Who the pistol is pointing at: the student whose body the line from the teacher's eye through
+ * the crosshairs meets first. Null when it meets nobody, or a desk first.
+ * @returns {string | null}
+ */
+function inTheSights() {
+  takeAim();
+  const student = studentOnLine();
+  // (a desk or a chair between the two of them takes it instead)
+  return student && deskOnLine() > student.far ? student.id : null;
+}
+
+/** @typedef {{kind: 'student', id: string} | {kind: 'protester', man: number} | {kind: 'glass'} | {kind: 'nothing'}} Struck */
+/** @type {Struck} */
+const NOTHING = { kind: 'nothing' };
+
+/**
+ * What a shot fired now would hit: a student; or, if the line leaves the room by an open window
+ * with nothing in its way, one of the men outside; or the glass of a window that is shut (which
+ * stops it); or nothing that matters (a desk, a wall, the ceiling).
+ * @returns {Struck}
+ */
+function lineOfFire() {
+  takeAim();
+  const student = studentOnLine(), desk = deskOnLine();
+  if (student && student.far < desk) return { kind: 'student', id: student.id };
+  // out of the room, by the window wall?
+  const o = sight.ray.origin, d = sight.ray.direction;
+  const inner = crossesWall(o.x, o.y, o.z, d.x, d.y, d.z, ROOM.halfWidth);
+  if (!inner || desk < inner.far) return NOTHING;
+  const here = wallAt(inner.y, inner.z);
+  if (here === 'glass') return { kind: 'glass' };
+  if (here === 'wall') return NOTHING;
+  // (through the gap on the room's side: it has still to clear the far side of the opening)
+  const outer = crossesWall(o.x, o.y, o.z, d.x, d.y, d.z, ROOM.halfWidth + WALL_DEEP);
+  const there = outer ? wallAt(outer.y, outer.z) : 'wall';
+  if (there === 'glass') return { kind: 'glass' };
+  if (there === 'wall') return NOTHING;
+  const man = protesterOnLine(o.x, o.y, o.z, d.x, d.y, d.z);
+  return man >= 0 ? { kind: 'protester', man } : NOTHING;
+}
+
+/** The student in the pistol's sights who is still there to be shot, or null (for the prompt: hud.js). */
+export function gunTarget() {
+  return gun.target;
+}
+
+/** The fire key: at whoever the crosshairs are on (from any distance), or at nothing. */
 export function fireAction() {
   if (!S.running || frozen() || S.seatChartOpen || !S.game.gun.held) return;
-  R.fire(S.game, S.aim.studentId || watchedStudent());
+  const aim = lineOfFire();
+  const came = R.fire(S.game, aim.kind === 'student' ? aim.id : null);
+  // a round that went out of an open window: the man it met drops (the log says so when it says BANG)
+  if (came === 'missed') {
+    if (aim.kind === 'protester' && dropProtester(aim.man)) {
+      gun.struck = 'protester';
+      gun.dropped++;
+    } else gun.struck = aim.kind === 'glass' ? 'glass' : null;
+  }
   emit('rulesChanged');
 }
 
@@ -170,10 +351,11 @@ export function gunHit(id) {
   gasps(3, id);
 }
 
-/** It went off at nobody. */
+/** It went off, and no student was hit: a miss, the glass of a shut window, or one of the men outside. */
 export function gunMissed() {
   bang();
-  pushLog(t('log.gunMissed'));
+  pushLog(t(gun.struck === 'protester' ? 'log.gunProtester' : gun.struck === 'glass' ? 'log.gunGlass' : 'log.gunMissed'));
+  gun.struck = null;
   gasps(2);
 }
 
@@ -186,7 +368,7 @@ export function gunEmpty() {
 
 /* ---------------- every frame ---------------- */
 
-/** The rounds left, as pips: drawn again only when the number changes. */
+/** The rounds left, as a number ("5/6") and as pips: drawn again only when the number changes. */
 function showRounds() {
   const pill = $('ammoPill');
   const game = S.game;
@@ -195,6 +377,9 @@ function showRounds() {
   if (!on || gun.shown === game.gun.rounds) return;
   gun.shown = game.gun.rounds;
   pill.textContent = '';
+  const count = document.createElement('b');
+  count.textContent = game.gun.rounds + '/' + game.tuning.gunRounds;
+  pill.append(count);
   for (let i = 0; i < game.tuning.gunRounds; i++) {
     const pip = document.createElement('i');
     if (i >= game.gun.rounds) pip.className = 'spent';
@@ -206,11 +391,30 @@ function showRounds() {
 /** @param {number} dt seconds since the last frame */
 export function updateGun(dt) {
   showRounds();
+  // who it is pointing at, for the prompt (somebody already on the floor is nobody to shoot)
+  const aimed = S.running && S.game.gun.held && !frozen() ? inTheSights() : null;
+  gun.target = aimed && !S.game.students[aimed].removed ? aimed : null;
   if (!made) return;
   if (gun.flash > 0) gun.flash -= dt;
   made.flash.visible = gun.flash > 0;
   if (gun.flash > 0) made.flash.rotation.z += dt * 40;
+  if (gun.hisFlash > 0) gun.hisFlash -= dt;
+  if (gun.hisFlash <= 0 || gun.where !== 'outside') made.hisFlash.visible = false;
+  // (should he be shot with it still in his hand, it goes down with him, and that is the last of it)
+  const his = armedProtester();
+  if (gun.where === 'outside' && his && protesterDown(his.index)) made.his.visible = false;
   if (!S.running || S.paused) return;
+  // every so often he fires it into the air (by the game's clock, which stops when the game does)
+  if (gun.where === 'outside') {
+    const first = volleys.left <= 0;
+    if (stepVolleys(volleys, S.game.elapsed, Math.random, hisToFire())) fireInTheAir(first);
+    // (his hand jumps with each shot, and comes back)
+    if (gun.kick > 0) gun.kick = Math.max(0, gun.kick - dt);
+    const k = gun.kick / KICK;
+    made.his.rotation.x = HIS_AIM + k * k * 0.5;
+    const hand = armedProtester();
+    if (hand) made.his.position.y = hand.at.y + k * k * 0.05;
+  }
   if (gun.where === 'asked') {
     gun.t += dt;
     if (gun.t >= ANSWER) {
@@ -247,8 +451,12 @@ export function updateGun(dt) {
 /** A new period: it is back in his fist outside, and the teacher's hand is empty. */
 export function resetGun() {
   gun.where = 'outside';
-  gun.t = gun.flash = 0;
+  gun.t = gun.flash = gun.hisFlash = gun.kick = gun.outside = gun.loud = 0;
   gun.shown = -1;
+  gun.struck = null;
+  gun.dropped = 0;
+  volleys = newVolleys();
+  resetProtesters();
   holdInRightHand(null);
   backOutside();
   $('ammoPill').hidden = true;
@@ -256,7 +464,7 @@ export function resetGun() {
 
 /** Where the pistol is, as a few characters that change whenever what the prompts say about it should. */
 export function gunKey() {
-  return gun.where + S.game.gun.rounds + (canAskForGun() ? '?' : '');
+  return gun.where + S.game.gun.rounds + (canAskForGun() ? '?' : '') + (gun.target || '');
 }
 
 /** Where the pistol is and what is left in it (for the tests). */
@@ -270,17 +478,27 @@ export function gunNow() {
     // his: whether it can be seen in his fist, and where that is
     outside: !!made && made.his.visible && !!hand && made.his.parent === hand.parent,
     at: made ? made.his.getWorldPosition(new THREE.Vector3()).toArray() : null,
+    long: made ? 0.2 * made.his.scale.x : 0, // metres, muzzle to the back of the slide
     inHand: !!made && !!made.mine.parent,
     flash: gun.flash > 0,
+    target: gun.target,
+    // the men outside: how many have been shot this period, and the front row of them (where each stands, and whether he is down)
+    dropped: gun.dropped,
+    men: frontRow(),
+    // his shots into the air: how many this period, whether the flash of one is showing, and when the next is due
+    outsideShots: gun.outside,
+    outsideLoud: gun.loud,
+    hisFlash: !!made && made.hisFlash.visible,
+    volley: { ...volleys },
   };
 }
 
 export function setupGun() {
-  // the words, with a window open and the pistol still his (the microphone hears them whenever they are said)
+  // the words, with his window open and the pistol still his (the microphone hears them whenever they are said)
   onPhrase((heard) => canAskForGun() && asksForIt(heard) && askForGun());
-  // without a microphone: the call key, looking at an open window from close by
+  // without a microphone: the call key, looking at his window from close by, with it open
   onCallKey(() => {
     const ctx = currentContext();
-    return !!ctx && ctx.kind === 'window' && askForGun();
+    return !!ctx && ctx.kind === 'window' && canAskForGun(Number(ctx.id)) && askForGun();
   });
 }

@@ -491,12 +491,13 @@ select:hover { border-color: color-mix(in srgb, var(--chalk) 45%, transparent); 
   animation: culprit 0.35s ease-in-out infinite alternate;
 }
 @keyframes culprit { from { scale: 1; } to { scale: 1.12; } }
-/* the rounds left in the pistol (gun.js): a pip for each, small, at the edge of the view */
+/* the rounds left in the pistol (gun.js): the number of them, and a pip for each, at the edge of the view */
 .ammoPill {
-  position: absolute; right: var(--gutter); bottom: calc(150 * var(--px)); z-index: 4; pointer-events: none; display: flex; gap: var(--space-2);
+  position: absolute; right: var(--gutter); bottom: calc(150 * var(--px)); z-index: 4; pointer-events: none; display: flex; align-items: center; gap: var(--space-2);
   background: color-mix(in srgb, var(--board-deep) 70%, transparent); border-radius: var(--radius-s); padding: var(--space-3) var(--space-4);
 }
 .ammoPill[hidden] { display: none; }
+.ammoPill b { font-family: var(--font-display); font-size: var(--fs-5); font-weight: 700; line-height: 1; color: var(--chalk); margin-right: var(--space-3); font-variant-numeric: tabular-nums; }
 .ammoPill i { width: calc(7 * var(--px)); height: calc(16 * var(--px)); border-radius: calc(3 * var(--px)) calc(3 * var(--px)) 1px 1px; background: var(--pencil-yellow); }
 .ammoPill i.spent { background: color-mix(in srgb, var(--chalk) 18%, transparent); }
 /* typing to the student at the teacher's desk, for players without a microphone (deskside.js) */

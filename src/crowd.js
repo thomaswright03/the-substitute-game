@@ -68,14 +68,33 @@ export function windowOpen(index) {
 }
 
 /**
- * The open window nearest a point along the wall (one a student has gone through will do as
- * well): which one, and where its middle is. Null when they are all shut.
+ * The window nearest a point along the wall: which one, where its middle is, and whether anything
+ * can be passed through it (open, or with no glass left in it because a student went that way).
  * @param {number} z
- * @returns {{index: number, z: number} | null}
+ * @returns {{index: number, z: number, open: boolean}}
  */
-export function openWindowNear(z) {
-  const open = windows.map((w, index) => ({ index, z: w.mid })).filter((w) => lets(w.index) > 0.5);
-  return open.length ? open.reduce((best, w) => (Math.abs(w.z - z) < Math.abs(best.z - z) ? w : best)) : null;
+export function windowNear(z) {
+  const index = windows.reduce((best, w, i) => (Math.abs(w.mid - z) < Math.abs(windows[best].mid - z) ? i : best), 0);
+  return { index, z: windows[index].mid, open: lets(index) > 0.5 };
+}
+
+/** How much of what is outside the windows are letting in: 0 with every one of them shut, 1 with one wide open (or gone). */
+export function lettingIn() {
+  return windows.reduce((most, _, index) => Math.max(most, lets(index)), 0);
+}
+
+/**
+ * What there is at a point on the window wall, `y` metres up and `z` along it: 'open' (the gap
+ * under a raised sash, or a window with no glass left in it), 'glass', or 'wall'.
+ * @param {number} y
+ * @param {number} z
+ * @returns {'open' | 'glass' | 'wall'}
+ */
+export function wallAt(y, z) {
+  const index = WINDOWS.findIndex((o) => z >= o.z0 && z <= o.z1 && y >= o.y0 && y <= o.y1);
+  if (index < 0) return 'wall';
+  if (windowBroken(index)) return 'open';
+  return y <= WINDOWS[index].y0 + windows[index].lift * LIFT ? 'open' : 'glass';
 }
 
 /** Lifts a window's sash, or pulls it down again. @param {number} index */

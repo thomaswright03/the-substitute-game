@@ -9,7 +9,8 @@ import { S } from './session.js';
 import { camera, scene, world } from './world.js';
 import { characterData, poseCharacter } from './characters.js';
 import { play } from './audio.js';
-import { KNOCK, YELL_SECONDS, knockedAt } from './knock.js';
+import { ROOM } from './data.js';
+import { KNOCK, YELL_SECONDS, fallInside, knockedAt } from './knock.js';
 
 const STREAKS = 46;
 const BLAST = YELL_SECONDS; // the wind blows for as long as the yell lasts
@@ -17,8 +18,27 @@ const DYING = 0.5; // ...and falls away over its last half second
 const PAST = 1.4; // metres past the student it carries on
 const WHOOSH_SECONDS = 1.5; // how long the gust's recording is, as recorded
 
-/** @type {Map<string, {t: number, dx: number, dz: number, stay: boolean}>} who has been knocked over: how long ago, which way, and whether they are staying down */
+const FAR = knockedAt(KNOCK.fly).back; // metres a yell throws them
+const SHOT_FAR = FAR * 0.55; // ...and a bullet: a shorter fall
+const WALLS = { minX: -ROOM.halfWidth, maxX: ROOM.halfWidth, minZ: ROOM.frontZ, maxZ: ROOM.backZ };
+/** @type {Map<string, {t: number, dx: number, dz: number, byX: number, byZ: number, stay: boolean}>} who has been knocked over: how long ago, which way they lie, how far (and which way) they are thrown from where they were, and whether they are staying down */
 const knocked = new Map();
+
+/**
+ * Knocks somebody over, away from (x, z): the way that takes them if the whole of them will land
+ * inside the room, and otherwise as near to it as will (knock.js), so that nobody is ever thrown
+ * into a wall or through one, wherever they were standing or sitting.
+ * @param {string} id
+ * @param {number} dx which way (a unit vector on the floor)
+ * @param {number} dz
+ * @param {number} far metres
+ * @param {boolean} stay
+ */
+function knockOver(id, dx, dz, far, stay) {
+  const g = world.students[id];
+  const fall = fallInside(g.position.x, g.position.z, dx, dz, far, WALLS);
+  knocked.set(id, { t: 0, dx: fall.dx, dz: fall.dz, byX: fall.toX - g.position.x, byZ: fall.toZ - g.position.z, stay });
+}
 /** @type {{t: number, from: THREE.Vector3, along: THREE.Vector3, right: THREE.Vector3, up: THREE.Vector3, far: number} | null} the wind, while it blows */
 let blast = null;
 /** @type {{delay: number, speed: number, u: number, v: number, long: number}[]} each streak sets off after `delay`, and again when it has gone the distance */
@@ -69,7 +89,7 @@ export function yellAt(id) {
   if (!wind) wind = buildWind();
   // over they go, away from the teacher
   const flat = Math.hypot(along.x, along.z) || 1;
-  knocked.set(id, { t: 0, dx: along.x / flat, dz: along.z / flat, stay: false });
+  knockOver(id, along.x / flat, along.z / flat, FAR, false);
 }
 
 /**
@@ -83,7 +103,7 @@ export function layOut(id, x, z) {
   const g = world.students[id];
   if (!g) return;
   const dx = g.position.x - x, dz = g.position.z - z, far = Math.hypot(dx, dz) || 1;
-  knocked.set(id, { t: 0, dx: dx / far, dz: dz / far, stay: true });
+  knockOver(id, dx / far, dz / far, SHOT_FAR, true);
 }
 
 /** @param {number} dt */
@@ -132,18 +152,19 @@ export function updateYell(dt) {
       knocked.delete(id);
       continue;
     }
-    if (k.stay) at.back *= 0.55;
+    // (thrown as far as there was room for: all of the way there once they are down)
+    const gone = at.back / FAR;
     const data = characterData(g);
     // what is on their desk stays on it (they are put back in their place, and it with them, every frame)
     const items = data.parts.deskItems;
-    if (items && items.parent === g) {
+    if (items && items.parent === g && !k.stay) {
       items.userData.home = { position: items.position.clone(), quaternion: items.quaternion.clone() };
       scene.attach(items);
     }
     const yaw = g.rotation.y;
     // out of the chair: legs out straight, eyes going round
     poseCharacter(g, { kind: at.tilt > 0.2 ? 'smacked' : 'calm', type: null, argueReady: false, age: k.t, standing: true, moving: at.home > 0, lean: 0 }, clock, dt);
-    g.position.set(g.position.x + k.dx * at.back, at.lift, g.position.z + k.dz * at.back);
+    g.position.set(g.position.x + k.byX * gone, at.lift, g.position.z + k.byZ * gone);
     // over backwards, away from the teacher; and, once up again, facing the way they are walking
     turn.setFromAxisAngle(UP, at.home > 0 ? Math.atan2(-k.dx, -k.dz) : yaw);
     tilt.setFromAxisAngle(axis.set(k.dz, 0, -k.dx), at.tilt);
@@ -166,7 +187,7 @@ export function yellNow() {
     wind: blast ? blast.t : null,
     knocked: [...knocked].map(([id, k]) => {
       const at = knockedAt(k.t), g = world.students[id];
-      return { id, t: k.t, down: k.stay ? k.t >= KNOCK.fly : at.down, stay: k.stay, back: at.back, tilt: at.tilt, x: g.position.x, y: g.position.y, z: g.position.z };
+      return { id, t: k.t, down: k.stay ? k.t >= KNOCK.fly : at.down, stay: k.stay, back: Math.hypot(k.byX, k.byZ) * (at.back / FAR), tilt: at.tilt, dx: k.dx, dz: k.dz, x: g.position.x, y: g.position.y, z: g.position.z };
     }),
   };
 }

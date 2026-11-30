@@ -89,12 +89,18 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
    - *Throw* (T): throw whatever you're carrying at the student in your crosshairs: things you
      confiscated, or ones that hit you (walk over them to pick them up; you carry three). It
      calms an acting-up student (−40%) for a few report points, but annoys one who was behaving.
-   - *The pistol* (X): one of the men at the protest outside has one. Open a window (E, close
-     to it) and ask him for it ("Can I have that?"; without a microphone, Q at the open window)
-     and he hands it in: six rounds. X fires at whoever is in your crosshairs, from anywhere in
-     the room. It is a cartoon: a student who is hit goes over backwards and lies there for the
+   - *The pistol* (X): one of the men at the protest outside has one, and while it is his he
+     fires it into the air now and then: two to four shots, 1.0 to 3.1 seconds apart, first at
+     eight seconds into the period and then 48 seconds after each burst ends. Open the window he is
+     standing at, the third from the board (E, close to it), and ask him for it ("Can I have
+     that?" or "Give me that"; without a microphone, Q at that window) and he hands it in: six
+     rounds. No other window will do. X fires at whoever your crosshairs are on, from anywhere
+     in the room: the shot has to meet their body, with no desk in the way, or it is a miss. It is a cartoon: a student who is hit goes over backwards and lies there for the
      rest of the period, out of the class as far as everything else goes. The class goes very
-     quiet, and the report card takes 25 points for each. Empty, it clicks.
+     quiet, and the report card takes 25 points for each. Empty, it clicks. The men
+     outside can be shot too, but only through an open window (the gap under a raised sash, or a
+     window a student has gone through): the one the shot meets drops and lies there for the rest
+     of the period. The glass of a shut window stops a bullet. It costs nothing on the report.
 
 **Talking to a student.** Say a student's name, any time after they have answered the roll,
 and they answer: "Yes?" (one who was acting up stops in their tracks instead). For a little
@@ -261,7 +267,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/call.js`, `src/listen.js`, `src/hearing.js`, `src/converse.js` | The teacher's voice: the always-open microphone, the mute key and what each sentence is taken for; the browser's speech recognition; working out which student a phrase names; talking to a student where they sit |
 | `src/deskside.js`, `api/talk.js` | A word at the teacher's desk: the chair, calling a student up, the conversation; and the host's side of it, a function that asks Claude for the student's reply (see [Hosting](#hosting)) |
 | `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
-| `src/gun.js`, `src/asking.js` | The protester's pistol: asking for it through an open window, the hand-over, firing it; and what counts as asking |
+| `src/gun.js`, `src/asking.js`, `src/volley.js`, `src/sightline.js` | The protester's pistol: asking for it through his window, the hand-over, firing it along a real line of fire (students, desks, the window wall, the men outside); what counts as asking; when he fires it into the air himself; and the geometry of a shot that leaves the room |
 | `src/hands.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the storm cloud, the bolt, the skeleton flash and the soot |
 | `src/hud.js`, `src/dialogs.js`, `src/sheets.js`, `src/rollcall.js` | HUD, log, prompts and buttons; modal dialogs and focus; the sheets that open over the start and pause screens (how to play, settings, Voice studio); roll-call bubble and arrow |
 | `src/seating.js`, `src/discipline.js`, `src/principal.js`, `src/effects.js` | Seating chart, discipline menu, the principal's visit, hit / zap / throw effects |
