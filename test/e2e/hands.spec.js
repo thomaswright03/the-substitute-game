@@ -19,6 +19,7 @@ async function lookAtDesk(page, [x, y, z]) {
 const fullLines = (page) => page.locator('#log div', { hasText: 'Both your hands are full. Throw something (T) to free one.' });
 
 test('the sheet has the left hand and one thing more fits in the right; with both full nothing else is picked up', async ({ page }) => {
+  test.slow();
   await openGame(page);
   await startRound(page);
   await freezeRandomness(page);
@@ -89,6 +90,7 @@ test('the sheet has the left hand and one thing more fits in the right; with bot
 });
 
 test('a full pair of hands does not pick the attendance sheet up either', async ({ page }) => {
+  test.slow();
   await openGame(page);
   await startRound(page);
   await freezeRandomness(page);

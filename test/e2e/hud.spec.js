@@ -90,6 +90,8 @@ test('on a desktop the screen is kept clear: a name over every head, a slot for 
   await expect(page.locator('#fullscreenBtn')).toBeHidden();
   await expect(page.locator('.badge.title')).toBeHidden();
   await expect(page.locator('#hint')).toBeHidden();
+  // (measured once the first frame of the period has drawn it)
+  await expect(page.locator('#attendancePanel')).toBeVisible();
   const band = await page.evaluate(() => {
     const box = (sel) => document.querySelector(sel).getBoundingClientRect();
     return { clock: box('.badge.clock'), panel: box('#attendancePanel'), chaos: box('#chaosBadge') };
