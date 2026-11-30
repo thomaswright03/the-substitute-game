@@ -56,7 +56,8 @@ test('the teacher sits down and calls a student up by name; they stand at the de
   expect(await hooks(page, (s) => s.game.students.steve.atDesk)).toBe(true);
   const spoken = await hooks(page, (s) => s.voice.lines().length);
   await say(page, 'Why were you late Ben Dover says you missed the bus');
-  await hooks(page, (s) => s.advance(600));
+  // (a real moment, not a step of the test's clock: the clock is left running for the walk back)
+  await page.waitForTimeout(800);
   await expect(page.locator('#log')).not.toContainText('Ben Dover looks up');
   // (and he has nothing to say to it: nobody writes him an answer)
   expect(await hooks(page, (s) => s.voice.lines().length)).toBe(spoken);

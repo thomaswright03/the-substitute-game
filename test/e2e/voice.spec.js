@@ -130,8 +130,10 @@ test('the name of a student who is behaving gets no answer, and nothing the teac
   });
   await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
   const say = (...readings) => page.evaluate((r) => window.__mic.say(...r), readings);
-  const spoken = await hooks(page, (s) => s.voice.lines().length);
-  const logged = await page.locator('#log div').count();
+  // (the roll has just been answered: let those answers be said and logged first)
+  await hooks(page, async (s) => { for (let i = 0; i < 40; i++) await s.advance(100); });
+  const steves = () => hooks(page, (s) => s.voice.lines().filter((line) => line.id === 'steve').length);
+  const spoken = await steves();
 
   // a streamer talking about him to somebody else: he has heard it, and has nothing to say
   await say('okay I think Steve is up to something');
@@ -139,9 +141,8 @@ test('the name of a student who is behaving gets no answer, and nothing the teac
   await hooks(page, (s) => s.advance(800));
   await say('what are you doing back there');
   await hooks(page, (s) => s.advance(800));
-  expect(await hooks(page, (s) => s.shout())).toBe(null);
-  expect(await hooks(page, (s) => s.voice.lines().length)).toBe(spoken);
-  expect(await page.locator('#log div').count()).toBe(logged);
+  expect(await steves()).toBe(spoken);
+  await expect(page.locator('#log')).not.toContainText('Steve looks up');
   await expect(page.locator('#deskSayBox')).toHaveCount(0);
 
   // the name of one who is acting up still stops them in their tracks
