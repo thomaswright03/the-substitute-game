@@ -69,8 +69,9 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
    one you just caught throwing. The menu shows each option's cost before you choose:
    - *Yell at them!*: −50% escalation, and the yell blows them clean out of their chair.
      Free, but it may not fully settle them.
-   - *Timeout*: the student goes and sits in the corner by the door, facing the wall and
-     crying, for the rest of the period, but the class grumbles (+10% to others acting up).
+   - *Timeout*: the student goes and sits on the one chair in the corner by the door, facing
+     into the corner and crying, but the class grumbles (+10% to others acting up). A second
+     timeout sends the first student back to their desk and gives the newcomer the chair.
      Two per period.
    - *Call the principal*: the student is marched out and the room sobers up (−20% to
      others). Once per period, and it costs report points. You can walk about and watch from
@@ -262,7 +263,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/deskside.js`, `api/talk.js` | A word at the teacher's desk: the chair, calling a student up, the conversation; and the host's side of it, a function that asks Claude for the student's reply (see [Hosting](#hosting)) |
 | `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
 | `src/gun.js`, `src/asking.js` | The protester's pistol: asking for it through an open window, the hand-over, firing it; and what counts as asking |
-| `src/hands.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the storm cloud, the bolt, the skeleton flash and the soot |
+| `src/hands.js`, `src/register.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the page on that clipboard (ticks, the highlighted Mikes, anyone shot crossed out); the storm cloud, the bolt, the skeleton flash and the soot |
 | `src/hud.js`, `src/dialogs.js`, `src/sheets.js`, `src/rollcall.js` | HUD, log, prompts and buttons; modal dialogs and focus; the sheets that open over the start and pause screens (how to play, settings, Voice studio); roll-call bubble and arrow |
 | `src/seating.js`, `src/discipline.js`, `src/principal.js`, `src/effects.js` | Seating chart, discipline menu, the principal's visit, hit / zap / throw effects |
 | `src/events.js`, `src/round.js`, `src/session.js`, `src/dom.js` | Rule events to log lines and effects; starting, pausing and ending a round; shared UI state; the page elements the game drives |
