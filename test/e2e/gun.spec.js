@@ -172,7 +172,7 @@ test('asked for at an open window, the protester hands his pistol in; it fires s
   expect(await hooks(page, (s) => s.context())).toBe(null);
   await page.keyboard.press('x');
   await hooks(page, (s) => s.advance(30));
-  await expect(lastLog(page)).toHaveText('BANG. Nobody is hit. There is a new hole in the ceiling.');
+  await expect(lastLog(page)).toHaveText('BANG. A miss: nobody is hit.');
   expect(await hooks(page, (s) => ({ rounds: s.game.gun.rounds, shot: s.game.tally.shot, fired: s.game.tally.gunshots }))).toEqual({ rounds: 4, shot: 1, fired: 2 });
 
   // up close the prompt says who, and the button does what the key does
@@ -268,6 +268,77 @@ test('with a microphone the words do it: “Can I have that?” or “Give me th
   await play(page, 1);
   expect(await gun(page)).toMatchObject({ where: 'held', rounds: 6, canAsk: false });
   expect(await hooks(page, (s) => s.game.tally.gunshots)).toBe(0);
+});
+
+test('a shot hits only a student the crosshairs are on: beside them, over them, or with their desk in the way, it is a miss', async ({ page }) => {
+  test.slow();
+  await openGame(page);
+  await startRound(page);
+  await quietClass(page);
+  // (a pistol with plenty in it, and somebody in the back row to try it on, from just in front of
+  // their desk: a shot that misses them has only the back wall to go into)
+  const id = await hooks(page, (s) => {
+    s.game.tuning.gunRounds = 12;
+    s.rules.takeGun(s.game);
+    s.fastForward(0);
+    const ids = s.game.roster.map((r) => r.id);
+    const last = Math.max(...ids.map((who) => s.game.seats[who].row));
+    return ids.find((who) => s.game.seats[who].row === last);
+  });
+  // Points the pistol at a spot `dx` to the side of, and `dy` above, the bottom of their head (the
+  // head is a ball 37 cm across, sitting on that spot).
+  const aim = (dx, dy) => hooks(page, async (s, [who, x, y]) => {
+    const head = s.world.students[who].userData.headWorld;
+    s.lookAt(head.x + x, head.y + y, head.z, head.x, head.z - 1.25);
+    await s.advance(100);
+    await s.advance(100);
+    return s.gun().target;
+  }, [id, dx, dy]);
+  const fire = async () => {
+    await page.keyboard.press('x');
+    await hooks(page, (s) => s.advance(30));
+    return hooks(page, (s, who) => ({ shot: s.game.students[who].shot, hit: s.game.tally.shot, fired: s.game.tally.gunshots, rounds: s.game.gun.rounds, down: s.yell().knocked.length, log: document.querySelector('#log').lastElementChild.textContent }), id);
+  };
+  const named = await hooks(page, (s, who) => s.game.roster.find((r) => r.id === who).name, id);
+
+  // just beside their head (well inside what the old, forgiving aim took for a hit): nobody is in the sights
+  expect(await aim(0.27, 0)).toBe(null);
+  await expect(page.locator('#prompt')).not.toContainText('Shoot');
+  expect(await fire()).toEqual({ shot: false, hit: 0, fired: 1, rounds: 11, down: 0, log: 'BANG. A miss: nobody is hit.' });
+  expect(await aim(-0.27, 0)).toBe(null);
+  expect(await fire()).toMatchObject({ shot: false, hit: 0, fired: 2, rounds: 10, down: 0 });
+  // just over it
+  expect(await aim(0, 0.5)).toBe(null);
+  expect(await fire()).toMatchObject({ shot: false, hit: 0, fired: 3, rounds: 9, down: 0 });
+
+  // at the top of their desk, with their lap behind it on the far side: the desk is in the way
+  const top = await deskThings(page, id);
+  expect(await hooks(page, async (s, [x, y, z]) => {
+    s.lookAt(x + 0.12, y, z, x + 0.12, z - 0.8);
+    await s.advance(100);
+    await s.advance(100);
+    return s.gun().target;
+  }, top)).toBe(null);
+  expect(await fire()).toMatchObject({ shot: false, hit: 0, fired: 4, rounds: 8, down: 0 });
+
+  // on their chest, or anywhere on their head: in the sights, and the prompt says so
+  expect(await aim(0, -0.32)).toBe(id);
+  expect(await aim(0.1, 0.2)).toBe(id);
+  await expect(page.locator('#prompt')).toContainText('XShoot ' + named);
+  expect(await fire()).toEqual({ shot: true, hit: 1, fired: 5, rounds: 7, down: 1, log: `BANG. ${named} goes down, and is out for the period.` });
+
+  // on the floor they are nobody to shoot: not offered, and a round at them is a round wasted
+  await play(page, 1);
+  expect(await hooks(page, async (s, who) => {
+    const g = s.world.students[who];
+    const head = g.userData.headWorld;
+    s.lookAt((head.x + g.position.x) / 2, 0.15, (head.z + g.position.z) / 2, g.position.x + 1.2, g.position.z - 1.2);
+    await s.advance(100);
+    await s.advance(100);
+    return s.gun().target;
+  }, id)).toBe(null);
+  await expect(page.locator('#prompt')).not.toContainText('Shoot');
+  expect(await fire()).toMatchObject({ shot: true, hit: 1, fired: 6, rounds: 6, down: 1, log: 'BANG. A miss: nobody is hit.' });
 });
 
 test('until he hands it over, the man outside fires it into the air: a few shots, unevenly spaced, and then nothing for most of a minute', async ({ page }) => {

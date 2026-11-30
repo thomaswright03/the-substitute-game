@@ -94,8 +94,8 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      eight seconds into the period and then 48 seconds after each burst ends. Open the window he is
      standing at, the third from the board (E, close to it), and ask him for it ("Can I have
      that?" or "Give me that"; without a microphone, Q at that window) and he hands it in: six
-     rounds. No other window will do. X fires at whoever is in your crosshairs, from anywhere in
-     the room. It is a cartoon: a student who is hit goes over backwards and lies there for the
+     rounds. No other window will do. X fires at whoever your crosshairs are on, from anywhere
+     in the room: the shot has to meet their body, with no desk in the way, or it is a miss. It is a cartoon: a student who is hit goes over backwards and lies there for the
      rest of the period, out of the class as far as everything else goes. The class goes very
      quiet, and the report card takes 25 points for each. Empty, it clicks.
 

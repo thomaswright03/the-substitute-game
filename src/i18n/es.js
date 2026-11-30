@@ -593,7 +593,7 @@ export default {
     gunAsked: 'Le pides la pistola al hombre de la ventana. «{line}»',
     gunTaken: 'Te la pasa por la ventana. Tienes una pistola: {count} balas.',
     gunHit: '¡PUM! {name} cae al suelo, y ahí se queda el resto de la clase.',
-    gunMissed: '¡PUM! No le das a nadie. Hay un agujero nuevo en el techo.',
+    gunMissed: '¡PUM! Fallas: no le das a nadie.',
     gunEmpty: 'Clic. Está vacía.',
     crowdReads: 'Un hombre de fuera lee su pancarta: «{sign}»',
     alarmUnlocked: 'La tapa se abre con un clic. El botón brilla.',

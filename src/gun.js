@@ -1,7 +1,9 @@
 // The pistol. One of the men at the protest has one, held up in his fist where the others have a
 // sign: the same man every period, in front of the third window. Open that window and ask him for
 // it ("Can I have that?", "Give me that") and he hands it in. After that it is in the teacher's right hand, with
-// six rounds in it, and the fire key fires it at whoever is in the crosshairs.
+// six rounds in it, and the fire key fires it at whoever is in the crosshairs: the line from the
+// teacher's eye through the middle of the screen has to meet a student's body, with no desk in
+// the way. Anything else is a miss.
 // Until then he does not just hold it: every so often he fires it into the air, a few shots at a
 // time (volley.js is when), which is heard in the room, and better with a window open.
 // It is a cartoon: there is a bang and a flash, and a student who is hit goes over backwards and
@@ -17,9 +19,10 @@ import { armedProtester, chanting } from './protest.js';
 import { lettingIn, windowNear } from './crowd.js';
 import { handAction, holdInRightHand } from './hands.js';
 import { layOut } from './yell.js';
-import { currentContext, watchedStudent } from './aim.js';
+import { currentContext } from './aim.js';
 import { onCallKey, onPhrase } from './call.js';
 import { heckle } from './voice.js';
+import { characterData } from './characters.js';
 import { play } from './audio.js';
 import { $ } from './dom.js';
 import { pushLog } from './log.js';
@@ -51,6 +54,8 @@ const gun = {
   /** @type {number} which window it comes in by */
   by: 0,
   shown: -1, // the rounds the pips were last drawn for
+  /** @type {string | null} the student the pistol is pointing at this frame, while the teacher has it */
+  target: null,
 };
 /** @type {{his: THREE.Group, mine: THREE.Group, flash: THREE.Object3D, hisFlash: THREE.Object3D, from: THREE.Vector3} | null} the one he holds, the one the teacher does, the flash at the muzzle of each, and where the pass set off from */
 let made = null;
@@ -191,10 +196,72 @@ function fireInTheAir(first) {
 
 /* ---------------- using it ---------------- */
 
-/** The fire key: at whoever is in the crosshairs (from any distance), or at nothing. */
+const sight = new THREE.Raycaster();
+sight.camera = camera;
+/** @type {THREE.Intersection[]} */
+const met = [];
+/** @type {THREE.Object3D | null | undefined} the students' desks and chairs (scene.js welds them into one object) */
+let desks;
+
+/**
+ * Whether part of a student is one a bullet can hit: it can be seen, and it is them, not the
+ * things on their desk or a line drawn round them.
+ * @param {THREE.Object3D} part
+ * @param {THREE.Object3D} student
+ */
+function ofTheBody(part, student) {
+  const mesh = /** @type {THREE.Mesh} */ (part);
+  if (!mesh.isMesh || Array.isArray(mesh.material) || mesh.material.side === THREE.BackSide) return false;
+  const skip = characterData(student).parts.deskItems;
+  /** @type {THREE.Object3D | null} */
+  let o = part;
+  while (o && o !== student) {
+    if (!o.visible || o === skip) return false;
+    o = o.parent;
+  }
+  return !!o && o.visible;
+}
+
+/**
+ * Who the pistol is pointing at: the student whose body the line from the teacher's eye through
+ * the crosshairs meets first, at any distance. Null when it meets nobody, or a desk first.
+ * @returns {string | null}
+ */
+function inTheSights() {
+  camera.getWorldDirection(sight.ray.direction);
+  sight.ray.origin.copy(camera.position);
+  let who = null, far = Infinity;
+  for (const s of STUDENTS) {
+    const g = world.students[s.id];
+    if (!g || !g.visible) continue;
+    met.length = 0;
+    sight.intersectObject(g, true, met);
+    const hit = met.find((m) => ofTheBody(m.object, g));
+    if (hit && hit.distance < far) {
+      far = hit.distance;
+      who = s.id;
+    }
+  }
+  if (!who) return null;
+  // (a desk or a chair between the two of them takes it instead)
+  if (desks === undefined) desks = scene.getObjectByName('desks') || null;
+  if (desks) {
+    met.length = 0;
+    sight.intersectObject(desks, true, met);
+    if (met.length && met[0].distance < far) return null;
+  }
+  return who;
+}
+
+/** The student in the pistol's sights who is still there to be shot, or null (for the prompt: hud.js). */
+export function gunTarget() {
+  return gun.target;
+}
+
+/** The fire key: at whoever the crosshairs are on (from any distance), or at nothing. */
 export function fireAction() {
   if (!S.running || frozen() || S.seatChartOpen || !S.game.gun.held) return;
-  R.fire(S.game, S.aim.studentId || watchedStudent());
+  R.fire(S.game, inTheSights());
   emit('rulesChanged');
 }
 
@@ -261,6 +328,9 @@ function showRounds() {
 /** @param {number} dt seconds since the last frame */
 export function updateGun(dt) {
   showRounds();
+  // who it is pointing at, for the prompt (somebody already on the floor is nobody to shoot)
+  const aimed = S.running && S.game.gun.held && !frozen() ? inTheSights() : null;
+  gun.target = aimed && !S.game.students[aimed].removed ? aimed : null;
   if (!made) return;
   if (gun.flash > 0) gun.flash -= dt;
   made.flash.visible = gun.flash > 0;
@@ -325,7 +395,7 @@ export function resetGun() {
 
 /** Where the pistol is, as a few characters that change whenever what the prompts say about it should. */
 export function gunKey() {
-  return gun.where + S.game.gun.rounds + (canAskForGun() ? '?' : '');
+  return gun.where + S.game.gun.rounds + (canAskForGun() ? '?' : '') + (gun.target || '');
 }
 
 /** Where the pistol is and what is left in it (for the tests). */
@@ -342,6 +412,7 @@ export function gunNow() {
     long: made ? 0.2 * made.his.scale.x : 0, // metres, muzzle to the back of the slide
     inHand: !!made && !!made.mine.parent,
     flash: gun.flash > 0,
+    target: gun.target,
     // his shots into the air: how many this period, whether the flash of one is showing, and when the next is due
     outsideShots: gun.outside,
     outsideLoud: gun.loud,

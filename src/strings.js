@@ -619,7 +619,7 @@ const EN = {
     gunAsked: 'You ask the man at the window for his pistol. “{line}”',
     gunTaken: 'He hands it in through the window. You have a pistol: {count} rounds.',
     gunHit: 'BANG. {name} goes down, and is out for the period.',
-    gunMissed: 'BANG. Nobody is hit. There is a new hole in the ceiling.',
+    gunMissed: 'BANG. A miss: nobody is hit.',
     gunEmpty: 'Click. It’s empty.',
     crowdReads: 'A man outside reads his sign: “{sign}”',
     alarmUnlocked: 'The cover clicks open. The button is glowing.',
