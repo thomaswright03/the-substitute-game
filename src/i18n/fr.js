@@ -456,6 +456,7 @@ export default {
     apple: 'une pomme',
     marker: 'un feutre',
     ruler: 'une règle',
+    gun: 'le pistolet',
   },
   note: {
     title: 'Le mot dit',
@@ -617,6 +618,7 @@ export default {
     gunGlass: 'PAN ! La vitre l’arrête : dehors, personne n’est touché.',
     gunProtester: 'PAN ! Un des hommes dehors tombe par terre, et y reste.',
     gunEmpty: 'Clic. Il est vide.',
+    gunBack: 'Vous ramassez le pistolet. Balles restantes : {count}.',
     crowdReads: 'Dehors, un homme lit sa pancarte : « {sign} »',
     alarmUnlocked: 'Le capot s’ouvre avec un clic. Le bouton brille.',
     alarmDenied: 'Le panneau bourdonne. Mauvais code.',

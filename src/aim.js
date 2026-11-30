@@ -177,7 +177,7 @@ export function slapAction() {
 
 /** Whether the throw key would throw something now: there is something in a hand to throw, and nothing has the teacher's attention. */
 export function canThrow() {
-  return S.running && !frozen() && !S.seatChartOpen && S.game.stash.length > 0;
+  return S.running && !frozen() && !S.seatChartOpen && R.nextThrown(S.game) !== null;
 }
 
 /** The throw key: what the teacher is carrying goes wherever they are looking, student or no student (effects.js). */

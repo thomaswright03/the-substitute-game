@@ -46,7 +46,7 @@ const THROUGH_GLASS = 0; // how loud his shots are with every window shut (0 to 
 const THROUGH_OPEN = 0.9; // ...and with one wide open
 const WALL_DEEP = 0.28; // metres through the window wall: a shot has to clear the opening on both faces of it
 
-/** @typedef {'outside' | 'asked' | 'passing' | 'held'} Where */
+/** @typedef {'outside' | 'asked' | 'passing' | 'held' | 'thrown'} Where (`thrown`: the teacher threw it, and it is in the air or lying about the room) */
 const gun = {
   /** @type {Where} */
   where: 'outside',
@@ -364,6 +364,39 @@ export function gunEmpty() {
   play('gunClick');
   handAction('fire');
   pushLog(t('log.gunEmpty'));
+}
+
+/* ---------------- throwing it ---------------- */
+
+/**
+ * The teacher throws the pistol (the throw key, with nothing else in their hands: rules.js). It
+ * leaves the hand; what flies, and lies where it lands, is a copy of it on its side (effects.js
+ * has the flight). The rounds stay in it.
+ * @returns {THREE.Object3D} the pistol to fly: lying on y = 0, centred on the origin
+ */
+export function gunThrown() {
+  gun.where = 'thrown';
+  gun.target = null;
+  gun.flash = 0;
+  holdInRightHand(null);
+  const loose = pistol();
+  // (on its side, the way it would lie on a floor)
+  loose.rotation.z = Math.PI / 2;
+  loose.position.set(0.02, 0.016, 0.05);
+  const g = new THREE.Group();
+  g.add(loose);
+  g.traverse((o) => { o.raycast = () => {}; });
+  return g;
+}
+
+/** Picked up again from where it landed: back in the right hand, with what was in it. @param {number} rounds */
+export function gunBack(rounds) {
+  if (!made) return;
+  gun.where = 'held';
+  gun.shown = -1;
+  holdInRightHand(made.mine);
+  play('caught');
+  pushLog(t('log.gunBack', { count: rounds }));
 }
 
 /* ---------------- every frame ---------------- */

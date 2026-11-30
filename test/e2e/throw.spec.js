@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { freezeRandomness, hooks, openGame, startRound } from './helpers.js';
+import { fakeSpeech, freezeRandomness, hooks, openGame, startRound } from './helpers.js';
 
 // The throw key throws what the teacher is carrying wherever they are looking (flight.js,
 // effects.js): it flies there, bounces off what it meets and lies where it lands. A student in
@@ -165,4 +165,84 @@ test('a student in its way is hit as before, from any distance, and what hit the
   await page.keyboard.press('t');
   await play(page, 3);
   expect(await state(page)).toMatchObject({ pelts: 1, upset: [], bonks: 1 });
+});
+
+test('the pistol is thrown like anything else: it hits who is in its way, lies where it lands, and comes back with the rounds it had', async ({ page }) => {
+  test.slow();
+  await fakeSpeech(page);
+  await quietRound(page);
+  await hooks(page, (s) => {
+    for (const id of [...s.game.attendance.remaining]) {
+      s.game.attendance.callReadyAt = 0;
+      s.rules.callName(s.game, id, 1);
+    }
+    s.fastForward(0);
+  });
+  // asked for at his window, as ever
+  await hooks(page, (s) => s.lookAt(4.76, 1.5, 1, 3.4, 1));
+  await frames(page);
+  await page.keyboard.press('e');
+  await play(page, 1);
+  expect(await hooks(page, (s) => s.gun().canAsk)).toBe(true);
+  await page.keyboard.press('q');
+  await play(page, 3);
+  expect(await hooks(page, (s) => s.gun())).toMatchObject({ where: 'held', held: true, rounds: 6, inHand: true });
+  // one round into the floor of the aisle: five left
+  await hooks(page, (s) => s.lookAt(0, 0, -1.6, 0, -5));
+  await frames(page);
+  await page.keyboard.press('x');
+  await frames(page);
+  expect(await hooks(page, (s) => s.game.gun.rounds)).toBe(5);
+  await expect(page.locator('#handRight')).toHaveText('XPistol 5/6');
+  expect(await hooks(page, (s) => s.hands())).toEqual({ left: null, right: 'gun' });
+
+  // thrown, from the back wall, at the back of Gabe Iches' head
+  await hooks(page, (s) => {
+    const head = s.world.students.gabeIches.userData.headWorld;
+    s.lookAt(head.x, head.y, head.z, head.x * 0.6, 4.4);
+  });
+  await frames(page);
+  await expect(page.locator('#prompt')).toContainText('Throw the pistol at Gabe Iches');
+  await page.keyboard.press('t');
+  await frames(page);
+  expect(await hooks(page, (s) => ({ gun: s.gun().where, held: s.game.gun.held, rounds: s.game.gun.rounds, inHand: s.gun().inHand, hands: s.hands(), flying: s.thrown().flying.map((f) => f.item) })))
+    .toEqual({ gun: 'thrown', held: false, rounds: 5, inHand: false, hands: { left: null, right: null }, flying: ['gun'] });
+  await expect(page.locator('#handRight')).toBeHidden();
+  // (out of the hand, the fire key is nothing)
+  const shots = await hooks(page, (s) => s.audio.cues().filter((cue) => cue === 'gunshot').length);
+  await page.keyboard.press('x');
+  await play(page, 3);
+  const hit = await state(page);
+  expect(hit).toMatchObject({ pelts: 1, upset: ['gabeIches'], bonks: 1, flying: [], floor: [{ id: null, item: 'gun' }] });
+  expect(hit.lying.map((l) => l.item)).toEqual(['gun']);
+  expect(await hooks(page, (s) => ({ shots: s.audio.cues().filter((cue) => cue === 'gunshot').length, rounds: s.game.gun.rounds, shot: s.game.students.gabeIches.shot, removed: s.game.students.gabeIches.removed })))
+    .toEqual({ shots, rounds: 5, shot: false, removed: false });
+  await expect(page.locator('#log')).toContainText('You pelt Gabe Iches with the pistol. Bonk!');
+  // he has no other to hand over
+  expect(await hooks(page, (s) => s.gun().canAsk)).toBe(false);
+
+  // walked over, it is back in the right hand with the five rounds it had, and the count is back on screen
+  await hooks(page, (s, at) => { s.player.x = at.x; s.player.z = at.z + 0.3; }, hit.lying[0]);
+  await frames(page);
+  await expect(page.locator('#log')).toContainText('You pick the pistol up again. Rounds left in it: 5.');
+  expect(await hooks(page, (s) => ({ gun: s.gun().where, held: s.game.gun.held, rounds: s.game.gun.rounds, inHand: s.gun().inHand, hands: s.hands(), lying: s.thrown().lying.length, floor: s.game.floor })))
+    .toEqual({ gun: 'held', held: true, rounds: 5, inHand: true, hands: { left: null, right: 'gun' }, lying: 0, floor: [] });
+  await expect(page.locator('#handRight')).toHaveText('XPistol 5/6');
+  expect(await page.locator('#ammoPill').evaluate((pill) => ({ hidden: pill.hidden, spent: pill.querySelectorAll('.spent').length, label: pill.getAttribute('aria-label') })))
+    .toEqual({ hidden: false, spent: 1, label: 'Pistol: 5 rounds left' });
+  // and it fires
+  await hooks(page, (s) => s.lookAt(0, 0, -1.6, 0, -5));
+  await frames(page);
+  await page.keyboard.press('x');
+  await frames(page);
+  expect(await hooks(page, (s) => s.game.gun.rounds)).toBe(4);
+
+  // with an apple in the other hand, the apple is what the throw key throws: the pistol stays
+  await hooks(page, (s) => { s.game.stash.push('apple'); });
+  await frames(page);
+  await expect(page.locator('#handLeft')).toHaveText('TApple');
+  await expect(page.locator('#handRight')).toHaveText('XPistol 4/6');
+  await page.keyboard.press('t');
+  await frames(page);
+  expect(await hooks(page, (s) => ({ held: s.game.gun.held, stash: s.game.stash, where: s.gun().where }))).toEqual({ held: true, stash: [], where: 'held' });
 });

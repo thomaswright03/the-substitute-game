@@ -478,6 +478,7 @@ const EN = {
     apple: 'an apple',
     marker: 'a marker',
     ruler: 'a ruler',
+    gun: 'the pistol',
   },
   note: {
     title: 'The note says',
@@ -647,6 +648,7 @@ const EN = {
     gunGlass: 'BANG. The window glass stops it: nobody out there is hit.',
     gunProtester: 'BANG. One of the men outside goes down, and stays down.',
     gunEmpty: 'Click. It’s empty.',
+    gunBack: 'You pick the pistol up again. Rounds left in it: {count}.',
     crowdReads: 'A man outside reads his sign: “{sign}”',
     alarmUnlocked: 'The cover clicks open. The button is glowing.',
     alarmDenied: 'The panel buzzes. Wrong code.',

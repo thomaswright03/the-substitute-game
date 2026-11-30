@@ -456,6 +456,7 @@ export default {
     apple: 'una manzana',
     marker: 'un rotulador',
     ruler: 'una regla',
+    gun: 'la pistola',
   },
   note: {
     title: 'La nota dice',
@@ -617,6 +618,7 @@ export default {
     gunGlass: '¡PUM! El cristal de la ventana la para: fuera no le das a nadie.',
     gunProtester: '¡PUM! Uno de los hombres de fuera cae al suelo, y ahí se queda.',
     gunEmpty: 'Clic. Está vacía.',
+    gunBack: 'Recoges la pistola. Balas que le quedan: {count}.',
     crowdReads: 'Un hombre de fuera lee su pancarta: «{sign}»',
     alarmUnlocked: 'La tapa se abre con un clic. El botón brilla.',
     alarmDenied: 'El panel zumba. Código incorrecto.',

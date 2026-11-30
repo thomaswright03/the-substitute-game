@@ -302,7 +302,7 @@ export function updatePromptAndActions() {
   el.heardPill.classList.toggle('talking', !!pill && !calling.muted && !!to);
   updateHands();
   // what is carried can be thrown wherever the teacher is looking: at the student the crosshair is on, if it is on one
-  const thrown = canThrow() ? game.stash[0] : undefined;
+  const thrown = canThrow() ? R.nextThrown(game) : null;
   const thrownTo = thrown ? thrownAt() : null;
   if (samePromptInputs(ctx, game, canAsk, thrown ? thrown + '>' + thrownTo : '')) return;
   /** @type {{key: string | null, text: string}[]} */

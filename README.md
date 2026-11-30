@@ -108,6 +108,9 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      outside can be shot too, but only through an open window (the gap under a raised sash, or a
      window a student has gone through): the one the shot meets drops and lies there for the rest
      of the period. The glass of a shut window stops a bullet. It costs nothing on the report.
+     With nothing else in your hands, T throws the pistol itself, loaded or not: it flies and
+     lands like anything else, a student it hits takes it as a thrown thing (not a shot), and
+     when you walk over it you have it again, with the rounds it had.
 
 **Talking to a student.** Say a student's name, any time after they have answered the roll,
 and they answer: "Yes?" (one who was acting up stops in their tracks instead). For a little

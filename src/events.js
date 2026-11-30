@@ -6,7 +6,7 @@ import { pushLog } from './log.js';
 import { showRollCallAnswer } from './rollcall.js';
 import { onSwap, renderSeatChart } from './seating.js';
 import { markCulprit } from './culprit.js';
-import { gunEmpty, gunHit, gunMissed } from './gun.js';
+import { gunBack, gunEmpty, gunHit, gunMissed, gunThrown } from './gun.js';
 import { yellAt } from './yell.js';
 import { clearProjectile, dropOnFloor, hitFlash, holdToThrow, launchProjectile, slapVisual, smacked, throwFromHand } from './effects.js';
 import { gatherStorm, strike } from './lightning.js';
@@ -150,8 +150,11 @@ function handleEvent(e) {
     // the teacher throws what they are carrying, wherever they are looking
     case 'thrown':
       handAction('throw', e.hand);
-      throwFromHand(e.item, e.hand);
+      // (the pistol, thrown, is out of the hand: gun.js has what it looks like)
+      throwFromHand(e.item, e.hand, e.item === 'gun' ? gunThrown() : undefined);
       break;
+    // ...and picked up again from where it landed, with the rounds it had
+    case 'gunBack': gunBack(e.rounds); break;
     case 'swap': onSwap(e); break;
     case 'throwWindup':
       play('windup', { from: world.students[e.id].position, who: e.id });

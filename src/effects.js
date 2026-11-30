@@ -173,7 +173,7 @@ const starMat = new THREE.MeshBasicMaterial({ color: 0xffe14a });
  * @typedef {object} Flight
  * @property {THREE.Object3D} mesh
  * @property {import('./flight.js').Body} body
- * @property {import('./data.js').ItemId} item
+ * @property {import('./rules.js').Thrown} item
  * @property {boolean} hit it hit somebody on the way
  */
 /** @type {Flight[]} */
@@ -244,17 +244,18 @@ export function thrownAt() {
 /**
  * The teacher throws something, at whatever the crosshair is on: it flies there, bounces off
  * what it meets, and lies where it lands (see updateHandsOn).
- * @param {import('./data.js').ItemId} item
+ * @param {import('./rules.js').Thrown} item
  * @param {'left' | 'right'} hand the one that threw it
+ * @param {THREE.Object3D} [model] what it looks like, when it is not one of the classroom's things (the pistol: gun.js)
  */
-export function throwFromHand(item, hand) {
+export function throwFromHand(item, hand, model) {
   const aim = aimAt({ x: player.x, y: player.eye, z: player.z }, camForward, surroundings());
   // it leaves the hand below the eye, and off to that hand's side
   const side = hand === 'left' ? -0.2 : 0.2;
   const from = { x: player.x + Math.cos(player.yaw) * side, y: player.eye - 0.25, z: player.z - Math.sin(player.yaw) * side };
   // (the model lies as it was built; what holds it is what tumbles)
   const mesh = new THREE.Group();
-  mesh.add(buildItem(item));
+  mesh.add(model || buildItem(/** @type {import('./data.js').ItemId} */ (item)));
   mesh.scale.setScalar(FLIGHT_SCALE);
   mesh.position.set(from.x, from.y, from.z);
   mesh.userData.item = item;
@@ -324,7 +325,7 @@ export function updateHandsOn(dt) {
       continue;
     }
     if (mesh.userData.thrown) continue;
-    const item = /** @type {import('./data.js').ItemId} */ (mesh.userData.item);
+    const item = /** @type {import('./rules.js').Thrown} */ (mesh.userData.item);
     if (!R.collectItem(S.game, item)) {
       // no hand free for it: said once each time the teacher comes up to it
       if (R.freeHands(S.game) < 1 && !mesh.userData.refused) pushLog(t('log.handsFull'));
@@ -334,7 +335,8 @@ export function updateHandsOn(dt) {
     onFloor.splice(i, 1);
     scene.remove(mesh);
     disposeModel(mesh);
-    pushLog(t('log.pickedUp', { item: t('items.' + item) }));
+    // (the pistol says so itself, with what is left in it: gun.js)
+    if (item !== 'gun') pushLog(t('log.pickedUp', { item: t('items.' + item) }));
   }
 }
 

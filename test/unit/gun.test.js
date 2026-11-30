@@ -3,8 +3,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  atTheDesk, breakdown, callName, canMisbehave, discipline, disciplineEligibility, fire, interventions, removedStudents, report, shotStudents,
-  slap, summon, takeGun,
+  atTheDesk, breakdown, callName, canMisbehave, collectItem, discipline, disciplineEligibility, fire, freeHands, hands, interventions, landItem, nextThrown, pelt, removedStudents, report, shotStudents, slap, summon, takeGun, throwItem,
 } from '../../src/rules.js';
 import { TUNING } from '../../src/data.js';
 import { eventsOf, finishAttendance, newGame, run } from './helpers.js';
@@ -161,5 +160,114 @@ describe('the pistol', () => {
     // a period with no pistol in it has nothing to say about one
     assert.equal(report(quietGame()).deductions.some((d) => d.kind === 'shot'), false);
     assert.equal(breakdown(quietGame()).counts.find((c) => c.kind === 'shot').count, 0);
+  });
+});
+
+describe('throwing the pistol', () => {
+  test('with nothing else in hand the throw key throws it, loaded or not, and it keeps its rounds', () => {
+    const game = quietGame();
+    assert.equal(nextThrown(game), null);
+    takeGun(game);
+    fire(game, null);
+    fire(game, null);
+    assert.equal(game.gun.rounds, 4);
+    assert.equal(nextThrown(game), 'gun');
+    assert.equal(throwItem(game), 'gun');
+    assert.deepEqual(game.gun, { held: false, rounds: 4 });
+    assert.equal(game.gunLoose, true);
+    assert.deepEqual(eventsOf(game, 'thrown').map((e) => [e.item, e.hand]), [['gun', 'right']]);
+    assert.deepEqual(hands(game), { left: null, right: null });
+    // out of the hand it does not fire, and there is nothing more to throw
+    assert.equal(fire(game, 'steve'), null);
+    assert.equal(game.gun.rounds, 4);
+    assert.equal(throwItem(game), null);
+    // nor is there another to be had from the man at the window
+    assert.equal(takeGun(game), false);
+    assert.equal(game.gun.rounds, 4);
+  });
+
+  test('an empty pistol is thrown just the same', () => {
+    const game = quietGame();
+    takeGun(game);
+    for (let i = 0; i < TUNING.gunRounds; i++) fire(game, null);
+    assert.equal(game.gun.rounds, 0);
+    assert.equal(throwItem(game), 'gun');
+    landItem(game, 'gun');
+    assert.equal(collectItem(game, 'gun'), true);
+    assert.deepEqual(game.gun, { held: true, rounds: 0 });
+    assert.equal(fire(game, 'steve'), 'empty');
+  });
+
+  test('what else is carried is thrown first: the pistol is the last thing to go', () => {
+    const game = quietGame();
+    takeGun(game);
+    game.stash.push('apple');
+    assert.equal(nextThrown(game), 'apple');
+    assert.equal(throwItem(game), 'apple');
+    assert.equal(eventsOf(game, 'thrown')[0].hand, 'left', 'the left hand throws it: the right has the pistol');
+    assert.equal(game.gun.held, true);
+    assert.equal(throwItem(game), 'gun');
+    assert.equal(game.gun.held, false);
+  });
+
+  test('a student it hits takes it as they take anything thrown at them', () => {
+    const game = quietGame();
+    takeGun(game);
+    actUp(game, 'steve', 80);
+    throwItem(game);
+    assert.equal(pelt(game, 'steve', 'gun'), true);
+    assert.equal(game.students.steve.escalation, 80 - TUNING.peltCalm);
+    assert.equal(game.students.steve.shot, false, 'hit with it, not shot with it');
+    assert.equal(game.students.steve.removed, false);
+    const hit = eventsOf(game, 'teacherHit');
+    assert.deepEqual(hit.map((e) => [e.id, e.how, e.item]), [['steve', 'throw', 'gun']]);
+    assert.equal(game.counters.pelts, 1);
+    assert.equal(game.tally.gunshots, 0);
+    assert.ok(report(game).deductions.some((d) => d.kind === 'pelts'));
+    assert.equal(report(game).deductions.some((d) => d.kind === 'shot'), false);
+  });
+
+  test('it lies where it lands, and picked up again it has the rounds it had and is back in the right hand', () => {
+    const game = quietGame();
+    takeGun(game);
+    fire(game, null);
+    throwItem(game);
+    assert.equal(collectItem(game, 'gun'), false, 'still in the air: there is nothing on the floor to pick up');
+    landItem(game, 'gun');
+    assert.deepEqual(game.floor, [{ id: null, item: 'gun' }]);
+    // something else picked up in the meantime: it is in the right hand for now
+    game.stash.push('mug');
+    assert.deepEqual(hands(game), { left: null, right: 'mug' });
+    assert.equal(collectItem(game, 'gun'), true);
+    assert.deepEqual(game.gun, { held: true, rounds: 5 });
+    assert.equal(game.gunLoose, false);
+    assert.deepEqual(game.floor, []);
+    assert.deepEqual(eventsOf(game, 'gunBack').map((e) => e.rounds), [5]);
+    assert.deepEqual(hands(game), { left: 'mug', right: 'gun' }, 'the pistol has the right hand again');
+    // and it fires
+    actUp(game, 'steve');
+    assert.equal(fire(game, 'steve'), 'hit');
+    assert.equal(game.gun.rounds, 4);
+  });
+
+  test('with both hands full it stays on the floor, and nothing is thrown or picked up once the period is over', () => {
+    const game = quietGame();
+    takeGun(game);
+    throwItem(game);
+    landItem(game, 'gun');
+    game.stash.push('mug', 'apple');
+    assert.equal(freeHands(game), 0);
+    assert.equal(collectItem(game, 'gun'), false);
+    assert.deepEqual(game.floor, [{ id: null, item: 'gun' }]);
+    assert.equal(game.gun.held, false);
+    throwItem(game);
+    game.phase = 'over';
+    assert.equal(collectItem(game, 'gun'), false);
+    const over = quietGame();
+    takeGun(over);
+    over.phase = 'over';
+    assert.equal(nextThrown(over), null);
+    assert.equal(throwItem(over), null);
+    assert.equal(over.gun.held, true);
   });
 });
