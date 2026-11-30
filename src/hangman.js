@@ -35,6 +35,9 @@ const USELESS = 0.22; // how often what a student has to say is no use at all
 const HINT = 10; // seconds the pill says how to take a guess
 const AFTER = 7; // seconds the finished game stays on the board
 const WIPED = 5; // ...and the pill says it has been wiped
+// a wrong letter is chalked up, and the man's next piece after it, before anybody groans at it:
+// the class reacts to what it sees on the board
+const SINKS_IN = STROKE * 1.5 + 0.3;
 const GROAN = 1.55; // seconds the class's groan at a wrong guess lasts (the recording: assets/sfx/aww.mp3), and the class stays slumped
 
 const BOARD = { x: 0, z: ROOM.frontZ };
@@ -70,6 +73,7 @@ const state = {
   marks: [],
   clock: 0, // the board's clock, seconds
   drawnTo: -1, // the board's clock when it was last painted
+  groanIn: 0, // seconds until the class groans at the wrong guess that is being chalked up
   groan: 0, // seconds of the class's groan at a wrong guess still to go
   groans: 0, // how many times they have groaned this period
 };
@@ -310,7 +314,7 @@ function chalkUp() {
     state.marks.push({ text: said.letter, x: 452 + (n - 1) * 64, y: 456, size: 52, at: state.clock, dur: STROKE, colour: MISS });
     state.marks.push({ ...MAN[n - 1], at: state.clock + STROKE * 0.5, dur: STROKE });
     pushLog(t('log.hangmanMiss', { letter: said.letter }));
-    groan();
+    state.groanIn = SINKS_IN;
   }
   if (game.status === 'won') {
     state.hands.clear();
@@ -428,6 +432,11 @@ export function updateHangman(dt) {
     state.clock += dt;
     repaint();
   }
+  // the wrong letter is on the board now: the class takes it in, and groans
+  if (state.groanIn > 0) {
+    state.groanIn -= dt;
+    if (state.groanIn <= 0) groan();
+  }
   // (...except while the class is groaning: nobody holds a hand up through that)
   state.groan = Math.max(0, state.groan - dt);
   if (state.groan <= 0) for (const id of state.hands) flashPose(id, 'hand', 0.3);
@@ -436,7 +445,7 @@ export function updateHangman(dt) {
 /** A new period: nothing on the board, nothing on the plan yet. */
 export function resetHangman() {
   state.stage = 'off';
-  state.t = state.due = state.clock = state.groan = state.groans = 0;
+  state.t = state.due = state.clock = state.groan = state.groanIn = state.groans = 0;
   state.drawnTo = -1;
   state.game = null;
   state.refused = null;

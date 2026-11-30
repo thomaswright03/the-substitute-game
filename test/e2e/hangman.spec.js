@@ -140,11 +140,17 @@ test('with no solo to wait for, the plan asks for a word; the teacher draws it u
   // a moment later it is chalked up: not in the word, so into the row of misses, and the man gets his head
   const headsUp = await headings(page);
   expect((await hangman(page)).groans).toBe(0);
-  await play(page, 1.5);
-  expect(await hangman(page)).toMatchObject({ said: null, tried: ['E'], misses: ['E'], marks: 11, shown: [null, null, null, null], groans: 1 });
+  await play(page, 1.2);
+  // (nobody groans yet: the letter and the man's head are still being chalked, and the class is watching)
+  expect(await hangman(page)).toMatchObject({ said: null, tried: ['E'], misses: ['E'], marks: 11, shown: [null, null, null, null], groans: 0 });
   await expect(lastLog(page)).toHaveText('No E. The man gets another piece.');
-  // ...and the class groans at it (the recording, in place of the chalk's last word), and deflates:
-  // every head in the room drops for as long as the groan lasts
+  expect(await hooks(page, (s) => s.audio.cues().at(-1))).toBe('chalk');
+  const watching = await headings(page);
+  for (const id of Object.keys(headsUp)) expect(watching[id], id + ' is still looking at the board').toBeGreaterThan(headsUp[id] - 0.1);
+  // ...and once it is on the board the class groans at it (the recording), and deflates: every
+  // head in the room drops for as long as the groan lasts
+  await play(page, 1);
+  expect((await hangman(page)).groans).toBe(1);
   expect(await hooks(page, (s) => s.audio.cues().slice(-2))).toEqual(['chalk', 'aww']);
   expect((await hangman(page)).groan).toBeGreaterThan(0);
   const slumped = await headings(page);
@@ -172,6 +178,8 @@ test('with no solo to wait for, the plan asks for a word; the teacher draws it u
     expect((await hooks(page, (s) => s.shout())).text).toBe(`Is there a letter ${letter}?`);
     await play(page, 1.5);
   }
+  // (the last wrong letter sinks in like the others)
+  await play(page, 1);
   const lost = await hangman(page);
   expect(lost).toMatchObject({ stage: 'lost', misses: ['E', 'T', 'A', 'O', 'I', 'N'], hands: [], shown: [null, null, null, null] });
   expect(lost.marks).toBe(9 + 6 * 2 + 4); // every miss and its piece of the man, and the word filled in for them

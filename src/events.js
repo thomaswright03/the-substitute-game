@@ -26,6 +26,21 @@ const BLURTS = 0.25;
 /** @type {Record<string, string>} how each student acts up, for what they say when they start */
 const BEHAVIOUR = Object.fromEntries(STUDENTS.map((s) => [s.id, s.type]));
 const LEAVERS = new Set(STUDENTS.filter((s) => s.fail === 'LEAVE').map((s) => s.id));
+// The sound of something leaving the teacher's hand: four recordings, each given to three or four
+// of the things that can be thrown (drawn by lot, once). A thing with more than one takes
+// whichever comes up.
+/** @type {Record<string, string[]>} */
+const THROW_SOUNDS = {
+  eraser: ['throw1', 'throw4'],
+  pencil: ['throw1', 'throw3', 'throw4'],
+  paperBall: ['throw1'],
+  apple: ['throw2', 'throw4'],
+  marker: ['throw4'],
+  ruler: ['throw3'],
+  book: ['throw2', 'throw3'],
+  mug: ['throw2'],
+  gun: ['throw3'],
+};
 
 // Player actions ask for their events to be handled at once (see bus.js).
 export function setupEvents() {
@@ -148,11 +163,14 @@ function handleEvent(e) {
       break;
     }
     // the teacher throws what they are carrying, wherever they are looking
-    case 'thrown':
+    case 'thrown': {
       handAction('throw', e.hand);
+      const sounds = THROW_SOUNDS[e.item];
+      if (sounds) play(sounds[Math.floor(Math.random() * sounds.length)]);
       // (the pistol, thrown, is out of the hand: gun.js has what it looks like)
       throwFromHand(e.item, e.hand, e.item === 'gun' ? gunThrown() : undefined);
       break;
+    }
     // ...and picked up again from where it landed, with the rounds it had
     case 'gunBack': gunBack(e.rounds); break;
     case 'swap': onSwap(e); break;

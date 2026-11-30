@@ -132,13 +132,19 @@ the timeout corner.
   checked on its page as Creative Commons 0 and cut from the page's high-quality MP3 preview.
   Trimmed, made quieter (it plays under the yell) and saved in mono.
 
-Two more, added on 2026-11-27, are the pistol. From Freesound, each checked on its own page as
-Creative Commons 0 and cut from the page's high-quality MP3 preview.
+The pistol's dry click, added on 2026-11-27, is from Freesound, checked on its page as Creative
+Commons 0 and cut from the page's high-quality MP3 preview.
 
-- `gunshot.mp3`: "Pistol Shot" (freesound.org/s/163456), uploader LeMudCrab. Faded at its end
-  and saved in mono.
 - `gunClick.mp3`: "Taurus G2c Dry Trigger Pull" (freesound.org/s/589848), uploader NoonerBear.
   The first pull of the trigger, made louder and saved in mono.
+
+The shot itself and the sounds of things being thrown were supplied by the game's owner on
+2026-11-30 (their sources and licences are not recorded here).
+
+- `gunshot.mp3`: "Gunshot Sound Effect Single Shot", supplied by the game's owner. The silence
+  before it cut off, made quieter, faded at its end and saved in mono.
+- `throw-1.mp3` to `throw-4.mp3`: the four sounds of "Throw (Fast Passing Object) - Sound Effect
+  for editing", supplied by the game's owner. Cut apart, faded at their ends and saved in mono.
 
 ## Removed: expressive face model (`assets/face.glb`) — licence unknown
 

@@ -827,6 +827,12 @@ const CUES = {
     noise(a, dest, at, { dur: 2.9, peak: 0.2 + loud * 0.5, filter: 'bandpass', freq: 420, to: 1300, q: 0.8, attack: 0.1, hold: 1.9 });
     noise(a, dest, at, { dur: 3.0, peak: 0.1 + loud * 0.25, filter: 'lowpass', freq: 240, to: 110, attack: 0.15, hold: 2.0 });
   },
+  // something thrown, leaving the teacher's hand (events.js says which of the four it is for what
+  // is thrown). They are recordings: a short rush of air is what is heard if one can't be had
+  throw1(a, dest, at) { noise(a, dest, at, { dur: 0.4, peak: 0.25, filter: 'bandpass', freq: 500, to: 1500, q: 0.8, attack: 0.04, hold: 0.12 }); },
+  throw2(a, dest, at) { CUES.throw1(a, dest, at, {}); },
+  throw3(a, dest, at) { CUES.throw1(a, dest, at, {}); },
+  throw4(a, dest, at) { CUES.throw1(a, dest, at, {}); },
   // chalk on the board (hangman.js): one stroke, dry and scratchy, with the tap of the stick landing
   chalk(a, dest, at) {
     noise(a, dest, at, { dur: 0.03, peak: 0.3, filter: 'highpass', freq: 3000, q: 0.6 });
