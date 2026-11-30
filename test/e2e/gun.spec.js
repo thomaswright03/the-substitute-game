@@ -457,7 +457,7 @@ test('shot in the timeout corner, or at a desk by the windows, a student goes do
   for (const body of [...windows.falling, windows.body]) insideTheRoom(body);
 });
 
-test('through an open window a round drops one of the men outside for the rest of the period; the glass of a shut one stops it', async ({ page }) => {
+test('through an open window a round drops one of the men outside for the rest of the period', async ({ page }) => {
   test.slow();
   await openGame(page);
   await startRound(page);
@@ -490,18 +490,13 @@ test('through an open window a round drops one of the men outside for the rest o
   };
   const logged = (text) => page.locator('#log').evaluate((log, t) => log.textContent.split(t).length - 1, text);
 
-  // the window is shut: aimed at his belly, the round stops at the glass
-  await aimAt(man, 1.0);
-  expect((await gun(page)).target).toBe(null);
-  expect(await fire()).toEqual({ rounds: 11, fired: 1, students: 0, dropped: 0, down: [], counted: 0 });
-  expect(await logged('BANG. The window glass stops it: nobody out there is hit.')).toBe(1);
-
-  // open, the same shot goes out under the sash and he drops
+  // with the window open, a shot at his belly goes out under the sash and he drops
   await atTheWindow(page);
   await page.keyboard.press('e');
   await play(page, 1);
   await aimAt(man, 1.0);
-  expect(await fire()).toEqual({ rounds: 10, fired: 2, students: 0, dropped: 1, down: [man.index], counted: 1 });
+  expect((await gun(page)).target).toBe(null);
+  expect(await fire()).toEqual({ rounds: 11, fired: 1, students: 0, dropped: 1, down: [man.index], counted: 1 });
   expect(await logged('BANG. One of the men outside goes down, and stays down.')).toBe(1);
   // (the class heard it, and nobody in the room is the worse for it)
   expect(await hooks(page, (s) => ({ shot: Object.values(s.game.students).filter((st) => st.shot || st.removed).length, lying: s.yell().knocked.length }))).toEqual({ shot: 0, lying: 0 });
@@ -511,13 +506,9 @@ test('through an open window a round drops one of the men outside for the rest o
   await play(page, 6);
   expect((await gun(page)).men.find((m) => m.index === man.index)).toMatchObject({ down: true, over: 1 });
 
-  // over the raised sash is glass still: aimed at a head through the upper pane, it stops
-  await aimAt(armed, armed.tall - 0.1);
-  expect(await fire()).toMatchObject({ rounds: 9, fired: 3, dropped: 1, down: [man.index] });
-  expect(await logged('BANG. The window glass stops it: nobody out there is hit.')).toBe(2);
-  // and the wall between two windows is a wall
+  // the wall between two windows is a wall
   await hooks(page, async (s) => { s.lookAt(4.6, 1.3, 2.35, 2, 2.35); await s.advance(100); await s.advance(100); });
-  expect(await fire()).toMatchObject({ rounds: 8, fired: 4, dropped: 1 });
+  expect(await fire()).toMatchObject({ rounds: 10, fired: 2, dropped: 1 });
   expect(await logged('BANG. A miss: nobody is hit.')).toBe(1);
 
   // the man with the pistol himself (a thing that can only happen to a teacher who has come by a
@@ -525,7 +516,7 @@ test('through an open window a round drops one of the men outside for the rest o
   const before = await gun(page);
   expect(before).toMatchObject({ where: 'outside', outside: true });
   await aimAt(armed, 1.0);
-  expect(await fire()).toMatchObject({ rounds: 7, fired: 5, students: 0, dropped: 2, counted: 2 });
+  expect(await fire()).toMatchObject({ rounds: 9, fired: 3, students: 0, dropped: 2, counted: 2 });
   expect((await gun(page)).men.find((m) => m.index === armed.index).down).toBe(true);
   await play(page, 0.5);
   expect(await gun(page)).toMatchObject({ where: 'outside', outside: false, canAsk: false, held: true });
@@ -550,6 +541,91 @@ test('through an open window a round drops one of the men outside for the rest o
   expect(again).toMatchObject({ where: 'outside', outside: true, dropped: 0 });
   expect(again.men.some((m) => m.down || m.over > 0)).toBe(false);
   expect(await hooks(page, (s) => s.scene.getObjectByName('protest').userData.down)).toBe(0);
+});
+
+test('a round at the glass of a window shatters it: that round is spent, and the next goes through where the pane was', async ({ page }) => {
+  test.slow();
+  await openGame(page);
+  await startRound(page);
+  await quietClass(page);
+  // (a pistol come by some other way, so that the man outside still has his)
+  await hooks(page, (s) => {
+    s.game.tuning.gunRounds = 12;
+    s.rules.takeGun(s.game);
+    s.fastForward(0);
+  });
+  const men = (await gun(page)).men;
+  const man = men.filter((m) => !m.armed && Math.abs(m.z - 1) < 0.8).sort((a, b) => Math.abs(a.z - 1) - Math.abs(b.z - 1))[0];
+  expect(man).toBeTruthy();
+  // Points the pistol at a point outside, from straight across the wall from it.
+  const aimAt = (x, y, z) => hooks(page, async (s, a) => {
+    s.lookAt(a.x, a.y, a.z, 2, a.z);
+    await s.advance(100);
+    await s.advance(100);
+  }, { x, y, z });
+  const fire = async () => {
+    await page.keyboard.press('x');
+    await hooks(page, (s) => s.advance(30));
+    return hooks(page, (s) => ({
+      rounds: s.game.gun.rounds, fired: s.game.tally.gunshots, students: s.game.tally.shot,
+      down: s.gun().men.filter((m) => m.down).map((m) => m.index), broken: s.getaways().brokenWindows.sort(),
+    }));
+  };
+  const logged = (text) => page.locator('#log').evaluate((log, t) => log.textContent.split(t).length - 1, text);
+  const crowd = () => hooks(page, (s) => s.crowd());
+
+  // every window shut: the crowd is a murmur through the glass, and he cannot be asked for his pistol
+  await aimAt(man.x, 1.0, man.z);
+  const shut = await crowd();
+  expect(shut.cutoff).toBeLessThan(600);
+  expect((await gun(page)).canAsk).toBe(false);
+
+  // the round aimed at the man outside meets the pane first: the window goes, and he is still standing
+  expect(await fire()).toEqual({ rounds: 11, fired: 1, students: 0, down: [], broken: [2] });
+  expect(await logged('BANG. The window shatters.')).toBe(1);
+  expect(await hooks(page, (s) => s.audio.cues())).toEqual(expect.arrayContaining(['gunshot', 'glass']));
+  // (the glass is in pieces, in the air on both sides of the wall)
+  const shards = await hooks(page, (s) => {
+    let flying = 0;
+    s.scene.traverse((o) => { if (o.isInstancedMesh && o.material.opacity === 0.7 && o.count > flying) flying = o.count; });
+    return flying;
+  });
+  expect(shards).toBeGreaterThan(30);
+  // it lets the crowd in like an open one, and he can be asked for the pistol through it
+  await hooks(page, (s) => s.advance(100));
+  const gone = await crowd();
+  expect(gone.cutoff).toBeGreaterThan(8000);
+  expect(gone.gain).toBeGreaterThan(shut.gain * 1.5);
+  expect(gone.open).toEqual([false, false, false, false]);
+  expect((await gun(page)).canAsk).toBe(true);
+
+  // the next round goes through where the pane was, at any height in the frame: aimed at his head, he drops
+  await aimAt(man.x, man.tall - 0.1, man.z);
+  expect(await fire()).toEqual({ rounds: 10, fired: 2, students: 0, down: [man.index], broken: [2] });
+  expect(await logged('BANG. One of the men outside goes down, and stays down.')).toBe(1);
+  expect(await logged('BANG. The window shatters.')).toBe(1);
+
+  // up close there is nothing left to open or shut, and the help key does nothing; the man with the pistol can be asked for it
+  await atTheWindow(page);
+  await expect(page.locator('#prompt')).toHaveText('The glass is goneQAsk for his gun');
+  await page.keyboard.press('e');
+  await play(page, 1);
+  expect(await crowd()).toMatchObject({ open: [false, false, false, false], lift: [0, 0, 0, 0] });
+  expect(await hooks(page, (s) => s.getaways().brokenWindows)).toEqual([2]);
+  await expect(page.locator('#prompt')).toHaveText('The glass is goneQAsk for his gun');
+
+  // an open window has glass still, over the raised sash: a round into that breaks the window too
+  await atTheWindow(page, 1);
+  await page.keyboard.press('e');
+  await play(page, 1);
+  await expect(page.locator('#prompt')).toHaveText('EClose the window');
+  await aimAt(6.3, 2.0, -1.7);
+  expect(await fire()).toEqual({ rounds: 9, fired: 3, students: 0, down: [man.index], broken: [1, 2] });
+  expect(await logged('BANG. The window shatters.')).toBe(2);
+  await atTheWindow(page, 1);
+  await expect(page.locator('#prompt')).toHaveText('The glass is gone');
+  // (shards and all, it has cost a round each and nobody in the room anything)
+  expect(await hooks(page, (s) => ({ shot: Object.values(s.game.students).filter((st) => st.shot || st.removed).length, lying: s.yell().knocked.length }))).toEqual({ shot: 0, lying: 0 });
 });
 
 test('until he hands it over, the man outside fires it into the air: a few shots, unevenly spaced, and then nothing for most of a minute', async ({ page }) => {

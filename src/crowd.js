@@ -3,7 +3,8 @@
 // far side of the room, and louder with every step toward the window wall.
 // And a window can be opened. The teacher looks at one from close by and lifts the sash: now
 // the crowd is in the room, and every few seconds one of the men out there reads his sign out
-// at the top of his voice. A window somebody has gone through (getaway.js) lets as much in.
+// at the top of his voice. A window with no glass left in it (somebody went through it, or it was
+// shot out: getaway.js) lets as much in.
 // When the crowd turns into Triple T (triplet.js), it stops chanting.
 import * as THREE from 'three';
 import './three-setup.js';
@@ -12,6 +13,7 @@ import { S, frozen } from './session.js';
 import { camera } from './world.js';
 import { WINDOWS, windowPane, windowSash } from './decor.js';
 import { windowBroken } from './getaway.js';
+import { partOfWall } from './sightline.js';
 import { chanting } from './protest.js';
 import { heard, loopNow, play, setLoop, stopLoop } from './audio.js';
 import { CROWD_VOICES, heckle } from './voice.js';
@@ -57,9 +59,17 @@ function within([a, b]) {
 /** @type {{id: 'window', index: number, position: THREE.Vector3}[]} */
 const THINGS = windows.map((w, index) => ({ id: 'window', index, position: w.at }));
 
-/** The windows the teacher can look at and use (a broken one is past opening and shutting). */
+/**
+ * The windows the teacher can look at. (One with no glass left in it is past opening and
+ * shutting, but there is still a man outside it to talk to: gun.js.)
+ */
 export function windowThings() {
-  return THINGS.filter((thing) => !windowBroken(thing.index));
+  return THINGS;
+}
+
+/** Whether a window has no glass left in it: somebody went through it, or it was shot out. @param {number} index */
+export function windowGone(index) {
+  return windowBroken(index);
 }
 
 /** @param {number} index */
@@ -85,16 +95,13 @@ export function lettingIn() {
 
 /**
  * What there is at a point on the window wall, `y` metres up and `z` along it: 'open' (the gap
- * under a raised sash, or a window with no glass left in it), 'glass', or 'wall'.
+ * under a raised sash, or a window with no glass left in it), 'glass', or 'wall'; and which
+ * window it is part of.
  * @param {number} y
  * @param {number} z
- * @returns {'open' | 'glass' | 'wall'}
  */
 export function wallAt(y, z) {
-  const index = WINDOWS.findIndex((o) => z >= o.z0 && z <= o.z1 && y >= o.y0 && y <= o.y1);
-  if (index < 0) return 'wall';
-  if (windowBroken(index)) return 'open';
-  return y <= WINDOWS[index].y0 + windows[index].lift * LIFT ? 'open' : 'glass';
+  return partOfWall(WINDOWS, (index) => (windowBroken(index) ? Infinity : windows[index].lift * LIFT), y, z);
 }
 
 /** Lifts a window's sash, or pulls it down again. @param {number} index */

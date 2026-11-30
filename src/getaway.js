@@ -1,5 +1,6 @@
 // What a student leaves behind when they lose it and go (roam.js has them go; this is the mess).
 //  - Through a window: the pane bursts outward, and stays burst for the rest of the period.
+//    (A round from the pistol does the same to a pane: gun.js.)
 //  - Out of the door: it slams behind them.
 //  - Through the wall: a hole opens where they are standing, swirling, as wide as they have got
 //    with leaving. They walk into it and it closes behind them, and the wall is a wall again.
@@ -270,7 +271,19 @@ export function resetGetaways() {
   seen.clear();
 }
 
-/** Whether a window has had somebody through it this period. @param {number} index */
+/**
+ * A window is broken by something other than a student going through it (a round from the
+ * pistol: gun.js). It looks and sounds the same, and stays broken for as long.
+ * @param {number} index which window
+ * @returns {boolean} whether there was glass there to break
+ */
+export function breakWindow(index) {
+  if (broken.has(index) || !windowPane(index)) return false;
+  shatter(index);
+  return true;
+}
+
+/** Whether a window has no glass left in it this period. @param {number} index */
 export function windowBroken(index) {
   return broken.has(index);
 }
