@@ -33,6 +33,8 @@ import { registerNow } from './register.js';
 import { rollCallLuck, twinNow } from './rollcall.js';
 import { timeoutNow } from './timeout.js';
 import { gunNow } from './gun.js';
+import { handsShown } from './hands.js';
+import { thrownNow } from './effects.js';
 import { yellNow } from './yell.js';
 import { culpritNow } from './culprit.js';
 
@@ -128,6 +130,8 @@ export function exposeTestHooks() {
     rollCallLuck,
     timeout: timeoutNow,
     gun: gunNow,
+    hands: handsShown,
+    thrown: thrownNow,
     yell: yellNow,
     culprit: culpritNow,
     hangmanLuck,

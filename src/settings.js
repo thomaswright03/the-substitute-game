@@ -1,5 +1,5 @@
-// The player's settings on the start and pause screens, and the mute button in the HUD. Every
-// copy of a control shows the same value.
+// The player's settings on the start and pause screens (the keys among them), and the mute button
+// in the HUD. Every copy of a control shows the same value.
 import { setVoiceCalls, voiceCallsWanted } from './call.js';
 import { canListen } from './listen.js';
 import { audioPrefs, onAudioPrefsChange, setMuted, setVoices, setVolume } from './audio.js';
@@ -8,6 +8,8 @@ import { LANGUAGES, currentLanguage, onLanguageChange, setLanguage, t } from './
 import { DEFAULT_DIFFICULTY, isDifficulty } from './data.js';
 import { QUALITY_SETTINGS, onQualityChange, qualityLevel, qualitySetting, setQualitySetting } from './quality.js';
 import { QUALITY_LEVELS } from './world.js';
+import { ACTIONS, BINDINGS, bindingsChanged, eventCode, keyLabel, nameKey, onKeyLabelsChange, rebind, resetBindings } from './keys.js';
+import { onSheetOpen } from './sheets.js';
 
 const DIFFICULTY_KEY = 'substitute.difficulty';
 /** @typedef {import('./data.js').Difficulty} Difficulty */
@@ -125,6 +127,118 @@ function renderQuality() {
   });
 }
 
+/* ---------------- the keys ---------------- */
+
+/** @type {import('./keys.js').Action | null} the action that is waiting to be given its new key */
+let listening = null;
+/** @type {string | null} the key just given: its release is not a click on the button under it */
+let swallow = null;
+/** @type {Map<import('./keys.js').Action, {name: HTMLElement, button: HTMLButtonElement}>} */
+const keyRows = new Map();
+/** What the line under the list says: a string key and what goes in it, kept so that it can be said again in another language. @type {{key: string, params: () => Record<string, string>} | null} */
+let keyNews = null;
+
+/** @param {import('./keys.js').Action} action */
+const actionName = (action) => t('settings.keys.action.' + action);
+
+function renderKeys() {
+  for (const [action, row] of keyRows) {
+    const waiting = listening === action;
+    row.name.textContent = actionName(action);
+    row.button.textContent = waiting ? t('settings.keys.press') : keyLabel(action);
+    row.button.classList.toggle('listening', waiting);
+    row.button.setAttribute('aria-label', t('settings.keys.change', { action: actionName(action), key: keyLabel(action) }));
+  }
+  $('keyReset', HTMLButtonElement).disabled = !bindingsChanged();
+  $('keyStatus').textContent = keyNews ? t(keyNews.key, keyNews.params()) : '';
+}
+
+/**
+ * @param {string | null} key
+ * @param {() => Record<string, string>} [params]
+ */
+function tellKeys(key, params = () => ({})) {
+  keyNews = key ? { key, params } : null;
+  renderKeys();
+}
+
+/** The next key pressed is this action's (Esc: never mind). @param {import('./keys.js').Action | null} action */
+function listenFor(action) {
+  listening = action;
+  renderKeys();
+}
+
+/** @param {KeyboardEvent} e */
+function onKeyForBinding(e) {
+  const action = listening;
+  if (!action) return;
+  // (this key press is the answer: it is nobody else's)
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (e.repeat) return;
+  const code = eventCode(e);
+  if (code === 'Escape') {
+    listenFor(null);
+    return;
+  }
+  const was = BINDINGS[action];
+  const result = rebind(action, code);
+  if (!result.ok) {
+    // (still waiting: another key will do)
+    tellKeys('settings.keys.refused', () => ({ key: keyLabel(code) }));
+    return;
+  }
+  listening = null;
+  swallow = code;
+  const other = result.swapped;
+  if (other) tellKeys('settings.keys.swapped', () => ({ action: actionName(action), key: keyLabel(action), other: actionName(other), otherKey: keyLabel(other) }));
+  else if (was !== code) tellKeys('settings.keys.set', () => ({ action: actionName(action), key: keyLabel(action) }));
+  else tellKeys(null);
+}
+
+// The list of keys in the settings: every action and the key it has. A click on one, and the next
+// key pressed is its key (keys.js has the rules: who swaps with whom, and which keys are kept).
+function setupKeySettings() {
+  const list = $('keyList');
+  for (const action of ACTIONS) {
+    const row = document.createElement('div');
+    row.className = 'field settingsRow';
+    const name = document.createElement('span');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn secondary small keyBtn';
+    button.dataset.action = action;
+    button.addEventListener('click', () => listenFor(listening === action ? null : action));
+    // (looking away from it is changing one's mind)
+    button.addEventListener('blur', () => { if (listening === action) listenFor(null); });
+    row.append(name, button);
+    list.append(row);
+    keyRows.set(action, { name, button });
+  }
+  // (before the game's own key handling, and before the sheet's: Esc here only stops the waiting)
+  window.addEventListener('keydown', onKeyForBinding, true);
+  window.addEventListener('keyup', (e) => {
+    if (swallow === null || eventCode(e) !== swallow) return;
+    swallow = null;
+    e.preventDefault();
+  }, true);
+  $('keyReset').addEventListener('click', () => {
+    listening = null;
+    resetBindings();
+    tellKeys('settings.keys.wereReset');
+  });
+  onSheetOpen('settingsOverlay', () => {
+    listening = null;
+    tellKeys(null);
+  });
+  // the space bar is called what the language calls it; and every label follows a change of key, of keyboard or of language
+  const nameSpace = () => nameKey('Space', t('settings.keys.space'));
+  onLanguageChange(() => { nameSpace(); renderKeys(); });
+  onKeyLabelsChange(renderKeys);
+  nameSpace();
+  renderKeys();
+}
+
 export function setupSettings() {
   allInputs('[data-sound]').forEach((box) => {
     box.addEventListener('change', () => setMuted(!box.checked));
@@ -149,6 +263,7 @@ export function setupSettings() {
   });
   onAudioPrefsChange(renderSound);
   renderSound(audioPrefs());
+  setupKeySettings();
 }
 
 // After the renderer exists: applies the saved graphics choice and wires up its controls.

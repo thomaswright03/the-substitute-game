@@ -8,7 +8,8 @@ import { el, keyedLabel, setText } from './dom.js';
 import { S, frozen, name } from './session.js';
 import { project, world } from './world.js';
 import { characterData } from './characters.js';
-import { currentContext, disciplineAction, inSlapRange, peltAction, primaryAction, slapAction } from './aim.js';
+import { canThrow, currentContext, disciplineAction, inSlapRange, peltAction, primaryAction, slapAction } from './aim.js';
+import { thrownAt } from './effects.js';
 import { calling, callsByVoice, startCalling, stopCalling } from './call.js';
 import { toggleSeatChart } from './seating.js';
 import { alarmState } from './alarm.js';
@@ -201,23 +202,26 @@ function touchable(ctx) {
 function handsKey(ctx, game) {
   // (the call button's label goes by the phase of the period and by whether the microphone is in use)
   const speaking = game.phase + (callsByVoice() ? 'v' : 'k') + '|';
-  if (ctx && (ctx.kind === 'note' || ctx.kind === 'panel')) return speaking + alarmState().code + alarmState().unlocked;
-  if (ctx && ctx.kind === 'take') return speaking + game.stash.length + game.desk.join(',');
-  if (ctx && ctx.kind === 'clipboard') return speaking + S.instructionsRead;
+  // (picking something up, or holding the instructions up to read, takes a free hand)
+  const free = R.freeHands(game);
+  if (ctx && (ctx.kind === 'note' || ctx.kind === 'panel')) return speaking + free + alarmState().code + alarmState().unlocked;
+  if (ctx && ctx.kind === 'take') return speaking + free + game.desk.join(',');
+  if (ctx && ctx.kind === 'clipboard') return speaking + free + S.instructionsRead;
   // (and what there is to be done with the pistol: asking for it, and how many rounds are in it)
   const armed = gunKey() + '|';
   if (ctx && ctx.kind === 'window') return speaking + armed + windowOpen(Number(ctx.id));
   if (!touchable(ctx)) return speaking + armed;
   const slap = inSlapRange() && R.canSlap(game, ctx ? ctx.id : '') ? 's' : '';
-  return speaking + armed + slap + game.stash.join(',');
+  return speaking + armed + slap;
 }
 
 /**
  * @param {{kind: string, id: string} | null} ctx
  * @param {import('./rules.js').Game} game
  * @param {boolean} canAsk
+ * @param {string} throwing what would be thrown now, and at whom
  */
-function samePromptInputs(ctx, game, canAsk) {
+function samePromptInputs(ctx, game, canAsk, throwing) {
   const kind = ctx ? ctx.kind : null, id = ctx ? ctx.id : null;
   // the help prompt for the phone and the arguer changes with their state
   let phase = 0;
@@ -227,7 +231,7 @@ function samePromptInputs(ctx, game, canAsk) {
     if (type === 'phone') phase = R.phoneWarned(game, id) ? 1 : 0;
     else if (type === 'argue') phase = R.argueReady(game, id) ? 1 : 0;
   }
-  const hands = handsKey(ctx, game);
+  const hands = handsKey(ctx, game) + '|' + throwing;
   const same = kind === shown.kind && id === shown.id && S.seatFirst === shown.seatFirst
     && phase === shown.phase && canAsk === shown.canAsk && S.running === shown.running && S.seatChartOpen === shown.chart
     && S.isTouch === shown.touch && currentLanguage() === shown.language && keyLabelsVersion() === shown.keys && hands === shown.hands;
@@ -242,23 +246,35 @@ const handLeft = /** @type {HTMLElement} */ (document.getElementById('handLeft')
 const handRight = /** @type {HTMLElement} */ (document.getElementById('handRight'));
 let handsShown = '';
 
-// The left hand keeps the attendance sheet; the right has the pistol, or whatever is next to be thrown.
+// What each hand holds (rules.js: one thing to a hand), and the key that uses it: the fire key on
+// the pistol, the throw key on whatever is thrown next. The instructions, while they are held up
+// to be read, are in whichever hand was free to pick them up.
 function updateHands() {
   const game = S.game;
-  const on = S.running;
-  const left = on && S.sheetInHand ? t('hud.sheet') : '';
-  const thrown = game.stash[0];
-  const more = game.stash.length > 1 ? ' +' + (game.stash.length - 1) : '';
-  const right = !on ? '' : game.gun.held ? t('hud.pistol', { rounds: game.gun.rounds, of: game.tuning.gunRounds }) : thrown ? t('items.' + thrown) + more : '';
-  const key = !on ? '' : game.gun.held ? keyLabel('fire') : thrown ? keyLabel('pelt') : '';
-  const sig = left + '|' + right + '|' + key + '|' + S.isTouch;
+  const holds = S.running ? R.hands(game) : { left: null, right: null };
+  // (the right hand throws, unless the pistol is in it)
+  const throws = holds.right === 'gun' ? 'left' : 'right';
+  /** @param {'left' | 'right'} side */
+  const slot = (side) => {
+    const what = holds[side];
+    if (what === 'sheet') return { text: t('hud.sheet'), key: '' };
+    if (what === 'gun') return { text: t('hud.pistol', { rounds: game.gun.rounds, of: game.tuning.gunRounds }), key: keyLabel('fire') };
+    if (what) return { text: t('hud.held.' + what), key: side === throws ? keyLabel('pelt') : '' };
+    return { text: '', key: '' };
+  };
+  const left = slot('left'), right = slot('right');
+  if (S.running && S.sheetOpen) {
+    const free = !left.text ? left : !right.text ? right : null;
+    if (free) free.text = t('hud.instructions');
+  }
+  const sig = [left.text, left.key, right.text, right.key, S.isTouch].join('|');
   if (sig === handsShown) return;
   handsShown = sig;
-  handLeft.hidden = !left;
-  setText(handLeft, left);
-  handRight.hidden = !right;
-  keyedLabel(handRight, key, right);
-  handRight.classList.toggle('empty', on && game.gun.held && game.gun.rounds === 0);
+  handLeft.hidden = !left.text;
+  keyedLabel(handLeft, left.key, left.text);
+  handRight.hidden = !right.text;
+  keyedLabel(handRight, right.key, right.text);
+  handRight.classList.toggle('empty', holds.right === 'gun' && game.gun.rounds === 0);
 }
 
 export function updatePromptAndActions() {
@@ -280,7 +296,10 @@ export function updatePromptAndActions() {
   el.heardPill.classList.toggle('muted', !!pill && calling.muted);
   el.heardPill.classList.toggle('idle', !!pill && !calling.muted && !calling.heard);
   updateHands();
-  if (samePromptInputs(ctx, game, canAsk)) return;
+  // what is carried can be thrown wherever the teacher is looking: at the student the crosshair is on, if it is on one
+  const thrown = canThrow() ? R.nextThrown(game) : null;
+  const thrownTo = thrown ? thrownAt() : null;
+  if (samePromptInputs(ctx, game, canAsk, thrown ? thrown + '>' + thrownTo : '')) return;
   /** @type {{key: string | null, text: string}[]} */
   const parts = [];
   /** @type {string | null} */
@@ -307,6 +326,7 @@ export function updatePromptAndActions() {
         parts.push({ key: null, text: t('prompt.detainedStudent', { name: n }) });
         break;
       case 'note':
+        if (R.freeHands(game) < 1) { parts.push({ key: null, text: t('prompt.handsFull') }); break; }
         parts.push({ key: keyLabel('seats'), text: t('prompt.readSheet') });
         primary = t('actions.read');
         break;
@@ -316,12 +336,13 @@ export function updatePromptAndActions() {
         break;
       case 'clipboard':
         // (the instructions beside it come first)
+        if (S.instructionsRead && R.freeHands(game) < 1) { parts.push({ key: null, text: t('prompt.handsFull') }); break; }
         parts.push(S.instructionsRead ? { key: keyLabel('help'), text: t('prompt.takeSheet') } : { key: null, text: t('prompt.sheetAfterReading') });
         if (S.instructionsRead) primary = t('actions.take');
         break;
       case 'take': {
         const item = game.desk[Number(ctx.id)];
-        const full = game.stash.length >= game.tuning.stashMax;
+        const full = R.freeHands(game) < 1;
         if (!item) break;
         parts.push(full ? { key: null, text: t('prompt.handsFull') } : { key: keyLabel('help'), text: t('prompt.take', { item: t('items.' + item) }) });
         if (!full) primary = t('actions.take');
@@ -368,10 +389,8 @@ export function updatePromptAndActions() {
     }
   }
   const canSlapNow = !!ctx && touchable(ctx) && inSlapRange() && R.canSlap(game, ctx.id);
-  const thrown = game.stash[0];
-  const canThrowNow = !!ctx && touchable(ctx) && !!thrown;
   if (ctx && canSlapNow) parts.push({ key: keyLabel('slap'), text: t('prompt.slap', { name: name(ctx.id) }) });
-  if (ctx && canThrowNow) parts.push({ key: keyLabel('pelt'), text: t('prompt.pelt', { name: name(ctx.id), item: t('items.' + thrown) }) });
+  if (thrown && thrownTo) parts.push({ key: keyLabel('pelt'), text: t('prompt.pelt', { name: name(thrownTo), item: t('items.' + thrown) }) });
   // with the pistol in hand, whoever the crosshairs are on can be shot, from any distance (and the key fires it at nobody, too)
   const armed = S.running && !frozen() && game.gun.held;
   const inSights = armed ? gunTarget() : null;
@@ -385,8 +404,8 @@ export function updatePromptAndActions() {
   if (showDiscipline) setButton(el.actDiscipline, keyLabel('discipline'), t('actions.discipline'));
   el.actSlap.hidden = !canSlapNow;
   if (canSlapNow) setButton(el.actSlap, keyLabel('slap'), t('actions.slap'));
-  el.actPelt.hidden = !canThrowNow;
-  if (canThrowNow) setButton(el.actPelt, keyLabel('pelt'), t('actions.pelt') + ' ' + t('items.' + thrown));
+  el.actPelt.hidden = !thrown;
+  if (thrown) setButton(el.actPelt, keyLabel('pelt'), t('actions.pelt') + ' ' + t('items.' + thrown));
   el.actFire.hidden = !armed;
   if (armed) setButton(el.actFire, keyLabel('fire'), t('actions.fire'));
   el.actRollCall.hidden = !canAsk;

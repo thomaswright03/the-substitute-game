@@ -354,13 +354,17 @@ export function deskAction(kind, id) {
   if (kind === 'clipboard') {
     // (first things first: the instructions beside it)
     if (!S.instructionsRead) pushLog(t('log.readFirst'));
+    // (it takes a hand to hold it: the left one)
+    else if (!S.sheetInHand && R.freeHands(S.game) < 1) pushLog(t('log.handsFull'));
     else if (!S.sheetInHand) {
       S.sheetInHand = true;
+      S.game.sheetHeld = true;
       pushLog(t('log.sheetPicked'));
     }
   } else if (kind === 'take') {
     const item = S.game.desk[Number(id)];
     if (item && R.takeFromDesk(S.game, Number(id))) pushLog(t('log.pickedUp', { item: t('items.' + item) }));
+    else if (item && R.freeHands(S.game) < 1) pushLog(t('log.handsFull'));
   } else if (kind === 'chair') sitDown();
   else if (kind === 'show') return;
   // (with a student on their way, the key sends them back; otherwise the teacher gets up, and

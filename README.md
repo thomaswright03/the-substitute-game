@@ -88,9 +88,14 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
    - *Slap* (G, up close): settles a student who was acting up, but the class is shocked and
      gets rowdier (+6%), and it costs report points. Slap a student who was behaving and they
      get furious. 3-second cooldown.
-   - *Throw* (T): throw whatever you're carrying at the student in your crosshairs: things you
-     confiscated, or ones that hit you (walk over them to pick them up; you carry three). It
-     calms an acting-up student (−40%) for a few report points, but annoys one who was behaving.
+   - *Throw* (T): throw whatever you're carrying at whatever your crosshair is on: things you
+     confiscated, ones that hit you, or what is on your own desk (walk over a thing on the floor
+     to pick it up). You carry one thing in each hand: the attendance sheet has the left one
+     while attendance lasts, the pistol has the right, and with both full you pick nothing up
+     until you have thrown something. A thrown thing flies, bounces off the walls and the desks
+     and lies where it lands. If a student is in its way it calms one who was acting up (−40%)
+     for a few report points, and annoys one who was behaving; a throw that hits nobody costs
+     nothing, and a thing on the floor hurts nobody who walks into it.
    - *The pistol* (X): one of the men at the protest outside has one, and while it is his he
      fires it into the air now and then: two to four shots, 1.0 to 3.1 seconds apart, first at
      eight seconds into the period and then 48 seconds after each burst ends. Open the window he is
@@ -103,6 +108,9 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      outside can be shot too, but only through an open window (the gap under a raised sash, or a
      window a student has gone through): the one the shot meets drops and lies there for the rest
      of the period. The glass of a shut window stops a bullet. It costs nothing on the report.
+     With nothing else in your hands, T throws the pistol itself, loaded or not: it flies and
+     lands like anything else, a student it hits takes it as a thrown thing (not a shot), and
+     when you walk over it you have it again, with the rounds it had.
 
 **A student's name.** Say a student's name, any time after they have answered the roll,
 and they answer: "Yes?" (one who was acting up stops in their tracks instead). Without a
@@ -146,6 +154,14 @@ French AZERTY keyboard you walk with ZQSD, and calling a name is the key marked 
 card, the hint bar and the prompts name the keys as printed on the player's own keyboard: the
 browser reports the layout where it can (Chrome and Edge), a French or Belgian browser starts
 from AZERTY names otherwise, and pressing a key corrects its name.
+
+The keys in the table are the ones the game comes with. Settings has a **Keys** list where each
+action (walking, stepping, turning, help, discipline, slap, throw, fire, the seating chart, the
+microphone key, putting a note away, pause, sound) can be given another key: click it, press the
+new key. A key another action has swaps with it; Esc, Enter, Tab, the menu digits 1–5, Shift, the
+up and down arrows and Page Up / Page Down are kept by the game and cannot be given away. "Reset
+to defaults" puts them back. The choice is kept in the browser, and everything on screen that
+names a key follows it.
 
 The whole game can be played with the keyboard alone. Menus take focus when they open and
 give it back when they close. While the mouse is captured for looking, the Seats and Call
@@ -262,6 +278,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/hands.js`, `src/register.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the page on that clipboard (ticks, the highlighted Mikes, anyone shot crossed out); the storm cloud, the bolt, the skeleton flash and the soot |
 | `src/hud.js`, `src/dialogs.js`, `src/sheets.js`, `src/rollcall.js` | HUD, log, prompts and buttons; modal dialogs and focus; the sheets that open over the start and pause screens (how to play, settings, Voice studio); roll-call bubble and arrow |
 | `src/seating.js`, `src/discipline.js`, `src/principal.js`, `src/effects.js` | Seating chart, discipline menu, the principal's visit, hit / zap / throw effects |
+| `src/flight.js` | What the teacher throws: where the crosshair sends it, its flight under gravity, what it bounces off, where it stops and who it hits on the way |
 | `src/events.js`, `src/round.js`, `src/session.js`, `src/dom.js` | Rule events to log lines and effects; starting, pausing and ending a round; shared UI state; the page elements the game drives |
 | `src/bus.js`, `src/pointer.js`, `src/log.js` | The small event bus that keeps the UI modules free of import cycles (`npm run lint` checks for cycles); pointer lock; the play log |
 | `src/audio.js`, `src/settings.js` | Synthesised sound cues (including the students' grunts, sighs and yelps); the sound, voices, volume, language, graphics and difficulty controls |

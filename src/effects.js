@@ -1,10 +1,11 @@
-// Short visual effects: the hit flash, the thrown item and what lands on the floor. (The
-// lightning has a module of its own, lightning.js.)
+// Short visual effects: the hit flash, the thrown item (a student's at the teacher, and the
+// teacher's at anything) and what lands on the floor. (The lightning has a module of its own,
+// lightning.js.)
 import * as THREE from 'three';
 import { el, restartAnimation, setText } from './dom.js';
 import { S } from './session.js';
 import { flashPose, scene, world } from './world.js';
-import { EYE_HEIGHT, player } from './player.js';
+import { camForward, player } from './player.js';
 import { freeArea } from './rollcall.js';
 import { partsOf } from './characters.js';
 import { buildItem } from './items.js';
@@ -12,6 +13,9 @@ import { characterData } from './characters.js';
 import * as R from './rules.js';
 import { pushLog } from './log.js';
 import { t } from './strings.js';
+import { ROOM, STUDENTS } from './data.js';
+import { aimAt, fly, launch } from './flight.js';
+import { play } from './audio.js';
 
 export function hitFlash() {
   restartAnimation(el.hitVignette, 'show');
@@ -157,17 +161,20 @@ export function updateProjectile() {
 /* ---------------- hands-on: slaps, throws and the things on the floor ---------------- */
 
 const SMACK_SECONDS = 1.1;
-const FLIGHT_SECONDS = 0.22;
 const PICKUP_RADIUS = 0.55;
+// something lying where the teacher can't stand (up on a desk, under a chair, against the end
+// wall) is picked up from an arm's length off
+const REACH = 1.3;
 const starGeo = new THREE.OctahedronGeometry(0.035, 0);
 const starMat = new THREE.MeshBasicMaterial({ color: 0xffe14a });
 
 /**
+ * Something the teacher has thrown, on its way (flight.js has how it flies).
  * @typedef {object} Flight
  * @property {THREE.Object3D} mesh
- * @property {THREE.Vector3} from
- * @property {string} id who it is thrown at
- * @property {number} t
+ * @property {import('./flight.js').Body} body
+ * @property {import('./rules.js').Thrown} item
+ * @property {boolean} hit it hit somebody on the way
  */
 /** @type {Flight[]} */
 const flights = [];
@@ -194,10 +201,11 @@ function dizzyStars(id) {
 }
 
 /**
- * The student's reaction to being hit by the teacher: the head snaps, the eyes pop, stars circle.
+ * The student's reaction to being hit by the teacher (a slap, or something thrown): the head
+ * snaps, the eyes pop, stars circle.
  * @param {string} id
  */
-function smacked(id) {
+export function smacked(id) {
   flashPose(id, 'smacked', SMACK_SECONDS);
   dizzyStars(id);
 }
@@ -211,36 +219,92 @@ export function slapVisual(id) {
   setTimeout(() => smacked(id), 170);
 }
 
-/**
- * Throws an item from the teacher at a student; it lands in a fraction of a second.
- * @param {string} id
- * @param {import('./data.js').ItemId} item
- */
-export function throwAtStudent(id, item) {
-  const mesh = buildItem(item);
-  mesh.scale.setScalar(FLIGHT_SCALE);
-  const from = new THREE.Vector3(player.x, EYE_HEIGHT - 0.25, player.z);
-  mesh.position.copy(from);
-  scene.add(mesh);
-  flights.push({ mesh, from, id, t: 0 });
+/** @type {import('./flight.js').Target[]} */
+const targets = [];
+/** @type {import('./flight.js').Surroundings} */
+const around = { room: ROOM, boxes: world.solids, targets };
+/** What a thrown thing can meet, as things stand: the room, the furniture, and every student who is there to be hit. */
+function surroundings() {
+  targets.length = 0;
+  for (const s of STUDENTS) {
+    const g = world.students[s.id];
+    const head = characterData(g).headWorld;
+    if (!head || !g.visible || S.game.students[s.id].removed) continue;
+    // (from the middle of them up to their head)
+    targets.push({ id: s.id, from: { x: g.position.x, y: Math.max(0.3, head.y - 0.75), z: g.position.z }, to: head });
+  }
+  return around;
 }
 
-const headTarget = new THREE.Vector3();
+/** The student a throw would be at now (the one the crosshair is on, or passes close to), or null. */
+export function thrownAt() {
+  return aimAt({ x: player.x, y: player.eye, z: player.z }, camForward, surroundings()).id;
+}
+
+/**
+ * The teacher throws something, at whatever the crosshair is on: it flies there, bounces off
+ * what it meets, and lies where it lands (see updateHandsOn).
+ * @param {import('./rules.js').Thrown} item
+ * @param {'left' | 'right'} hand the one that threw it
+ * @param {THREE.Object3D} [model] what it looks like, when it is not one of the classroom's things (the pistol: gun.js)
+ */
+export function throwFromHand(item, hand, model) {
+  const aim = aimAt({ x: player.x, y: player.eye, z: player.z }, camForward, surroundings());
+  // it leaves the hand below the eye, and off to that hand's side
+  const side = hand === 'left' ? -0.2 : 0.2;
+  const from = { x: player.x + Math.cos(player.yaw) * side, y: player.eye - 0.25, z: player.z - Math.sin(player.yaw) * side };
+  // (the model lies as it was built; what holds it is what tumbles)
+  const mesh = new THREE.Group();
+  mesh.add(model || buildItem(/** @type {import('./data.js').ItemId} */ (item)));
+  mesh.scale.setScalar(FLIGHT_SCALE);
+  mesh.position.set(from.x, from.y, from.z);
+  mesh.userData.item = item;
+  scene.add(mesh);
+  flights.push({ mesh, body: launch(from, aim.point), item, hit: false });
+}
+
+/**
+ * A thrown thing has stopped: it lies there, to be picked up again.
+ * @param {Flight} f
+ */
+function comeToRest(f) {
+  const { mesh, body } = f;
+  mesh.rotation.set(0, Math.random() * Math.PI * 2, 0);
+  mesh.scale.setScalar(FLOOR_SCALE);
+  mesh.position.set(body.x, body.y + 0.002, body.z);
+  if (body.y < 0.05) {
+    const patch = new THREE.Mesh(patchGeo, patchMat);
+    patch.rotation.x = -Math.PI / 2;
+    patch.position.y = 0.003;
+    mesh.add(patch);
+  }
+  // (the teacher threw it from here: it is not picked straight back up before they have moved off)
+  mesh.userData.thrown = true;
+  const awkward = body.y > 0.3 || Math.min(body.z - ROOM.frontZ, ROOM.backZ - body.z) < 0.7
+    || world.boxColliders.some((b) => body.x > b.minX - 0.4 && body.x < b.maxX + 0.4 && body.z > b.minZ - 0.4 && body.z < b.maxZ + 0.4);
+  mesh.userData.reach = awkward ? REACH : PICKUP_RADIUS;
+  onFloor.push(mesh);
+  R.landItem(S.game, f.item);
+  if (!f.hit) pushLog(t('log.thrownMissed', { item: t('items.' + f.item) }));
+}
+
 /** @param {number} dt */
 export function updateHandsOn(dt) {
+  if (flights.length) surroundings();
   for (let i = flights.length - 1; i >= 0; i--) {
     const f = flights[i];
-    f.t += dt;
-    const head = characterData(world.students[f.id]).headWorld;
-    if (head) headTarget.copy(head);
-    const k = Math.min(1, f.t / FLIGHT_SECONDS);
-    f.mesh.position.lerpVectors(f.from, headTarget, k);
-    f.mesh.rotation.x += 0.5;
-    if (k < 1) continue;
-    scene.remove(f.mesh);
-    disposeModel(f.mesh);
+    const before = f.body.bounces;
+    const hit = fly(f.body, dt, around);
+    f.mesh.position.set(f.body.x, f.body.y, f.body.z);
+    f.mesh.rotation.x += dt * 14;
+    f.mesh.rotation.z += dt * 5;
+    // a student in its way takes it as they always have (events.js has the bonk and the stars)
+    if (hit && R.pelt(S.game, hit, f.item)) f.hit = true;
+    // the first thing it lands on or bounces off: a knock
+    else if (!before && f.body.bounces) play('footstep', { from: { x: f.body.x, z: f.body.z }, loud: 0.3, rate: 1.7 });
+    if (!f.body.resting) continue;
     flights.splice(i, 1);
-    smacked(f.id);
+    comeToRest(f);
   }
   for (let i = starRings.length - 1; i >= 0; i--) {
     const ring = starRings[i];
@@ -252,20 +316,38 @@ export function updateHandsOn(dt) {
     scene.remove(ring.group);
     starRings.splice(i, 1);
   }
-  // walking over something you were hit with picks it up, to throw back
+  // walking over something on the floor picks it up, to throw (back)
   for (let i = onFloor.length - 1; i >= 0; i--) {
     const mesh = onFloor[i];
-    if (Math.hypot(mesh.position.x - player.x, mesh.position.z - player.z) > PICKUP_RADIUS) continue;
-    const item = /** @type {import('./data.js').ItemId} */ (mesh.userData.item);
-    if (!R.collectItem(S.game, item)) continue;
+    if (Math.hypot(mesh.position.x - player.x, mesh.position.z - player.z) > (mesh.userData.reach || PICKUP_RADIUS)) {
+      mesh.userData.refused = false;
+      mesh.userData.thrown = false;
+      continue;
+    }
+    if (mesh.userData.thrown) continue;
+    const item = /** @type {import('./rules.js').Thrown} */ (mesh.userData.item);
+    if (!R.collectItem(S.game, item)) {
+      // no hand free for it: said once each time the teacher comes up to it
+      if (R.freeHands(S.game) < 1 && !mesh.userData.refused) pushLog(t('log.handsFull'));
+      mesh.userData.refused = true;
+      continue;
+    }
     onFloor.splice(i, 1);
     scene.remove(mesh);
     disposeModel(mesh);
-    pushLog(t('log.pickedUp', { item: t('items.' + item) }));
+    // (the pistol says so itself, with what is left in it: gun.js)
+    if (item !== 'gun') pushLog(t('log.pickedUp', { item: t('items.' + item) }));
   }
 }
 
 export function clearHandsOn() {
   for (const f of flights.splice(0)) { scene.remove(f.mesh); disposeModel(f.mesh); }
   for (const ring of starRings.splice(0)) scene.remove(ring.group);
+}
+
+/** What the teacher has thrown that is still in the air, and what is lying about to be picked up (for the tests). */
+export function thrownNow() {
+  /** @param {THREE.Object3D} mesh */
+  const at = (mesh) => ({ item: String(mesh.userData.item), x: mesh.position.x, y: mesh.position.y, z: mesh.position.z });
+  return { flying: flights.map((f) => at(f.mesh)), lying: onFloor.map(at) };
 }

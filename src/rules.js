@@ -11,6 +11,7 @@ import { DESK_ITEMS, DIFFICULTY, ITEMS, ITEMS_PER_DESK, STUDENTS, TUNING, isDiff
 /** @typedef {import('./data.js').Difficulty} Difficulty */
 
 /** @typedef {'talk' | 'detention' | 'principal' | 'zap' | 'read'} DisciplineOption */
+/** Something the teacher can throw: a classroom object, or the pistol. @typedef {import('./data.js').ItemId | 'gun'} Thrown */
 /** @type {readonly DisciplineOption[]} */
 export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'read'];
 
@@ -60,7 +61,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  *   | {type: 'called', id: string, result: CallResult}
  *   | {type: 'shouted', id: string, result: ShoutResult}
  *   | {type: 'throwLaunched', id: string, item: import('./data.js').ItemId}
- *   | {type: 'caught', id: string, item: import('./data.js').ItemId, brazen: boolean}
+ *   | {type: 'caught', id: string, item: import('./data.js').ItemId, brazen: boolean, kept: boolean}
  *   | {type: 'eggedOn', id: string, friendId: string}
  *   | {type: 'attendanceComplete'}
  *   | {type: 'help', id: string, result: HelpResult}
@@ -70,9 +71,12 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  *   | {type: 'zap', id: string}
  *   | {type: 'zapStrike', id: string, setOffId: string | null}
  *   | {type: 'readNote', id: string}
- *   | {type: 'teacherHit', id: string, how: 'slap' | 'throw', item: import('./data.js').ItemId | null, angry: boolean}
+ *   | {type: 'teacherHit', id: string, how: 'slap' | 'throw', item: Thrown | null, angry: boolean}
  *   | {type: 'swap', a: string, b: string, separated: string[][], together: string[][]}
  *   | {type: 'hit', id: string, first: boolean, item: import('./data.js').ItemId, brazen: boolean}
+ *   | {type: 'dropped', item: import('./data.js').ItemId}
+ *   | {type: 'thrown', item: Thrown, hand: 'left' | 'right'}
+ *   | {type: 'gunBack', rounds: number}
  *   | {type: 'gunTaken', rounds: number}
  *   | {type: 'shot', id: string, left: number}
  *   | {type: 'gunFired', left: number}
@@ -99,12 +103,14 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {{helps: number, talks: number, detentions: number, principalCalls: number, zaps: number, hits: number, catches: number, slaps: number, pelts: number, escapes: number}} counters
  * @property {{tripleT: number, aliens: number, summons: number, gunshots: number, shot: number, trouble: Record<string, number>}} tally what the end-of-period breakdown counts: the visitors, the students called up to the desk, the shots fired and the students they hit, and how many seconds each student has spent acting up
  * @property {{held: boolean, rounds: number}} gun the pistol: whether the teacher has it, and how many rounds are left in it
+ * @property {boolean} gunLoose the teacher has thrown the pistol: it is in the air or lying somewhere in the room, with the rounds it had
  * @property {number} zapReadyAt
  * @property {{id: string, at: number} | null} zapStrike a bolt on its way: who it is for, and the game time it lands
  * @property {Throw | null} throw
  * @property {import('./data.js').ItemId[]} kit the things on every desk this period
- * @property {{id: string, item: import('./data.js').ItemId}[]} floor what has hit the teacher, and who threw it
- * @property {import('./data.js').ItemId[]} stash what the teacher is carrying, ready to throw back
+ * @property {{id: string | null, item: Thrown}[]} floor what is lying on the floor for the teacher to pick up: what has hit them, and who threw it (null: the teacher let go of it themselves)
+ * @property {import('./data.js').ItemId[]} stash what the teacher is carrying, ready to throw back: one thing to a hand (see hands())
+ * @property {boolean} sheetHeld the attendance sheet has been picked up: it is in the teacher's left hand for as long as attendance lasts
  * @property {(import('./data.js').ItemId | null)[]} desk what is still on the teacher's own desk, place by place (null: taken)
  * @property {number} slapReadyAt
  * @property {number} maxChaos the highest chaos this period
@@ -144,12 +150,14 @@ export function createGame(options = {}) {
     },
     tally: { tripleT: 0, aliens: 0, summons: 0, gunshots: 0, shot: 0, trouble: {} },
     gun: { held: false, rounds: 0 },
+    gunLoose: false,
     zapReadyAt: 0,
     zapStrike: null,
     throw: null,
     kit: pickKit(options.rng || Math.random),
     floor: [],
     stash: [],
+    sheetHeld: false,
     desk: [...DESK_ITEMS],
     slapReadyAt: 0,
     maxChaos: 0,
@@ -990,30 +998,74 @@ function throwHit(game, id, item, brazen) {
 function throwCaught(game, id, item, brazen) {
   game.counters.catches++;
   game.students[id].caughtUntil = game.elapsed + game.tuning.caughtWindow;
-  stow(game, item); // confiscated
-  emit(game, { type: 'caught', id, item, brazen });
+  // confiscated: kept to throw back, or (both hands full) dropped at the teacher's feet
+  const kept = stow(game, item);
+  if (!kept) game.floor.push({ id, item });
+  emit(game, { type: 'caught', id, item, brazen, kept });
 }
 
 /* ---------------- hands-on teaching ---------------- */
 
+// The teacher has two hands, and each holds one thing at most. The attendance sheet is in the
+// left for as long as attendance lasts; the pistol, once they have it, is in the right; whatever
+// they carry to throw fills what is free, the right hand first (it is the one that throws).
+const HANDS = 2;
+
 /**
+ * Whether the attendance sheet is in the teacher's hand now.
+ * @param {Game} game
+ */
+function holdsSheet(game) {
+  return game.sheetHeld && game.phase === 'attendance';
+}
+
+/**
+ * How many of the teacher's hands have nothing in them.
+ * @param {Game} game
+ */
+export function freeHands(game) {
+  return Math.max(0, HANDS - (holdsSheet(game) ? 1 : 0) - (game.gun.held ? 1 : 0) - game.stash.length);
+}
+
+/**
+ * What is in each of the teacher's hands: 'sheet', 'gun', something to throw, or null.
+ * @param {Game} game
+ * @returns {{left: 'sheet' | import('./data.js').ItemId | null, right: 'gun' | import('./data.js').ItemId | null}}
+ */
+export function hands(game) {
+  const [first = null, second = null] = game.stash;
+  const sheet = holdsSheet(game);
+  if (game.gun.held) return { left: sheet ? 'sheet' : first, right: 'gun' };
+  return { left: sheet ? 'sheet' : second, right: first };
+}
+
+/**
+ * Keeps an item to throw, if there is a hand free for it.
  * @param {Game} game
  * @param {import('./data.js').ItemId} item
  */
 function stow(game, item) {
-  if (game.stash.length < game.tuning.stashMax) game.stash.push(item);
+  if (freeHands(game) < 1) return false;
+  game.stash.push(item);
+  return true;
 }
 
 /**
- * Picks an item up off the floor (one that hit you) and keeps it to throw back.
+ * Picks something up off the floor (a thing that hit you, or one you threw) and keeps it to
+ * throw. The pistol, thrown and picked up again, is back in the right hand with the rounds it had.
  * @param {Game} game
- * @param {import('./data.js').ItemId} item
+ * @param {Thrown} item
  */
 export function collectItem(game, item) {
   const at = game.floor.findIndex((f) => f.item === item);
-  if (at < 0 || game.stash.length >= game.tuning.stashMax) return false;
+  if (at < 0) return false;
+  if (item === 'gun') {
+    if (game.phase === 'over' || freeHands(game) < 1) return false;
+    game.gun.held = true;
+    game.gunLoose = false;
+    emit(game, { type: 'gunBack', rounds: game.gun.rounds });
+  } else if (!stow(game, item)) return false;
   game.floor.splice(at, 1);
-  game.stash.push(item);
   return true;
 }
 
@@ -1024,9 +1076,8 @@ export function collectItem(game, item) {
  */
 export function takeFromDesk(game, place) {
   const item = game.desk[place];
-  if (game.phase === 'over' || !item || game.stash.length >= game.tuning.stashMax) return false;
+  if (game.phase === 'over' || !item || !stow(game, item)) return false;
   game.desk[place] = null;
-  game.stash.push(item);
   return true;
 }
 
@@ -1083,14 +1134,55 @@ export function slap(game, id) {
 }
 
 /**
- * Throws the first thing the teacher is carrying at a student.
+ * What the throw key would throw now: the first thing the teacher is carrying, or, with nothing
+ * else in their hands, the pistol itself. Null when their hands are empty.
+ * @param {Game} game
+ * @returns {Thrown | null}
+ */
+export function nextThrown(game) {
+  if (game.phase === 'over') return null;
+  return game.stash[0] || (game.gun.held ? 'gun' : null);
+}
+
+/**
+ * The teacher throws the first thing they are carrying (wherever they are looking: effects.js
+ * has its flight). With nothing else to throw it is the pistol that goes, loaded or not: it keeps
+ * its rounds, wherever it ends up. Returns what was thrown, or null when there was nothing.
+ * @param {Game} game
+ * @returns {Thrown | null}
+ */
+export function throwItem(game) {
+  const item = nextThrown(game);
+  if (!item) return null;
+  // (the right hand throws, unless it has the pistol in it and something else is thrown)
+  const hand = item !== 'gun' && game.gun.held ? 'left' : 'right';
+  if (item === 'gun') {
+    game.gun.held = false;
+    game.gunLoose = true;
+  } else game.stash.shift();
+  emit(game, { type: 'thrown', item, hand });
+  return item;
+}
+
+/**
+ * Something the teacher threw has come down without hitting anybody (or has dropped off the one
+ * it hit): it is on the floor now, for the teacher to pick up again.
+ * @param {Game} game
+ * @param {Thrown} item
+ */
+export function landItem(game, item) {
+  game.floor.push({ id: null, item });
+}
+
+/**
+ * Something the teacher threw has hit a student.
  * @param {Game} game
  * @param {string} id
+ * @param {Thrown} item
  */
-export function pelt(game, id) {
-  if (!canTouch(game, id) || !game.stash.length) return false;
+export function pelt(game, id, item) {
+  if (!canTouch(game, id)) return false;
   const t = game.tuning;
-  const item = /** @type {import('./data.js').ItemId} */ (game.stash.shift());
   game.counters.pelts++;
   game.students[id].caughtUntil = -1;
   const angry = !game.students[id].active;
@@ -1164,7 +1256,14 @@ export function detainedStudents(game) {
 // rest of the period, with the rounds that were in it.
 /** @param {Game} game */
 export function takeGun(game) {
-  if (game.phase === 'over' || game.gun.held) return false;
+  // (there is only the one: not while the teacher has it, nor once they have thrown it away)
+  if (game.phase === 'over' || game.gun.held || game.gunLoose) return false;
+  // it needs a hand: with both full, the last thing picked up is let go of, and falls at the teacher's feet
+  const dropped = freeHands(game) < 1 ? game.stash.pop() : undefined;
+  if (dropped) {
+    game.floor.push({ id: null, item: dropped });
+    emit(game, { type: 'dropped', item: dropped });
+  }
   game.gun.held = true;
   game.gun.rounds = game.tuning.gunRounds;
   emit(game, { type: 'gunTaken', rounds: game.gun.rounds });

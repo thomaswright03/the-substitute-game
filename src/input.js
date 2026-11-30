@@ -17,7 +17,7 @@ import { refreshButtonLabels, setPaused } from './round.js';
 import { cancelConfirm } from './confirm.js';
 import { closeSheet, isSheet } from './sheets.js';
 import { audioPrefs, setMuted } from './audio.js';
-import { DIGITS, HELD_KEYS, actionFor, eventCode, learnFromKeyEvent } from './keys.js';
+import { DIGITS, actionFor, eventCode, heldKey, learnFromKeyEvent } from './keys.js';
 
 const LOOK_SENS = 0.0034;
 const POINTER_LOCK_SENS = 0.0024;
@@ -199,18 +199,23 @@ function onKeyDown(e) {
   if (top) return; // start / end screens: their buttons handle Enter and Space
 
   if (!S.running) return;
-  if (HELD_KEYS.has(code)) {
+  const held = heldKey(code);
+  // (a key of the drummed sentence counts toward it even when the player walks with it)
+  if (!e.repeat && (!held || DRUMMED.includes(code))) {
+    typed.push(code);
+    if (typed.length > DRUMMED.length) typed.shift();
+    if (DRUMMED.every((key, i) => typed[i] === key)) {
+      typed.length = 0;
+      summonTripleT();
+    }
+  }
+  if (held) {
     keys[code] = true;
-    if (code.startsWith('Arrow') || code.startsWith('Page')) e.preventDefault();
+    // (the arrows and the space bar would scroll the page)
+    if (!code.startsWith('Shift')) e.preventDefault();
     return;
   }
   if (e.repeat) return;
-  typed.push(code);
-  if (typed.length > DRUMMED.length) typed.shift();
-  if (DRUMMED.every((key, i) => typed[i] === key)) {
-    typed.length = 0;
-    summonTripleT();
-  }
   if (code === 'Escape') {
     if (S.seatChartOpen) setSeatChart(false);
     else if (!justPausedByEsc()) setPaused(true);

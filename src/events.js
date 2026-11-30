@@ -6,9 +6,9 @@ import { pushLog } from './log.js';
 import { showRollCallAnswer } from './rollcall.js';
 import { onSwap, renderSeatChart } from './seating.js';
 import { markCulprit } from './culprit.js';
-import { gunEmpty, gunHit, gunMissed } from './gun.js';
+import { gunBack, gunEmpty, gunHit, gunMissed, gunThrown } from './gun.js';
 import { yellAt } from './yell.js';
-import { clearProjectile, dropOnFloor, hitFlash, holdToThrow, launchProjectile, slapVisual, throwAtStudent } from './effects.js';
+import { clearProjectile, dropOnFloor, hitFlash, holdToThrow, launchProjectile, slapVisual, smacked, throwFromHand } from './effects.js';
 import { gatherStorm, strike } from './lightning.js';
 import { handAction } from './hands.js';
 import { startPrincipal } from './principal.js';
@@ -138,15 +138,23 @@ function handleEvent(e) {
         slapVisual(e.id);
         studentReacts(e.id, 'slap');
       } else if (e.item) {
+        // (something thrown has reached them: effects.js flew it there)
         play('bonk');
         pushLog(t('log.pelt', { name: n, item: t('items.' + e.item) }));
         if (e.angry) pushLog(t('log.peltFumes', { name: n }));
-        handAction('throw');
-        throwAtStudent(e.id, e.item);
+        smacked(e.id);
         studentReacts(e.id, 'pelt');
       }
       break;
     }
+    // the teacher throws what they are carrying, wherever they are looking
+    case 'thrown':
+      handAction('throw', e.hand);
+      // (the pistol, thrown, is out of the hand: gun.js has what it looks like)
+      throwFromHand(e.item, e.hand, e.item === 'gun' ? gunThrown() : undefined);
+      break;
+    // ...and picked up again from where it landed, with the rounds it had
+    case 'gunBack': gunBack(e.rounds); break;
     case 'swap': onSwap(e); break;
     case 'throwWindup':
       play('windup', { from: world.students[e.id].position, who: e.id });
@@ -168,9 +176,19 @@ function handleEvent(e) {
       clearProjectile();
       play('caught');
       pushLog(t(e.brazen ? 'log.caughtSeen' : 'log.caught', { name: n, item: t('items.' + e.item) }));
+      // (with no hand free to keep it in, it is on the floor at the teacher's feet)
+      if (!e.kept) {
+        dropOnFloor(e.item);
+        pushLog(t('log.dropped', { item: t('items.' + e.item) }));
+      }
       studentReacts(e.id, 'caught');
       // no menu: they are marked as the culprit, and what happens next is up to the teacher (F, from close by)
       markCulprit(e.id);
+      break;
+    // let go of, to take something else in that hand
+    case 'dropped':
+      dropOnFloor(e.item);
+      pushLog(t('log.dropped', { item: t('items.' + e.item) }));
       break;
     // the pistol (gun.js): somebody hit, nobody hit, or nothing left in it
     case 'shot': gunHit(e.id); renderSeatChart(); break;
