@@ -228,6 +228,13 @@
             <label class="field settingsRow language"><span data-i18n="settings.language">Language</span> <select data-language></select></label>
             <label class="field settingsRow quality"><span data-i18n="settings.graphics">Graphics</span> <select data-quality></select></label>
           </div>
+          <h3 data-i18n="settings.keys.title">Keys</h3>
+          <p class="sheetNote" data-i18n="settings.keys.note">Click a key to change it, then press the key you want instead. Esc cancels.</p>
+          <div class="group" id="keyList"></div>
+          <div class="keyFoot">
+            <p class="sheetNote" id="keyStatus" role="status"></p>
+            <button class="btn secondary small" id="keyReset" type="button" data-i18n="settings.keys.reset">Reset to defaults</button>
+          </div>
           <h3 data-i18n="studio.title">Voice studio</h3>
           <div class="group">
             <div class="field settingsRow"><span><span data-i18n="settings.studioLead">Your own voices</span><small data-i18n="settings.studioNote">Upload a recording for any line a student says</small></span> <button class="btn secondary small" type="button" data-open="studioOverlay"><svg class="ico" aria-hidden="true"><use href="#i-mic"></use></svg><span data-i18n="settings.studioOpen">Open</span></button></div>

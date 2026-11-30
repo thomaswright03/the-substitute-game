@@ -868,6 +868,12 @@ body.touch .log div:nth-last-child(n+3) { display: none; }
 .group > * + * { box-shadow: 0 -1px 0 color-mix(in srgb, var(--chalk) 10%, transparent); }
 .settingsRow { font-size: var(--fs-3); }
 .settingsRow small { display: block; font-size: var(--fs-1); color: var(--chalk-faint); }
+/* the list of keys: each action, and the key it has (a button: click it, then press the new key) */
+.keyBtn { min-width: calc(72 * var(--px)); justify-content: center; font-variant-numeric: tabular-nums; }
+.keyBtn.listening { background: var(--pencil-yellow); color: var(--ink); }
+.keyFoot { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-7); margin-top: var(--space-5); }
+.keyFoot .sheetNote { margin: 0; flex: 1; }
+.keyFoot .btn { flex: none; }
 
 /* the rules, as numbered cards */
 .rules { text-align: left; margin: 0; padding: 0; list-style: none; counter-reset: rule; display: grid; gap: var(--space-4); }

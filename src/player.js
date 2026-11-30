@@ -24,7 +24,7 @@ const GIVE = 0.15; // how much of a bump the student takes (the rest stops the t
 const START = { x: 0, z: TEACHER.startZ, yaw: 0, pitch: -0.05, seated: false, eye: EYE_HEIGHT };
 export const player = { ...START };
 
-// Held keys by physical position (KeyboardEvent.code, see keys.js), the on-screen stick, and the mouse's hover-look state (set by input.js).
+// Held keys by physical position (KeyboardEvent.code; keys.js says which key walks and which turns), the on-screen stick, and the mouse's hover-look state (set by input.js).
 /** @type {Record<string, boolean>} */
 export const keys = {};
 /** @type {{active: boolean, id: number | null, x: number, y: number}} */
@@ -64,8 +64,8 @@ function movePlayer(dt) {
     if (ax > EDGE_ASSIST_START) player.yaw -= Math.sign(look.edgeX) * ((ax - EDGE_ASSIST_START) / (1 - EDGE_ASSIST_START)) * EDGE_ASSIST_RATE_YAW * dt;
     if (ay > EDGE_ASSIST_START) player.pitch -= Math.sign(look.edgeY) * ((ay - EDGE_ASSIST_START) / (1 - EDGE_ASSIST_START)) * EDGE_ASSIST_RATE_PITCH * dt;
   }
-  if (keys.ArrowLeft) player.yaw += TURN_SPEED * dt;
-  if (keys.ArrowRight) player.yaw -= TURN_SPEED * dt;
+  if (keys[BINDINGS.turnLeft]) player.yaw += TURN_SPEED * dt;
+  if (keys[BINDINGS.turnRight]) player.yaw -= TURN_SPEED * dt;
   // Shift turns the up and down arrows from walking into looking up and down
   const lookMode = keys.ShiftLeft || keys.ShiftRight;
   if (keys.PageUp || (lookMode && keys.ArrowUp)) player.pitch += PITCH_SPEED * dt;

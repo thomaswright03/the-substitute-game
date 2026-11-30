@@ -48,7 +48,7 @@ import { difficulty, setupGraphicsSettings, setupLanguage, setupSettings } from 
 import { noteFrame, setupQuality } from './quality.js';
 import { applyCameraOverride, exposeTestHooks, testFault, testFrameTime } from './testhooks.js';
 import { registerServiceWorker } from './offline.js';
-import { onKeyLabelsChange, setupKeyLabels } from './keys.js';
+import { onKeyLabelsChange, setupBindings, setupKeyLabels } from './keys.js';
 
 const boot = window.SubstituteBoot || { blocked: false, progress() {}, fail() {}, crash() {}, ready() {}, show() {} };
 const MAX_FRAME_DT = 5; // longer gaps are stalls (a hidden tab pauses the game), not play time
@@ -182,6 +182,8 @@ async function init() {
     applyStaticStrings(document);
     refreshDrawnText();
   });
+  // (the player's own keys, before anything is written that names one)
+  setupBindings();
   setupKeyLabels();
   setupLanguage();
   setTouch(window.matchMedia('(pointer: coarse)').matches);

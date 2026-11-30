@@ -13,7 +13,7 @@ import * as R from './rules.js';
 import { S, name } from './session.js';
 import { teacherTaken } from './aliens.js';
 import { camera } from './world.js';
-import { keys } from './player.js';
+import { wantsToWalk } from './player.js';
 import { canvasTexture, redrawTexture } from './textures.js';
 import { buildItem } from './items.js';
 import { calling } from './call.js';
@@ -312,8 +312,7 @@ export function updateHands(dt) {
   // the half-size of the view where the hands are, in metres (not too wide apart on a wide screen)
   const halfH = Math.tan((camera.fov * Math.PI / 180) / 2) * DISTANCE;
   const halfW = halfH * Math.min(camera.aspect, 1.9);
-  const walking = keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.ArrowUp || keys.ArrowDown;
-  if (walking) walk += dt * 9;
+  if (wantsToWalk()) walk += dt * 9;
 
   // the right hand: its move, if one is playing, or rest
   let target = right.rest, ease = Math.min(1, dt * 10);

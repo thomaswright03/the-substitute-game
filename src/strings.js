@@ -70,7 +70,7 @@ const EN = {
     fullscreen: 'Fullscreen',
     exitFullscreen: 'Exit fullscreen',
     canvas: 'The classroom, seen through the substitute teacher’s eyes',
-    hintKeys: '{moveKeys} move · ←/→ or mouse turn · {helpKey} help · {disciplineKey} discipline · {slapKey} slap · {peltKey} throw · {fireKey} fire · {seatsKey} seats · {rollCallKey} mute mic (no mic: call a name) · Esc pause',
+    hintKeys: '{moveKeys} move · {turnKeys} or mouse turn · {helpKey} help · {disciplineKey} discipline · {slapKey} slap · {peltKey} throw · {fireKey} fire · {seatsKey} seats · {rollCallKey} mute mic (no mic: call a name) · Esc pause',
   },
   start: {
     kicker: 'First Day Sub Plans',
@@ -110,7 +110,7 @@ const EN = {
   controls: {
     keyboard: [
       ['{moveKeys} / ↑↓', 'walk'],
-      ['←/→ or mouse', 'turn'],
+      ['{turnKeys} or mouse', 'turn'],
       ['Shift+↑↓ or PgUp/PgDn', 'look up / down'],
       ['{helpKey}', 'help'],
       ['{disciplineKey}', 'discipline'],
@@ -156,6 +156,37 @@ const EN = {
     studioLead: 'Your own voices',
     studioNote: 'Upload a recording for any line a student says',
     studioOpen: 'Open',
+    // the list of keys, each of which the player can change (keys.js)
+    keys: {
+      title: 'Keys',
+      note: 'Click a key to change it, then press the key you want instead. Esc cancels.',
+      press: 'Press a key…',
+      reset: 'Reset to defaults',
+      set: '{action} is now {key}.',
+      swapped: '{action} is now {key}. {other} had that key, so it is now {otherKey}.',
+      refused: '{key} can’t be used: the game keeps it for pausing, menus or looking around. Press another key, or Esc to cancel.',
+      wereReset: 'All keys are back to their defaults.',
+      change: '{action}: {key}. Change the key',
+      space: 'Space',
+      action: {
+        forward: 'Walk forward',
+        back: 'Walk backward',
+        left: 'Step left',
+        right: 'Step right',
+        turnLeft: 'Turn left',
+        turnRight: 'Turn right',
+        help: 'Help / use',
+        discipline: 'Discipline',
+        slap: 'Slap',
+        pelt: 'Throw',
+        fire: 'Fire the pistol',
+        seats: 'Seating chart / read a sheet',
+        rollCall: 'Mute the microphone / call a name',
+        skip: 'Put a note away unread',
+        pause: 'Pause',
+        mute: 'Sound on / off',
+      },
+    },
     // Automatic starts at High and steps down on a device that can't keep up
     quality: {
       auto: 'Automatic',
