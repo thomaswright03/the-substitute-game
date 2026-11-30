@@ -687,6 +687,8 @@ const EN = {
     peltFumes: '{name} wasn’t even doing anything and is not happy.',
     pickedUp: 'You pick up {item}. Keep it to throw back.',
     sheetPicked: 'You pick up the attendance sheet. Time to call the names.',
+    handsFull: 'Both your hands are full. Throw something ({peltKey}) to free one.',
+    dropped: 'With both hands full, {item} ends up on the floor at your feet.',
     needSheet: 'Nobody is marked without the attendance sheet in your hand. It’s on your desk.',
     readFirst: 'First things first: read the instructions on your desk.',
     readNote: 'You unfold {name}’s note and read it out. {name} turns beet red, and the class howls.',

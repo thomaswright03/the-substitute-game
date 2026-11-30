@@ -1,12 +1,15 @@
-// The teacher's own hands, in view the whole time. The left one holds the attendance sheet on a
-// clipboard (raised to read while a name is being called); the right one does the work: it
-// slaps, throws what it is holding, pats a student calm and calls down the lightning.
+// The teacher's own hands, in view the whole time. Each holds one thing at most (rules.js says
+// what): the left one the attendance sheet on a clipboard (raised to read while a name is being
+// called), the right one the pistol, and whatever is carried to throw goes in what is free, the
+// right hand first. The right one does the work: it slaps, throws what it is holding, pats a
+// student calm and calls down the lightning. (With the pistol in it, the left does the throwing.)
 //
 // The hands hang off the camera, modelled life-size and then shrunk and held close to the eye,
 // which looks the same but keeps them from ever poking into a desk or a wall.
 import * as THREE from 'three';
 import './three-setup.js';
 import { STUDENTS } from './data.js';
+import * as R from './rules.js';
 import { S, name } from './session.js';
 import { teacherTaken } from './aliens.js';
 import { camera } from './world.js';
@@ -87,6 +90,9 @@ const MOTIONS = {
     { at: 0.32, pose: pose({ x: 0.44, y: -0.5, z: -0.01, rx: 0.06, ry: 0.42, rz: 0.08 }) },
   ],
 };
+// (the left hand's throw is the right's, the other way round)
+/** @type {Motion} */
+const LEFT_THROW = MOTIONS.throw.map(({ at, pose: p }) => ({ at, pose: { ...p, x: -p.x, ry: -p.ry, rz: -p.rz } }));
 // holding something out in front, pointed where the teacher is looking (and turned a little, so its side shows)
 const AIMING = pose({ x: 0.44, y: -0.5, z: -0.01, rx: 0.06, ry: 0.42, rz: 0.08 });
 
@@ -96,9 +102,11 @@ let right = null;
 let left = null;
 /** @type {THREE.Group | null} */
 let rig = null;
-/** @type {THREE.Object3D | null} what the right hand is holding, ready to throw */
-let held = null;
-let heldItem = '';
+/** What a hand is carrying to throw: its model, and which thing it is. @typedef {{model: THREE.Object3D | null, item: string}} Carried */
+/** @type {{left: Carried, right: Carried}} */
+const carried = { left: { model: null, item: '' }, right: { model: null, item: '' } };
+/** @type {THREE.Object3D | null} the clipboard in the left hand */
+let clipboard = null;
 /** @type {THREE.Texture | null} */
 let sheetTex = null;
 let sheetShown = '';
@@ -204,7 +212,8 @@ export function buildHands() {
   rig.position.z = -DISTANCE;
   rig.visible = false;
   const r = buildArm(1), l = buildArm(-1);
-  l.add(buildClipboard());
+  clipboard = buildClipboard();
+  l.add(clipboard);
   rig.add(r, l);
   right = { group: r, rest: RIGHT_REST, now: { ...RIGHT_REST }, motion: null, t: 0 };
   left = { group: l, rest: LEFT_REST, now: { ...LEFT_REST }, motion: null, t: 0 };
@@ -242,7 +251,13 @@ export function holdInRightHand(thing) {
  * @param {'slap' | 'throw' | 'help' | 'zap' | 'fire'} move
  */
 export function handAction(move) {
-  if (!right) return;
+  if (!right || !left) return;
+  // (a hand with the pistol in it doesn't let go of it to throw something else: the left one throws)
+  if (move === 'throw' && kept) {
+    left.motion = LEFT_THROW;
+    left.t = 0;
+    return;
+  }
   right.motion = MOTIONS[move];
   right.t = 0;
 }
@@ -288,6 +303,8 @@ function place(hand, target, ease, halfW, halfH) {
 /** @param {number} dt seconds since the last frame */
 export function updateHands(dt) {
   if (!rig || !right || !left) return;
+  // (the rules are told about the attendance sheet: it takes up a hand, see R.freeHands)
+  S.game.sheetHeld = S.sheetInHand;
   rig.visible = S.running && !teacherTaken();
   if (!S.running) return;
   const game = S.game;
@@ -306,30 +323,52 @@ export function updateHands(dt) {
   }
   place(right, target, ease, halfW, halfH);
 
-  // what it holds: the next thing to throw
-  const item = game.stash[0] || '';
-  if (item !== heldItem) {
-    if (held) right.group.remove(held);
-    held = null;
-    heldItem = item;
-    if (item) {
-      held = buildItem(/** @type {import('./data.js').ItemId} */ (item));
-      held.scale.setScalar(1.2);
-      held.position.set(0, 0.07, 0.045);
-      held.traverse((o) => { o.frustumCulled = false; o.castShadow = false; o.raycast = () => {}; });
-      right.group.add(held);
-    }
-  }
-  // (a hand with a pistol in it has no room for an apple: what would be thrown next stays out of sight)
-  if (held) held.visible = !kept;
+  // what each holds to throw (rules.js says which hand has what)
+  const holds = R.hands(game);
+  carry(right, carried.right, holds.right === 'gun' ? null : holds.right);
+  carry(left, carried.left, holds.left === 'sheet' ? null : holds.left);
 
   // the left hand: the sheet while attendance lasts, lifted to read while a name is called
-  const sheet = game.phase === 'attendance' && S.sheetInHand;
-  place(left, sheet ? (calling.held ? SHEET_UP : SHEET_LOW) : left.rest, Math.min(1, dt * 9), halfW, halfH);
-  const board = left.group.children[left.group.children.length - 1];
-  board.visible = sheet;
+  const sheet = holds.left === 'sheet';
+  target = sheet ? (calling.held ? SHEET_UP : SHEET_LOW) : left.rest;
+  ease = Math.min(1, dt * 9);
+  if (left.motion) {
+    left.t += dt;
+    const p = sheet ? null : along(left.motion, left.t, left.rest);
+    if (p) { target = p; ease = 1; } else left.motion = null;
+  }
+  place(left, target, ease, halfW, halfH);
+  if (clipboard) clipboard.visible = sheet;
   if (sheet && sheetTex && sheetShown !== sheetKey()) {
     sheetShown = sheetKey();
     redrawTexture(sheetTex);
   }
+}
+
+/**
+ * Puts the thing a hand is carrying in it (or, with null, takes out what was there).
+ * @param {Hand} hand
+ * @param {Carried} now what is in it
+ * @param {import('./data.js').ItemId | null} item what should be
+ */
+function carry(hand, now, item) {
+  if ((item || '') === now.item) return;
+  if (now.model) hand.group.remove(now.model);
+  now.model = null;
+  now.item = item || '';
+  if (!item) return;
+  const model = buildItem(item);
+  model.scale.setScalar(1.2);
+  model.position.set(0, 0.07, 0.045);
+  model.traverse((o) => { o.frustumCulled = false; o.castShadow = false; o.raycast = () => {}; });
+  hand.group.add(model);
+  now.model = model;
+}
+
+/** What can be seen in each hand (for the tests): 'sheet', 'gun', the thing carried there, or null. */
+export function handsShown() {
+  return {
+    left: clipboard && clipboard.visible ? 'sheet' : carried.left.item || null,
+    right: kept ? 'gun' : carried.right.item || null,
+  };
 }

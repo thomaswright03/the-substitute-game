@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import './three-setup.js';
 import { ROOM } from './data.js';
+import { freeHands } from './rules.js';
 import { S, frozen } from './session.js';
 import { scene } from './world.js';
 import { TEACHER_DESK } from './data.js';
@@ -114,6 +115,11 @@ function drawSheet(ctx, w, h) {
 /** Holds the sheet up to read: the whole page, close to. */
 export function openInstructions() {
   if (!S.running || S.sheetOpen || frozen()) return;
+  // (it is picked up to be read, and that takes a hand with nothing in it)
+  if (freeHands(S.game) < 1) {
+    pushLog(t('log.handsFull'));
+    return;
+  }
   S.sheetOpen = true;
   setText(el.sheetTitle, t('alarm.sheetTitle'));
   el.sheetList.textContent = '';

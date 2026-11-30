@@ -255,9 +255,17 @@ export function updateHandsOn(dt) {
   // walking over something you were hit with picks it up, to throw back
   for (let i = onFloor.length - 1; i >= 0; i--) {
     const mesh = onFloor[i];
-    if (Math.hypot(mesh.position.x - player.x, mesh.position.z - player.z) > PICKUP_RADIUS) continue;
+    if (Math.hypot(mesh.position.x - player.x, mesh.position.z - player.z) > PICKUP_RADIUS) {
+      mesh.userData.refused = false;
+      continue;
+    }
     const item = /** @type {import('./data.js').ItemId} */ (mesh.userData.item);
-    if (!R.collectItem(S.game, item)) continue;
+    if (!R.collectItem(S.game, item)) {
+      // no hand free for it: said once each time the teacher comes up to it
+      if (R.freeHands(S.game) < 1 && !mesh.userData.refused) pushLog(t('log.handsFull'));
+      mesh.userData.refused = true;
+      continue;
+    }
     onFloor.splice(i, 1);
     scene.remove(mesh);
     disposeModel(mesh);

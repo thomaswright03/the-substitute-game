@@ -661,6 +661,8 @@ export default {
     peltFumes: '{name} ni siquiera estaba haciendo nada y no está contento.',
     pickedUp: 'Recoges {item}. Guárdalo para devolverlo.',
     sheetPicked: 'Coges la hoja de asistencia. Hora de pasar lista.',
+    handsFull: 'Tienes las dos manos ocupadas. Lanza algo ({peltKey}) para liberar una.',
+    dropped: 'Con las dos manos ocupadas, {item} acaba en el suelo, a tus pies.',
     needSheet: 'Sin la hoja de asistencia en la mano no se marca a nadie. Está en tu mesa.',
     readFirst: 'Lo primero es lo primero: lee las instrucciones que hay en tu mesa.',
     readNote: 'Desdoblas la nota de {name} y la lees en voz alta. {name} se pone roja como un tomate y la clase se desternilla.',

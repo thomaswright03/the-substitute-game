@@ -190,9 +190,11 @@ function touchable(ctx) {
 function handsKey(ctx, game) {
   // (the call button's label goes by the phase of the period and by whether the microphone is in use)
   const speaking = game.phase + (callsByVoice() ? 'v' : 'k') + '|';
-  if (ctx && (ctx.kind === 'note' || ctx.kind === 'panel')) return speaking + alarmState().code + alarmState().unlocked;
-  if (ctx && ctx.kind === 'take') return speaking + game.stash.length + game.desk.join(',');
-  if (ctx && ctx.kind === 'clipboard') return speaking + S.instructionsRead;
+  // (picking something up, or holding the instructions up to read, takes a free hand)
+  const free = R.freeHands(game);
+  if (ctx && (ctx.kind === 'note' || ctx.kind === 'panel')) return speaking + free + alarmState().code + alarmState().unlocked;
+  if (ctx && ctx.kind === 'take') return speaking + free + game.desk.join(',');
+  if (ctx && ctx.kind === 'clipboard') return speaking + free + S.instructionsRead;
   // (and what there is to be done with the pistol: asking for it, and how many rounds are in it)
   const armed = gunKey() + '|';
   if (ctx && ctx.kind === 'window') return speaking + armed + windowOpen(Number(ctx.id));
@@ -271,6 +273,7 @@ export function updatePromptAndActions() {
         parts.push({ key: null, text: t('prompt.detainedStudent', { name: n }) });
         break;
       case 'note':
+        if (R.freeHands(game) < 1) { parts.push({ key: null, text: t('prompt.handsFull') }); break; }
         parts.push({ key: keyLabel('seats'), text: t('prompt.readSheet') });
         primary = t('actions.read');
         break;
@@ -280,12 +283,13 @@ export function updatePromptAndActions() {
         break;
       case 'clipboard':
         // (the instructions beside it come first)
+        if (S.instructionsRead && R.freeHands(game) < 1) { parts.push({ key: null, text: t('prompt.handsFull') }); break; }
         parts.push(S.instructionsRead ? { key: keyLabel('help'), text: t('prompt.takeSheet') } : { key: null, text: t('prompt.sheetAfterReading') });
         if (S.instructionsRead) primary = t('actions.take');
         break;
       case 'take': {
         const item = game.desk[Number(ctx.id)];
-        const full = game.stash.length >= game.tuning.stashMax;
+        const full = R.freeHands(game) < 1;
         if (!item) break;
         parts.push(full ? { key: null, text: t('prompt.handsFull') } : { key: keyLabel('help'), text: t('prompt.take', { item: t('items.' + item) }) });
         if (!full) primary = t('actions.take');

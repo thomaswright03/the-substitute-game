@@ -166,9 +166,19 @@ function handleEvent(e) {
       clearProjectile();
       play('caught');
       pushLog(t(e.brazen ? 'log.caughtSeen' : 'log.caught', { name: n, item: t('items.' + e.item) }));
+      // (with no hand free to keep it in, it is on the floor at the teacher's feet)
+      if (!e.kept) {
+        dropOnFloor(e.item);
+        pushLog(t('log.dropped', { item: t('items.' + e.item) }));
+      }
       studentReacts(e.id, 'caught');
       // no menu: they are marked as the culprit, and what happens next is up to the teacher (F, from close by)
       markCulprit(e.id);
+      break;
+    // let go of, to take something else in that hand
+    case 'dropped':
+      dropOnFloor(e.item);
+      pushLog(t('log.dropped', { item: t('items.' + e.item) }));
       break;
     // the pistol (gun.js): somebody hit, nobody hit, or nothing left in it
     case 'shot': gunHit(e.id); renderSeatChart(); break;

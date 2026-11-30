@@ -661,6 +661,8 @@ export default {
     peltFumes: '{name} ne faisait même rien et n’est pas content.',
     pickedUp: 'Vous ramassez {item}. Gardez-le pour le renvoyer.',
     sheetPicked: 'Vous prenez la feuille d’appel. Il est temps de faire l’appel.',
+    handsFull: 'Vous avez les deux mains prises. Lancez quelque chose ({peltKey}) pour en libérer une.',
+    dropped: 'Les deux mains prises, {item} finit par terre, à vos pieds.',
     needSheet: 'Sans la feuille d’appel en main, personne n’est noté présent. Elle est sur votre bureau.',
     readFirst: 'Avant toute chose : lisez les consignes posées sur votre bureau.',
     readNote: 'Vous dépliez le mot de {name} et le lisez à voix haute. {name} devient rouge pivoine et la classe hurle de rire.',

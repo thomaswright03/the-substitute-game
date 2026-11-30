@@ -245,7 +245,6 @@ export const TUNING = {
   // a student who wasn't acting up gets cross about it
   slapAnger: 35,
   peltAnger: 15,
-  stashMax: 3,
 
   // Thrown objects: only while the teacher faces the board.
   throwChanceAttendance: 0.18,

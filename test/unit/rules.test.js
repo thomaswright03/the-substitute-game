@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   adjacentFriend, argueReady, callName, canCall, chaos, classReacts, collectItem, discipline, disciplineEligibility, disciplineMenu,
-  atTheDesk, dismiss, escalationRate, escapedStudents, help, interventions, nextName, pelt, removedStudents, report, shoutAt, slap, summon, swapSeats, takeFromDesk, tick,
+  atTheDesk, dismiss, escalationRate, escapedStudents, freeHands, hands, help, interventions, nextName, pelt, removedStudents, report, shoutAt, slap, summon, swapSeats, takeFromDesk, takeGun, tick,
   timeUntilArgueReady,
 } from '../../src/rules.js';
 import { DESK_ITEMS, STUDENTS, TUNING } from '../../src/data.js';
@@ -851,12 +851,101 @@ describe('hands-on teaching: slaps and thrown things', () => {
     assert.ok(report(game).deductions.some((d) => d.kind === 'pelts'));
   });
 
-  test('the stash holds only so many things', () => {
+  test('the teacher carries one thing in each hand, and no more', () => {
     const game = newGame();
     for (let i = 0; i < 5; i++) game.floor.push({ id: 'steve', item: 'pencil' });
     for (let i = 0; i < 5; i++) collectItem(game, 'pencil');
-    assert.equal(game.stash.length, TUNING.stashMax);
-    assert.equal(game.floor.length, 5 - TUNING.stashMax);
+    assert.equal(game.stash.length, 2);
+    assert.equal(game.floor.length, 3);
+    assert.equal(freeHands(game), 0);
+  });
+});
+
+describe('the teacher’s two hands', () => {
+  test('what is carried to throw goes in the right hand first, then the left', () => {
+    const game = newGame();
+    assert.deepEqual(hands(game), { left: null, right: null });
+    assert.equal(freeHands(game), 2);
+    takeFromDesk(game, DESK_ITEMS.indexOf('mug'));
+    assert.deepEqual(hands(game), { left: null, right: 'mug' });
+    takeFromDesk(game, DESK_ITEMS.indexOf('apple'));
+    assert.deepEqual(hands(game), { left: 'apple', right: 'mug' });
+    assert.equal(freeHands(game), 0);
+    // the right hand throws, and what the left had is passed across to it
+    assert.equal(pelt(game, 'steve'), true);
+    assert.deepEqual(hands(game), { left: null, right: 'apple' });
+  });
+
+  test('the attendance sheet has the left hand while attendance lasts, and leaves one for something else', () => {
+    const game = newGame();
+    game.sheetHeld = true;
+    assert.deepEqual(hands(game), { left: 'sheet', right: null });
+    assert.equal(freeHands(game), 1);
+    assert.equal(takeFromDesk(game, DESK_ITEMS.indexOf('mug')), true);
+    assert.deepEqual(hands(game), { left: 'sheet', right: 'mug' });
+    assert.equal(takeFromDesk(game, DESK_ITEMS.indexOf('apple')), false, 'no hand for it');
+    assert.deepEqual(game.stash, ['mug']);
+    assert.equal(game.desk[DESK_ITEMS.indexOf('apple')], 'apple', 'it stays on the desk');
+    // with everybody marked the sheet is put away, and that hand is free again
+    finishAttendance(game);
+    assert.equal(game.phase, 'lesson');
+    assert.deepEqual(hands(game), { left: null, right: 'mug' });
+    assert.equal(takeFromDesk(game, DESK_ITEMS.indexOf('apple')), true);
+    assert.deepEqual(hands(game), { left: 'apple', right: 'mug' });
+  });
+
+  test('the pistol has the right hand: what is carried goes in the left', () => {
+    const game = newGame();
+    finishAttendance(game);
+    noSpawns(game);
+    game.stash.push('mug');
+    assert.equal(takeGun(game), true);
+    assert.deepEqual(hands(game), { left: 'mug', right: 'gun' });
+    assert.equal(freeHands(game), 0);
+    game.floor.push({ id: 'steve', item: 'pencil' });
+    assert.equal(collectItem(game, 'pencil'), false);
+    assert.equal(game.floor.length, 1);
+    assert.equal(pelt(game, 'steve'), true, 'the left hand throws');
+    assert.deepEqual(hands(game), { left: null, right: 'gun' });
+    assert.equal(eventsOf(game, 'dropped').length, 0);
+  });
+
+  test('taking the pistol with both hands full lets go of the last thing picked up', () => {
+    const game = newGame();
+    finishAttendance(game);
+    game.stash.push('mug', 'apple');
+    assert.equal(takeGun(game), true);
+    assert.deepEqual(hands(game), { left: 'mug', right: 'gun' });
+    assert.deepEqual(eventsOf(game, 'dropped').map((e) => e.item), ['apple']);
+    assert.deepEqual(game.floor, [{ id: null, item: 'apple' }], 'it is on the floor, to be picked up again');
+    // (and with the sheet in the other hand, it is the one thing carried that goes)
+    const roll = newGame();
+    roll.sheetHeld = true;
+    roll.stash.push('book');
+    takeGun(roll);
+    assert.deepEqual(hands(roll), { left: 'sheet', right: 'gun' });
+    assert.deepEqual(roll.stash, []);
+    assert.deepEqual(roll.floor, [{ id: null, item: 'book' }]);
+  });
+
+  test('something caught with both hands full is confiscated all the same: it falls at the teacher’s feet', () => {
+    const game = newGame();
+    noSpawns(game);
+    game.stash.push('mug', 'apple');
+    game.students.dixieNormous.items = game.students.dixieNormous.items.slice(1);
+    game.throw = { id: 'dixieNormous', phase: 'windup', t: 0, item: game.kit[0] };
+    run(game, TUNING.throwWindup + TUNING.throwFlight + 0.05, { facingBoard: false });
+    const caught = eventsOf(game, 'caught');
+    assert.equal(caught.length, 1);
+    assert.equal(caught[0].kept, false);
+    assert.deepEqual(game.stash, ['mug', 'apple']);
+    assert.deepEqual(game.floor, [{ id: 'dixieNormous', item: game.kit[0] }]);
+    // (with a hand free it is kept, as before)
+    pelt(game, 'steve');
+    game.throw = { id: 'steve', phase: 'windup', t: 0, item: game.kit[1] };
+    run(game, TUNING.throwWindup + TUNING.throwFlight + 0.05, { facingBoard: false });
+    assert.equal(eventsOf(game, 'caught')[1].kept, true);
+    assert.deepEqual(game.stash, ['apple', game.kit[1]]);
   });
 });
 
@@ -880,9 +969,9 @@ describe('the things on the teacher’s own desk', () => {
 
   test('full hands take nothing more, and nothing is taken once the period is over', () => {
     const game = newGame();
-    for (let place = 0; place < TUNING.stashMax; place++) assert.equal(takeFromDesk(game, place), true);
-    assert.equal(takeFromDesk(game, TUNING.stashMax), false);
-    assert.equal(game.desk[TUNING.stashMax], DESK_ITEMS[TUNING.stashMax]);
+    for (let place = 0; place < 2; place++) assert.equal(takeFromDesk(game, place), true);
+    assert.equal(takeFromDesk(game, 2), false);
+    assert.equal(game.desk[2], DESK_ITEMS[2]);
     const over = newGame();
     over.phase = 'over';
     assert.equal(takeFromDesk(over, 0), false);
