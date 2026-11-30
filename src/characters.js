@@ -577,9 +577,21 @@ function blinkAt(t, seed) {
 }
 
 /**
- * How a student is posed this frame. kind 'shake' is a wrong card, 'hand' is marked present.
- * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'throwing' | 'smacked' | 'dread' | 'fried', type: Behaviour | null, argueReady: boolean, age: number, standing?: boolean, moving?: boolean, lean?: number}} PoseState
+ * How a student is posed this frame. kind 'shake' is a wrong card, 'hand' is marked present,
+ * 'deflated' the class groaning at a wrong guess (for `span` seconds, `age` of them gone).
+ * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'deflated' | 'throwing' | 'smacked' | 'dread' | 'fried', type: Behaviour | null, argueReady: boolean, age: number, span?: number, standing?: boolean, moving?: boolean, lean?: number}} PoseState
  */
+
+/**
+ * How far gone a deflating student is, 0 to 1: down in the first third of a second, held, and
+ * back up over the last half second of the `span`.
+ * @param {number} age seconds since it began
+ * @param {number} span seconds it lasts
+ */
+function deflation(age, span) {
+  const smooth = (/** @type {number} */ k) => { const c = Math.max(0, Math.min(1, k)); return c * c * (3 - 2 * c); };
+  return Math.min(smooth(age / 0.32), smooth((span - age) / 0.5));
+}
 
 // An arm held up: the upper arm swung forward and up by `lift` radians, the forearm bent by `bend`.
 /**
@@ -687,6 +699,18 @@ export function poseCharacter(group, state, t, dt) {
         p.joints['LowerArm' + side].rotation.set(-2.05, 0, 0);
       }
       applyExpression(face, { mouthFrown_L: 0.9, mouthFrown_R: 0.9, browInnerUp: 0.9, eyeSquint_L: 0.8, eyeSquint_R: 0.8, eyeBlink_L: 0.7, eyeBlink_R: 0.7, jawOpen: 0.25 + sob * 0.25 });
+      return;
+    }
+    case 'deflated': {
+      // a wrong guess at hangman: the air goes out of them. Shoulders and head drop and they
+      // slide back in the chair, stay slumped while the groan lasts, and sit up again at the end
+      const k = deflation(state.age || 0, state.span || 1.5);
+      // (the spine sinks and tips back against the chair; the chin goes down onto the chest)
+      p.head.rotation.x = p.headRest.x + 0.72 * k;
+      p.head.rotation.z = p.headRest.z + Math.sin(group.id * 2.1) * 0.14 * k;
+      p.joints.Spine.rotation.x = -0.14 * k;
+      p.joints.Spine.scale.y *= 1 - 0.08 * k;
+      applyExpression(face, { mouthFrown_L: 0.9 * k, mouthFrown_R: 0.9 * k, browInnerUp: 0.9 * k, eyeLookDown_L: 0.7 * k, eyeLookDown_R: 0.7 * k, jawOpen: 0.35 * k * Math.max(0, 1 - (state.age || 0) / 0.9) });
       return;
     }
     case 'active':

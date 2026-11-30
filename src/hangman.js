@@ -35,6 +35,7 @@ const USELESS = 0.22; // how often what a student has to say is no use at all
 const HINT = 10; // seconds the pill says how to take a guess
 const AFTER = 7; // seconds the finished game stays on the board
 const WIPED = 5; // ...and the pill says it has been wiped
+const GROAN = 1.55; // seconds the class's groan at a wrong guess lasts (the recording: assets/sfx/aww.mp3), and the class stays slumped
 
 const BOARD = { x: 0, z: ROOM.frontZ };
 const DESKS = { x: 0, z: (ROOM.rowsZ[0] + ROOM.rowsZ[1]) / 2 };
@@ -69,6 +70,8 @@ const state = {
   marks: [],
   clock: 0, // the board's clock, seconds
   drawnTo: -1, // the board's clock when it was last painted
+  groan: 0, // seconds of the class's groan at a wrong guess still to go
+  groans: 0, // how many times they have groaned this period
 };
 /** @type {() => number} the dice (the tests load them) */
 let luck = Math.random;
@@ -275,6 +278,18 @@ export function callOn(id) {
   return true;
 }
 
+/**
+ * A wrong guess: the whole class is disappointed, out loud, and the air goes out of every one of
+ * them who is playing for as long as the groan lasts (hands that were up come down with it, and
+ * go back up afterwards).
+ */
+function groan() {
+  play('aww', { from: DESKS });
+  state.groan = GROAN;
+  state.groans++;
+  for (const s of STUDENTS) if (playing(s.id)) flashPose(s.id, 'deflated', GROAN);
+}
+
 /** The guess that was said is chalked up: into the word, or into the row of misses with another piece of the man. */
 function chalkUp() {
   const game = state.game, said = state.said;
@@ -295,6 +310,7 @@ function chalkUp() {
     state.marks.push({ text: said.letter, x: 452 + (n - 1) * 64, y: 456, size: 52, at: state.clock, dur: STROKE, colour: MISS });
     state.marks.push({ ...MAN[n - 1], at: state.clock + STROKE * 0.5, dur: STROKE });
     pushLog(t('log.hangmanMiss', { letter: said.letter }));
+    groan();
   }
   if (game.status === 'won') {
     state.hands.clear();
@@ -305,7 +321,6 @@ function chalkUp() {
     go('won');
   } else if (game.status === 'lost') {
     state.hands.clear();
-    play('aww', { from: DESKS });
     // the letters nobody found are filled in, and somebody says what they thought it was
     shown(game).forEach((c, i) => { if (c === null) state.marks.push({ ...letterMark(game.word, i, GIVEN), at: state.clock + 0.8 }); });
     const sore = STUDENTS.map((s) => s.id).filter(playing);
@@ -413,13 +428,15 @@ export function updateHangman(dt) {
     state.clock += dt;
     repaint();
   }
-  for (const id of state.hands) flashPose(id, 'hand', 0.3);
+  // (...except while the class is groaning: nobody holds a hand up through that)
+  state.groan = Math.max(0, state.groan - dt);
+  if (state.groan <= 0) for (const id of state.hands) flashPose(id, 'hand', 0.3);
 }
 
 /** A new period: nothing on the board, nothing on the plan yet. */
 export function resetHangman() {
   state.stage = 'off';
-  state.t = state.due = state.clock = 0;
+  state.t = state.due = state.clock = state.groan = state.groans = 0;
   state.drawnTo = -1;
   state.game = null;
   state.refused = null;
@@ -447,6 +464,8 @@ export function hangmanNow() {
     hands: [...state.hands],
     said: state.said ? { ...state.said } : null,
     marks: state.marks.length,
+    groan: state.groan,
+    groans: state.groans,
   };
 }
 
