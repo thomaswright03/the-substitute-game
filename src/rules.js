@@ -18,7 +18,8 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @typedef {object} StudentState
  * @property {number} escalation percent, 0 to TUNING.failAt
  * @property {boolean} active acting up
- * @property {boolean} detained
+ * @property {boolean} detained in timeout: on the chair in the corner, or on their way to it
+ * @property {boolean} timedOut given a timeout at some point this period (they may have been let out of the corner since)
  * @property {boolean} removed gone from the room: marched out by the principal, or out by themselves
  * @property {boolean} escaped lost it and left: out of a window, out of the door, or through the wall
  * @property {boolean} shot out for the period, flat on the floor where they fell (they count as gone from the class, like one who has been removed, but they are still lying there)
@@ -66,6 +67,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  *   | {type: 'help', id: string, result: HelpResult}
  *   | {type: 'talk', id: string, stillActive: boolean}
  *   | {type: 'detention', id: string, left: number}
+ *   | {type: 'released', id: string, by: string}
  *   | {type: 'zap', id: string}
  *   | {type: 'zapStrike', id: string, setOffId: string | null}
  *   | {type: 'readNote', id: string}
@@ -160,6 +162,7 @@ export function createGame(options = {}) {
       escalation: 0,
       active: false,
       detained: false,
+      timedOut: false,
       removed: false,
       escaped: false,
       shot: false,
@@ -820,13 +823,20 @@ export function discipline(game, id, option) {
       changeEscalation(game, id, -t.talkCalm);
       emit(game, { type: 'talk', id, stillActive: st.active });
       break;
-    case 'detention':
+    case 'detention': {
       game.counters.detentions++;
       calm(game, id);
+      // there is one chair in the corner: whoever has it (or is on their way to it) is let out,
+      // and goes back to their own desk as one of the class again
+      const out = game.roster.map((s) => s.id).filter((other) => other !== id && game.students[other].detained && !game.students[other].removed);
+      for (const other of out) game.students[other].detained = false;
       st.detained = true;
+      st.timedOut = true;
       emit(game, { type: 'detention', id, left: t.detentionsPerPeriod - game.counters.detentions });
+      for (const other of out) emit(game, { type: 'released', id: other, by: id });
       bumpOthers(game, id, t.detentionClassBump);
       break;
+    }
     case 'principal':
       game.counters.principalCalls++;
       calm(game, id);
@@ -1142,9 +1152,9 @@ export function escapedStudents(game) {
   return game.roster.filter((s) => game.students[s.id].escaped).map((s) => s.id);
 }
 
-/** @param {Game} game */
+/** Who was given a timeout this period: whoever is in the corner now, and anybody let out of it since. @param {Game} game */
 export function detainedStudents(game) {
-  return game.roster.filter((s) => game.students[s.id].detained).map((s) => s.id);
+  return game.roster.filter((s) => game.students[s.id].detained || game.students[s.id].timedOut).map((s) => s.id);
 }
 
 /* ---------------- the pistol ---------------- */

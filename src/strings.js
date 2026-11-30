@@ -295,6 +295,9 @@ const EN = {
     callOut: '{name}?',
     shoutOut: '{name}!',
     answered: '{name} answered from {where}: “{line}”',
+    // on the attendance sheet itself: the regular teacher's note beside the highlighter, and what is written by a name crossed out
+    twoMikes: 'Two Mikes: say first + last name',
+    slimedOut: 'slimed out',
   },
   where: {
     ahead: 'straight ahead',
@@ -392,7 +395,7 @@ const EN = {
     talk: 'YELL AT THEM!',
     talkNote: '−{calm}% escalation, and out of their chair. Free, but may not fully settle them.',
     detention: 'Timeout',
-    detentionNote: 'To the corner, facing the wall, for the rest of the period. The class grumbles (+{bump}% to others acting up). {left} of {max} left.',
+    detentionNote: 'To the chair in the corner, facing the wall. Whoever is in it goes back to their desk. The class grumbles (+{bump}% to others acting up). {left} of {max} left.',
     detentionNoneLeft: 'No timeouts left this period.',
     principal: 'Call the principal',
     principalNote: 'Removed from class; the room sobers up (−{calm}% to others). {left} of {max} left. Costs {points} report points.',
@@ -450,7 +453,8 @@ const EN = {
     askTouch: 'Next on the lesson plan: hangman with the class. What’s the hangman word? Tap the box and type it.',
     refuse: {
       empty: 'Type a word first, then Enter.',
-      letters: 'Letters and spaces only. What’s the hangman word?',
+      letters: 'Letters only: no numbers or symbols. What’s the hangman word?',
+      spaces: 'One word only: no spaces. What’s the hangman word?',
       short: 'Too short: it needs at least 3 letters.',
       long: 'Too long: 14 letters at most.',
     },
@@ -677,6 +681,7 @@ const EN = {
     talk: 'You yell at {name}, who is blown clean out of the chair. {name} settles down.',
     talkPartial: 'You yell at {name}, who is blown clean out of the chair. {name} settles down… some.',
     detention: '{name} gets a timeout and trudges off to the corner. The class grumbles about it.',
+    released: '{name} is let out of the corner and heads back to their desk.',
     principal: '*knock knock*: the principal steps in for {name}.',
     pitHeld: 'Too close. You can’t move, and you can’t look away, until the floor closes.',
     principalDone: 'The floor closes over {name}. The principal straightens his tie and leaves. The room goes very quiet.',

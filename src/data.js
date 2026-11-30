@@ -68,6 +68,24 @@ export const STUDENTS = [
   },
 ];
 
+/**
+ * Which of the roll-call answers (`rollCall.lines` in the string tables: 'rollcall.8' among the
+ * recordings, and every student has one) is "Start diggin in yo butt twin": the answer that one
+ * student, a different one each period, is bound to give (rollcall.js).
+ */
+export const TWIN_LINE = 8;
+
+/** A student's first name. @param {string} id */
+function firstName(id) {
+  const s = STUDENTS.find((x) => x.id === id);
+  return s ? s.name.split(' ')[0] : id;
+}
+
+/** Whether somebody else in the class has this student's first name (there are two Mikes). @param {string} id */
+export function sharesFirstName(id) {
+  return STUDENTS.some((s) => s.id !== id && firstName(s.id) === firstName(id));
+}
+
 // The room's floor plan in metres (the chalkboard is at frontZ), shared by the 3D scene and the
 // simulated player in the balance tests.
 export const ROOM = {
@@ -89,14 +107,14 @@ export const TEACHER_DESK = { x: -3.15, z: ROOM.frontZ + 1.45, halfWidth: 0.75, 
 export const TEACHER_CHAIR = { x: TEACHER_DESK.x, z: TEACHER_DESK.z - TEACHER_DESK.halfDepth - 0.34 };
 export const DESK_SPOT = { x: TEACHER_DESK.x, z: TEACHER_DESK.z + TEACHER_DESK.halfDepth + 0.6 };
 
-// The timeout corner: beside the door, against the left wall. A student sent there sits on one
-// of these chairs, facing the wall (`yaw`: the way they face), for the rest of the period. They
-// walk in by the `gate`, clear of the chairs already taken. (`seats` are how far along the wall
-// each chair is, the first of them right in the corner.)
+// The timeout corner: the back corner beside the door. There is one chair in it, `out` metres
+// from each wall and turned 45 degrees, so that whoever sits on it faces straight into the corner
+// (`yaw`: the way they face). A student sent there walks in by the `gate` and stays until
+// somebody else is sent, who takes the chair from them.
+const TIMEOUT_OUT = 0.6;
 export const TIMEOUT = {
-  x: -ROOM.halfWidth + 0.58,
-  seats: [ROOM.backZ - 0.38, ROOM.backZ - 0.9, ROOM.backZ - 1.42],
-  yaw: -Math.PI / 2,
+  seat: { x: -ROOM.halfWidth + TIMEOUT_OUT, z: ROOM.backZ - TIMEOUT_OUT },
+  yaw: -Math.PI / 4,
   gate: { x: -ROOM.halfWidth + 1.15, z: ROOM.backZ - 2.0 },
 };
 

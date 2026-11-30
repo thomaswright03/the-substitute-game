@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  adjacentFriend, argueReady, callName, canCall, chaos, classReacts, collectItem, discipline, disciplineEligibility, disciplineMenu,
+  adjacentFriend, argueReady, callName, canCall, canMisbehave, chaos, classReacts, collectItem, detainedStudents, discipline, disciplineEligibility, disciplineMenu,
   atTheDesk, dismiss, escalationRate, escapedStudents, help, interventions, nextName, pelt, removedStudents, report, shoutAt, slap, summon, swapSeats, takeFromDesk, tick,
   timeUntilArgueReady,
 } from '../../src/rules.js';
@@ -514,6 +514,41 @@ describe('discipline (F)', () => {
     assert.equal(disciplineMenu(game, 'gabeIches').detention.left, 0);
     assert.equal(discipline(game, 'gabeIches', 'detention'), false);
     assert.equal(game.students.gabeIches.detained, false);
+  });
+
+  test('there is one chair in the corner: a second timeout lets the first student out, back into the class', () => {
+    const game = newGame();
+    activateNow(game, 'mikeOxlong', 50);
+    discipline(game, 'mikeOxlong', 'detention');
+    assert.deepEqual(detainedStudents(game), ['mikeOxlong']);
+    assert.equal(eventsOf(game, 'released').length, 0);
+    assert.equal(canMisbehave(game, 'mikeOxlong'), false);
+
+    activateNow(game, 'moeLester', 10);
+    assert.equal(discipline(game, 'moeLester', 'detention'), true);
+    assert.equal(game.students.moeLester.detained, true);
+    assert.equal(game.students.mikeOxlong.detained, false, 'the one who was there is let out');
+    assert.deepEqual(eventsOf(game, 'released').map((e) => ({ id: e.id, by: e.by })), [{ id: 'mikeOxlong', by: 'moeLester' }]);
+    // only ever one of them in timeout at a time
+    assert.equal(game.roster.filter((s) => game.students[s.id].detained).length, 1);
+    // out of the corner they are one of the class again: calm, and able to act up (and be dealt with) like anybody
+    assert.equal(game.students.mikeOxlong.active, false);
+    assert.equal(canMisbehave(game, 'mikeOxlong'), true);
+    activateNow(game, 'mikeOxlong', 30);
+    assert.equal(disciplineMenu(game, 'mikeOxlong').talk.available, true);
+    // the report still knows that both of them had a timeout
+    assert.deepEqual(detainedStudents(game), ['moeLester', 'mikeOxlong']);
+    assert.equal(game.counters.detentions, 2);
+  });
+
+  test('somebody who has left the room is not let out of a corner they are not in', () => {
+    const game = newGame();
+    activateNow(game, 'mikeOxlong', 50);
+    discipline(game, 'mikeOxlong', 'detention');
+    game.students.mikeOxlong.removed = true;
+    activateNow(game, 'moeLester', 10);
+    discipline(game, 'moeLester', 'detention');
+    assert.equal(eventsOf(game, 'released').length, 0);
   });
 
   test('with every detention used, misbehaviour still happens and students can still be lost', () => {

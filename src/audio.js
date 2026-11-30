@@ -734,7 +734,7 @@ const CUES = {
     });
     noise(a, dest, at, { dur: 1.6, peak: 0.12, freq: 2200, q: 0.6, attack: 0.2, hold: 0.8 });
   },
-  // ...and the class watching the man get his last leg: a falling "aww"
+  // ...and the class at every wrong guess: a falling, disappointed "aww"
   aww(a, dest, at) {
     [210, 128, 245, 116].forEach((pitch, i) => {
       voiced(a, dest, at + i * 0.05, { pitch, contour: [1.2, 1.1, 0.8], dur: 1.2, vowel: [600, 950], peak: 0.3, attack: 0.1, breath: 0.2 });

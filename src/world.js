@@ -373,12 +373,14 @@ const poseState = { kind: 'calm', type: null, argueReady: false, age: 0 };
  * @param {PoseState['type']} [type]
  * @param {boolean} [argueReady]
  * @param {number} [age] seconds since a short pose began
+ * @param {number} [span] ...and how many it lasts
  */
-function pose(kind, type = null, argueReady = false, age = 0) {
+function pose(kind, type = null, argueReady = false, age = 0, span = 0) {
   poseState.kind = kind;
   poseState.type = type;
   poseState.argueReady = argueReady;
   poseState.age = age;
+  poseState.span = span;
   return poseState;
 }
 
@@ -393,7 +395,7 @@ const THROW_THROUGH = 0.5; // seconds the throwing arm takes to come through and
 function poseStateFor(s, st, now) {
   const game = S.game;
   const f = flashPoses[s.id];
-  if (f && now < f.until) return pose(f.kind, null, false, now - f.from);
+  if (f && now < f.until) return pose(f.kind, null, false, now - f.from, f.until - f.from);
   if (game.throw && game.throw.id === s.id) {
     // leaning back and winding up (0 to 1), then the arm coming through as it leaves the hand
     const th = game.throw;
