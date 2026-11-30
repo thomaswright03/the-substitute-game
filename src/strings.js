@@ -450,7 +450,8 @@ const EN = {
     askTouch: 'Next on the lesson plan: hangman with the class. What’s the hangman word? Tap the box and type it.',
     refuse: {
       empty: 'Type a word first, then Enter.',
-      letters: 'Letters and spaces only. What’s the hangman word?',
+      letters: 'Letters only: no numbers or symbols. What’s the hangman word?',
+      spaces: 'One word only: no spaces. What’s the hangman word?',
       short: 'Too short: it needs at least 3 letters.',
       long: 'Too long: 14 letters at most.',
     },

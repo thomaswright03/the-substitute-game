@@ -75,10 +75,14 @@ test('with no solo to wait for, the plan asks for a word; the teacher draws it u
   await page.keyboard.type('was d2');
   await play(page, 1);
   expect(await hooks(page, (s) => ({ x: s.player.x, z: s.player.z }))).toEqual(stood);
-  // a word has letters and spaces in it, three to fourteen of them
+  // a word is one word: nothing but letters, three to fourteen of them, and no spaces
   await page.keyboard.press('Enter');
   await play(page, 0.5);
-  await expect(pill).toHaveText('Letters and spaces only. What’s the hangman word?');
+  await expect(pill).toHaveText('Letters only: no numbers or symbols. What’s the hangman word?');
+  await word.fill('hot dog');
+  await page.keyboard.press('Enter');
+  await play(page, 0.5);
+  await expect(pill).toHaveText('One word only: no spaces. What’s the hangman word?');
   await word.fill('ox');
   await page.keyboard.press('Enter');
   await play(page, 0.5);

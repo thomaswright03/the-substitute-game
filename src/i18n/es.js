@@ -431,7 +431,8 @@ export default {
     askTouch: 'Siguiente en el plan de clase: el ahorcado con la clase. ¿Cuál es la palabra? Toca el recuadro y escríbela.',
     refuse: {
       empty: 'Primero escribe una palabra y pulsa Enter.',
-      letters: 'Solo letras y espacios. ¿Cuál es la palabra?',
+      letters: 'Solo letras: ni números ni símbolos. ¿Cuál es la palabra?',
+      spaces: 'Una sola palabra, sin espacios. ¿Cuál es la palabra?',
       short: 'Demasiado corta: necesita al menos 3 letras.',
       long: 'Demasiado larga: 14 letras como máximo.',
     },

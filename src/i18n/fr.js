@@ -431,7 +431,8 @@ export default {
     askTouch: 'Suite du plan de cours : un pendu avec la classe. Quel est le mot ? Touchez la case et tapez-le.',
     refuse: {
       empty: 'Tapez d’abord un mot, puis Entrée.',
-      letters: 'Des lettres et des espaces seulement. Quel est le mot ?',
+      letters: 'Des lettres seulement : ni chiffres ni symboles. Quel est le mot ?',
+      spaces: 'Un seul mot, sans espace. Quel est le mot ?',
       short: 'Trop court : il faut au moins 3 lettres.',
       long: 'Trop long : 14 lettres au maximum.',
     },
