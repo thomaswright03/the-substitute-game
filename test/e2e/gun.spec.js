@@ -46,6 +46,13 @@ async function lookAcrossAt(page, id) {
   }, id);
 }
 
+// Where the things on a student's desk are, in the room.
+const deskThings = (page, id) => hooks(page, (s, who) => {
+  const items = s.world.students[who].userData.parts.deskItems;
+  items.updateWorldMatrix(true, false);
+  return [...items.matrixWorld.elements.slice(12, 15)].map((n) => Math.round(n * 1000) / 1000);
+}, id);
+
 const pips = (page) => page.locator('#ammoPill').evaluate((pill) => ({ hidden: pill.hidden, all: pill.children.length, spent: pill.querySelectorAll('.spent').length, label: pill.getAttribute('aria-label') }));
 
 test('asked for at an open window, the protester hands his pistol in; it fires six times, and whoever is hit is out for the period', async ({ page }) => {
@@ -106,6 +113,7 @@ test('asked for at an open window, the protester hands his pistol in; it fires s
   await lookAcrossAt(page, 'gabeIches');
   expect(await hooks(page, (s) => Math.hypot(s.camera.position.x - s.world.students.gabeIches.position.x, s.camera.position.z - s.world.students.gabeIches.position.z))).toBeGreaterThan(3.5);
   const cuesBefore = (await hooks(page, (s) => s.audio.cues())).length;
+  const onHerDesk = await deskThings(page, 'gabeIches');
   await page.keyboard.press('x');
   await hooks(page, (s) => s.advance(30));
   const cues = (await hooks(page, (s) => s.audio.cues())).slice(cuesBefore);
@@ -123,6 +131,8 @@ test('asked for at an open window, the protester hands his pistol in; it fires s
   expect(down.lying.tilt).toBeGreaterThan(1.4);
   expect(down.seen).toBe(true);
   expect(down.head).toBeLessThan(0.6);
+  // what was on her desk is still on it, where it lay
+  expect(await deskThings(page, 'gabeIches')).toEqual(onHerDesk);
   // gone from the class as far as everything else goes
   expect(await hooks(page, (s) => ({ can: s.rules.canMisbehave(s.game, 'gabeIches'), desk: s.rules.summon(s.game, 'gabeIches'), slap: s.rules.canSlap(s.game, 'gabeIches') }))).toEqual({ can: false, desk: false, slap: false });
   await lookAcrossAt(page, 'mikeOxlong');
@@ -131,6 +141,7 @@ test('asked for at an open window, the protester hands his pistol in; it fires s
   // and she does not get up
   await play(page, 8);
   expect(await hooks(page, (s) => ({ down: s.yell().knocked.find((k) => k.id === 'gabeIches').down, head: s.world.students.gabeIches.userData.headWorld.y }))).toMatchObject({ down: true });
+  expect(await deskThings(page, 'gabeIches')).toEqual(onHerDesk);
 
   // at nobody: it goes off all the same, and the round is gone
   await hooks(page, async (s) => { s.lookAt(0, 3.1, 0, 0, -4.5); await s.advance(100); await s.advance(100); });

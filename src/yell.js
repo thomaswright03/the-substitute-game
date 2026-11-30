@@ -136,7 +136,7 @@ export function updateYell(dt) {
     const data = characterData(g);
     // what is on their desk stays on it (they are put back in their place, and it with them, every frame)
     const items = data.parts.deskItems;
-    if (items && items.parent === g) {
+    if (items && items.parent === g && !k.stay) {
       items.userData.home = { position: items.position.clone(), quaternion: items.quaternion.clone() };
       scene.attach(items);
     }
