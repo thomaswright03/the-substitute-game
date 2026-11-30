@@ -6,7 +6,8 @@
 // the way. Anything else is a miss.
 // The men outside can be shot as well, through an open window (the gap under a raised sash, or a
 // window with no glass left in it): the one the line meets first drops, and stays down. Glass
-// stops a bullet.
+// stops a bullet, once: the round is spent on it and the pane shatters (getaway.js), and the next
+// one goes through where it was.
 // Until then he does not just hold it: every so often he fires it into the air, a few shots at a
 // time (volley.js is when), which is heard in the room, and better with a window open.
 // It is a cartoon: there is a bang and a flash, and a student who is hit goes over backwards and
@@ -22,6 +23,7 @@ import { armedProtester, chanting, dropProtester, frontRow, protesterDown, prote
 import { lettingIn, wallAt, windowNear } from './crowd.js';
 import { handAction, holdInRightHand } from './hands.js';
 import { layOut } from './yell.js';
+import { breakWindow } from './getaway.js';
 import { currentContext } from './aim.js';
 import { onCallKey, onPhrase } from './call.js';
 import { heckle } from './voice.js';
@@ -33,7 +35,7 @@ import { lookup, t } from './strings.js';
 import { emit } from './bus.js';
 import { asksForIt } from './asking.js';
 import { newVolleys, stepVolleys } from './volley.js';
-import { crossesWall } from './sightline.js';
+import { crossesWall, leavesBy } from './sightline.js';
 import { shootTripleT, tripleTAbout, tripleTOnLine } from './triplet.js';
 
 const HIS_SIZE = 1.25; // held up outside, it is drawn a little over life size: smaller than his head, and still to be seen from the room
@@ -149,8 +151,8 @@ export function buildGun() {
 
 /**
  * Whether asking would get it: he still has it, he is still a protester, and the window he is
- * standing at (the third from the board) is open for it to be passed through. No other window
- * will do: he is not at them.
+ * standing at (the third from the board) is open for it to be passed through, or has no glass
+ * left in it. No other window will do: he is not at them.
  * @param {number} [at] the window the teacher is at, when the asking is done by looking at one
  */
 export function canAskForGun(at) {
@@ -278,14 +280,14 @@ function inTheSights() {
   return student && deskOnLine() > student.far && tripleTOnLine(sight) > student.far ? student.id : null;
 }
 
-/** @typedef {{kind: 'student', id: string} | {kind: 'protester', man: number} | {kind: 'glass'} | {kind: 'tripleT'} | {kind: 'nothing'}} Struck */
+/** @typedef {{kind: 'student', id: string} | {kind: 'protester', man: number} | {kind: 'glass', window: number} | {kind: 'tripleT'} | {kind: 'nothing'}} Struck */
 /** @type {Struck} */
 const NOTHING = { kind: 'nothing' };
 
 /**
  * What a shot fired now would hit: a student; or Triple T, if he is in the room and nearer; or, if the line leaves the room by an open window
- * with nothing in its way, one of the men outside; or the glass of a window that is shut (which
- * stops it); or nothing that matters (a desk, a wall, the ceiling).
+ * with nothing in its way, one of the men outside; or the glass of a window (which stops it, and
+ * is broken by it); or nothing that matters (a desk, a wall, the ceiling).
  * @returns {Struck}
  */
 function lineOfFire() {
@@ -297,14 +299,10 @@ function lineOfFire() {
   const o = sight.ray.origin, d = sight.ray.direction;
   const inner = crossesWall(o.x, o.y, o.z, d.x, d.y, d.z, ROOM.halfWidth);
   if (!inner || desk < inner.far) return NOTHING;
-  const here = wallAt(inner.y, inner.z);
-  if (here === 'glass') return { kind: 'glass' };
-  if (here === 'wall') return NOTHING;
-  // (through the gap on the room's side: it has still to clear the far side of the opening)
-  const outer = crossesWall(o.x, o.y, o.z, d.x, d.y, d.z, ROOM.halfWidth + WALL_DEEP);
-  const there = outer ? wallAt(outer.y, outer.z) : 'wall';
-  if (there === 'glass') return { kind: 'glass' };
-  if (there === 'wall') return NOTHING;
+  // (through a gap on the room's side, it has still to clear the far side of the opening)
+  const way = leavesBy(o.x, o.y, o.z, d.x, d.y, d.z, ROOM.halfWidth, WALL_DEEP, wallAt);
+  if (way.kind === 'glass') return way;
+  if (way.kind === 'wall') return NOTHING;
   const man = protesterOnLine(o.x, o.y, o.z, d.x, d.y, d.z);
   return man >= 0 ? { kind: 'protester', man } : NOTHING;
 }
@@ -327,12 +325,14 @@ export function fireAction() {
   if (!gunReady() || S.seatChartOpen) return;
   const aim = lineOfFire();
   const came = R.fire(S.game, aim.kind === 'student' ? aim.id : null);
-  // a round that went out of an open window: the man it met drops (the log says so when it says BANG)
+  // a round that went out of an open window: the man it met drops (the log says so when it says BANG).
+  // One that met a pane is spent on it, and the pane goes
   if (came === 'missed') {
     if (aim.kind === 'protester' && dropProtester(aim.man)) {
       gun.struck = 'protester';
       gun.dropped++;
-    } else gun.struck = aim.kind === 'glass' || aim.kind === 'tripleT' ? aim.kind : null;
+    } else if (aim.kind === 'glass') gun.struck = breakWindow(aim.window) ? 'glass' : null;
+    else gun.struck = aim.kind === 'tripleT' ? aim.kind : null;
   }
   emit('rulesChanged');
 }
@@ -361,7 +361,7 @@ export function gunHit(id) {
   gasps(3, id);
 }
 
-/** It went off, and no student was hit: a miss, the glass of a shut window, or one of the men outside. */
+/** It went off, and no student was hit: a miss, a window shot out, or one of the men outside. */
 export function gunMissed() {
   bang();
   // (a round in Triple T is not a miss, and not much use either: the first one brings him for the teacher)

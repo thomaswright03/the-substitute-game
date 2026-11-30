@@ -106,8 +106,11 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      rest of the period, out of the class as far as everything else goes. The class goes very
      quiet, and the report card takes 25 points for each. Empty, it clicks. The men
      outside can be shot too, but only through an open window (the gap under a raised sash, or a
-     window a student has gone through): the one the shot meets drops and lies there for the rest
-     of the period. The glass of a shut window stops a bullet. It costs nothing on the report.
+     window with no glass left in it): the one the shot meets drops and lies there for the rest
+     of the period. Glass stops a bullet once: the round is spent on it and the window shatters,
+     as it does when a student goes through one, and stays that way for the period. A window with
+     no glass lets the crowd in like an open one, cannot be opened or shut, and will do for asking
+     the man for his pistol if it is his. None of it costs anything on the report.
      With nothing else in your hands, T throws the pistol itself, loaded or not: it flies and
      lands like anything else, a student it hits takes it as a thrown thing (not a shot), and
      when you walk over it you have it again, with the rounds it had.

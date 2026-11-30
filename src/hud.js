@@ -13,7 +13,7 @@ import { thrownAt } from './effects.js';
 import { calling, callsByVoice, startCalling, stopCalling } from './call.js';
 import { toggleSeatChart } from './seating.js';
 import { alarmState } from './alarm.js';
-import { windowOpen } from './crowd.js';
+import { windowGone, windowOpen } from './crowd.js';
 import { canAskForGun, fireAction, gunKey, gunReady, gunTarget } from './gun.js';
 import { asideWaiting } from './asides.js';
 import { keyLabel, keyLabelsVersion } from './keys.js';
@@ -209,7 +209,7 @@ function handsKey(ctx, game) {
   if (ctx && ctx.kind === 'clipboard') return speaking + free + S.instructionsRead;
   // (and what there is to be done with the pistol: asking for it, and how many rounds are in it)
   const armed = gunKey() + '|';
-  if (ctx && ctx.kind === 'window') return speaking + armed + windowOpen(Number(ctx.id));
+  if (ctx && ctx.kind === 'window') return speaking + armed + windowOpen(Number(ctx.id)) + windowGone(Number(ctx.id));
   if (!touchable(ctx)) return speaking + armed;
   const slap = inSlapRange() && R.canSlap(game, ctx ? ctx.id : '') ? 's' : '';
   return speaking + armed + slap;
@@ -362,8 +362,12 @@ export function updatePromptAndActions() {
         break;
       case 'window': {
         const open = windowOpen(Number(ctx.id));
-        parts.push({ key: keyLabel('help'), text: t(open ? 'prompt.windowShut' : 'prompt.windowOpen') });
-        primary = t(open ? 'actions.windowShut' : 'actions.windowOpen');
+        // (one with no glass left in it is past opening and shutting)
+        if (windowGone(Number(ctx.id))) parts.push({ key: null, text: t('prompt.windowBroken') });
+        else {
+          parts.push({ key: keyLabel('help'), text: t(open ? 'prompt.windowShut' : 'prompt.windowOpen') });
+          primary = t(open ? 'actions.windowShut' : 'actions.windowOpen');
+        }
         // the man out there with the pistol can be asked for it: aloud, or (with no microphone) on the call key
         if (askGun) parts.push(voice ? { key: null, text: t('prompt.askGunVoice') } : { key: keyLabel('rollCall'), text: t('prompt.askGun') });
         break;
@@ -396,7 +400,7 @@ export function updatePromptAndActions() {
   const inSights = armed ? gunTarget() : null;
   if (inSights) parts.push({ key: keyLabel('fire'), text: t('prompt.fire', { name: name(inSights) }) });
   renderPrompt(parts);
-  el.crosshair.classList.toggle('target', !!ctx && ctx.kind !== 'calm' && ctx.kind !== 'detained');
+  el.crosshair.classList.toggle('target', !!ctx && ctx.kind !== 'calm' && ctx.kind !== 'detained' && (ctx.kind !== 'window' || askGun || !windowGone(Number(ctx.id))));
 
   el.actPrimary.hidden = !primary;
   if (primary) setButton(el.actPrimary, keyLabel('help'), primary);

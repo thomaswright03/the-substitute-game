@@ -186,8 +186,9 @@ test('a new period starts with every window shut, and a window somebody went thr
   expect(through.open).toEqual([false, false, false, false]);
   expect(through.cutoff).toBeGreaterThan(5000);
   expect(through.gain).toBeGreaterThan(fresh.gain * 1.5);
-  // ...and it is past opening and shutting
-  expect(await hooks(page, (s) => s.context()?.kind)).not.toBe('window');
+  // ...and it is past opening and shutting: nothing offers to
+  await expect(page.locator('#prompt')).not.toContainText('the window');
+  await expect(page.locator('#actPrimary')).toBeHidden();
   // somebody out there has something to read to the class
   await play(page, 5);
   const readings = await hooks(page, (s) => s.crowd().readings);
