@@ -80,7 +80,7 @@ test('asked for at an open window, the protester hands his pistol in; it fires s
   // (the fire key is nothing without it)
   await lookAcrossAt(page, 'steve');
   await page.keyboard.press('x');
-  expect(await hooks(page, (s) => ({ shot: s.game.students.steve.shot, cues: s.audio.cues().includes('gunshot') }))).toEqual({ shot: false, cues: false });
+  expect(await hooks(page, (s) => ({ shot: s.game.students.steve.shot, fired: s.game.tally.gunshots }))).toEqual({ shot: false, fired: 0 });
 
   // through a shut window there is no asking
   await atTheWindow(page);
@@ -268,6 +268,106 @@ test('with a microphone the words do it: “Can I have that?” or “Give me th
   await play(page, 1);
   expect(await gun(page)).toMatchObject({ where: 'held', rounds: 6, canAsk: false });
   expect(await hooks(page, (s) => s.game.tally.gunshots)).toBe(0);
+});
+
+test('until he hands it over, the man outside fires it into the air: a few shots, unevenly spaced, and then nothing for most of a minute', async ({ page }) => {
+  test.slow();
+  await fakeSpeech(page);
+  await openGame(page);
+  await startRound(page);
+  await quietClass(page);
+  const clock = () => hooks(page, (s) => s.game.elapsed);
+  // Plays on, a tenth of a second to a frame, until he has fired `shots` times (or `limit` seconds have gone by): when each of the new ones was.
+  const until = (shots, limit) => hooks(page, async (s, [want, most]) => {
+    const fired = [];
+    let had = s.gun().outsideShots;
+    for (let i = 0; i < most * 10 && had < want; i++) {
+      await s.advance(100);
+      const now = s.gun().outsideShots;
+      if (now > had) fired.push({ at: s.game.elapsed, flash: s.gun().hisFlash, loud: s.gun().outsideLoud });
+      had = now;
+    }
+    return fired;
+  }, [shots, limit]);
+
+  // nothing for the first eight seconds of the period
+  expect(await gun(page)).toMatchObject({ outsideShots: 0, hisFlash: false, volley: { next: 8, left: 0 } });
+  expect(await clock()).toBeLessThan(7);
+  await hooks(page, async (s) => { while (s.game.elapsed < 7.6) await s.advance(100); });
+  expect(await gun(page)).toMatchObject({ outsideShots: 0, hisFlash: false });
+  const cuesBefore = (await hooks(page, (s) => s.audio.cues())).filter((c) => c === 'gunshot').length;
+
+  // then the first shot: the recording, a flash at his muzzle, and a line for those who can't hear it
+  const [first] = await until(1, 2);
+  expect(first.at).toBeGreaterThanOrEqual(8);
+  expect(first.at).toBeLessThan(8.15);
+  expect(first.flash).toBe(true);
+  expect((await hooks(page, (s) => s.audio.cues())).filter((c) => c === 'gunshot').length).toBe(cuesBefore + 1);
+  await expect(lastLog(page)).toHaveText('Outside, the man with the pistol fires it into the air.');
+  // (the windows are shut: it comes through the glass, a good deal quieter than it is)
+  expect(first.loud).toBe(0);
+  // (the flash is gone again at once, and he still has the thing)
+  await hooks(page, (s) => s.advance(250));
+  expect(await gun(page)).toMatchObject({ hisFlash: false, where: 'outside', outside: true, held: false });
+
+  // the rest of the burst: one to three more, each 1.0 to 3.1 seconds after the one before
+  const burst = [first];
+  for (;;) {
+    const left = (await gun(page)).volley.left;
+    if (!left) break;
+    const [next] = await until(burst.length + 1, 4);
+    expect(next, 'a shot was due and did not come').toBeTruthy();
+    const gap = next.at - burst.at(-1).at;
+    expect(gap).toBeGreaterThan(0.99);
+    expect(gap).toBeLessThan(3.21);
+    // (in whole tenths of a second, give or take the frame it fell in)
+    const off = Math.abs(gap * 10 - Math.round(gap * 10));
+    expect(off < 0.05 || Math.round(gap * 10) >= 10).toBe(true);
+    burst.push(next);
+  }
+  expect(burst.length).toBeGreaterThanOrEqual(2);
+  expect(burst.length).toBeLessThanOrEqual(4);
+  // one line in the log for the burst, not one for every shot
+  expect(await page.locator('#log').evaluate((log) => log.textContent.split('fires it into the air').length - 1)).toBe(1);
+
+  // and then nothing until 48 seconds after the last of them
+  const due = (await gun(page)).volley.next;
+  expect(due - burst.at(-1).at).toBeGreaterThan(47.89);
+  expect(due - burst.at(-1).at).toBeLessThan(48.01);
+  expect(await until(burst.length + 1, 6)).toEqual([]);
+
+  // paused, the clock stands still and so does he
+  await hooks(page, (s) => { s.fastForward(s.gun().volley.next - s.game.elapsed - 0.6); });
+  await hooks(page, (s) => s.advance(100));
+  expect((await gun(page)).outsideShots).toBe(burst.length);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pauseOverlay')).toBeVisible();
+  await play(page, 4);
+  expect((await gun(page)).outsideShots).toBe(burst.length);
+  await page.locator('#resumeBtn').click();
+  await expect(page.locator('#pauseOverlay')).toBeHidden();
+  // (his window is opened while he waits: the next one is heard as what it is)
+  await atTheWindow(page);
+  await page.keyboard.press('e');
+  const [second] = await until(burst.length + 1, 4);
+  expect(second, 'the second burst did not begin').toBeTruthy();
+  expect(second.at).toBeGreaterThan(due - 0.01);
+  expect(second.at).toBeLessThan(due + 2.5);
+  expect(await page.locator('#log').evaluate((log) => log.textContent.split('fires it into the air').length - 1)).toBe(2);
+  await play(page, 1);
+  const open = (await until(burst.length + 2, 4))[0];
+  expect(open.loud).toBeGreaterThan(0.85);
+
+  // asked for it, he stops: he is handing it over, and after that it is not his to fire
+  const before = (await gun(page)).outsideShots;
+  await atTheWindow(page);
+  await page.keyboard.press('q');
+  expect((await gun(page)).where).toBe('asked');
+  await play(page, 2.5);
+  expect(await gun(page)).toMatchObject({ where: 'held', held: true, hisFlash: false });
+  await hooks(page, (s) => { s.fastForward(60); });
+  await play(page, 6);
+  expect((await gun(page)).outsideShots).toBe(before);
 });
 
 test('when the last student in the room goes down, there is nobody left to teach', async ({ page }) => {

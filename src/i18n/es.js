@@ -589,6 +589,7 @@ export default {
     hangmanLost: 'El muñeco está ahorcado. La palabra era {word}.',
     hangmanWiped: 'Borras la pizarra.',
     windowShut: 'Bajas la ventana.',
+    gunOutside: 'Fuera, el hombre de la pistola dispara al aire.',
     gunAsked: 'Le pides la pistola al hombre de la ventana. «{line}»',
     gunTaken: 'Te la pasa por la ventana. Tienes una pistola: {count} balas.',
     gunHit: '¡PUM! {name} cae al suelo, y ahí se queda el resto de la clase.',

@@ -589,6 +589,7 @@ export default {
     hangmanLost: 'Le bonhomme est pendu. Le mot était {word}.',
     hangmanWiped: 'Vous effacez le tableau.',
     windowShut: 'Vous rabaissez la fenêtre.',
+    gunOutside: 'Dehors, l’homme au pistolet tire en l’air.',
     gunAsked: 'Vous demandez son pistolet à l’homme à la fenêtre. « {line} »',
     gunTaken: 'Il vous le passe par la fenêtre. Vous avez un pistolet : {count} balles.',
     gunHit: 'PAN ! {name} tombe par terre, et y reste jusqu’à la fin du cours.',

@@ -78,6 +78,11 @@ export function windowNear(z) {
   return { index, z: windows[index].mid, open: lets(index) > 0.5 };
 }
 
+/** How much of what is outside the windows are letting in: 0 with every one of them shut, 1 with one wide open (or gone). */
+export function lettingIn() {
+  return windows.reduce((most, _, index) => Math.max(most, lets(index)), 0);
+}
+
 /** Lifts a window's sash, or pulls it down again. @param {number} index */
 export function toggleWindow(index) {
   const w = windows[index];

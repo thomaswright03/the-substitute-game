@@ -2,6 +2,8 @@
 // sign: the same man every period, in front of the third window. Open that window and ask him for
 // it ("Can I have that?", "Give me that") and he hands it in. After that it is in the teacher's right hand, with
 // six rounds in it, and the fire key fires it at whoever is in the crosshairs.
+// Until then he does not just hold it: every so often he fires it into the air, a few shots at a
+// time (volley.js is when), which is heard in the room, and better with a window open.
 // It is a cartoon: there is a bang and a flash, and a student who is hit goes over backwards and
 // lies there with their eyes going round for the rest of the period (yell.js lays them out). No
 // more than that. The rules of it (the rounds, who is out, what the report says) are in rules.js.
@@ -12,7 +14,7 @@ import { ROOM, STUDENTS } from './data.js';
 import { S, frozen, name } from './session.js';
 import { camera, scene, world } from './world.js';
 import { armedProtester, chanting } from './protest.js';
-import { windowNear } from './crowd.js';
+import { lettingIn, windowNear } from './crowd.js';
 import { handAction, holdInRightHand } from './hands.js';
 import { layOut } from './yell.js';
 import { currentContext, watchedStudent } from './aim.js';
@@ -24,11 +26,17 @@ import { pushLog } from './log.js';
 import { lookup, t } from './strings.js';
 import { emit } from './bus.js';
 import { asksForIt } from './asking.js';
+import { newVolleys, stepVolleys } from './volley.js';
 
 const HIS_SIZE = 1.25; // held up outside, it is drawn a little over life size: smaller than his head, and still to be seen from the room
 const ANSWER = 1.1; // seconds from the asking to his handing it over
 const PASS = 0.75; // ...and for it to come in through the window to the teacher's hand
 const FLASH = 0.07; // seconds the muzzle flash shows
+const HIS_FLASH = 0.11; // ...and his, which has to be seen from across a room and through a window
+const HIS_AIM = -1.2; // radians: how he holds it, the barrel up in the air
+const KICK = 0.3; // seconds his hand takes to come back from a shot
+const THROUGH_GLASS = 0; // how loud his shots are with every window shut (0 to 1: audio.js makes a quarter of full of 0)
+const THROUGH_OPEN = 0.9; // ...and with one wide open
 
 /** @typedef {'outside' | 'asked' | 'passing' | 'held'} Where */
 const gun = {
@@ -36,12 +44,18 @@ const gun = {
   where: 'outside',
   t: 0, // seconds since it was asked for, or since he let go of it
   flash: 0, // seconds of muzzle flash left
+  hisFlash: 0, // ...and of his, outside
+  kick: 0, // seconds left of his hand's jump at a shot
+  outside: 0, // shots he has fired into the air this period
+  loud: 0, // how loud the last of them was made (0 to 1)
   /** @type {number} which window it comes in by */
   by: 0,
   shown: -1, // the rounds the pips were last drawn for
 };
-/** @type {{his: THREE.Group, mine: THREE.Group, flash: THREE.Object3D, from: THREE.Vector3} | null} the one he holds, the one the teacher does, and where the pass set off from */
+/** @type {{his: THREE.Group, mine: THREE.Group, flash: THREE.Object3D, hisFlash: THREE.Object3D, from: THREE.Vector3} | null} the one he holds, the one the teacher does, the flash at the muzzle of each, and where the pass set off from */
 let made = null;
+/** When he next fires into the air (volley.js). */
+let volleys = newVolleys();
 const tmp = new THREE.Vector3(), sill = new THREE.Vector3();
 
 /** A pistol, life size: its grip at the origin going down, its barrel pointing down -z. */
@@ -67,17 +81,27 @@ function pistol() {
   return g;
 }
 
-/** The flash at the muzzle: a burst of light, there and gone. */
-function muzzleFlash() {
+/**
+ * The flash at the muzzle: a burst of light, there and gone.
+ * @param {boolean} lit whether it lights what is round it (in the room it does; outside, in daylight, there is no need)
+ * @param {number} [size] how big it is drawn, 1 for the teacher's
+ */
+function muzzleFlash(lit, size = 1) {
   const g = new THREE.Group();
   const fire = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.4, 1.1), transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false });
   for (let i = 0; i < 3; i++) {
-    const blade = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.05), fire);
+    const blade = new THREE.Mesh(new THREE.PlaneGeometry(0.16 * size, 0.05 * size), fire);
     blade.rotation.z = (i / 3) * Math.PI;
     g.add(blade);
   }
-  const light = new THREE.PointLight(0xffd58a, 2.5, 6, 2);
-  g.add(light);
+  // (seen from the side, as his is, the flash is a tongue of it out of the barrel)
+  if (!lit) {
+    const tongue = new THREE.Mesh(new THREE.PlaneGeometry(0.07 * size, 0.2 * size), fire);
+    tongue.rotation.set(Math.PI / 2, Math.PI / 2, 0);
+    tongue.position.z = -0.08 * size;
+    g.add(tongue);
+  }
+  if (lit) g.add(new THREE.PointLight(0xffd58a, 2.5, 6, 2));
   g.position.set(0, 0.048, -0.2);
   g.visible = false;
   g.traverse((o) => { o.frustumCulled = false; o.userData.noAO = true; });
@@ -90,8 +114,8 @@ function backOutside() {
   if (!made || !hand) return;
   hand.parent.add(made.his);
   made.his.position.copy(hand.at);
-  // seen side-on from the classroom, pointing along the wall and up a little, the way it is waved about
-  made.his.rotation.set(0.35, Math.PI, 0);
+  // seen side-on from the classroom, the barrel up in the air
+  made.his.rotation.set(HIS_AIM, Math.PI, 0);
   made.his.scale.setScalar(HIS_SIZE);
   made.his.visible = true;
 }
@@ -99,10 +123,11 @@ function backOutside() {
 /** Builds the two pistols: his, up in his fist outside, and the one for the teacher's hand. */
 export function buildGun() {
   const his = pistol(), mine = pistol();
-  const flash = muzzleFlash();
+  const flash = muzzleFlash(true), hisFlash = muzzleFlash(false, 2.2);
   mine.add(flash);
+  his.add(hisFlash);
   for (const model of [his, mine]) model.traverse((o) => { o.raycast = () => {}; o.userData.noAO = true; });
-  made = { his, mine, flash, from: new THREE.Vector3() };
+  made = { his, mine, flash, hisFlash, from: new THREE.Vector3() };
   backOutside();
 }
 
@@ -140,6 +165,28 @@ function askForGun() {
   heckle(line, 0, { x: ROOM.halfWidth + 0.9, z: hand.at.z }, 1.4);
   emit('rulesChanged');
   return true;
+}
+
+/* ---------------- what he does with it ---------------- */
+
+/** Whether he is out there with it in his hand, able to fire it: not while he is handing it over, or once he has, or once he is somebody else. */
+function hisToFire() {
+  const hand = armedProtester();
+  return gun.where === 'outside' && !!made && !!hand && hand.parent.visible && S.game.phase !== 'over';
+}
+
+/** One shot into the air. @param {boolean} first whether it is the first of a burst */
+function fireInTheAir(first) {
+  const hand = armedProtester();
+  if (!hand) return;
+  gun.outside++;
+  gun.hisFlash = HIS_FLASH;
+  gun.kick = KICK;
+  if (made) made.hisFlash.visible = true;
+  // heard from where he stands: through the glass it is a pop, with a window open it is a gunshot
+  gun.loud = THROUGH_GLASS + (THROUGH_OPEN - THROUGH_GLASS) * lettingIn();
+  play('gunshot', { from: { x: hand.at.x, z: hand.at.z }, loud: gun.loud });
+  if (first) pushLog(t('log.gunOutside'));
 }
 
 /* ---------------- using it ---------------- */
@@ -218,7 +265,20 @@ export function updateGun(dt) {
   if (gun.flash > 0) gun.flash -= dt;
   made.flash.visible = gun.flash > 0;
   if (gun.flash > 0) made.flash.rotation.z += dt * 40;
+  if (gun.hisFlash > 0) gun.hisFlash -= dt;
+  if (gun.hisFlash <= 0 || gun.where !== 'outside') made.hisFlash.visible = false;
   if (!S.running || S.paused) return;
+  // every so often he fires it into the air (by the game's clock, which stops when the game does)
+  if (gun.where === 'outside') {
+    const first = volleys.left <= 0;
+    if (stepVolleys(volleys, S.game.elapsed, Math.random, hisToFire())) fireInTheAir(first);
+    // (his hand jumps with each shot, and comes back)
+    if (gun.kick > 0) gun.kick = Math.max(0, gun.kick - dt);
+    const k = gun.kick / KICK;
+    made.his.rotation.x = HIS_AIM + k * k * 0.5;
+    const hand = armedProtester();
+    if (hand) made.his.position.y = hand.at.y + k * k * 0.05;
+  }
   if (gun.where === 'asked') {
     gun.t += dt;
     if (gun.t >= ANSWER) {
@@ -255,8 +315,9 @@ export function updateGun(dt) {
 /** A new period: it is back in his fist outside, and the teacher's hand is empty. */
 export function resetGun() {
   gun.where = 'outside';
-  gun.t = gun.flash = 0;
+  gun.t = gun.flash = gun.hisFlash = gun.kick = gun.outside = gun.loud = 0;
   gun.shown = -1;
+  volleys = newVolleys();
   holdInRightHand(null);
   backOutside();
   $('ammoPill').hidden = true;
@@ -281,6 +342,11 @@ export function gunNow() {
     long: made ? 0.2 * made.his.scale.x : 0, // metres, muzzle to the back of the slide
     inHand: !!made && !!made.mine.parent,
     flash: gun.flash > 0,
+    // his shots into the air: how many this period, whether the flash of one is showing, and when the next is due
+    outsideShots: gun.outside,
+    outsideLoud: gun.loud,
+    hisFlash: !!made && made.hisFlash.visible,
+    volley: { ...volleys },
   };
 }
 

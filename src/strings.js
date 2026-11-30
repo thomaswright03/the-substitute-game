@@ -615,6 +615,7 @@ const EN = {
     hangmanLost: 'The man is hanged. The word was {word}.',
     hangmanWiped: 'You wipe the board.',
     windowShut: 'You pull the window down.',
+    gunOutside: 'Outside, the man with the pistol fires it into the air.',
     gunAsked: 'You ask the man at the window for his pistol. “{line}”',
     gunTaken: 'He hands it in through the window. You have a pistol: {count} rounds.',
     gunHit: 'BANG. {name} goes down, and is out for the period.',
