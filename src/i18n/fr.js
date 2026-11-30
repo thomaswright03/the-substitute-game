@@ -574,6 +574,8 @@ export default {
     gunTaken: 'Il vous le passe par la fenêtre. Vous avez un pistolet : {count} balles.',
     gunHit: 'PAN ! {name} tombe par terre, et y reste jusqu’à la fin du cours.',
     gunMissed: 'PAN ! Raté : personne n’est touché.',
+    gunTripleT: 'PAN ! Triple T vacille en arrière. Maintenant, c’est vous qu’il veut.',
+    gunTripleTAgain: 'PAN ! Triple T vacille, et continue de vous regarder.',
     gunGlass: 'PAN ! La vitre l’arrête : dehors, personne n’est touché.',
     gunProtester: 'PAN ! Un des hommes dehors tombe par terre, et y reste.',
     gunEmpty: 'Clic. Il est vide.',

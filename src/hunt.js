@@ -47,6 +47,15 @@ export function newHunt(x, z) {
   return { x, z, yaw: Math.PI, rest: STANDS, target: null, after: 0, slipped: null, lunge: null, near: new Map(), dodges: new Map(), threat: { x, z, next: { x, z }, after: null, chased: 0 } };
 }
 
+/** He gives the class up (something else has his attention now): nobody is being gone after, and he stays where he is. @param {Hunt} h */
+export function callOff(h) {
+  h.target = null;
+  h.after = 0;
+  h.lunge = null;
+  h.near.clear();
+  seen(h, null, 0);
+}
+
 /** Whether he has stopped walking and started running. @param {Hunt} h */
 export function charging(h) {
   return h.rest <= 0 && h.after > STALKS_FOR;

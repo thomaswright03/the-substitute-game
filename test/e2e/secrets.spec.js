@@ -175,6 +175,106 @@ test('in the corridor: the bat, a long quiet, one frightened voice, four seconds
   expect(await hooks(page, (s) => s.tripleT().door)).toBe('down');
 });
 
+test('with the pistol in hand, a student can be shot during his visit, and a round in Triple T brings him straight for the teacher', async ({ page }) => {
+  test.slow();
+  await fakeMicrophone(page);
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await hooks(page, (s) => { s.holdTime(); s.rules.takeGun(s.game); });
+  const frames = (ms, n = 1) => hooks(page, async (s, [each, times]) => { for (let i = 0; i < times; i++) await s.advance(each); }, [ms, n]);
+  await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  await page.evaluate(() => window.__mic.say('triple tea is in the house'));
+  await frames(250, 12);
+
+  // while he is still in the corridor there is nothing to aim at, and the pistol stays as it is
+  expect(await hooks(page, (s) => s.tripleT().act)).toBe('knock');
+  await expect(page.locator('#stage')).not.toHaveClass(/fightBack/);
+  await expect(page.locator('#crosshair')).toBeHidden();
+  await page.keyboard.press('x');
+  await frames(0, 2);
+  expect(await hooks(page, (s) => s.game.gun.rounds)).toBe(6);
+
+  // the door goes: the crosshairs are back, for as long as there is a pistol to point
+  await hooks(page, async (s) => {
+    for (let i = 0; i < 90 && s.tripleT().act === 'knock'; i++) await s.advance(250);
+  });
+  await frames(250, 4);
+  expect(await hooks(page, (s) => s.tripleT())).toMatchObject({ act: 'hunting', floored: [], after: null });
+  await expect(page.locator('#stage')).toHaveClass(/fightBack/);
+  await expect(page.locator('#crosshair')).toBeVisible();
+
+  // a student, shot as they run: down like any other, out for the period, and not his to chase
+  await hooks(page, async (s) => {
+    const head = s.world.students.steve.userData.headWorld;
+    s.lookAt(head.x, head.y - 0.3, head.z, head.x + (head.x > 0 ? -1.1 : 1.1), head.z);
+    await s.advance(0);
+    await s.advance(0);
+  });
+  await page.keyboard.press('x');
+  await frames(0, 2);
+  expect(await hooks(page, (s) => ({ rounds: s.game.gun.rounds, steve: { shot: s.game.students.steve.shot, removed: s.game.students.steve.removed }, act: s.tripleT().act }))).toEqual({ rounds: 5, steve: { shot: true, removed: true }, act: 'hunting' });
+  await expect(page.locator('#log')).toContainText('BANG. Steve goes down, and is out for the period.');
+
+  // and a round in him, where he stands in the doorway: he rocks back, and it is the teacher he wants now
+  const upright = await hooks(page, (s) => s.scene.getObjectByName('tripleT').rotation.x);
+  await hooks(page, async (s) => {
+    const him = s.tripleT().at;
+    s.lookAt(him.x, 1.05, him.z, him.x, him.z - 2.6);
+    await s.advance(0);
+    await s.advance(0);
+  });
+  await page.keyboard.press('x');
+  await frames(0, 2);
+  await frames(100, 2);
+  const hit = await hooks(page, (s) => ({ now: s.tripleT(), rounds: s.game.gun.rounds, lean: s.scene.getObjectByName('tripleT').rotation.x, cues: s.audio.cues().slice(-4) }));
+  expect(hit.now).toMatchObject({ act: 'teacher', floored: [], after: null });
+  expect(hit.rounds).toBe(4);
+  expect(hit.lean).toBeLessThan(upright - 0.2);
+  expect(hit.cues).toEqual(expect.arrayContaining(['gunshot', 'stinger']));
+  expect(hit.now.at.z).toBeLessThanOrEqual(6.2 - 1);
+  await expect(page.locator('#log')).toContainText('BANG. Triple T rocks back on his heels. Now it is you he wants.');
+  await expect(page.locator('#log')).not.toContainText('Triple T flattens');
+
+  // the class is left standing, and keeps well away from him; he is upright again, and only looks
+  await frames(250, 12);
+  const after = await hooks(page, (s) => {
+    const him = s.tripleT().at;
+    return {
+      now: s.tripleT(),
+      lean: s.scene.getObjectByName('tripleT').rotation.x,
+      apart: Object.entries(s.world.students).filter(([id]) => !s.game.students[id].removed).map(([, g]) => Math.hypot(g.position.x - him.x, g.position.z - him.z)),
+    };
+  });
+  expect(after.now).toMatchObject({ act: 'teacher', floored: [] });
+  expect(after.lean).toBeCloseTo(upright, 5);
+  expect(after.apart).toHaveLength(7);
+  expect(Math.min(...after.apart)).toBeGreaterThan(3);
+
+  // another round changes nothing but the count: he is coming for the teacher already
+  await hooks(page, async (s) => {
+    const him = s.tripleT().at;
+    s.lookAt(him.x, 1.05, him.z, him.x, him.z - 2.6);
+    await s.advance(0);
+    await s.advance(0);
+  });
+  await page.keyboard.press('x');
+  await frames(0, 2);
+  expect(await hooks(page, (s) => ({ act: s.tripleT().act, rounds: s.game.gun.rounds }))).toEqual({ act: 'teacher', rounds: 3 });
+  await expect(page.locator('#log')).toContainText('BANG. Triple T rocks back, and goes on looking at you.');
+
+  // and then it ends the way it always ends (once his eyes are out there is nothing to aim at)
+  await frames(250, 56);
+  await expect(page.locator('#stage')).toHaveClass(/blackout/);
+  await expect(page.locator('#stage')).not.toHaveClass(/fightBack/);
+  await page.keyboard.press('x');
+  await frames(0, 2);
+  expect(await hooks(page, (s) => s.game.gun.rounds)).toBe(3);
+  await playToTheEnd(page);
+  await expect(page.locator('#endTitle')).toHaveText('Triple T Was in the House');
+  expect(await hooks(page, (s) => s.game.outcome.reason)).toBe('tripleT');
+});
+
 test('saying the words brings Triple T through the door, and nobody is left standing', async ({ page }) => {
   test.slow();
   await fakeMicrophone(page);

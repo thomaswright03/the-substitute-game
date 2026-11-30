@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { PORTALS, beginExit, doorPushed, getaways, inTimeout, isDashing, isLeaving, isRoaming, keepApart, onTheirFeet, reachedDesk, reachedStage, resetRoam, shove, stepRoam, wayBetween } from '../../src/roam.js';
-import { charging, newHunt, stepHunt } from '../../src/hunt.js';
+import { callOff, charging, newHunt, stepHunt } from '../../src/hunt.js';
 import { DESK_SPOT, ROOM, STAGE, TEACHER_DESK, TIMEOUT } from '../../src/data.js';
 import { DECOR_COLLIDERS } from '../../src/decor.js';
 
@@ -550,6 +550,36 @@ describe('Triple T going round the class', () => {
     assert.ok(h.threat.next.z < h.z - 2 && h.threat.chased > 2);
     // with nobody left, he says so
     assert.equal(stepHunt(h, [], 0.1, rnd).nobody, true);
+  });
+
+  test('called off (a round has found him), he is after nobody: the class keeps its distance and is left standing', () => {
+    resetRoam();
+    const roll = dice(99);
+    const h = newHunt(ROOM.doorX, ROOM.backZ - 1);
+    h.rest = 0;
+    ids.forEach((id) => stepRoam(id, 'wander', chairs[id], 0, 0, roll, true, h.threat));
+    for (let t = 0; t < 3; t += 1 / 30) {
+      ids.forEach((id) => stepRoam(id, 'wander', chairs[id], 1 / 30, 0, roll, true, h.threat));
+      keepApart();
+      stepHunt(h, onTheirFeet(), 1 / 30, roll);
+    }
+    assert.ok(h.target && h.threat.after === h.target && h.threat.chased > 1);
+    callOff(h);
+    assert.deepEqual({ target: h.target, after: h.threat.after, chased: h.threat.chased, next: h.threat.next }, { target: null, after: null, chased: 0, next: { x: h.x, z: h.z } });
+    // he stays where he is from now on; they go on keeping away from where that is, and nobody comes near
+    const at = { x: h.x, z: h.z };
+    for (let t = 0; t < 20; t += 1 / 30) {
+      const before = Object.fromEntries(onTheirFeet().map((o) => [o.id, o]));
+      for (const id of ids) {
+        const to = stepRoam(id, 'wander', chairs[id], 1 / 30, 0, roll, true, h.threat);
+        if (isDashing(id)) continue;
+        assert.ok(Math.hypot(to.x - at.x, to.z - at.z) >= Math.hypot(before[id].x - at.x, before[id].z - at.z) - 1e-6, `${id} came nearer`);
+      }
+      keepApart();
+    }
+    assert.equal(onTheirFeet().length, ids.length);
+    for (const o of onTheirFeet()) assert.ok(Math.hypot(o.x - at.x, o.z - at.z) > 1.5, `${o.id} is ${Math.hypot(o.x - at.x, o.z - at.z).toFixed(1)} m from him`);
+    resetRoam();
   });
 
   test('one who gets past him is left alone while there is anybody else; nobody gets past him for ever', () => {

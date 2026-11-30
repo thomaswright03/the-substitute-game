@@ -602,6 +602,8 @@ const EN = {
     gunTaken: 'He hands it in through the window. You have a pistol: {count} rounds.',
     gunHit: 'BANG. {name} goes down, and is out for the period.',
     gunMissed: 'BANG. A miss: nobody is hit.',
+    gunTripleT: 'BANG. Triple T rocks back on his heels. Now it is you he wants.',
+    gunTripleTAgain: 'BANG. Triple T rocks back, and goes on looking at you.',
     gunGlass: 'BANG. The window glass stops it: nobody out there is hit.',
     gunProtester: 'BANG. One of the men outside goes down, and stays down.',
     gunEmpty: 'Click. It’s empty.',

@@ -574,6 +574,8 @@ export default {
     gunTaken: 'Te la pasa por la ventana. Tienes una pistola: {count} balas.',
     gunHit: '¡PUM! {name} cae al suelo, y ahí se queda el resto de la clase.',
     gunMissed: '¡PUM! Fallas: no le das a nadie.',
+    gunTripleT: '¡PUM! Triple T se tambalea hacia atrás. Ahora es a ti a quien quiere.',
+    gunTripleTAgain: '¡PUM! Triple T se tambalea, y te sigue mirando.',
     gunGlass: '¡PUM! El cristal de la ventana la para: fuera no le das a nadie.',
     gunProtester: '¡PUM! Uno de los hombres de fuera cae al suelo, y ahí se queda.',
     gunEmpty: 'Clic. Está vacía.',

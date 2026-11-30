@@ -34,6 +34,7 @@ import { emit } from './bus.js';
 import { asksForIt } from './asking.js';
 import { newVolleys, stepVolleys } from './volley.js';
 import { crossesWall } from './sightline.js';
+import { shootTripleT, tripleTAbout, tripleTOnLine } from './triplet.js';
 
 const HIS_SIZE = 1.25; // held up outside, it is drawn a little over life size: smaller than his head, and still to be seen from the room
 const ANSWER = 1.1; // seconds from the asking to his handing it over
@@ -61,7 +62,7 @@ const gun = {
   shown: -1, // the rounds the pips were last drawn for
   /** @type {string | null} the student the pistol is pointing at this frame, while the teacher has it */
   target: null,
-  /** @type {'protester' | 'glass' | null} what the last shot that hit no student hit instead, until the log has said so */
+  /** @type {'protester' | 'glass' | 'tripleT' | null} what the last shot that hit no student hit instead, until the log has said so */
   struck: null,
   dropped: 0, // protesters shot this period
 };
@@ -273,23 +274,24 @@ function deskOnLine() {
 function inTheSights() {
   takeAim();
   const student = studentOnLine();
-  // (a desk or a chair between the two of them takes it instead)
-  return student && deskOnLine() > student.far ? student.id : null;
+  // (a desk or a chair between the two of them takes it instead; and so does a visitor with a bat)
+  return student && deskOnLine() > student.far && tripleTOnLine(sight) > student.far ? student.id : null;
 }
 
-/** @typedef {{kind: 'student', id: string} | {kind: 'protester', man: number} | {kind: 'glass'} | {kind: 'nothing'}} Struck */
+/** @typedef {{kind: 'student', id: string} | {kind: 'protester', man: number} | {kind: 'glass'} | {kind: 'tripleT'} | {kind: 'nothing'}} Struck */
 /** @type {Struck} */
 const NOTHING = { kind: 'nothing' };
 
 /**
- * What a shot fired now would hit: a student; or, if the line leaves the room by an open window
+ * What a shot fired now would hit: a student; or Triple T, if he is in the room and nearer; or, if the line leaves the room by an open window
  * with nothing in its way, one of the men outside; or the glass of a window that is shut (which
  * stops it); or nothing that matters (a desk, a wall, the ceiling).
  * @returns {Struck}
  */
 function lineOfFire() {
   takeAim();
-  const student = studentOnLine(), desk = deskOnLine();
+  const student = studentOnLine(), desk = deskOnLine(), him = tripleTOnLine(sight);
+  if (him < desk && (!student || him < student.far)) return { kind: 'tripleT' };
   if (student && student.far < desk) return { kind: 'student', id: student.id };
   // out of the room, by the window wall?
   const o = sight.ray.origin, d = sight.ray.direction;
@@ -312,9 +314,17 @@ export function gunTarget() {
   return gun.target;
 }
 
+/**
+ * Whether the pistol is in the teacher's hand and can be fired: whenever the class is not held
+ * still, and also while Triple T has the run of the room (it is the one thing left to do).
+ */
+export function gunReady() {
+  return S.running && S.game.gun.held && (!frozen() || tripleTAbout());
+}
+
 /** The fire key: at whoever the crosshairs are on (from any distance), or at nothing. */
 export function fireAction() {
-  if (!S.running || frozen() || S.seatChartOpen || !S.game.gun.held) return;
+  if (!gunReady() || S.seatChartOpen) return;
   const aim = lineOfFire();
   const came = R.fire(S.game, aim.kind === 'student' ? aim.id : null);
   // a round that went out of an open window: the man it met drops (the log says so when it says BANG)
@@ -322,7 +332,7 @@ export function fireAction() {
     if (aim.kind === 'protester' && dropProtester(aim.man)) {
       gun.struck = 'protester';
       gun.dropped++;
-    } else gun.struck = aim.kind === 'glass' ? 'glass' : null;
+    } else gun.struck = aim.kind === 'glass' || aim.kind === 'tripleT' ? aim.kind : null;
   }
   emit('rulesChanged');
 }
@@ -354,7 +364,9 @@ export function gunHit(id) {
 /** It went off, and no student was hit: a miss, the glass of a shut window, or one of the men outside. */
 export function gunMissed() {
   bang();
-  pushLog(t(gun.struck === 'protester' ? 'log.gunProtester' : gun.struck === 'glass' ? 'log.gunGlass' : 'log.gunMissed'));
+  // (a round in Triple T is not a miss, and not much use either: the first one brings him for the teacher)
+  if (gun.struck === 'tripleT') pushLog(t(shootTripleT() ? 'log.gunTripleT' : 'log.gunTripleTAgain'));
+  else pushLog(t(gun.struck === 'protester' ? 'log.gunProtester' : gun.struck === 'glass' ? 'log.gunGlass' : 'log.gunMissed'));
   gun.struck = null;
   gasps(2);
 }
@@ -392,7 +404,7 @@ function showRounds() {
 export function updateGun(dt) {
   showRounds();
   // who it is pointing at, for the prompt (somebody already on the floor is nobody to shoot)
-  const aimed = S.running && S.game.gun.held && !frozen() ? inTheSights() : null;
+  const aimed = gunReady() ? inTheSights() : null;
   gun.target = aimed && !S.game.students[aimed].removed ? aimed : null;
   if (!made) return;
   if (gun.flash > 0) gun.flash -= dt;
@@ -464,7 +476,7 @@ export function resetGun() {
 
 /** Where the pistol is, as a few characters that change whenever what the prompts say about it should. */
 export function gunKey() {
-  return gun.where + S.game.gun.rounds + (canAskForGun() ? '?' : '') + (gun.target || '');
+  return gun.where + S.game.gun.rounds + (canAskForGun() ? '?' : '') + (gunReady() ? '!' : '') + (gun.target || '');
 }
 
 /** Where the pistol is and what is left in it (for the tests). */
