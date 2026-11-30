@@ -89,8 +89,6 @@
       </div>
       <div class="btnRow">
         <button class="iconBtn" id="pauseBtn" type="button" aria-label="Pause" title="Pause" data-i18n-attr="aria-label:hud.pause;title:hud.pause"><svg class="ico" aria-hidden="true"><use href="#i-pause"></use></svg></button>
-        <button class="iconBtn" id="muteBtn" type="button" aria-pressed="false" aria-label="Mute" title="Mute" data-i18n-attr="aria-label:settings.mute;title:settings.mute"><svg class="ico" aria-hidden="true"><use href="#i-sound" data-sound-icon></use></svg></button>
-        <button class="iconBtn" id="fullscreenBtn" type="button" aria-label="Fullscreen" title="Fullscreen" data-i18n-attr="aria-label:hud.fullscreen;title:hud.fullscreen"><svg class="ico" aria-hidden="true"><use href="#i-full"></use></svg></button>
       </div>
     </header>
 
@@ -134,7 +132,7 @@
     <div class="bottomBar" id="bottomBar">
       <div class="joystick" id="joystick" aria-hidden="true"><div class="knob" id="knob"></div></div>
       <div class="log" id="log" role="log" aria-live="polite"></div>
-      <div class="hint" id="hint" data-i18n="hud.hintKeys">WASD move · ←/→ or mouse turn · E help · F discipline · R seats · Q roll call · Esc pause</div>
+      <div class="handSlots" id="handSlots"><div class="handSlot" id="handLeft" hidden></div><div class="handSlot" id="handRight" hidden></div></div>
       <div class="actions" id="actions">
         <button class="actBtn primary" id="actPrimary" type="button" hidden></button>
         <button class="actBtn danger" id="actDiscipline" type="button" hidden></button>
@@ -323,11 +321,16 @@
             <button class="btn secondary small" id="pauseHelpBtn" type="button" data-open="helpOverlay"><svg class="ico" aria-hidden="true"><use href="#i-book"></use></svg><span data-i18n="start.rulesTitle">How to play</span></button>
             <button class="btn secondary small" id="pauseSettingsBtn" type="button" data-open="settingsOverlay"><svg class="ico" aria-hidden="true"><use href="#i-gear"></use></svg><span data-i18n="settings.title">Settings</span></button>
           </div>
+          <div class="pauseIcons">
+            <button class="iconBtn" id="muteBtn" type="button" aria-pressed="false" aria-label="Mute" title="Mute" data-i18n-attr="aria-label:settings.mute;title:settings.mute"><svg class="ico" aria-hidden="true"><use href="#i-sound" data-sound-icon></use></svg></button>
+            <button class="iconBtn" id="fullscreenBtn" type="button" aria-label="Fullscreen" title="Fullscreen" data-i18n-attr="aria-label:hud.fullscreen;title:hud.fullscreen"><svg class="ico" aria-hidden="true"><use href="#i-full"></use></svg></button>
+          </div>
           <div class="linkRow">
             <button class="linkBtn" id="restartFromPause" type="button" data-i18n="pause.restart">Restart the period</button>
             <button class="linkBtn" id="pauseMenuBtn" type="button" data-i18n="pause.menu">Back to menu</button>
           </div>
         </div>
+        <div class="hint" id="hint" data-i18n="hud.hintKeys">WASD move · ←/→ or mouse turn · E help · F discipline · R seats · Q roll call · Esc pause</div>
       </div>
     </div>
 
