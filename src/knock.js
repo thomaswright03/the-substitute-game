@@ -47,3 +47,47 @@ export function knockedAt(t) {
   }
   return { back: 0, tilt: 0, lift: 0, home: 1, down: false, over: true };
 }
+
+/** Metres from the soles of a student's feet to the top of their head, lying on the floor (the tallest of them, and a little over). */
+export const BODY = 1.75;
+/** Metres the line of them, feet to head, is kept from every wall: they lie with their arms and legs thrown out. */
+export const SPRAWL = 0.45;
+// Which way to try, when the way they were knocked would put them through a wall: as near to it
+// as will do, to one side and then the other, and at the last straight back the way it came.
+const TURNS = [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180].map((deg) => (deg * Math.PI) / 180);
+const FARS = [1, 0.5, 0]; // ...and how far of the full throw, before turning any further
+const NEAR_ENOUGH = 1e-6;
+
+/**
+ * Where somebody knocked over at (x, z) lands, and which way they lie, so that all of them (feet
+ * to head, arms and legs thrown out) ends up inside the room: thrown the way they were knocked
+ * and as far as that if there is room for it, less far if not, and otherwise turned aside by as
+ * little as it takes. Somebody hard up against a wall comes away from it as they go down. They
+ * fall away from whatever hit them unless there is a wall there.
+ * @param {number} x where they are
+ * @param {number} z
+ * @param {number} dx which way they were knocked (a unit vector on the floor)
+ * @param {number} dz
+ * @param {number} far metres they would be thrown, given the room
+ * @param {{minX: number, maxX: number, minZ: number, maxZ: number}} room the walls
+ * @returns {{dx: number, dz: number, toX: number, toZ: number}} which way they lie (feet to head), and where their feet end up
+ */
+export function fallInside(x, z, dx, dz, far, room) {
+  // (what is left of the floor once nobody may lie nearer a wall than their arms reach)
+  const minX = room.minX + SPRAWL, maxX = room.maxX - SPRAWL, minZ = room.minZ + SPRAWL, maxZ = room.maxZ - SPRAWL;
+  if (minX <= maxX && minZ <= maxZ) {
+    /** @param {number} px @param {number} pz */
+    const inside = (px, pz) => px >= minX - NEAR_ENOUGH && px <= maxX + NEAR_ENOUGH && pz >= minZ - NEAR_ENOUGH && pz <= maxZ + NEAR_ENOUGH;
+    for (const turn of TURNS) {
+      const cos = Math.cos(turn), sin = Math.sin(turn);
+      const wx = dx * cos - dz * sin, wz = dx * sin + dz * cos;
+      for (const share of FARS) {
+        // their feet end up where they are thrown to (or as near to it as the walls allow), and their head a body's length beyond
+        const toX = Math.max(minX, Math.min(maxX, x + wx * far * share)), toZ = Math.max(minZ, Math.min(maxZ, z + wz * far * share));
+        if (inside(toX + wx * BODY, toZ + wz * BODY)) return { dx: wx, dz: wz, toX, toZ };
+      }
+    }
+  }
+  // (nowhere to lie at all: a room smaller than they are. They drop where they stand.)
+  return { dx, dz, toX: x, toZ: z };
+}

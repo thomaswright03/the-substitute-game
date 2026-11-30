@@ -9,12 +9,16 @@
 // And when Triple T is in the house (triplet.js), he is out here as well. Every man of them
 // becomes him: the signs are gone, the chanting stops, there is a bat in every hand, and every
 // pair of eyes is on the teacher.
+//
+// And they can be shot, by a teacher with a pistol and a window open (gun.js): the man who is hit
+// drops where he stands, flat on his back, and lies there for the rest of the period.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import './three-setup.js';
 import { ROOM } from './data.js';
 import { canvasTexture, redrawTexture, seeded } from './textures.js';
 import { lookup, onLanguageChange, t } from './strings.js';
+import { meetsUpright } from './sightline.js';
 
 const ROWS = 8; // deep
 const FIRST_ROW = ROOM.halfWidth + 1.7; // metres: just beyond the wall
@@ -25,6 +29,10 @@ const GROUPS = 3; // the crowd bobs in this many groups, out of step with each o
 const SHEET = { cols: 2, rows: 6 }; // the sheet the signs are cut from
 const BANNER_Y = 2.42; // metres up: over their heads
 const ARMED_AT = 1.0; // how far along the wall the man with the pistol stands: in front of the third window from the board
+const HEAD_TOP = 1.77; // metres to the top of a man's head, for one of ordinary height (`tall` 1)
+const ACROSS = 0.42; // ...and how wide he is, for a bullet's purposes
+const DROP = 0.4; // seconds a man who has been shot takes to go down
+const LYING = 0.19; // metres the middle of him is off the ground, flat on his back
 
 const SKIN = [0xf1c9a5, 0xe0ac7e, 0xc68642, 0x8d5524, 0x5c3a21, 0xf6d6bd];
 // (no pink and no purple out there: not on a shirt, a card or in the ink)
@@ -35,7 +43,8 @@ const HAIR = [0x2a1d14, 0x4a3221, 0x6b4a2b, 0x111111, 0x9a9a9a, 0xb5892f, 0xd9d9
 /** Everything out there that is drawn in flat colour, and how bright each was made. @type {{material: THREE.MeshBasicMaterial, colour: THREE.Color}[]} */
 const paints = [];
 /**
- * @typedef {{x: number, z: number, tall: number, group: number, sign: boolean, fist: boolean, beard: boolean, bald: boolean, cap: boolean, armed?: boolean}} Man
+ * @typedef {{x: number, z: number, tall: number, group: number, sign: boolean, fist: boolean, beard: boolean, bald: boolean, cap: boolean, armed?: boolean, down?: number, parts?: {mesh: THREE.InstancedMesh, index: number, base: THREE.Matrix4}[], card?: {geometry: THREE.BufferGeometry, first: number}}} Man
+ *   (`down`: seconds since he was shot, when he has been; `parts`: each mesh he is drawn in, which of its copies is his, and how it stands; `card`: his sign's four corners in his group's sheet of them)
  * @typedef {object} Band one of the groups the crowd moves in
  * @property {THREE.Group} group
  * @property {THREE.Group} people the men, and their signs
@@ -48,6 +57,10 @@ const paints = [];
  */
 /** @type {Band[]} */
 const groups = [];
+/** @type {Man[]} every man out there */
+const everyone = [];
+/** @type {Man[]} ...and those of them who have been shot */
+const fallen = [];
 /** @type {THREE.Group | null} */
 let root = null;
 /** @type {THREE.Mesh | null} */
@@ -196,7 +209,8 @@ function faceLogs(g) {
   g.men.forEach((m, i) => {
     dummy.position.set(m.x, 0, m.z);
     dummy.rotation.set(0, Math.atan2(haunting.x - m.x, haunting.z - m.z), 0);
-    dummy.scale.setScalar(m.tall * 1.06);
+    // (a man who was shot is not there to turn into anybody)
+    dummy.scale.setScalar(m.down === undefined ? m.tall * 1.06 : 0);
     dummy.updateMatrix();
     for (const mesh of g.logMeshes) mesh.setMatrixAt(i, dummy.matrix);
   });
@@ -244,6 +258,7 @@ export function buildProtest(scene) {
 
   // one of them, in the front row and in plain sight through a window, has a pistol in his raised
   // hand where the others have a sign or a fist (gun.js puts it there, and has the teacher ask for it)
+  everyone.push(...men);
   const armed = men.filter((m) => m.x < FIRST_ROW + ROW_GAP / 2).reduce((best, m) => (Math.abs(m.z - ARMED_AT) < Math.abs(best.z - ARMED_AT) ? m : best));
   Object.assign(armed, { armed: true, sign: false, fist: true });
 
@@ -290,6 +305,7 @@ export function buildProtest(scene) {
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
         mesh.setColorAt(i, colour.setHex(tint(m)));
+        (m.parts || (m.parts = [])).push({ mesh, index: i, base: dummy.matrix.clone() });
       });
       mesh.frustumCulled = false;
       mesh.raycast = () => {};
@@ -321,6 +337,9 @@ export function buildProtest(scene) {
     if (holders.length) {
       const made = holders.map((m) => signGeometry(Math.floor(rnd() * SHEET.cols * SHEET.rows), m.x - 0.02, 2.45 * m.tall + 0.25, m.z + 0.24, (rnd() - 0.5) * 0.3));
       const geometry = mergeGeometries(made);
+      // (each card is four corners of it, in the order of the men who hold them)
+      geometry.userData.rest = Float32Array.from(geometry.attributes.position.array);
+      holders.forEach((m, i) => { m.card = { geometry, first: i * 4 }; });
       for (const material of [cards, backs]) {
         const mesh = new THREE.Mesh(geometry, material);
         mesh.frustumCulled = false;
@@ -352,7 +371,7 @@ export function buildProtest(scene) {
     group.add(people, turned);
     root.add(group);
     // (his hand: the top of that arm. What he holds moves with the men of his group, and goes when they turn)
-    if (mine.includes(armed)) armedHand = { parent: people, at: new THREE.Vector3(armed.x, 1.93 * armed.tall, armed.z + 0.24) };
+    if (mine.includes(armed)) armedHand = { parent: people, at: new THREE.Vector3(armed.x, 1.93 * armed.tall, armed.z + 0.24), index: men.indexOf(armed) };
     /** @type {Band} */
     const band = { group, people, signs, logs: turned, logMeshes, men: mine, phase: g * 2.1, faced: null };
     faceLogs(band);
@@ -394,6 +413,108 @@ export function updateProtest(dt) {
     g.signs.position.y = Math.max(0, Math.sin(time * 3.1 + g.phase)) * 0.16;
   }
   if (banner) banner.position.y = BANNER_Y + Math.sin(time * 1.6) * 0.04;
+  // the ones who have been shot: going down, and then lying still while the men round them bob
+  for (const m of fallen) {
+    m.down = Math.min(DROP, (m.down || 0) + dt);
+    lay(m, m.down / DROP);
+  }
+}
+
+/* ---------------- shot ---------------- */
+
+const laid = new THREE.Matrix4(), over = new THREE.Matrix4(), from = new THREE.Matrix4(), placed = new THREE.Matrix4();
+
+/**
+ * Draws a man as far over as `k` says: 0 standing, 1 flat on his back with his head away from the school.
+ * @param {Man} m
+ * @param {number} k
+ */
+function lay(m, k) {
+  const c = Math.max(0, Math.min(1, k)), eased = c * c * (3 - 2 * c);
+  // (about his own feet; and once he is down he does not rise and fall with the chanting)
+  const bob = groups[m.group] ? groups[m.group].group.position.y : 0;
+  laid.makeTranslation(m.x, (LYING - bob) * eased, m.z).multiply(over.makeRotationZ(-eased * Math.PI / 2)).multiply(from.makeTranslation(-m.x, 0, -m.z));
+  for (const part of m.parts || []) {
+    part.mesh.setMatrixAt(part.index, placed.multiplyMatrices(laid, part.base));
+    part.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
+/**
+ * His sign: gone from over the crowd when he goes down, and back in his hand for a new period.
+ * @param {Man} m
+ * @param {boolean} held
+ */
+function showCard(m, held) {
+  if (!m.card) return;
+  const position = m.card.geometry.attributes.position;
+  /** @type {Float32Array} */
+  const rest = m.card.geometry.userData.rest;
+  for (let i = m.card.first; i < m.card.first + 4; i++) {
+    if (held) position.setXYZ(i, rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2]);
+    else position.setXYZ(i, m.x, -50, m.z);
+  }
+  position.needsUpdate = true;
+}
+
+/**
+ * The man a line meets first, of those still standing out there as protesters: which one (for
+ * dropProtester), or -1 when it meets none of them. The line starts at (ox, oy, oz) and goes
+ * (dx, dy, dz), a unit vector.
+ * @param {number} ox @param {number} oy @param {number} oz
+ * @param {number} dx @param {number} dy @param {number} dz
+ */
+export function protesterOnLine(ox, oy, oz, dx, dy, dz) {
+  let best = -1, nearest = Infinity;
+  everyone.forEach((m, i) => {
+    // (not one who is down already, and not one who has turned into somebody else)
+    if (m.down !== undefined || (groups[m.group] && groups[m.group].logs.visible)) return;
+    const far = meetsUpright(ox, oy, oz, dx, dy, dz, m.x, m.z, HEAD_TOP * m.tall, ACROSS);
+    if (far !== null && far < nearest) {
+      nearest = far;
+      best = i;
+    }
+  });
+  return best;
+}
+
+/**
+ * One of them has been shot: he drops, and stays down for the rest of the period.
+ * @param {number} index which man (from protesterOnLine)
+ */
+export function dropProtester(index) {
+  const m = everyone[index];
+  if (!m || m.down !== undefined) return false;
+  m.down = 0;
+  fallen.push(m);
+  showCard(m, false);
+  // (should his group turn into Triple T later, there is one fewer of them to turn)
+  if (groups[m.group]) groups[m.group].faced = null;
+  if (root) root.userData.down = fallen.length;
+  return true;
+}
+
+/** Whether a man has been shot. @param {number} index */
+export function protesterDown(index) {
+  return !!everyone[index] && everyone[index].down !== undefined;
+}
+
+/** A new period: every one of them is back on his feet, sign in hand. */
+export function resetProtesters() {
+  for (const m of fallen) {
+    delete m.down;
+    lay(m, 0);
+    showCard(m, true);
+    if (groups[m.group]) groups[m.group].faced = null;
+  }
+  fallen.length = 0;
+  if (root) root.userData.down = 0;
+}
+
+/** The men in the front row: where each stands, and whether he is down and how far over (for the tests). */
+export function frontRow() {
+  return everyone.map((m, index) => ({ index, x: m.x, z: m.z, tall: m.tall * HEAD_TOP, down: m.down !== undefined, over: (m.down || 0) / DROP, armed: !!m.armed }))
+    .filter((m) => m.x < FIRST_ROW + ROW_GAP / 2);
 }
 
 /**
@@ -406,10 +527,10 @@ export function setProtestLight(k) {
   repaint();
 }
 
-/** @type {{parent: THREE.Group, at: THREE.Vector3} | null} */
+/** @type {{parent: THREE.Group, at: THREE.Vector3, index: number} | null} */
 let armedHand = null;
 
-/** The raised hand of the man with the pistol: the group of men it moves with, and where in that group it is. Null before the protest is built. */
+/** The raised hand of the man with the pistol: the group of men it moves with, where in that group it is, and which man he is. Null before the protest is built. */
 export function armedProtester() {
   return armedHand;
 }

@@ -14,7 +14,7 @@
 //    for most of it (which is when things get thrown).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { adjacentFriend, createGame } from '../../src/rules.js';
+import { adjacentFriend, createGame, report } from '../../src/rules.js';
 import { DEFAULT_DIFFICULTY } from '../../src/data.js';
 import { run, seeded } from './helpers.js';
 import { FIRST_TIMER, playWell } from './bot.js';
@@ -103,11 +103,20 @@ describe('balance', () => {
     assert.ok(facing / SEEDS >= 30, `faced the board only ${(facing / SEEDS).toFixed(0)} s a minute`);
   });
 
-  test('doing nothing still loses on Relaxed', () => {
+  test('doing nothing is still no way through Relaxed', () => {
+    // the bell finds the roll untaken; or, the odd time the whole class has walked out and the
+    // office has marked every one of them, an empty room and the worst report card there is
+    let untaken = 0;
     for (let seed = 1; seed <= 20; seed++) {
       const game = createGame({ rng: seeded(seed), difficulty: 'relaxed' });
       run(game, game.tuning.period + 5);
-      assert.equal(game.outcome.won, false, `seed ${seed}`);
+      assert.equal(game.phase, 'over', `seed ${seed}`);
+      if (game.outcome.reason === 'attendance') untaken++;
+      else {
+        assert.equal(game.counters.escapes, game.roster.length, `seed ${seed}: won with students in the room`);
+        assert.deepEqual([report(game).grade, report(game).score], ['D', 0], `seed ${seed}`);
+      }
     }
+    assert.ok(untaken >= 16, `the roll went untaken in only ${untaken} of 20`);
   });
 });

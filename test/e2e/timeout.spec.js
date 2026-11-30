@@ -2,7 +2,8 @@ import { test, expect } from '@playwright/test';
 import { activate, faceStudent, freezeRandomness, hooks, lastLog, openGame, startRound } from './helpers.js';
 
 // A timeout (what used to be detention): the student walks to the corner by the door and sits
-// there on a chair, facing the wall and crying, for the rest of the period.
+// there on the one chair, facing straight into the corner and crying, until somebody else is sent
+// (who takes the chair, while the first goes back to their own desk).
 
 // Lets `seconds` of play pass, half a second to a frame (frames are slow to draw in the tests).
 function play(page, seconds) {
@@ -38,7 +39,7 @@ test.beforeEach(async ({ page }) => {
   await hooks(page, (s) => s.holdTime());
 });
 
-test('a timeout sends the student to the corner by the door, to sit facing the wall and cry', async ({ page }) => {
+test('a timeout sends the student to the one chair in the corner, to sit facing into it and cry; the next one sent takes the chair', async ({ page }) => {
   test.slow();
   expect(await hooks(page, (s) => s.timeout())).toEqual([]);
   const seat = await hooks(page, (s) => ({ x: s.world.students.hughJass.position.x, z: s.world.students.hughJass.position.z }));
@@ -48,7 +49,7 @@ test('a timeout sends the student to the corner by the door, to sit facing the w
   await faceStudent(page, 'hughJass');
   await page.keyboard.press('f');
   await expect(page.locator('#discDetention')).toContainText('Timeout');
-  await expect(page.locator('#discDetentionNote')).toContainText('To the corner, facing the wall, for the rest of the period.');
+  await expect(page.locator('#discDetentionNote')).toContainText('To the chair in the corner, facing the wall. Whoever is in it goes back to their desk.');
   await expect(page.locator('#discDetentionNote')).toContainText('2 of 2 left');
   await page.keyboard.press('2');
   await expect(page.locator('#disciplineOverlay')).toBeHidden();
@@ -61,22 +62,25 @@ test('a timeout sends the student to the corner by the door, to sit facing the w
   expect(walking.seated).toEqual([]);
   expect(walking.y).toBeLessThan(0.05);
 
-  // then: on the chair right in the corner beside the door, turned to the left wall
+  // then: on the chair in the corner beside the door, turned 45 degrees to face the corner itself
   const sat = await untilSeated(page, 'hughJass');
   const room = await hooks(page, (s) => ({ door: s.scene.getObjectByName('timeoutCorner') !== undefined }));
   expect(room.door).toBe(true);
   expect(sat.x).toBeLessThan(-3.7);
   expect(sat.x).toBeGreaterThan(-4.6);
-  expect(sat.z).toBeGreaterThan(5.5);
-  expect(sat.yaw).toBeCloseTo(-Math.PI / 2, 5);
-  // sitting, not standing: hips at chair height, facing the wall (their head is nearer it than their hips)
+  expect(sat.z).toBeGreaterThan(5.3);
+  expect(sat.yaw).toBeCloseTo(-Math.PI / 4, 5);
+  // sitting, not standing: hips at chair height, facing the corner (their head is nearer both
+  // of its walls than their hips are, and they are as far from the one wall as from the other)
   const body = await hooks(page, (s) => {
-    const g = s.world.students.hughJass;
-    return { y: g.position.y, head: g.userData.headWorld.x, hips: g.position.x, up: g.userData.headWorld.y };
+    const g = s.world.students.hughJass, head = g.userData.headWorld;
+    return { headX: head.x, headZ: head.z, hipsX: g.position.x, hipsZ: g.position.z, up: head.y, fromLeft: head.x + 4.6, fromBack: 6.2 - head.z };
   });
   expect(body.up).toBeGreaterThan(0.9);
   expect(body.up).toBeLessThan(1.35);
-  expect(body.head).toBeLessThan(body.hips + 0.05);
+  expect(body.headX).toBeLessThan(body.hipsX + 0.02);
+  expect(body.headZ).toBeGreaterThan(body.hipsZ - 0.02);
+  expect(Math.abs(body.fromLeft - body.fromBack), 'square on to the corner').toBeLessThan(0.12);
   // no trouble from them, and no menu for them either
   expect(await hooks(page, (s) => ({ detained: s.game.students.hughJass.detained, can: s.rules.canMisbehave(s.game, 'hughJass') }))).toEqual({ detained: true, can: false });
   await hooks(page, async (s) => { const g = s.world.students.hughJass; const h = g.userData.headWorld; s.lookAt(h.x, h.y, h.z, -2.9, h.z); await s.advance(100); await s.advance(100); });
@@ -104,15 +108,32 @@ test('a timeout sends the student to the corner by the door, to sit facing the w
   expect((await hooks(page, (s) => s.timeout()))[0].cry.gain).toBe(0);
   await page.locator('#resumeBtn').click();
 
-  // a second one gets the next chair along; then there are no more to give
+  // there is the one chair. A second student sent there takes it: the first is let out at once,
+  // stops crying, walks back to their own desk and sits down, one of the class again
   await activate(page, 'benDover');
   await hooks(page, (s) => { s.rules.discipline(s.game, 'benDover', 'detention'); s.fastForward(0); });
+  await expect(page.locator('#log')).toContainText('Ben Dover gets a timeout and trudges off to the corner.');
+  await expect(lastLog(page)).toHaveText('Hugh Jass is let out of the corner and heads back to their desk.');
+  await play(page, 1);
+  expect(await hooks(page, (s) => ({ detained: s.game.students.hughJass.detained, can: s.rules.canMisbehave(s.game, 'hughJass'), ben: s.game.students.benDover.detained })))
+    .toEqual({ detained: false, can: true, ben: true });
+  expect((await hooks(page, (s) => s.timeout())).some((t) => t.id === 'hughJass'), 'off the chair').toBe(false);
   const second = await untilSeated(page, 'benDover');
   expect(second.x).toBeCloseTo(sat.x, 1);
-  expect(sat.z - second.z).toBeGreaterThan(0.45);
-  expect(sat.z - second.z).toBeLessThan(0.7);
-  expect((await hooks(page, (s) => s.timeout())).map((t) => t.id).sort()).toEqual(['benDover', 'hughJass']);
+  expect(second.z).toBeCloseTo(sat.z, 1);
+  expect(second.yaw).toBeCloseTo(-Math.PI / 4, 5);
   expect(second.cry.sounding).toBe(true);
+  await play(page, 8);
+  // (only the one of them is in the corner, and only that one is crying)
+  expect((await hooks(page, (s) => s.timeout())).map((t) => t.id)).toEqual(['benDover']);
+  const home = await hooks(page, (s) => {
+    const g = s.world.students.hughJass;
+    return { x: g.position.x, z: g.position.z, yaw: g.rotation.y };
+  });
+  expect(Math.hypot(home.x - seat.x, home.z - seat.z), 'back at their own desk').toBeLessThan(0.05);
+  await hooks(page, async (s) => { const h = s.world.students.hughJass.userData.headWorld; s.lookAt(h.x, h.y, h.z, h.x, h.z - 1.6); await s.advance(100); await s.advance(100); });
+  expect(await hooks(page, (s) => ({ ...s.context() }))).toEqual({ kind: 'calm', id: 'hughJass' });
+  // then there are no more timeouts to give
   await activate(page, 'steve');
   await faceStudent(page, 'steve');
   await page.keyboard.press('f');
@@ -142,7 +163,7 @@ test('a timeout sends the student to the corner by the door, to sit facing the w
   expect(Math.hypot(back.x - seat.x, back.z - seat.z)).toBeLessThan(0.05);
 });
 
-test('the plant in the corner, the timeout chairs and the cubbies are in the way, as furniture is', async ({ page }) => {
+test('the plant in the corner, the timeout chair and the cubbies are in the way, as furniture is', async ({ page }) => {
   // Walks the teacher from (x, z) the way `yaw` faces for a while, and says where they end up.
   const walkFrom = async (x, z, yaw) => {
     await hooks(page, (s, a) => { Object.assign(s.player, { x: a.x, z: a.z, yaw: a.yaw, pitch: 0 }); s.keys.KeyW = true; }, { x, z, yaw });
@@ -156,10 +177,10 @@ test('the plant in the corner, the timeout chairs and the cubbies are in the way
   // the open floor beside it can still be walked
   const beside = await walkFrom(2.2, -4.6, -Math.PI / 2);
   expect(beside.x).toBeGreaterThan(4.0);
-  // into the timeout corner from the room: stopped short of the chairs
-  const chairs = await walkFrom(-2.6, 5.3, Math.PI / 2);
+  // into the timeout corner from the room: stopped short of the chair
+  const chairs = await walkFrom(-2.6, 5.6, Math.PI / 2);
   expect(chairs.x).toBeLessThan(-3.0);
-  expect(chairs.x).toBeGreaterThan(-3.75 + 0.3);
+  expect(chairs.x).toBeGreaterThan(-3.6 + 0.3 - 0.02);
   // at the cubbies, where they stand now (further along the wall, to make room)
   const cubbies = await walkFrom(-2.6, 3.3, Math.PI / 2);
   expect(cubbies.x).toBeGreaterThan(-4.14 + 0.3);

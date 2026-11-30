@@ -8,6 +8,10 @@
 // Steve goes back to his seat splattered, and stays that way.
 // It doesn't start until everybody who is still in the room is in their seat and behaving: the
 // whole class is wanted for it.
+// And if there is no class (every one of them gone: out of a window, to the principal's office,
+// shot), he plays to an empty room. Nobody laughs, because nobody is there to. The principal
+// comes in all the same and does the whole class's throwing himself, at the rate of a machine
+// gun, before he tells Steve what he is and goes.
 import * as THREE from 'three';
 import * as R from './rules.js';
 import { ROOM, STAGE, STUDENTS } from './data.js';
@@ -32,6 +36,8 @@ import { emit } from './bus.js';
 const WHO = 'steve';
 /** Seconds each part of it lasts (the walks take as long as they take). */
 const SECONDS = { play: 8, hush: 5, laugh: 6, pelt: 18, verdict: 3.6 };
+// with nobody else in the room, the principal on his own: a shorter burst, and a great deal faster
+const ALONE = { pelt: 7, every: 0.085, perFrame: 4 };
 const BETWEEN_ROWS = (ROOM.rowsZ[0] + 0.65 + ROOM.rowsZ[1] - 0.36) / 2;
 const DOOR = { x: ROOM.doorX, z: ROOM.backZ - 0.3 };
 const DESKS = { x: 0, z: (ROOM.rowsZ[0] + ROOM.rowsZ[1]) / 2 };
@@ -84,6 +90,7 @@ const show = {
   flinch: 0,
   /** @type {((fade?: number) => void) | null} stops the class laughing */
   hush: null,
+  alone: false, // there is no class to laugh or throw: the principal sees to it by himself
 };
 
 /* ---------------- the props ---------------- */
@@ -396,6 +403,7 @@ function begin() {
   S.chairLocked = true;
   show.clock = 0;
   show.thrown = show.hits = 0;
+  show.alone = false;
   Object.assign(show.guard, GUARDS.head);
   show.covering = 'head';
   show.flinch = 0;
@@ -484,31 +492,25 @@ export function updateSolo(dt) {
     const bow = Math.max(0, Math.sin(Math.min(1, Math.max(0, (show.t - 0.8) / 1.6)) * Math.PI));
     g.rotation.x = bow * 0.7;
     if (show.t >= SECONDS.hush) {
-      // (it goes on, one laugh running into the next, while the principal comes in, the bags go
-      // out and the tomatoes fly: until he has his say at the door)
       stopLaughing();
-      show.hush = play('laughBig', { from: DESKS, loop: true, dur: LAUGH_AT_MOST, fadeIn: 0.5, fadeOut: 2 });
-      go('laugh');
+      show.alone = !throwers().length;
+      if (show.alone) {
+        // nobody is left to laugh: the silence simply goes on, until the knock at the door
+        if (props) props.flute.visible = false;
+        principalComesIn();
+      } else {
+        // (it goes on, one laugh running into the next, while the principal comes in, the bags go
+        // out and the tomatoes fly: until he has his say at the door)
+        show.hush = play('laughBig', { from: DESKS, loop: true, dur: LAUGH_AT_MOST, fadeIn: 0.5, fadeOut: 2 });
+        go('laugh');
+      }
     }
   } else if (stage === 'laugh') {
     lookTo(DESKS, dt);
     laughAtHim();
     droop(g, Math.min(1, show.t / 1.5));
     if (props) props.flute.visible = show.t < 2;
-    if (show.t >= SECONDS.laugh) {
-      ensurePrincipal();
-      const pr = world.principal;
-      if (pr) {
-        pr.visible = true;
-        pr.position.set(DOOR.x, 0, DOOR.z);
-        setWalking(pr, true);
-      }
-      play('knock');
-      // in at the door, across the room between the rows (a bag for every desk he passes), and to the front
-      show.path = [{ x: -ROOM.halfWidth + 0.7, z: BETWEEN_ROWS }, { x: ROOM.halfWidth - 0.7, z: BETWEEN_ROWS }, { ...THROW_FROM }];
-      pushLog(t('log.soloBags'));
-      go('bags');
-    }
+    if (show.t >= SECONDS.laugh) principalComesIn();
   } else if (stage === 'bags' && p) {
     lookTo(p.position, dt);
     droop(g, 1);
@@ -521,7 +523,7 @@ export function updateSolo(dt) {
       setWalking(p, false);
       face(p, g.position);
       show.next.clear();
-      for (const id of [...throwers(), 'principal']) show.next.set(id, 0.2 + Math.random() * 1.4);
+      for (const id of [...throwers(), 'principal']) show.next.set(id, show.alone ? 0.4 : 0.2 + Math.random() * 1.4);
       go('pelt');
     }
   } else if (stage === 'pelt' && p) {
@@ -529,7 +531,7 @@ export function updateSolo(dt) {
     face(p, g.position);
     laughAtHim();
     pelt(dt, p);
-    if (show.t >= SECONDS.pelt && !show.flying.length) {
+    if (show.t >= peltSeconds() && !show.flying.length) {
       setWalking(p, true);
       // back the way he came, sweeping the bags up as he goes
       show.path = [{ x: ROOM.halfWidth - 0.7, z: BETWEEN_ROWS }, { x: -ROOM.halfWidth + 0.7, z: BETWEEN_ROWS }, { ...VERDICT_AT }];
@@ -572,25 +574,58 @@ export function updateSolo(dt) {
   } else if (!p) finish();
 }
 
-// The eighteen seconds: everybody throws, as fast as they can get them out of the bag.
+// The principal knocks and comes in: across the room between the rows (a bag for every desk he
+// passes, if anybody is sitting at one) and up to the front.
+function principalComesIn() {
+  ensurePrincipal();
+  const pr = world.principal;
+  if (pr) {
+    pr.visible = true;
+    pr.position.set(DOOR.x, 0, DOOR.z);
+    setWalking(pr, true);
+  }
+  play('knock');
+  show.path = [{ x: -ROOM.halfWidth + 0.7, z: BETWEEN_ROWS }, { x: ROOM.halfWidth - 0.7, z: BETWEEN_ROWS }, { ...THROW_FROM }];
+  pushLog(t(show.alone ? 'log.soloAlone' : 'log.soloBags'));
+  go('bags');
+}
+
+/** How long the tomatoes fly for. */
+function peltSeconds() {
+  return show.alone ? ALONE.pelt : SECONDS.pelt;
+}
+
+// The eighteen seconds: everybody throws, as fast as they can get them out of the bag. (Or the
+// seven, when there is nobody but the principal to throw: one after another without a breath
+// between them, like a machine gun.)
 /** @param {number} dt @param {THREE.Object3D} p the principal */
 function pelt(dt, p) {
   const g = world.students[WHO];
   const zones = /** @type {Zone[]} */ (['head', 'chest', 'chest', 'legs', 'left', 'right']);
-  if (show.t < SECONDS.pelt) {
+  /** @param {THREE.Object3D} thrower */
+  const fling = (thrower) => launch(partsOf(thrower).hand, Math.random() < MISSES ? null : zones[Math.floor(Math.random() * zones.length)]);
+  if (show.t < peltSeconds()) {
     for (const [id, at] of show.next) {
       if (show.t < at) continue;
+      if (show.alone) {
+        // (as many as a slow frame owes him, within reason)
+        let due = at;
+        for (let i = 0; i < ALONE.perFrame && show.t >= due; i++, due += ALONE.every) fling(p);
+        show.next.set(id, Math.max(due, show.t - ALONE.every));
+        show.arms.set(id, 0);
+        continue;
+      }
       show.next.set(id, show.t + 0.9 + Math.random() * 1.6);
       const thrower = id === 'principal' ? p : world.students[id];
       if (!thrower || (id !== 'principal' && S.game.students[id].removed)) continue;
       show.arms.set(id, 0);
-      launch(partsOf(thrower).hand, Math.random() < MISSES ? null : zones[Math.floor(Math.random() * zones.length)]);
+      fling(thrower);
     }
   }
-  // each thrower's arm: up and over as it goes, then back down
+  // each thrower's arm: up and over as it goes, then back down (his, alone, as fast as he throws)
   for (const [id, since] of show.arms) {
     const thrower = id === 'principal' ? p : world.students[id];
-    const k = since / 0.45;
+    const k = since / (show.alone ? ALONE.every : 0.45);
     if (thrower && k < 1) {
       const parts = partsOf(thrower);
       parts.arm.rotation.set(-2.7 + k * 2.0, 0, -0.3);
@@ -720,6 +755,7 @@ export function soloNow() {
     thrown: show.thrown,
     hits: show.hits,
     bags: props ? props.bags.size : 0,
+    alone: show.alone,
     marks: props ? props.marks.length : 0,
     floor: props ? props.floor.length : 0,
     waiting: unsettled(),
@@ -739,6 +775,7 @@ export function resetSolo() {
   show.arms.clear();
   show.flying.length = 0;
   show.thrown = show.hits = 0;
+  show.alone = false;
   Object.assign(show.guard, GUARDS.head);
   show.covering = 'head';
   show.flinch = 0;

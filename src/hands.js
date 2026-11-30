@@ -8,16 +8,14 @@
 // which looks the same but keeps them from ever poking into a desk or a wall.
 import * as THREE from 'three';
 import './three-setup.js';
-import { STUDENTS } from './data.js';
 import * as R from './rules.js';
-import { S, name } from './session.js';
+import { S } from './session.js';
 import { teacherTaken } from './aliens.js';
 import { camera } from './world.js';
 import { wantsToWalk } from './player.js';
-import { canvasTexture, redrawTexture } from './textures.js';
 import { buildItem } from './items.js';
 import { calling } from './call.js';
-import { currentLanguage, onLanguageChange, t } from './strings.js';
+import { registerHeldUp, registerTexture } from './register.js';
 
 const SHRINK = 0.3; // the hands are drawn this much smaller...
 const DISTANCE = 0.21; // ...this far in front of the eye, in metres
@@ -107,9 +105,6 @@ let rig = null;
 const carried = { left: { model: null, item: '' }, right: { model: null, item: '' } };
 /** @type {THREE.Object3D | null} the clipboard in the left hand */
 let clipboard = null;
-/** @type {THREE.Texture | null} */
-let sheetTex = null;
-let sheetShown = '';
 let walk = 0;
 
 /**
@@ -141,59 +136,11 @@ function buildArm(side) {
   return g;
 }
 
-/** The attendance sheet, as it stands: who is ticked off, and whose name is next. */
-function sheetKey() {
-  const a = S.game.attendance;
-  return currentLanguage() + '|' + STUDENTS.map((s) => (a.remaining.includes(s.id) ? '-' : 'x')).join('');
-}
-
-/** @type {import('./textures.js').Draw} */
-function drawSheet(ctx, w, h) {
-  const a = S.game.attendance;
-  ctx.fillStyle = '#fbf8ee';
-  ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#c8341f';
-  ctx.fillRect(56, 0, 3, h);
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#1d2a3a';
-  ctx.font = '700 40px Fredoka, sans-serif';
-  ctx.fillText(t('attendance.kicker'), 76, 52);
-  ctx.strokeStyle = '#9fb4c8';
-  ctx.lineWidth = 2;
-  const top = 108, row = (h - top - 16) / STUDENTS.length;
-  STUDENTS.forEach((s, i) => {
-    const y = top + i * row + row / 2;
-    const done = !a.remaining.includes(s.id);
-    ctx.beginPath();
-    ctx.moveTo(20, y + row / 2 - 4);
-    ctx.lineTo(w - 20, y + row / 2 - 4);
-    ctx.stroke();
-    // the box, and its tick
-    ctx.strokeStyle = '#1d2a3a';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(76, y - 17, 34, 34);
-    if (done) {
-      ctx.strokeStyle = '#2f8f44';
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.moveTo(80, y - 2);
-      ctx.lineTo(92, y + 12);
-      ctx.lineTo(118, y - 22);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = '#9fb4c8';
-    ctx.lineWidth = 2;
-    ctx.fillStyle = done ? '#8d98a5' : '#1d2a3a';
-    ctx.font = '600 44px Fredoka, sans-serif';
-    ctx.fillText(name(s.id), 132, y + 2);
-  });
-}
-
 function buildClipboard() {
   const g = new THREE.Group();
   const board = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.34, 0.012), boardMat);
-  sheetTex = canvasTexture(drawSheet, 512, 704);
-  const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.225, 0.31), new THREE.MeshStandardMaterial({ map: sheetTex, roughness: 0.9 }));
+  // (the page itself, ticks and all, is register.js's)
+  const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.225, 0.31), new THREE.MeshStandardMaterial({ map: registerTexture(), roughness: 0.9 }));
   paper.position.set(0, -0.008, 0.0075);
   const clip = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.03, 0.02), clipMat);
   clip.position.set(0, 0.16, 0.012);
@@ -219,7 +166,6 @@ export function buildHands() {
   left = { group: l, rest: LEFT_REST, now: { ...LEFT_REST }, motion: null, t: 0 };
   rig.traverse((o) => { o.raycast = () => {}; });
   camera.add(rig);
-  onLanguageChange(() => { sheetShown = ''; });
 }
 
 /** @type {THREE.Object3D | null} something the right hand holds for good (the pistol: gun.js), in place of what it would throw next */
@@ -328,9 +274,13 @@ export function updateHands(dt) {
   carry(right, carried.right, holds.right === 'gun' ? null : holds.right);
   carry(left, carried.left, holds.left === 'sheet' ? null : holds.left);
 
-  // the left hand: the sheet while attendance lasts, lifted to read while a name is called
-  const sheet = holds.left === 'sheet';
-  target = sheet ? (calling.held ? SHEET_UP : SHEET_LOW) : left.rest;
+  // the left hand: the sheet while attendance lasts, lifted to read while a name is called (and
+  // brought out again, whenever it is, to cross off somebody who has been shot: for that moment
+  // whatever else the hand was carrying is tucked out of sight)
+  const crossingOff = S.sheetInHand && registerHeldUp();
+  const sheet = holds.left === 'sheet' || crossingOff;
+  if (carried.left.model) carried.left.model.visible = !crossingOff;
+  target = sheet ? (calling.held || crossingOff ? SHEET_UP : SHEET_LOW) : left.rest;
   ease = Math.min(1, dt * 9);
   if (left.motion) {
     left.t += dt;
@@ -339,10 +289,6 @@ export function updateHands(dt) {
   }
   place(left, target, ease, halfW, halfH);
   if (clipboard) clipboard.visible = sheet;
-  if (sheet && sheetTex && sheetShown !== sheetKey()) {
-    sheetShown = sheetKey();
-    redrawTexture(sheetTex);
-  }
 }
 
 /**

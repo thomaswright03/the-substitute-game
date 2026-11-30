@@ -25,8 +25,8 @@ export const DECOR_COLLIDERS = [
   { minX: -W, maxX: -W + 0.46, minZ: CUBBIES_Z - 1.15, maxZ: CUBBIES_Z + 1.15, top: 1.14 }, // the cubbies
   { minX: PLANT.x - 0.4, maxX: PLANT.x + 0.4, minZ: PLANT.z - 0.4, maxZ: PLANT.z + 0.4, top: 1.5 }, // the tall plant in its pot
   { minX: BIN.x - 0.2, maxX: BIN.x + 0.2, minZ: BIN.z - 0.2, maxZ: BACK, top: 0.4 }, // the bin
-  // the timeout chairs, and whoever is sitting on them
-  { minX: -W, maxX: TIMEOUT.x + 0.27, minZ: Math.min(...TIMEOUT.seats) - 0.3, maxZ: BACK, top: 0.45 },
+  // the timeout chair in the corner, and whoever is sitting on it
+  { minX: -W, maxX: TIMEOUT.seat.x + 0.4, minZ: TIMEOUT.seat.z - 0.4, maxZ: BACK, top: 0.45 },
 ];
 
 const trimMat = new THREE.MeshStandardMaterial({ color: 0xf2ecdd, roughness: 0.55 });

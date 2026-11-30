@@ -3,6 +3,7 @@
 // browser's own speech voice reads it as a placeholder, and each student sounds different
 // (their own voice where the device has several, and always their own pitch and speed). The mute
 // switch silences all of it, and the "Student voices" setting turns off just the speaking.
+// A pause stops a line where it is, and it carries on from there afterwards (holdVoices).
 import { STUDENTS } from './data.js';
 import { audioPrefs, audioStarted, decodeAudio, heard, onAudioPrefsChange, playBuffer } from './audio.js';
 import { clipData, findClip, onClipsChange } from './clips.js';
@@ -64,11 +65,15 @@ export function saidLately() {
 export const playedClips = [];
 
 /**
- * The line being said: how much it matters, whether it is still sounding, and how to cut it off.
- * @typedef {{priority: number, playing: () => boolean, stop: () => void}} Utterance
+ * The line being said: how much it matters, whether it is still sounding, and how to cut it off
+ * (`speech`: the browser's speech voice is saying it, not a recording).
+ * @typedef {{priority: number, playing: () => boolean, stop: () => void, speech?: boolean}} Utterance
  */
 /** @type {Utterance | null} */
 let current = null;
+let held = false; // the game is paused: the line being said has stopped where it was
+/** @type {Utterance | null} that line, set aside until the game goes on (`current` is the interface's meanwhile) */
+let parked = null;
 /** @type {Map<string, Promise<AudioBuffer | null>>} decoded recordings, by recording and version */
 const decoded = new Map();
 /** @type {Map<string, SpeechSynthesisVoice | null> | null} each student's voice for the current language */
@@ -122,7 +127,38 @@ function stopCurrent() {
   const s = synth();
   if (current) current.stop();
   current = null;
-  if (s && (s.speaking || s.pending)) s.cancel();
+  // (a line the speech voice is holding through a pause is not this one: it stays where it is)
+  if (s && (s.speaking || s.pending) && !(parked && parked.speech)) s.cancel();
+}
+
+/* ---------------- pausing ---------------- */
+
+// A recording stops and starts with the rest of the period's sound (audio.js stops the audio
+// context). The browser's speech voice has a pause of its own. While the game is paused nothing
+// of the period's is said; a line the interface asks for (`ui`: the Voice studio playing one
+// back) is, and the period's line waits for it.
+
+/**
+ * The game is paused (`on`): whatever is being said stops mid-word. Or it goes on again, and so
+ * does the line, from where it stopped.
+ * @param {boolean} on
+ */
+export function holdVoices(on) {
+  if (held === on) return;
+  held = on;
+  const s = synth();
+  if (on) {
+    parked = current;
+    current = null;
+    if (s && (s.speaking || s.pending) && typeof s.pause === 'function') s.pause();
+    return;
+  }
+  // (anything the interface was saying meanwhile stops; if it said nothing, the voice is left
+  // exactly as the pause found it)
+  if (current) stopCurrent();
+  current = parked;
+  parked = null;
+  if (s && typeof s.resume === 'function') s.resume();
 }
 
 /**
@@ -136,6 +172,8 @@ function stopCurrent() {
 function speakAloud(id, text, priority, yell, from) {
   const s = synth();
   if (!s) return false;
+  // (the speech voice says one thing at a time: a line it was holding through a pause gives way)
+  if (parked && parked.speech) parked = null;
   const prefs = audioPrefs();
   const profile = VOICES[id] || { pitch: 1, rate: 1, hz: 130 };
   const utter = new SpeechSynthesisUtterance(text);
@@ -149,10 +187,15 @@ function speakAloud(id, text, priority, yell, from) {
   utter.rate = profile.rate * (yell ? 1.12 : 1);
   utter.volume = Math.max(0, Math.min(1, prefs.volume * reach.gain));
   /** @type {Utterance} */
-  const line = { priority, playing: () => s.speaking, stop() { /* speech is cancelled by stopCurrent */ } };
-  utter.onend = utter.onerror = () => { if (current === line) current = null; };
+  const line = { priority, speech: true, playing: () => s.speaking, stop() { /* speech is cancelled by stopCurrent */ } };
+  utter.onend = utter.onerror = () => {
+    if (current === line) current = null;
+    if (parked === line) parked = null;
+  };
   stopCurrent();
   s.cancel();
+  // (a voice left paused would hold this line too)
+  if (typeof s.resume === 'function') s.resume();
   current = line;
   s.speak(utter);
   return true;
@@ -164,9 +207,9 @@ function speakAloud(id, text, priority, yell, from) {
  * @param {string} id
  * @param {string} text
  * @param {import('./clips.js').Clip} clip
- * @param {{priority: number, yell: boolean, from: import('./audio.js').Place | null}} how
+ * @param {{priority: number, yell: boolean, from: import('./audio.js').Place | null, ui: boolean}} how
  */
-function playRecording(id, text, clip, { priority, yell, from }) {
+function playRecording(id, text, clip, { priority, yell, from, ui }) {
   let ended = false;
   /** @type {AudioBufferSourceNode | null} */
   let source = null;
@@ -185,14 +228,20 @@ function playRecording(id, text, clip, { priority, yell, from }) {
   stopCurrent();
   current = line;
   bufferFor(clip).then((buffer) => {
-    if (current !== line || ended) return;
+    if ((current !== line && parked !== line) || ended) return;
+    const forget = () => {
+      if (current === line) current = null;
+      if (parked === line) parked = null;
+    };
     if (!buffer) {
-      current = null;
-      speakAloud(id, text, priority, yell, from);
+      forget();
+      if (!held || ui) speakAloud(id, text, priority, yell, from);
       return;
     }
-    source = playBuffer(buffer, { from, who: id, onEnd: () => { ended = true; if (current === line) current = null; } });
-    if (!source) { ended = true; current = null; return; }
+    // (a pause came while the recording was still being read: the line is dropped, not said late)
+    if (held && !ui) { ended = true; forget(); return; }
+    source = playBuffer(buffer, { from, who: id, ui, onEnd: () => { ended = true; forget(); } });
+    if (!source) { ended = true; forget(); return; }
     playedClips.push(clip.key);
     if (playedClips.length > 50) playedClips.shift();
   });
@@ -205,27 +254,46 @@ function playRecording(id, text, clip, { priority, yell, from }) {
  * so the voices keep up with the class. With a `slot` (see clips.js) the student's recording of
  * that line plays if there is one; otherwise, or with `placeholder`, the speech voice reads it.
  * `from` is where in the room the speaker is (see ears.js); without it the line is as loud as
- * the teacher's own voice.
+ * the teacher's own voice. While the game is paused nothing is said but what the interface asks
+ * for (`ui`: a line played back in the Voice studio).
  * @param {string} id the student
  * @param {string} text
- * @param {{priority?: number, yell?: boolean, slot?: string | null, from?: import('./audio.js').Place | null, placeholder?: boolean}} [options]
+ * @param {{priority?: number, yell?: boolean, slot?: string | null, from?: import('./audio.js').Place | null, placeholder?: boolean, ui?: boolean}} [options]
  */
-export function speak(id, text, { priority = 1, yell = false, slot = null, from = null, placeholder = false } = {}) {
+export function speak(id, text, { priority = 1, yell = false, slot = null, from = null, placeholder = false, ui = false } = {}) {
   if (!text) return false;
   const clip = slot && !placeholder && audioStarted() ? findClip(currentLanguage(), id, slot) : null;
   spokenLines.push({ id, text, source: clip ? clip.source : 'speech' });
   if (spokenLines.length > 50) spokenLines.shift();
   const prefs = audioPrefs();
   if (prefs.muted || !prefs.voices || prefs.volume <= 0) return false;
-  if (current && current.priority > priority && current.playing()) return false;
+  if (held && !ui) return false;
+  // (the interface's line is the one the player has just asked to hear: it waits for nothing)
+  if (current && !ui && current.priority > priority && current.playing()) return false;
   noteSaid(text);
-  if (clip) return playRecording(id, text, clip, { priority, yell, from });
+  if (clip) return playRecording(id, text, clip, { priority, yell, from, ui });
   return speakAloud(id, text, priority, yell, from);
 }
 
-/** Stops whatever is being said (pause, the end of a period, muting). */
+/**
+ * Stops whatever is being said right now. (During a pause that is only what the interface is
+ * saying: the period's own line is kept, to carry on when the game does.)
+ */
 export function silenceVoices() {
   stopCurrent();
+}
+
+/**
+ * ...and whatever a pause was keeping to be said later, too: the period it belonged to is over
+ * (or a new one is starting, or the sound has been switched off).
+ */
+export function forgetVoices() {
+  const s = synth();
+  if (parked) parked.stop();
+  parked = null;
+  stopCurrent();
+  // (a speech voice left paused would hold the next line too)
+  if (s && !held && typeof s.resume === 'function') s.resume();
 }
 
 /** @param {string} id */
@@ -237,7 +305,7 @@ export function setupVoices() {
   const s = synth();
   // the list of voices arrives after the page loads in some browsers
   if (s) s.addEventListener?.('voiceschanged', () => { cast = null; });
-  onAudioPrefsChange((prefs) => { if (prefs.muted || !prefs.voices) silenceVoices(); });
+  onAudioPrefsChange((prefs) => { if (prefs.muted || !prefs.voices) forgetVoices(); });
   onClipsChange(() => decoded.clear());
 }
 
@@ -262,7 +330,7 @@ export function heckle(text, which, from, loud) {
   if (spokenLines.length > 50) spokenLines.shift();
   const s = synth();
   const prefs = audioPrefs();
-  if (!s || prefs.muted || !prefs.voices || prefs.volume <= 0) return false;
+  if (!s || held || prefs.muted || !prefs.voices || prefs.volume <= 0) return false;
   if ((current && current.playing()) || s.speaking || s.pending) return false;
   noteSaid(text);
   const lang = currentLanguage();
@@ -277,8 +345,11 @@ export function heckle(text, which, from, loud) {
   utter.rate = profile.rate;
   utter.volume = Math.max(0, Math.min(1, prefs.volume * heard(from, null).gain * loud));
   /** @type {Utterance} */
-  const line = { priority: 0, playing: () => s.speaking, stop() { /* speech is cancelled by stopCurrent */ } };
-  utter.onend = utter.onerror = () => { if (current === line) current = null; };
+  const line = { priority: 0, speech: true, playing: () => s.speaking, stop() { /* speech is cancelled by stopCurrent */ } };
+  utter.onend = utter.onerror = () => {
+    if (current === line) current = null;
+    if (parked === line) parked = null;
+  };
   current = line;
   s.speak(utter);
   return true;

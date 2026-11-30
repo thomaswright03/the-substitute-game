@@ -52,7 +52,8 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
    gently than later on). Each one has a physical tell and a ring that fills as they
    escalate. Walk over and **help** (E). Anyone who reaches 100% leaves: they dive out of a window
    (the glass goes with them), race out of the door, or open a portal in the wall and step through
-   it. Each one costs points on the report card, and if the whole class goes the period is lost.
+   it. Each one costs points on the report card. (Even with nobody left in the room, the period
+   runs on to the bell.)
    - The phone takes two presses: a warning, then taking the phone.
    - The arguer can only be calmed while he pauses for breath (his ring glows green).
      Interrupting him makes it worse.
@@ -69,8 +70,9 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
    one you just caught throwing. The menu shows each option's cost before you choose:
    - *Yell at them!*: −50% escalation, and the yell blows them clean out of their chair.
      Free, but it may not fully settle them.
-   - *Timeout*: the student goes and sits in the corner by the door, facing the wall and
-     crying, for the rest of the period, but the class grumbles (+10% to others acting up).
+   - *Timeout*: the student goes and sits on the one chair in the corner by the door, facing
+     into the corner and crying, but the class grumbles (+10% to others acting up). A second
+     timeout sends the first student back to their desk and gives the newcomer the chair.
      Two per period.
    - *Call the principal*: the student is marched out and the room sobers up (−20% to
      others). Once per period, and it costs report points. You can walk about and watch from
@@ -94,12 +96,18 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      and lies where it lands. If a student is in its way it calms one who was acting up (−40%)
      for a few report points, and annoys one who was behaving; a throw that hits nobody costs
      nothing, and a thing on the floor hurts nobody who walks into it.
-   - *The pistol* (X): one of the men at the protest outside has one. Open a window (E, close
-     to it) and ask him for it ("Can I have that?"; without a microphone, Q at the open window)
-     and he hands it in: six rounds. X fires at whoever is in your crosshairs, from anywhere in
-     the room. It is a cartoon: a student who is hit goes over backwards and lies there for the
+   - *The pistol* (X): one of the men at the protest outside has one, and while it is his he
+     fires it into the air now and then: two to four shots, 1.0 to 3.1 seconds apart, first at
+     eight seconds into the period and then 48 seconds after each burst ends. Open the window he is
+     standing at, the third from the board (E, close to it), and ask him for it ("Can I have
+     that?" or "Give me that"; without a microphone, Q at that window) and he hands it in: six
+     rounds. No other window will do. X fires at whoever your crosshairs are on, from anywhere
+     in the room: the shot has to meet their body, with no desk in the way, or it is a miss. It is a cartoon: a student who is hit goes over backwards and lies there for the
      rest of the period, out of the class as far as everything else goes. The class goes very
-     quiet, and the report card takes 25 points for each. Empty, it clicks.
+     quiet, and the report card takes 25 points for each. Empty, it clicks. The men
+     outside can be shot too, but only through an open window (the gap under a raised sash, or a
+     window a student has gone through): the one the shot meets drops and lies there for the rest
+     of the period. The glass of a shut window stops a bullet. It costs nothing on the report.
 
 **Talking to a student.** Say a student's name, any time after they have answered the roll,
 and they answer: "Yes?" (one who was acting up stops in their tracks instead). For a little
@@ -121,8 +129,11 @@ back. Getting up (E, or walking off) ends the conversation, so the game asks fir
 your desk is no trouble, but the
 rest of the class carries on behind them.
 
-Reach the bell and you get a report card (A to D). Points come off for hits taken, heavy
-discipline and close calls.
+When the bell goes the game stops and asks, **Class finished!**: *Keep going* carries on with
+the same period and no time limit (the clock runs past 9:50, and the pause menu gains *See
+period summary* to end it whenever you like); *See period summary* ends it there. Either way
+the summary judges the period as it stands when you open it, and gives you a report card (A to
+D). Points come off for hits taken, heavy discipline and close calls.
 
 ### Controls
 
@@ -274,8 +285,8 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/call.js`, `src/listen.js`, `src/hearing.js`, `src/converse.js` | The teacher's voice: the always-open microphone, the mute key and what each sentence is taken for; the browser's speech recognition; working out which student a phrase names; talking to a student where they sit |
 | `src/deskside.js`, `api/talk.js` | A word at the teacher's desk: the chair, calling a student up, the conversation; and the host's side of it, a function that asks Claude for the student's reply (see [Hosting](#hosting)) |
 | `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
-| `src/gun.js`, `src/asking.js` | The protester's pistol: asking for it through an open window, the hand-over, firing it; and what counts as asking |
-| `src/hands.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the storm cloud, the bolt, the skeleton flash and the soot |
+| `src/gun.js`, `src/asking.js`, `src/volley.js`, `src/sightline.js` | The protester's pistol: asking for it through his window, the hand-over, firing it along a real line of fire (students, desks, the window wall, the men outside); what counts as asking; when he fires it into the air himself; and the geometry of a shot that leaves the room |
+| `src/hands.js`, `src/register.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the page on that clipboard (ticks, the highlighted Mikes, anyone shot crossed out); the storm cloud, the bolt, the skeleton flash and the soot |
 | `src/hud.js`, `src/dialogs.js`, `src/sheets.js`, `src/rollcall.js` | HUD, log, prompts and buttons; modal dialogs and focus; the sheets that open over the start and pause screens (how to play, settings, Voice studio); roll-call bubble and arrow |
 | `src/seating.js`, `src/discipline.js`, `src/principal.js`, `src/effects.js` | Seating chart, discipline menu, the principal's visit, hit / zap / throw effects |
 | `src/flight.js` | What the teacher throws: where the crosshair sends it, its flight under gravity, what it bounces off, where it stops and who it hits on the way |
@@ -328,6 +339,14 @@ their own voice where the device has several and always their own pitch and spee
 the first tap, click or key press. Sound can be switched off and the volume set on the start
 and pause screens' Settings sheet, with the HUD speaker button or with M, and "Student voices"
 turns off just the speaking; the choices are kept in the browser's local storage.
+
+Pausing stops every sound of the period where it is, and resuming carries each one on from
+there: all of them are made on one audio context, which the pause suspends (the browser's
+speech voice has its own pause). While the game is paused only the interface makes a sound
+(the Voice studio playing a line back, the bell behind "Class finished!"), on a second context
+of its own. Restarting the period or going back to the menu throws the old period's sounds
+away, paused, playing or still to come: the mix they were on is disconnected, loops are
+stopped and a line half said is cancelled.
 
 **Text and translation.** The game is in English, Spanish and French. Static page text is
 tagged with `data-i18n` and filled from `src/strings.js`, and all text built during play

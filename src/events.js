@@ -12,7 +12,7 @@ import { clearProjectile, dropOnFloor, hitFlash, holdToThrow, launchProjectile, 
 import { gatherStorm, strike } from './lightning.js';
 import { handAction } from './hands.js';
 import { startPrincipal } from './principal.js';
-import { endRound } from './round.js';
+import { classFinished, endRound } from './round.js';
 import { play } from './audio.js';
 import { on } from './bus.js';
 import { studentReacts } from './shout.js';
@@ -105,6 +105,8 @@ function handleEvent(e) {
     // yelled at: the yell, the wind, and out of their chair they go (yell.js); then a grunt, a sigh, and what they have to say about it
     case 'talk': yellAt(e.id); pushLog(t(e.stillActive ? 'log.talkPartial' : 'log.talk', { name: n })); studentReacts(e.id, 'talk'); break;
     case 'detention': pushLog(t('log.detention', { name: n })); renderSeatChart(); studentReacts(e.id, 'detention'); break;
+    // (the one chair in the corner has a new owner: whoever had it goes back to their desk)
+    case 'released': pushLog(t('log.released', { name: n })); renderSeatChart(); break;
     case 'principal': play('knock'); startPrincipal(e.id); renderSeatChart(); studentReacts(e.id, 'principal'); break;
     case 'zap':
       // the storm gathers; the bolt (zapStrike) follows
@@ -189,11 +191,9 @@ function handleEvent(e) {
     case 'shot': gunHit(e.id); renderSeatChart(); break;
     case 'gunFired': gunMissed(); break;
     case 'gunEmpty': gunEmpty(); break;
-    case 'over':
-      // the bell only rings when time runs out; a student storming off ends the period early
-      if (e.outcome.reason === 'bell' || e.outcome.reason === 'attendance') play('bell', { long: true });
-      endRound(e.outcome);
-      break;
+    // the period's time is up: the bell, and the question of whether the teacher is staying
+    case 'bell': classFinished(); break;
+    case 'over': endRound(e.outcome); break;
     default: break;
   }
 }

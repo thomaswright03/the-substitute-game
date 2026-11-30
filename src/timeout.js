@@ -1,7 +1,8 @@
 // The timeout corner. A student given a timeout gets up, walks to the corner beside the door and
-// sits on a chair there, facing the wall, for the rest of the period (roam.js walks them there
-// and world.js sits them down). And cries: quietly from across the room, plainer the nearer the
-// teacher comes and the more squarely they look, and never loud.
+// sits on the one chair there, facing straight into the corner (roam.js walks them there and
+// world.js sits them down), until somebody else is sent: then they get up and go back to their
+// own desk, and the newcomer has the chair. Whoever is on it cries: quietly from across the
+// room, plainer the nearer the teacher comes and the more squarely they look, and never loud.
 import * as THREE from 'three';
 import './three-setup.js';
 import { STUDENTS, TIMEOUT } from './data.js';
@@ -19,27 +20,25 @@ const LOUDEST = 0.22; // ...and the most there ever is of it, right beside them 
 /** @type {Set<string>} whose crying is sounding */
 const crying = new Set();
 
-/** The chairs in the corner: one for each student who can be sent there, their backs to the room. */
+/** The chair in the corner: one, turned 45 degrees to face straight into it, its back to the room. */
 export function buildTimeoutCorner() {
   const seatMat = new THREE.MeshStandardMaterial({ color: 0xb5482f, roughness: 0.55 });
   const legMat = new THREE.MeshStandardMaterial({ color: 0x8d949b, roughness: 0.28, metalness: 0.9 });
   const all = new THREE.Group();
   all.name = 'timeoutCorner';
-  for (const z of TIMEOUT.seats) {
-    // (built facing the board, as the students' own chairs are, and then turned to the wall)
-    const chair = new THREE.Group();
-    chair.add(box(0.44, 0.035, 0.44, seatMat, 0, CHAIR.seatY + 0.007, 0));
-    const back = box(0.44, 0.3, 0.03, seatMat, 0, 0.8, 0.232);
-    back.rotation.x = 0.1;
-    chair.add(back);
-    for (const x of [-0.18, 0.18]) {
-      chair.add(box(0.03, 0.42, 0.03, legMat, x, 0.64, 0.225));
-      for (const dz of [-0.19, 0.19]) chair.add(box(0.03, CHAIR.seatY - 0.01, 0.03, legMat, x, (CHAIR.seatY - 0.01) / 2, dz));
-    }
-    chair.position.set(TIMEOUT.x, 0, z);
-    chair.rotation.y = TIMEOUT.yaw - Math.PI;
-    all.add(chair);
+  // (built facing the board, as the students' own chairs are, and then turned to the corner)
+  const chair = new THREE.Group();
+  chair.add(box(0.44, 0.035, 0.44, seatMat, 0, CHAIR.seatY + 0.007, 0));
+  const back = box(0.44, 0.3, 0.03, seatMat, 0, 0.8, 0.232);
+  back.rotation.x = 0.1;
+  chair.add(back);
+  for (const x of [-0.18, 0.18]) {
+    chair.add(box(0.03, 0.42, 0.03, legMat, x, 0.64, 0.225));
+    for (const dz of [-0.19, 0.19]) chair.add(box(0.03, CHAIR.seatY - 0.01, 0.03, legMat, x, (CHAIR.seatY - 0.01) / 2, dz));
   }
+  chair.position.set(TIMEOUT.seat.x, 0, TIMEOUT.seat.z);
+  chair.rotation.y = TIMEOUT.yaw - Math.PI;
+  all.add(chair);
   scene.add(mergeStatic(shadows(all)));
 }
 

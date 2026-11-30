@@ -378,12 +378,14 @@ const poseState = { kind: 'calm', type: null, argueReady: false, age: 0 };
  * @param {PoseState['type']} [type]
  * @param {boolean} [argueReady]
  * @param {number} [age] seconds since a short pose began
+ * @param {number} [span] ...and how many it lasts
  */
-function pose(kind, type = null, argueReady = false, age = 0) {
+function pose(kind, type = null, argueReady = false, age = 0, span = 0) {
   poseState.kind = kind;
   poseState.type = type;
   poseState.argueReady = argueReady;
   poseState.age = age;
+  poseState.span = span;
   return poseState;
 }
 
@@ -398,7 +400,7 @@ const THROW_THROUGH = 0.5; // seconds the throwing arm takes to come through and
 function poseStateFor(s, st, now) {
   const game = S.game;
   const f = flashPoses[s.id];
-  if (f && now < f.until) return pose(f.kind, null, false, now - f.from);
+  if (f && now < f.until) return pose(f.kind, null, false, now - f.from, f.until - f.from);
   if (game.throw && game.throw.id === s.id) {
     // leaning back and winding up (0 to 1), then the arm coming through as it leaves the hand
     const th = game.throw;
@@ -470,6 +472,12 @@ export function updateStudents(dt) {
     g.visible = true;
     // (what is on their desk stays on it when the principal carries them off)
     if (beingMarchedOut && data.parts.deskItems && data.parts.deskItems.parent === g) leaveOnDesk(data.parts.deskItems);
+    // (and when they are shot: left as it lay while they sat there, not from wherever the fall has thrown them)
+    if (st.shot && data.parts.deskItems && data.parts.deskItems.parent === g) {
+      placeInSeat(g, S.game.seats[s.id]);
+      g.rotation.set(0, Math.PI, 0);
+      leaveOnDesk(data.parts.deskItems);
+    }
     // (what they are winding up to throw is in their hand, not on the desk)
     const winding = S.game.throw && S.game.throw.id === s.id ? S.game.throw.item : null;
     if (data.parts.deskItems) showDeskItems(data.parts.deskItems, S.game.kit, winding ? st.items.filter((item) => item !== winding) : st.items);
@@ -506,7 +514,8 @@ export function updateStudents(dt) {
         } else g.position.set(up.x, up.y, up.z);
         g.rotation.y = up.yaw;
       } else {
-        if (items && items.parent !== g) backWithOwner(items, g);
+        // (one on the floor for the rest of the period is not sitting at it: their things stay where they are)
+        if (items && items.parent !== g && !st.shot) backWithOwner(items, g);
         const an = data.seatAnim;
         if (an) {
           const k = Math.min(1, (now - an.t0) / an.dur);

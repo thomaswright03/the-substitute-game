@@ -74,7 +74,7 @@
 
     <header class="hud" id="hud">
       <div class="badge clock">
-        <div class="label" data-i18n="hud.clock">Bell Schedule</div>
+        <div class="label" id="clockLabel" data-i18n="hud.clock">Bell Schedule</div>
         <div class="value" id="clockValue">9:05</div>
         <div class="track"><div class="fill" id="clockFill"></div></div>
       </div>
@@ -89,8 +89,6 @@
       </div>
       <div class="btnRow">
         <button class="iconBtn" id="pauseBtn" type="button" aria-label="Pause" title="Pause" data-i18n-attr="aria-label:hud.pause;title:hud.pause"><svg class="ico" aria-hidden="true"><use href="#i-pause"></use></svg></button>
-        <button class="iconBtn" id="muteBtn" type="button" aria-pressed="false" aria-label="Mute" title="Mute" data-i18n-attr="aria-label:settings.mute;title:settings.mute"><svg class="ico" aria-hidden="true"><use href="#i-sound" data-sound-icon></use></svg></button>
-        <button class="iconBtn" id="fullscreenBtn" type="button" aria-label="Fullscreen" title="Fullscreen" data-i18n-attr="aria-label:hud.fullscreen;title:hud.fullscreen"><svg class="ico" aria-hidden="true"><use href="#i-full"></use></svg></button>
       </div>
     </header>
 
@@ -134,7 +132,7 @@
     <div class="bottomBar" id="bottomBar">
       <div class="joystick" id="joystick" aria-hidden="true"><div class="knob" id="knob"></div></div>
       <div class="log" id="log" role="log" aria-live="polite"></div>
-      <div class="hint" id="hint" data-i18n="hud.hintKeys">WASD move · ←/→ or mouse turn · E help · F discipline · R seats · Q roll call · Esc pause</div>
+      <div class="handSlots" id="handSlots"><div class="handSlot" id="handLeft" hidden></div><div class="handSlot" id="handRight" hidden></div></div>
       <div class="actions" id="actions">
         <button class="actBtn primary" id="actPrimary" type="button" hidden></button>
         <button class="actBtn danger" id="actDiscipline" type="button" hidden></button>
@@ -330,11 +328,17 @@
             <button class="btn secondary small" id="pauseHelpBtn" type="button" data-open="helpOverlay"><svg class="ico" aria-hidden="true"><use href="#i-book"></use></svg><span data-i18n="start.rulesTitle">How to play</span></button>
             <button class="btn secondary small" id="pauseSettingsBtn" type="button" data-open="settingsOverlay"><svg class="ico" aria-hidden="true"><use href="#i-gear"></use></svg><span data-i18n="settings.title">Settings</span></button>
           </div>
+          <div class="pauseIcons">
+            <button class="iconBtn" id="muteBtn" type="button" aria-pressed="false" aria-label="Mute" title="Mute" data-i18n-attr="aria-label:settings.mute;title:settings.mute"><svg class="ico" aria-hidden="true"><use href="#i-sound" data-sound-icon></use></svg></button>
+            <button class="iconBtn" id="fullscreenBtn" type="button" aria-label="Fullscreen" title="Fullscreen" data-i18n-attr="aria-label:hud.fullscreen;title:hud.fullscreen"><svg class="ico" aria-hidden="true"><use href="#i-full"></use></svg></button>
+          </div>
           <div class="linkRow">
+            <button class="linkBtn" id="pauseSummaryBtn" type="button" data-i18n="pause.summary" hidden>See period summary</button>
             <button class="linkBtn" id="restartFromPause" type="button" data-i18n="pause.restart">Restart the period</button>
             <button class="linkBtn" id="pauseMenuBtn" type="button" data-i18n="pause.menu">Back to menu</button>
           </div>
         </div>
+        <div class="hint" id="hint" data-i18n="hud.hintKeys">WASD move · ←/→ or mouse turn · E help · F discipline · R seats · Q roll call · Esc pause</div>
       </div>
     </div>
 
@@ -345,6 +349,18 @@
         <div class="btnStack">
           <button class="btn danger" id="confirmYes" type="button"></button>
           <button class="btn secondary" id="confirmNo" type="button"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- the bell: stay on past it, or see how the period went (round.js) -->
+    <div class="overlay" id="bellOverlay" role="alertdialog" aria-modal="true" aria-labelledby="bellTitle" aria-describedby="bellBody" hidden>
+      <div class="panel confirmPanel" id="bellPanel" tabindex="-1">
+        <h2 id="bellTitle" data-i18n="bell.title">Class finished!</h2>
+        <p id="bellBody" data-i18n="bell.body">The bell has rung. Keep going for as long as you like, or see how the period went.</p>
+        <div class="btnStack">
+          <button class="btn" id="bellStayBtn" type="button" data-i18n="bell.stay">Keep going</button>
+          <button class="btn secondary" id="bellSummaryBtn" type="button" data-i18n="bell.summary">See period summary</button>
         </div>
       </div>
     </div>

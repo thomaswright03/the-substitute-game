@@ -23,16 +23,18 @@ export function plain(letter) {
 }
 
 /**
- * Whether the teacher's word will do: letters and spaces, three to fourteen letters. Returns
- * the word as it goes on the board (capitals, single spaces), or why not.
+ * Whether the teacher's word will do: one word, nothing but letters, three to fourteen of them
+ * (no digits, no punctuation, no spaces; the spaces typed round it by accident are dropped).
+ * Returns the word as it goes on the board (in capitals), or why not.
  * @param {string} text
- * @returns {{ok: true, word: string} | {ok: false, reason: 'empty' | 'letters' | 'short' | 'long'}}
+ * @returns {{ok: true, word: string} | {ok: false, reason: 'empty' | 'letters' | 'spaces' | 'short' | 'long'}}
  */
 export function checkWord(text) {
-  const word = String(text).trim().replace(/\s+/g, ' ').toUpperCase();
+  const word = String(text).normalize('NFC').trim().toUpperCase();
   if (!word) return { ok: false, reason: 'empty' };
-  if (!/^[\p{L} ]+$/u.test(word)) return { ok: false, reason: 'letters' };
-  const letters = word.replace(/ /g, '').length;
+  if (!/^[\p{L}\s]+$/u.test(word)) return { ok: false, reason: 'letters' };
+  if (/\s/.test(word)) return { ok: false, reason: 'spaces' };
+  const letters = [...word].length;
   if (letters < MIN_LETTERS) return { ok: false, reason: 'short' };
   if (letters > MAX_LETTERS) return { ok: false, reason: 'long' };
   return { ok: true, word };

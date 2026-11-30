@@ -60,6 +60,7 @@ const EN = {
   },
   hud: {
     clock: 'Bell Schedule',
+    clockOver: 'Past the Bell',
     culprit: 'Culprit',
     rounds: 'Pistol: {count} rounds left',
     title: 'The Substitute',
@@ -71,6 +72,8 @@ const EN = {
     exitFullscreen: 'Exit fullscreen',
     canvas: 'The classroom, seen through the substitute teacher’s eyes',
     hintKeys: '{moveKeys} move · {turnKeys} or mouse turn · {helpKey} help · {disciplineKey} discipline · {slapKey} slap · {peltKey} throw · {fireKey} fire · {seatsKey} seats · {rollCallKey} mute mic (no mic: call a name) · Esc pause',
+    sheet: 'Attendance sheet',
+    pistol: 'Pistol {rounds}/{of}',
   },
   start: {
     kicker: 'First Day Sub Plans',
@@ -86,7 +89,7 @@ const EN = {
       },
       {
         lead: 'The class won’t wait.',
-        body: 'Students start acting up during attendance too. Walk over and help before their ring fills up. Anyone who reaches 100% leaves: out of a window, out of the door, or through a hole in the wall. It costs you on the report card, and if the whole class goes, so does the period.',
+        body: 'Students start acting up during attendance too. Walk over and help before their ring fills up. Anyone who reaches 100% leaves: out of a window, out of the door, or through a hole in the wall. It costs you on the report card.',
       },
       {
         lead: 'Watch your back.',
@@ -205,6 +208,14 @@ const EN = {
     resume: 'Resume',
     restart: 'Restart the period',
     menu: 'Back to menu',
+    summary: 'See period summary',
+  },
+  // asked when the bell goes (round.js): the period can run on past it, with no time limit
+  bell: {
+    title: 'Class finished!',
+    body: 'The bell has rung. Keep going for as long as you like, or see how the period went.',
+    stay: 'Keep going',
+    summary: 'See period summary',
   },
   // asked before a period in progress is thrown away
   confirm: {
@@ -223,9 +234,6 @@ const EN = {
   end: {
     wonKicker: 'Bell Rings · 9:50',
     wonTitle: 'You Made It',
-    emptyKicker: 'Rm 204 · Empty',
-    emptyTitle: 'Nobody Left to Teach',
-    emptyText: 'The last of the class has gone: out of the windows, out of the door, and through holes in the wall that are no longer there. The period carries on without them.',
     tripleTKicker: 'You Said the Words',
     tripleTTitle: 'Triple T Was in the House',
     tripleTText: 'The door never stood a chance, and neither did anyone else. Another classroom falls to Tung, tung, tung Sahur.',
@@ -287,28 +295,21 @@ const EN = {
     best: 'Best grade · {difficulty}',
     newBest: 'New personal best!',
     tipLabel: 'Tip:',
-    // shown on a lost round: for running out of time, or for the kind of student who was lost
+    // shown on a period lost to the clock
     tip: {
       attendance: 'Call names as you walk the room. A student only answers if they can hear you: the rowdier the class, the closer you have to be, and one who is acting up won’t hear at all.',
       attendanceTouch: 'Call names as you walk the room. A student only answers if they can hear you: the rowdier the class, the closer you have to be, and one who is acting up won’t hear at all.',
-      notes: 'The note-writer builds up slowly but never stops. One Help settles her; go before her ring turns red.',
-      phone: 'The phone takes two presses of Help: a warning, then taking it. Press again before the warning wears off.',
-      phoneTouch: 'The phone takes two taps of Help: a warning, then taking it. Tap again before the warning wears off.',
-      plane: 'The plane-folder winds up faster than anyone. Help him as soon as his ring appears.',
-      tip: 'The chair-tipper is quick, and quicker next to his friend. Swap seats to split them up.',
-      argue: 'The arguer only listens in a pause: wait for the green glow around his ring, then help. Helping mid-rant makes it worse.',
-      sleep: 'The sleeper builds up slowly, which makes her easy to forget. Look around the room between names.',
-      snack: 'The snacker builds up steadily. A quick Help settles her; don’t let her ring pass half while you are calling names.',
-      spin: 'The spinner is quick, and quicker next to her friend. Swap seats to split them up.',
     },
   },
   attendance: {
     firstKicker: 'First things first',
-    firstTask: 'Check your desk for the class instructions',
     firstHint: 'The sheet is on the teacher’s desk, at the front by the board. Look at it and press {seatsKey} to read it.',
     firstHintTouch: 'The sheet is on the teacher’s desk, at the front by the board. Look at it and tap Read.',
     sheetKicker: 'Next',
-    sheetTask: 'Pick up the attendance sheet from your desk',
+    firstShort: 'Read the instructions on your desk',
+    sheetShort: 'Pick up the attendance sheet',
+    sayShort: 'Say a name from your sheet · {count} left',
+    micIdle: 'Mic on · hold {rollCallKey} to mute',
     sheetHint: 'It’s the clipboard on the teacher’s desk. Look at it and press {helpKey}.',
     sheetHintTouch: 'It’s the clipboard on the teacher’s desk. Look at it and tap Pick up.',
     kicker: 'Taking Attendance',
@@ -326,6 +327,9 @@ const EN = {
     callOut: '{name}?',
     shoutOut: '{name}!',
     answered: '{name} answered from {where}: “{line}”',
+    // on the attendance sheet itself: the regular teacher's note beside the highlighter, and what is written by a name crossed out
+    twoMikes: 'Two Mikes: say first + last name',
+    slimedOut: 'slimed out',
   },
   where: {
     ahead: 'straight ahead',
@@ -423,7 +427,7 @@ const EN = {
     talk: 'YELL AT THEM!',
     talkNote: '−{calm}% escalation, and out of their chair. Free, but may not fully settle them.',
     detention: 'Timeout',
-    detentionNote: 'To the corner, facing the wall, for the rest of the period. The class grumbles (+{bump}% to others acting up). {left} of {max} left.',
+    detentionNote: 'To the chair in the corner, facing the wall. Whoever is in it goes back to their desk. The class grumbles (+{bump}% to others acting up). {left} of {max} left.',
     detentionNoneLeft: 'No timeouts left this period.',
     principal: 'Call the principal',
     principalNote: 'Removed from class; the room sobers up (−{calm}% to others). {left} of {max} left. Costs {points} report points.',
@@ -443,7 +447,7 @@ const EN = {
     sheetTitle: 'While I’m out:',
     sheetItems: ['Take attendance', 'Let Steve perform his flute solo', 'Feel free to take disciplinary action:'],
     sheetOptions: ['the principal', 'lightning', 'yell at them! (preferred)', 'etc.'],
-    sheetMore: ['Try to keep the peace', 'Answer the students’ questions', 'Ignore the protesters outside'],
+    sheetMore: ['Try to keep the peace', 'Ignore the protesters outside'],
     sheetCode: 'Emergency code: {code}',
     sheetNever: 'Whatever you do,',
     sheetNeverLoud: 'DO NOT MENTION TRIPLE T',
@@ -471,8 +475,6 @@ const EN = {
       'Ben, I think the sub’s coat is actually a rug. Write back. Do NOT show Mike.',
     ],
   },
-  // an interruption the teacher answers out loud: a question with a catch in it (asides.js). The
-  // answers are what the microphone might make of the reply the class is fishing for.
   // hangman with the class (hangman.js): what the pill asks and says, what goes on the board, and what the students say
   hangman: {
     typeHere: 'The hangman word, then Enter',
@@ -481,7 +483,8 @@ const EN = {
     askTouch: 'Next on the lesson plan: hangman with the class. What’s the hangman word? Tap the box and type it.',
     refuse: {
       empty: 'Type a word first, then Enter.',
-      letters: 'Letters and spaces only. What’s the hangman word?',
+      letters: 'Letters only: no numbers or symbols. What’s the hangman word?',
+      spaces: 'One word only: no spaces. What’s the hangman word?',
       short: 'Too short: it needs at least 3 letters.',
       long: 'Too long: 14 letters at most.',
     },
@@ -532,28 +535,9 @@ const EN = {
     dismissals: ['go sit down', 'sit down', 'sit back down', 'back to your seat', 'you can go', 'you may go', 'that’s all', 'that is all', 'dismissed', 'never mind'],
   },
   asides: {
-    asksKicker: '{name} has a question',
     readHint: 'Read it out, word for word. Or {skipKey} to put it away unread.',
     readHintTouch: 'Read it out, word for word.',
     readProgress: 'Keep going… {percent}%',
-    answerHint: 'Go on, answer… if you dare.',
-    answerHintTouch: 'Hold Call and answer… if you dare.',
-    answerHintKey: 'Press {rollCallKey} to answer… if you dare.',
-    answerHintKeyTouch: 'Tap Call to answer… if you dare.',
-    asks: [
-      'Sub! How do you spell “ICUP”?',
-      'Sub! Sub! What’s under there?',
-      'Does it smell like updog in here?',
-      'My uncle just bought a henway.',
-    ],
-    answers: [
-      ['i c u p', 'icup', 'i see you pee', 'i see you p', 'i c you p', 'i see u p'],
-      ['under where', 'underwear', 'under wear', 'under were', 'under there where', 'what under where'],
-      ['what’s updog', 'what is updog', 'what’s up dog', 'what is up dog', 'whats updog', 'what up dog'],
-      ['what’s a henway', 'what is a henway', 'what’s a hen way', 'what is a hen way', 'what’s a hen weigh', 'what is a hen weigh'],
-    ],
-    replies: ['I, C, U, P.', 'Under where?', 'What’s updog?', 'What’s a henway?'],
-    punchlines: ['Ewww! The sub said it!', 'You said underwear!', 'Not much, dog. What’s up with you?', 'About four pounds!'],
   },
   seating: {
     title: 'Seating chart',
@@ -628,9 +612,6 @@ const EN = {
     },
   },
   log: {
-    prankAsked: '{name} puts a hand up. This should be good.',
-    prankFell: 'You walked right into it. The class howls.',
-    prankDodged: 'You say nothing. {name} looks disappointed.',
     noteReadOut: 'You read every word out loud. The class is delighted.',
     noteMumbled: 'You mumble. Read it like you mean it!',
     noteSkipped: 'You think better of it, and put the note away unread.',
@@ -646,10 +627,13 @@ const EN = {
     hangmanLost: 'The man is hanged. The word was {word}.',
     hangmanWiped: 'You wipe the board.',
     windowShut: 'You pull the window down.',
+    gunOutside: 'Outside, the man with the pistol fires it into the air.',
     gunAsked: 'You ask the man at the window for his pistol. “{line}”',
     gunTaken: 'He hands it in through the window. You have a pistol: {count} rounds.',
     gunHit: 'BANG. {name} goes down, and is out for the period.',
-    gunMissed: 'BANG. Nobody is hit. There is a new hole in the ceiling.',
+    gunMissed: 'BANG. A miss: nobody is hit.',
+    gunGlass: 'BANG. The window glass stops it: nobody out there is hit.',
+    gunProtester: 'BANG. One of the men outside goes down, and stays down.',
     gunEmpty: 'Click. It’s empty.',
     crowdReads: 'A man outside reads his sign: “{sign}”',
     alarmUnlocked: 'The cover clicks open. The button is glowing.',
@@ -660,12 +644,14 @@ const EN = {
     alienTaken: '{name} goes up into the light.',
     alienYou: 'The light swings over to you.',
     bell: 'The bell rings. Take attendance: the class is already restless.',
+    overtime: 'The bell has gone and you carry on. The pause menu has the period summary when you want it.',
     calledBusy: '{name} is too busy acting up to hear their name. Settle them first.',
     calledUnheard: '{name} can’t hear you over the noise. Go closer, or quieten the class.',
     calledAlready: '{name} is already marked present.',
     soloCalled: 'Steve picks up his flute and comes to the front.',
     soloNotYet: 'Not yet: the whole class has to be sitting quietly for this. Settle {names} first.',
     soloBags: '*knock knock*: the principal, with a bag for everybody.',
+    soloAlone: '*knock knock*: the principal. There is nobody left to throw anything, so he has brought the tomatoes himself.',
     soloVerdict: 'The principal stops at the door. “Steve. You are a loser.”',
     soloOver: 'Steve goes back to his seat. He does not wipe anything off.',
     summoned: 'You call {name} up to your desk.',
@@ -705,6 +691,7 @@ const EN = {
     talk: 'You yell at {name}, who is blown clean out of the chair. {name} settles down.',
     talkPartial: 'You yell at {name}, who is blown clean out of the chair. {name} settles down… some.',
     detention: '{name} gets a timeout and trudges off to the corner. The class grumbles about it.',
+    released: '{name} is let out of the corner and heads back to their desk.',
     principal: '*knock knock*: the principal steps in for {name}.',
     pitHeld: 'Too close. You can’t move, and you can’t look away, until the floor closes.',
     principalDone: 'The floor closes over {name}. The principal straightens his tie and leaves. The room goes very quiet.',
