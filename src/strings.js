@@ -593,6 +593,7 @@ const EN = {
       answer: 'When you say their name and they’re behaving',
       zapFear: 'As the storm gathers over them',
       nearlyLost: 'About to lose it',
+      tripleT: 'When Triple T is at the door',
       rollcall: 'Roll-call answer',
     },
   },
@@ -731,6 +732,7 @@ const EN = {
     answer: ['What?', 'Yes?', 'What’s up, Teach?'],
     zapFear: ['Uh oh.', 'Is that… a cloud?', 'Wait, wait, wait!'],
     nearlyLost: ['I can’t take this anymore!', 'I’m about to lose it!', 'I’m so out of here!'],
+    tripleT: ['What have you done?!'],
   },
   students: {
     dixieNormous: {

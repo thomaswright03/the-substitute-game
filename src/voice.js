@@ -228,6 +228,11 @@ export function silenceVoices() {
   stopCurrent();
 }
 
+/** Whether somebody is in the middle of saying something. */
+export function voiceBusy() {
+  return !!current && current.playing();
+}
+
 /** @param {string} id */
 export function voicePitch(id) {
   return (VOICES[id] || { hz: 130 }).hz;

@@ -31,7 +31,7 @@ const MANIFEST_URL = 'assets/voices/manifest.json';
  */
 export const SITUATIONS = [
   'active', 'warn', 'calm', 'talk', 'detention', 'principal', 'zapFear', 'zap', 'read', 'slap', 'pelt', 'caught', 'hit',
-  'called', 'shouted', 'answer', 'wrongStudent', 'nearlyLost', 'rollcall',
+  'called', 'shouted', 'answer', 'wrongStudent', 'nearlyLost', 'tripleT', 'rollcall',
 ];
 
 /**

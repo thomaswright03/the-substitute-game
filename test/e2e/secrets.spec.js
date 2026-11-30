@@ -108,6 +108,73 @@ test('the keypad closes on Escape and leaves the panel locked', async ({ page })
   expect(await hooks(page, (s) => ({ unlocked: s.alarm().unlocked, paused: s.paused, running: s.running }))).toEqual({ unlocked: false, paused: false, running: true });
 });
 
+test('in the corridor: the bat, a long quiet, one frightened voice, four seconds of nothing, and then the door', async ({ page }) => {
+  test.slow();
+  await fakeMicrophone(page);
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await hooks(page, (s) => s.holdTime());
+  // two of the class are not here to say anything: one has left, and one has been shot
+  await hooks(page, (s) => {
+    for (const id of Object.keys(s.game.students)) if (!['steve', 'gabeIches'].includes(id)) s.game.students[id].removed = true;
+    s.game.students.benDover.shot = true;
+  });
+  await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  await page.evaluate(() => window.__mic.say('triple tea is in the house'));
+  expect(await hooks(page, (s) => s.tripleT().act)).toBe('knock');
+
+  // a tenth of a second at a time, noting when each thing is heard (seconds from the words)
+  const heard = await hooks(page, async (s) => {
+    const at = {}, beats = [], doors = new Set();
+    // (the game keeps only its last fifty sounds: what is new is whatever comes after the part already seen)
+    const fresh = (seen, all) => {
+      for (let gone = 0; gone <= seen.length; gone++) if (seen.slice(gone).every((cue, i) => all[i] === cue)) return all.slice(seen.length - gone);
+      return all;
+    };
+    let cues = s.audio.cues();
+    for (let i = 1; i <= 300 && s.tripleT().act === 'knock'; i++) {
+      await s.advance(100);
+      const t = i / 10, all = s.audio.cues();
+      for (const cue of fresh(cues, all)) {
+        if (cue === 'heartbeat') beats.push(t);
+        else if (at[cue] === undefined) at[cue] = t;
+      }
+      cues = all;
+      const said = s.voice.lines().find((l) => l.text === 'What have you done?!');
+      if (said && at.said === undefined) Object.assign(at, { said: t, who: said.id, bubble: s.shout() });
+      // (the door hangs where it was hung for as long as he is outside it)
+      if (s.tripleT().act === 'hunting') Object.assign(at, { door: t, flying: s.tripleT().door });
+      else doors.add(s.tripleT().door);
+    }
+    return { at, beats, doors: [...doors] };
+  });
+  const { at, beats } = heard;
+  // the drums, then the bat dragged up to the door (two seconds of it), and then nothing: longer than it used to be
+  // (times are compared with each other: the first frame of all can be a long one on a busy machine)
+  expect(at.batDrag - at.tungFar).toBeCloseTo(3.1, 1);
+  expect(at.said - at.batDrag).toBeGreaterThan(4);
+  // one of the two who are still here says it, with their name over their head
+  expect(['steve', 'gabeIches']).toContain(at.who);
+  expect(at.bubble).toMatchObject({ id: at.who, text: 'What have you done?!' });
+  // and from their last word, four full seconds of silence: not a drum, not a heartbeat. Then the door
+  expect(at.door - at.said).toBeGreaterThanOrEqual(5.1);
+  expect(at.door - at.said).toBeLessThanOrEqual(7.6);
+  expect(at.crash).toBe(at.door);
+  expect(at.stinger).toBe(at.door);
+  expect(beats.filter((t) => t < at.said).length).toBeGreaterThan(8);
+  expect(beats.filter((t) => t > at.door - 3.9 && t < at.door)).toEqual([]);
+  expect(Math.max(...beats.filter((t) => t < at.door))).toBeLessThan(at.door - 3.9);
+  // the door leaves its hinges on the kick, not before and not after
+  expect(heard.doors).toEqual(['hung']);
+  expect(at.flying).toBe('flying');
+  await expect(page.locator('#log')).toContainText('The door comes off its hinges.');
+  await hooks(page, async (s) => {
+    for (let i = 0; i < 12; i++) await s.advance(250);
+  });
+  expect(await hooks(page, (s) => s.tripleT().door)).toBe('down');
+});
+
 test('saying the words brings Triple T through the door, and nobody is left standing', async ({ page }) => {
   test.slow();
   await fakeMicrophone(page);
@@ -135,7 +202,7 @@ test('saying the words brings Triple T through the door, and nobody is left stan
     return { turned: protest.userData.turned, men: protest.children.filter((c) => c.children.length === 2).map((c) => c.children.map((part) => part.visible)) };
   })).toEqual({ turned: 3, men: [[false, true], [false, true], [false, true]] });
   await hooks(page, async (s) => {
-    for (let i = 0; i < 40 && s.tripleT().act === 'knock'; i++) await s.advance(250);
+    for (let i = 0; i < 70 && s.tripleT().act === 'knock'; i++) await s.advance(250);
   });
   expect(await hooks(page, (s) => s.audio.cues())).toEqual(expect.arrayContaining(['batDrag', 'crash', 'stinger']));
   // the teacher can still look about (and run), though there is nowhere to go

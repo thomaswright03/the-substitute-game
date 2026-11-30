@@ -567,6 +567,7 @@ export default {
       answer: 'Cuando dices su nombre y se está portando bien',
       zapFear: 'Cuando la tormenta se forma sobre ellos',
       nearlyLost: 'A punto de explotar',
+      tripleT: 'Cuando Triple T está en la puerta',
       rollcall: 'Respuesta al pasar lista',
     },
   },
@@ -704,6 +705,7 @@ export default {
     answer: ['¿Qué?', '¿Sí?', '¿Qué pasa, profe?'],
     zapFear: ['Ay, ay.', '¿Eso es… una nube?', '¡Espera, espera, espera!'],
     nearlyLost: ['¡No aguanto más!', '¡Estoy a punto de estallar!', '¡Yo me largo!'],
+    tripleT: ['¡¿Qué has hecho?!'],
   },
   students: {
     dixieNormous: {

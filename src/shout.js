@@ -46,6 +46,8 @@ const REACTIONS = {
   // their name, said when they are doing nothing wrong: they just answer ("Yes?", the second of the list)
   answer: { priority: 2, line: 1 },
   nearlyLost: { sounds: ['groan'], gap: 0.7, priority: 2, yell: true },
+  // in the dark, with something at the door (triplet.js): the one thing anybody says, and nothing talks over it
+  tripleT: { priority: 4 },
 };
 
 /**

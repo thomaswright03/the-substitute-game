@@ -567,6 +567,7 @@ export default {
       answer: 'Quand vous dites leur nom et qu’ils sont sages',
       zapFear: 'Quand l’orage se forme au-dessus d’eux',
       nearlyLost: 'Sur le point d’exploser',
+      tripleT: 'Quand Triple T est à la porte',
       rollcall: 'Réponse à l’appel',
     },
   },
@@ -704,6 +705,7 @@ export default {
     answer: ['Quoi ?', 'Oui ?', 'Qu’est-ce qu’il y a, prof ?'],
     zapFear: ['Oh oh.', 'C’est… un nuage ?', 'Attendez, attendez, attendez !'],
     nearlyLost: ['J’en peux plus !', 'Je vais craquer !', 'Moi, je me casse !'],
+    tripleT: ['Qu’est-ce que vous avez fait ?!'],
   },
   students: {
     dixieNormous: {
