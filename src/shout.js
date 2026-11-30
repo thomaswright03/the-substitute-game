@@ -120,8 +120,10 @@ export function studentReacts(id, kind, behaviour) {
   const text = lines(key)[line];
   const say = () => speak(id, text, { priority: reaction.priority, yell: reaction.yell, slot: slotOf(key, line), from });
   const wait = reaction.sounds ? (reaction.gap || 0) + delay - 0.55 : 0;
-  // the line follows the sound, unless something newer was said or the game stopped meanwhile
-  if (wait > 0) setTimeout(() => { if ((reaction.hidden || shout === mine) && S.running && !S.paused) say(); }, wait * 1000);
+  // the line follows the sound, unless something newer was said, the game stopped meanwhile, or
+  // this is no longer the period it was said in
+  const game = S.game;
+  if (wait > 0) setTimeout(() => { if ((reaction.hidden || shout === mine) && S.game === game && S.running && !S.paused) say(); }, wait * 1000);
   else say();
 }
 

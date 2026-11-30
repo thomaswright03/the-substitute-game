@@ -175,10 +175,7 @@ function handleEvent(e) {
     case 'gunFired': gunMissed(); break;
     case 'gunEmpty': gunEmpty(); break;
     // the period's time is up: the bell, and the question of whether the teacher is staying
-    case 'bell':
-      play('bell', { long: true });
-      classFinished();
-      break;
+    case 'bell': classFinished(); break;
     case 'over': endRound(e.outcome); break;
     default: break;
   }

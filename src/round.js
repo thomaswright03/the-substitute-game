@@ -13,7 +13,7 @@ import { invalidateAttendancePanel } from './hud.js';
 import { clearSpeech } from './rollcall.js';
 import { clearShout } from './shout.js';
 import { clearAsides } from './asides.js';
-import { silenceVoices } from './voice.js';
+import { forgetVoices, holdVoices, silenceVoices } from './voice.js';
 import { closeSeatChartForRoundEnd } from './seating.js';
 import { clearFloor, clearHandsOn, clearProjectile } from './effects.js';
 import { clearLightning } from './lightning.js';
@@ -33,7 +33,7 @@ import { resetConverse } from './converse.js';
 import { updateCalling } from './call.js';
 import { releaseLook, requestLook, stopHoverLook } from './pointer.js';
 import { on } from './bus.js';
-import { play } from './audio.js';
+import { dropSounds, holdSounds, play } from './audio.js';
 import { cancelBreakdown, setupBreakdown, showBreakdown } from './breakdown.js';
 import { difficulty, onDifficultyChange } from './settings.js';
 
@@ -100,6 +100,22 @@ function setIcon(button, icon) {
   use.setAttribute('href', '#i-' + icon);
 }
 
+// Pausing stops every sound of the period where it is, said or played, and resuming carries each
+// one on from there (audio.js, voice.js). Only the interface makes a sound meanwhile.
+/** @param {boolean} on */
+function holdPeriodSounds(on) {
+  holdVoices(on);
+  holdSounds(on);
+}
+
+// ...and when a period is done with (a new one, or back to the menu) every sound of it goes:
+// the ones playing, the ones a pause had stopped, and the ones still to come.
+function dropPeriodSounds() {
+  forgetVoices();
+  holdVoices(false);
+  dropSounds();
+}
+
 /** @param {boolean} p */
 export function setPaused(p) {
   // (while the bell's question is up the period waits for its answer, and nothing else unpauses it)
@@ -107,8 +123,8 @@ export function setPaused(p) {
   S.paused = p;
   refreshButtonLabels();
   releaseKeys();
+  holdPeriodSounds(p);
   if (p) {
-    silenceVoices();
     releaseLook();
     stopHoverLook();
     // past the bell, the way out of the period is here
@@ -139,10 +155,12 @@ export function classFinished() {
     S.paused = true;
     refreshButtonLabels();
     releaseKeys();
-    silenceVoices();
+    holdPeriodSounds(true);
     releaseLook();
     stopHoverLook();
   }
+  // (the bell itself is the interface's: it rings over the stopped classroom)
+  play('bell', { long: true, ui: true });
   openDialog(el.bellOverlay, el.bellPanel);
   updateCalling();
 }
@@ -204,7 +222,7 @@ function resetVisuals() {
   clearSpeech();
   clearShout();
   clearAsides();
-  silenceVoices();
+  dropPeriodSounds();
   clearLog();
   closeSeatChartForRoundEnd();
   S.principalSeq = null;
@@ -305,7 +323,10 @@ function showReportCard(game) {
 export function endRound(outcome) {
   const game = S.game;
   S.running = false;
-  silenceVoices();
+  // (ended from a pause, or from the bell's question: what the pause had stopped is not let go
+  // on over the summary. Ended in full flight, the room's last sounds ring out as they always did)
+  if (S.paused) dropPeriodSounds();
+  else silenceVoices();
   if (S.disciplineTarget !== null) { S.disciplineTarget = null; closeDialog(el.discOverlay); }
   cancelConfirm(true);
   dropBellQuestion();

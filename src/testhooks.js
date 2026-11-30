@@ -14,7 +14,7 @@ import { drainEvents } from './events.js';
 import { renderControlsLists } from './input.js';
 import { deskNow, tellVisitor } from './deskside.js';
 import { soloNow, updateSolo } from './solo.js';
-import { audioStarted, heard, playedCues } from './audio.js';
+import { audioStarted, audioState, heard, playedCues } from './audio.js';
 import { playedClips, spokenLines } from './voice.js';
 import { currentShout } from './shout.js';
 import { stormsNow } from './lightning.js';
@@ -96,7 +96,7 @@ export function exposeTestHooks() {
     camera,
     get scene() { return scene; },
     context: currentContext,
-    audio: { started: audioStarted, cues: () => [...playedCues], hears: (/** @type {string} */ id) => heard(world.students[id].position, id) },
+    audio: { started: audioStarted, state: audioState, cues: () => [...playedCues], hears: (/** @type {string} */ id) => heard(world.students[id].position, id) },
     voice: { lines: () => spokenLines.map((l) => ({ ...l })), clips: () => [...playedClips] },
     shout: currentShout,
     storms: stormsNow,

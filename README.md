@@ -319,6 +319,14 @@ the first tap, click or key press. Sound can be switched off and the volume set 
 and pause screens' Settings sheet, with the HUD speaker button or with M, and "Student voices"
 turns off just the speaking; the choices are kept in the browser's local storage.
 
+Pausing stops every sound of the period where it is, and resuming carries each one on from
+there: all of them are made on one audio context, which the pause suspends (the browser's
+speech voice has its own pause). While the game is paused only the interface makes a sound
+(the Voice studio playing a line back, the bell behind "Class finished!"), on a second context
+of its own. Restarting the period or going back to the menu throws the old period's sounds
+away, paused, playing or still to come: the mix they were on is disconnected, loops are
+stopped and a line half said is cancelled.
+
 **Text and translation.** The game is in English, Spanish and French. Static page text is
 tagged with `data-i18n` and filled from `src/strings.js`, and all text built during play
 (including the chalkboard, roll-call answers and every student's lines) goes through the same
