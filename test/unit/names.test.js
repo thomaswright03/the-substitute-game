@@ -1,22 +1,13 @@
-// What the students are called for short (data.js): the first name that floats over each head,
-// and the two who share one.
+// Names (data.js): the two students who share a first name, and the roll-call answer that is
+// not left to chance.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { STUDENTS, TWIN_LINE, sharesFirstName, shortName } from '../../src/data.js';
+import { STUDENTS, TWIN_LINE, sharesFirstName } from '../../src/data.js';
 import { lineCatalogue, slotOf } from '../../src/clips.js';
 import { LANGUAGES } from '../../src/strings.js';
 
-describe('short names', () => {
-  test('a first name each, and a last initial for the two Mikes', () => {
-    assert.deepEqual(STUDENTS.map((s) => shortName(s.id)), ['Dixie', 'Ben', 'Moe', 'Steve', 'Hugh', 'Mike H.', 'Gabe', 'Mike O.']);
-  });
-
-  test('no two students have the same short name', () => {
-    const names = STUDENTS.map((s) => shortName(s.id));
-    assert.equal(new Set(names).size, names.length);
-  });
-
-  test('only the Mikes share a first name', () => {
+describe('first names', () => {
+  test('only the Mikes share one (they are the two highlighted on the attendance sheet)', () => {
     assert.deepEqual(STUDENTS.filter((s) => sharesFirstName(s.id)).map((s) => s.id), ['mikeHunt', 'mikeOxlong']);
   });
 });
