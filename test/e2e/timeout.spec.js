@@ -112,8 +112,8 @@ test('a timeout sends the student to the one chair in the corner, to sit facing 
   // stops crying, walks back to their own desk and sits down, one of the class again
   await activate(page, 'benDover');
   await hooks(page, (s) => { s.rules.discipline(s.game, 'benDover', 'detention'); s.fastForward(0); });
-  await expect(page.locator('#log')).toContainText('Ben Dover gets a timeout and trudges off to the corner.');
-  await expect(lastLog(page)).toHaveText('Hugh Jass is let out of the corner and heads back to their desk.');
+  await expect(page.locator('#log')).toContainText('Hugh Jass is let out of the corner and heads back to their desk.');
+  await expect(lastLog(page)).toHaveText('Ben Dover gets a timeout and trudges off to the corner. The class grumbles about it.');
   await play(page, 1);
   expect(await hooks(page, (s) => ({ detained: s.game.students.hughJass.detained, can: s.rules.canMisbehave(s.game, 'hughJass'), ben: s.game.students.benDover.detained })))
     .toEqual({ detained: false, can: true, ben: true });
