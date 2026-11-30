@@ -38,6 +38,13 @@ describe('the game’s own keys', () => {
     assert.equal(bindingsChanged(), false);
   });
 
+  test('every action has a name in the settings, in every language', () => {
+    for (const [code, { table }] of Object.entries(LANGUAGES)) {
+      assert.deepEqual(Object.keys(table.settings.keys.action).sort(), [...ACTIONS].sort(), code);
+      for (const action of ACTIONS) assert.ok(table.settings.keys.action[action].length > 0, `${code}: ${action}`);
+    }
+  });
+
   test('walking is W A S D, turning the left and right arrows, throwing T', () => {
     assert.deepEqual(['forward', 'left', 'back', 'right', 'turnLeft', 'turnRight', 'pelt'].map((a) => BINDINGS[a]), ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'KeyT']);
     assert.equal(actionFor('KeyT'), 'pelt');
