@@ -453,9 +453,10 @@ test('after Steve’s solo the class plays hangman, and gets the word', async ({
     expect(upNow[id].y, id + ' is on their feet').toBeGreaterThan(sitting[id].y + 0.2);
     expect(Math.abs(upNow[id].aside), id + ' is beside their chair').toBeGreaterThan(0.3);
   }
+  // (the tests draw the game the cheap way, and there is less of it then: 60 pieces, not 170)
   const burst = (await hangman(page)).confetti;
-  expect(burst.pieces).toBeGreaterThan(100);
-  expect(burst.flying).toBeGreaterThan(100);
+  expect(burst.pieces).toBe(60);
+  expect(burst.flying).toBe(60);
   expect(burst.highest).toBeGreaterThan(2);
   // (they jump: over the next half second and more, every one of them goes up and comes down)
   const range = Object.fromEntries(everybody.map((id) => [id, { low: upNow[id].y, high: upNow[id].y }]));
@@ -471,7 +472,7 @@ test('after Steve’s solo the class plays hangman, and gets the word', async ({
   await play(page, 1.5);
   const after = await hangman(page);
   expect(after.reacting).toEqual([]);
-  expect(after.confetti.pieces).toBeGreaterThan(100);
+  expect(after.confetti.pieces).toBe(60);
   expect(after.confetti.flying).toBeLessThan(burst.flying);
   const satDown = await heads(page);
   for (const id of everybody) {

@@ -96,7 +96,7 @@
 
 /* Sizes are multiples of --px. They are declared again on each HUD layer so that there they
    follow the HUD's larger --px; a custom property takes its value where it is declared. */
-:root, .hud, .studentLayer, .topStack, .crosshair, .prompt, .heardPill, .deskSayBox, .showPill, .culpritTag, .ammoPill, .threatCue, .speechBubble, .noteCard, .dirArrow, .bottomBar, .overlay {
+:root, .hud, .studentLayer, .topStack, .crosshair, .prompt, .heardPill, .micNote, .deskSayBox, .showPill, .culpritTag, .ammoPill, .threatCue, .speechBubble, .noteCard, .dirArrow, .bottomBar, .overlay {
   /* type scale: five steps, nothing below 12px (plus --fs-6 and --fs-7 for headings, above) */
   --fs-1: calc(12 * var(--px));
   --fs-2: calc(14 * var(--px));
@@ -126,7 +126,7 @@
 
 /* The HUD was laid out for a stage about 1100px wide (a 1280x720 window). On wider stages it
    grows in proportion, up to twice its size; on narrower ones, phones included, it keeps it. */
-.hud, .studentLayer, .topStack, .crosshair, .prompt, .heardPill, .deskSayBox, .showPill, .culpritTag, .ammoPill, .threatCue, .speechBubble, .noteCard, .dirArrow, .bottomBar, .overlay {
+.hud, .studentLayer, .topStack, .crosshair, .prompt, .heardPill, .micNote, .deskSayBox, .showPill, .culpritTag, .ammoPill, .threatCue, .speechBubble, .noteCard, .dirArrow, .bottomBar, .overlay {
   --px: clamp(1px, 100cqw / 1100, 2px);
 }
 
@@ -800,7 +800,7 @@ body.touch .pausePanel .hint { display: none; }
 .stage.cutscene.fightBack :is(.crosshair, #actFire) { visibility: visible; }
 .stage.cutscene.throwBack :is(.crosshair, #actPelt) { visibility: visible; }
 /* and when even the lights have gone, there is nothing to read either */
-.stage.blackout :is(.hud, .bottomBar, .topStack, .studentLayer, .speechBubble, .noteCard, .heardPill) { visibility: hidden; }
+.stage.blackout :is(.hud, .bottomBar, .topStack, .studentLayer, .speechBubble, .noteCard, .heardPill, .micNote) { visibility: hidden; }
 @keyframes hitShake {
   0% { transform: translate(0, 0); } 20% { transform: translate(-5px, 3px); }
   40% { transform: translate(4px, -3px); } 60% { transform: translate(-3px, -2px); }
@@ -942,6 +942,26 @@ body.touch .pausePanel .hint { display: none; }
 .group > * + * { box-shadow: 0 -1px 0 color-mix(in srgb, var(--chalk) 10%, transparent); }
 .settingsRow { font-size: var(--fs-3); }
 .settingsRow small { display: block; font-size: var(--fs-1); color: var(--chalk-faint); }
+/* the microphone part of Settings: a level meter, what was recognised, and each name's taught spellings */
+.micMeter { height: calc(12 * var(--px)); border-radius: calc(6 * var(--px)); background: color-mix(in srgb, var(--chalk) 12%, transparent); overflow: hidden; margin: var(--space-3) 0; }
+.micMeter span { display: block; height: 100%; width: 0; border-radius: calc(6 * var(--px)); background: var(--chalk-faint); }
+.micMeter.live span { background: var(--calm-green-bright); }
+.micHeard { min-height: 1.5em; margin: 0; }
+.micName { display: grid; grid-template-columns: minmax(7em, 1fr) auto; gap: var(--space-2) var(--space-4); align-items: center; padding: var(--space-3) 0; font-size: var(--fs-3); }
+.micName + .micName { border-top: 1px solid color-mix(in srgb, var(--chalk) 10%, transparent); }
+.micNameForm { display: flex; gap: var(--space-3); align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.micNameForm input { width: 9em; min-width: 0; font: inherit; font-size: var(--fs-2); color: var(--chalk); background: color-mix(in srgb, var(--chalk) 10%, var(--board-deep)); border: 1px solid color-mix(in srgb, var(--chalk) 24%, transparent); border-radius: var(--radius-s); min-height: calc(38 * var(--px)); padding: var(--space-2) var(--space-4); }
+.micName .chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.micName .chips:empty { display: none; }
+.chip { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); border-radius: 999px; background: color-mix(in srgb, var(--chalk) 12%, transparent); font-size: var(--fs-2); }
+.chipX { border: 0; background: none; color: inherit; font: inherit; line-height: 1; padding: 0 var(--space-1); cursor: pointer; opacity: 0.7; }
+.chipX:hover, .chipX:focus-visible { opacity: 1; }
+/* ...and, in play, the note that says the microphone looks dead (once) */
+.micNote { position: absolute; left: 50%; transform: translateX(-50%); z-index: 6; bottom: calc(150 * var(--px)); width: max-content; max-width: min(calc(560 * var(--px)), calc(100% - 2 * var(--gutter))); padding: var(--space-4) var(--space-6); border-radius: var(--radius-s); background: color-mix(in srgb, var(--board-deep) 88%, transparent); color: var(--chalk); font-size: var(--fs-2); line-height: 1.45; text-align: center; text-wrap: balance; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chalk) 18%, transparent); pointer-events: none; }
+/* a slider with what it is set to written beside it (how fast the view turns) */
+.lookControl { display: flex; align-items: center; gap: var(--space-3); flex: none; width: min(50%, calc(270 * var(--px))); }
+.field .lookControl input[type="range"] { width: auto; flex: 1; min-width: 0; }
+.lookControl output { min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; color: var(--chalk-dim); font-size: var(--fs-2); }
 /* the list of keys: each action, and the key it has (a button: click it, then press the new key) */
 .keyBtn { min-width: calc(72 * var(--px)); justify-content: center; font-variant-numeric: tabular-nums; }
 .keyBtn.listening { background: var(--pencil-yellow); color: var(--ink); }

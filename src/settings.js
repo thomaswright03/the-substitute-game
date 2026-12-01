@@ -6,11 +6,13 @@ import { audioPrefs, onAudioPrefsChange, setMusicVolume, setMuted, setVoices, se
 import { $, allInputs, allSelects } from './dom.js';
 import { LANGUAGES, currentLanguage, onLanguageChange, setLanguage, t } from './strings.js';
 import { DEFAULT_DIFFICULTY, isDifficulty } from './data.js';
-import { QUALITY_SETTINGS, onQualityChange, qualityLevel, qualitySetting, setQualitySetting } from './quality.js';
+import { LOW_GRAPHICS, QUALITY_SETTINGS, onQualityChange, qualityLevel, qualitySetting, setQualitySetting } from './quality.js';
+import { LOOK_KINDS, LOOK_MAX, LOOK_MIN, LOOK_STEP, lookLabel, lookSetting, onLookChange, setLook } from './looking.js';
 import { QUALITY_LEVELS } from './world.js';
 import { flashesWanted, setFlashes } from './flashes.js';
 import { ACTIONS, BINDINGS, bindingsChanged, eventCode, keyLabel, nameKey, onKeyLabelsChange, rebind, resetBindings } from './keys.js';
 import { onSheetOpen } from './sheets.js';
+import { openMicSettings, setupMicSettings } from './micsettings.js';
 
 const DIFFICULTY_KEY = 'substitute.difficulty';
 /** @typedef {import('./data.js').Difficulty} Difficulty */
@@ -130,6 +132,34 @@ function renderQuality() {
     }
     select.value = qualitySetting();
   });
+  // "Low graphics mode" is the cheapest level, by its plain name: ticked while that is the choice
+  allInputs('[data-lowgraphics]').forEach((box) => { box.checked = qualitySetting() === LOW_GRAPHICS; });
+}
+
+// The two sliders for how fast the view turns (looking.js), each with its speed written beside it.
+function renderLook() {
+  allInputs('[data-look]').forEach((range) => {
+    const kind = /** @type {import('./looking.js').LookKind} */ (range.dataset.look);
+    range.value = String(lookSetting(kind));
+    range.setAttribute('aria-valuetext', lookLabel(lookSetting(kind)));
+  });
+  document.querySelectorAll('[data-look-value]').forEach((out) => {
+    const kind = /** @type {import('./looking.js').LookKind} */ (/** @type {HTMLElement} */ (out).dataset.lookValue);
+    out.textContent = lookLabel(lookSetting(kind));
+  });
+}
+
+function setupLookSettings() {
+  allInputs('[data-look]').forEach((range) => {
+    const kind = /** @type {import('./looking.js').LookKind} */ (range.dataset.look);
+    if (!LOOK_KINDS.includes(kind)) return;
+    range.min = String(LOOK_MIN);
+    range.max = String(LOOK_MAX);
+    range.step = String(LOOK_STEP);
+    range.addEventListener('input', () => setLook(kind, range.value));
+  });
+  onLookChange(renderLook);
+  renderLook();
 }
 
 /* ---------------- the keys ---------------- */
@@ -278,13 +308,20 @@ export function setupSettings() {
   });
   onAudioPrefsChange(renderSound);
   renderSound(audioPrefs());
+  setupLookSettings();
   setupKeySettings();
+  setupMicSettings();
+  onSheetOpen('settingsOverlay', openMicSettings);
 }
 
 // After the renderer exists: applies the saved graphics choice and wires up its controls.
 export function setupGraphicsSettings() {
   allSelects('[data-quality]').forEach((select) => {
     select.addEventListener('change', () => setQualitySetting(select.value));
+  });
+  // (unticked, the game is left to find its own level again)
+  allInputs('[data-lowgraphics]').forEach((box) => {
+    box.addEventListener('change', () => setQualitySetting(box.checked ? LOW_GRAPHICS : 'auto'));
   });
   onQualityChange(renderQuality);
   onLanguageChange(renderQuality);

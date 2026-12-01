@@ -301,6 +301,10 @@ export function updatePromptAndActions() {
   if (pill) setMaskedText(el.heardPill, pill);
   el.heardPill.classList.toggle('muted', !!pill && calling.muted);
   el.heardPill.classList.toggle('idle', !!pill && !calling.muted && !calling.heard);
+  // ...and, once in a visit, a note says that the microphone looks dead and how to play without it (call.js)
+  const micNote = !S.running || !calling.warning ? '' : t(calling.warning === 'silent' ? 'attendance.micSilent' : 'attendance.micStopped');
+  if (el.micNote.hidden === !!micNote) el.micNote.hidden = !micNote;
+  if (micNote && el.micNote.textContent !== micNote) el.micNote.textContent = micNote;
   updateHands();
   // what is carried can be thrown wherever the teacher is looking: at the student the crosshair is on, if it is on one
   const thrown = canThrow() ? R.nextThrown(game) : null;

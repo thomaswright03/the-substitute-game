@@ -6,6 +6,8 @@ import { applyStaticStrings, setStrings } from './strings.js';
 import { S } from './session.js';
 import { camera, ensurePrincipal, renderState, scene, updateStudents, world } from './world.js';
 import { onQualityChange, qualitySetting } from './quality.js';
+import { leanGraphics } from './lean.js';
+import { micSettingsNow } from './micsettings.js';
 import { EYE_HEIGHT, keys, player } from './player.js';
 import { headForward, partsOf } from './characters.js';
 import { applyExpression, faceMeasure, faceOffsetFromHead, faceReport } from './face.js';
@@ -23,7 +25,7 @@ import { getawaysNow, updateGetaways } from './getaway.js';
 import { aliensNow } from './aliens.js';
 import { alarmState } from './alarm.js';
 import { asideNow } from './asides.js';
-import { calling, callsByVoice } from './call.js';
+import { calling, callsByVoice, micWatchNow } from './call.js';
 import { updatePrincipal } from './principal.js';
 import { breakdownNow } from './breakdown.js';
 import { bellNow, seeSummary } from './round.js';
@@ -93,7 +95,7 @@ export function exposeTestHooks() {
   };
   /** @param {string} id */
   const faceOf = (id) => partsOf(character(id)).face;
-  onQualityChange(() => qualityChanges.push({ setting: qualitySetting(), ...renderState() }));
+  onQualityChange(() => qualityChanges.push({ setting: qualitySetting(), ...renderState(), lean: leanGraphics() }));
   window.__substitute = {
     THREE,
     rules: R,
@@ -141,6 +143,9 @@ export function exposeTestHooks() {
     // (a protester shot, without the shooting: which man, from 0)
     dropProtester,
     hangman: hangmanNow,
+    // the microphone part of Settings, and the watch kept on the microphone in play (a test may wind it on)
+    micSettings: micSettingsNow,
+    micWatch: micWatchNow,
     register: registerNow,
     twin: twinNow,
     rollCallLuck,
@@ -279,7 +284,7 @@ export function exposeTestHooks() {
       fault = message;
     },
     // the graphics setting and what is drawn: {setting, level, pixelRatio, bloom, shadows}
-    quality: () => ({ setting: qualitySetting(), ...renderState() }),
+    quality: () => ({ setting: qualitySetting(), ...renderState(), lean: leanGraphics() }),
     qualityChanges: () => qualityChanges.slice(),
   };
 }
