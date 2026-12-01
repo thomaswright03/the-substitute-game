@@ -1252,6 +1252,19 @@ export function visitOver(game) {
   game.phone.visit = null;
 }
 
+/**
+ * The class is shamed quiet by something a visitor says: everybody in the room who is acting up
+ * is brought down by `amount` (and settles, if that is all they had in them).
+ * @param {Game} game
+ * @param {number} amount percent of escalation
+ */
+export function shame(game, amount) {
+  if (game.phase === 'over') return;
+  for (const s of game.roster) {
+    if (game.students[s.id].active && canMisbehave(game, s.id)) changeEscalation(game, s.id, -Math.abs(amount));
+  }
+}
+
 /* ---------------- end of period ---------------- */
 
 /** @param {Game} game */

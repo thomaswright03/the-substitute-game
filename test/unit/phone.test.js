@@ -2,7 +2,7 @@
 // for one call a period, one call at a time, and a few seconds between the call and the visit.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { endPeriod, phoneCall, phoneLine, stayOn, tick, visitOver } from '../../src/rules.js';
+import { discipline, endPeriod, phoneCall, phoneLine, shame, stayOn, tick, visitOver } from '../../src/rules.js';
 import { TUNING } from '../../src/data.js';
 import { eventsOf, newGame, run } from './helpers.js';
 
@@ -89,5 +89,35 @@ describe('the phone on the teacher’s desk', () => {
     endPeriod(game);
     assert.deepEqual(phoneLine(game, 2), { ok: false, reason: 'over' });
     assert.equal(phoneCall(game, 2), false);
+  });
+});
+
+describe('what a visitor does to the class', () => {
+  test('shaming them takes the same off everybody who is acting up, settles the ones with less than that in them, and leaves the rest alone', () => {
+    const game = quietGame();
+    const set = (id, escalation) => Object.assign(game.students[id], { active: true, escalation, activatedAt: 0 });
+    // (one of them is in the corner: nothing reaches him there)
+    set('moeLester', 50);
+    discipline(game, 'moeLester', 'detention');
+    set('steve', 60);
+    set('benDover', 10);
+    set('hughJass', 80);
+    shame(game, TUNING.lectureShame);
+    assert.equal(game.students.steve.escalation, 60 - TUNING.lectureShame);
+    assert.equal(game.students.hughJass.escalation, 80 - TUNING.lectureShame);
+    assert.deepEqual([game.students.benDover.active, game.students.benDover.escalation], [false, 0]);
+    assert.equal(game.students.mikeHunt.active, false);
+    assert.equal(game.students.mikeHunt.escalation, 0);
+    // six lines of it is most of anybody's temper
+    assert.ok(TUNING.lectureShame * 6 >= 80);
+    for (let i = 0; i < 5; i++) shame(game, TUNING.lectureShame);
+    assert.equal(game.roster.filter((s) => game.students[s.id].active).length, 0);
+    // (the sign of the amount is not a way to wind them up)
+    set('steve', 30);
+    shame(game, -10);
+    assert.equal(game.students.steve.escalation, 20);
+    game.phase = 'over';
+    shame(game, 10);
+    assert.equal(game.students.steve.escalation, 20);
   });
 });

@@ -466,6 +466,17 @@ const EN = {
       chief: 'Chief Sunfire',
     },
   },
+  // the motivational speaker (guru.js): his lecture, line by line
+  guru: {
+    lines: [
+      'Listen up. Look around you. Every single one of you is broke.',
+      'I came here in a supercar. You came here on a bus.',
+      'You are in third period. Where is your second income?',
+      'Winners are up at four. You people are asleep at your desks.',
+      'So clean up your act. Starting now.',
+      'Or you will end up like that: a lazy-ass substitute with no money and no women.',
+    ],
+  },
   alarm: {
     kicker: 'Emergency Use Only',
     title: 'Enter the security code',
@@ -634,6 +645,11 @@ const EN = {
     },
   },
   log: {
+    guruComing: 'An engine, out in the corridor. Getting closer. A lot closer.',
+    guruCrash: 'A supercar comes through the back wall. Nobody is hurt. The wall is.',
+    guruOut: 'The motivational speaker gets out, and takes the room in. He is not impressed.',
+    guruDone: 'He has said his piece. The class has gone very quiet.',
+    guruGone: 'The motivational speaker reverses out the way he came in. The hole stays.',
     phoneCalled: 'You call “{line}”. It rings…',
     phoneNoAnswer: 'You call “{line}”. It rings and rings. Nobody picks up.',
     visitTurnedBack: 'Whoever you called takes one look in at the door and thinks better of it.',

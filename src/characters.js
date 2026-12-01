@@ -87,7 +87,7 @@ const BODY = {
  * @typedef {object} Look
  * @property {number} skin
  * @property {number} hair
- * @property {'bun' | 'flat' | 'messy' | 'short' | 'mohawk' | 'afro' | 'spiky' | 'pony' | 'balding'} style
+ * @property {'bun' | 'flat' | 'messy' | 'short' | 'mohawk' | 'afro' | 'spiky' | 'pony' | 'balding' | 'bald' | 'long'} style ('bald': none at all)
  * @property {number} shirt
  * @property {boolean} [sleeves] long sleeves
  * @property {number} pants
@@ -261,6 +261,12 @@ function addHair(head, look, r, cy) {
       tuft(r * 0.15, 0, r * 0.62, -r * 0.98, mat(0xe14b34, 0.6));
       break;
     }
+    case 'long':
+      // down past the shoulders, parted in the middle
+      cap(1.75, 0.55, 1.05);
+      part(head, new THREE.CapsuleGeometry(r * 0.5, r * 1.0, 5, 12).scale(1.5, 1, 0.55), hair, 0, cy - r * 0.75, -r * 0.62);
+      for (const side of [-1, 1]) part(head, new THREE.CapsuleGeometry(r * 0.2, r * 1.15, 5, 10), hair, side * r * 0.98, cy - r * 0.62, -r * 0.05);
+      break;
     case 'balding': {
       // grey round the sides and back, a bare crown, and a moustache
       const band = new THREE.SphereGeometry(r * 1.03, 24, 8, 0, Math.PI * 2, 1.05, 0.75);
@@ -318,11 +324,11 @@ function addHair(head, look, r, cy) {
 
 /**
  * A character, posed and ready to place: seated at a desk unless opts.seated is false.
- * @param {{id: string, type: Behaviour | null, seated?: boolean}} opts `id` picks the look
+ * @param {{id: string, type: Behaviour | null, seated?: boolean, look?: Look}} opts `id` picks the look, for one of the class or the principal; a visitor brings their own (`look`)
  */
 export function buildCharacter(opts) {
   const seated = opts.seated !== false;
-  const look = LOOKS[opts.id] || LOOKS.principal;
+  const look = opts.look || LOOKS[opts.id] || LOOKS.principal;
   const B = BODY;
   const skin = mat(look.skin, 0.5), shirt = mat(look.shirt, 0.7), pants = mat(look.pants, 0.75);
   const g = new THREE.Group();

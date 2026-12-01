@@ -136,8 +136,15 @@ rings, and a few seconds later whoever answers that line is in the room. Each li
 one call a period, one call at a time, and nobody comes out while the principal is at his work,
 during Steve's solo, or once anything worse has the room. Whoever comes, the period carries on
 round them: you can walk about and the clock runs. A visit you have seen before can be cut short
-with N. Three lines are labelled so far (*Motivational speaker*, *Order food*, *Chief Sunfire*)
-and nobody answers them yet; the other three are out of order.
+with N. Three lines are labelled so far (*Motivational speaker*, *Order food*, *Chief Sunfire*);
+the other three are out of order.
+- *Motivational speaker* (1): a supercar comes through the back wall, between the emergency
+  panel and the bookshelf, and stops among the rubble. A bald man in sunglasses, with a cigar,
+  gets out, walks to the front and tells the class in six short lines how broke they are and
+  where they are headed; the last one he says pointing at you. Every line takes 14% off
+  everybody who is acting up, and the class slumps in its seats for as long as he talks. Then
+  he reverses out. The hole in the wall, and the rubble, stay for the rest of the period.
+- *Order food* and *Chief Sunfire* ring out for now: nobody picks up.
 
 When the bell goes the game stops and asks, **Class finished!**: *Keep going* carries on with
 the same period and no time limit (the clock runs past 9:50, and the pause menu gains *See
@@ -287,6 +294,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/call.js`, `src/listen.js`, `src/hearing.js` | The teacher's voice: the always-open microphone, the mute key and what each sentence is taken for; the browser's speech recognition; working out which student a phrase names |
 | `src/deskside.js` | The teacher's desk: the chair, what is on the desk for the taking, calling a student up and sending them back |
 | `src/phone.js`, `src/visits.js` | The phone on the teacher's desk: the model, its six lines, the call and the wait; and the list of who each line brings (one module to a visit: `start`, `update`, `finished`, `skip`, `reset`), which is all the phone knows of them |
+| `src/guru.js`, `src/breach.js` | Line 1, the motivational speaker: his supercar, the man himself and his lecture; and the hole the car leaves in the back wall (the wall recut with a gap in it, the brick round its edge, the rubble, the corridor beyond) |
 | `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
 | `src/gun.js`, `src/asking.js`, `src/volley.js`, `src/sightline.js` | The protester's pistol: asking for it through his window, the hand-over, firing it along a real line of fire (students, desks, the window wall, the men outside); what counts as asking; when he fires it into the air himself; and the geometry of a shot that leaves the room |
 | `src/hands.js`, `src/register.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the page on that clipboard (ticks, the highlighted Mikes, anyone shot crossed out); the storm cloud, the bolt, the skeleton flash and the soot |

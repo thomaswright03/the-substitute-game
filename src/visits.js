@@ -4,6 +4,7 @@
 //
 // A visit is play, not a cutscene: the period carries on round it, and the teacher keeps their
 // legs and their eyes.
+import { guru } from './guru.js';
 
 /**
  * What a line of the phone brings.
@@ -19,7 +20,7 @@
 
 /** The lines, 1 to 6 (null: out of order). @type {(Visit | null)[]} */
 export const VISITS = [
-  { id: 'speaker', label: 'phone.lines.speaker' },
+  guru,
   { id: 'food', label: 'phone.lines.food' },
   { id: 'chief', label: 'phone.lines.chief' },
   null,

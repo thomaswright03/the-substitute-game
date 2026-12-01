@@ -39,7 +39,10 @@ import { thrownNow } from './effects.js';
 import { yellNow } from './yell.js';
 import { culpritNow } from './culprit.js';
 import { phoneNow } from './phone.js';
-import { setVisit } from './visits.js';
+import { VISITS, setVisit } from './visits.js';
+import { guruNow } from './guru.js';
+import { breachNow } from './breach.js';
+import { updatePhone } from './phone.js';
 
 /** @type {{position: THREE.Vector3, target: THREE.Vector3} | null} look at the scene from anywhere */
 let cameraOverride = null;
@@ -139,6 +142,17 @@ export function exposeTestHooks() {
     culprit: culpritNow,
     phone: phoneNow,
     setVisit,
+    guru: guruNow,
+    breach: breachNow,
+    // Plays whatever visit the phone has brought on, by its own clock and without waiting for
+    // frames, until `done` says so (it is given the seconds played so far) or the visit is over.
+    /** @param {(seconds: number) => boolean} [done] @param {number} [seconds] at most */
+    runVisit(done = () => false, seconds = 120) {
+      let played = 0;
+      for (; played < seconds && S.game.phone.visit !== null && !done(played); played += 0.05) updatePhone(0.05);
+      return played;
+    },
+    visits: () => VISITS.map((v) => (v ? v.id : null)),
     hangmanLuck,
     calling: () => ({ ...calling, byVoice: callsByVoice() }),
     // Run the rules forward as if `seconds` of unpaused play had passed. A period that reaches its

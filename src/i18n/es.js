@@ -444,6 +444,16 @@ export default {
       chief: 'Jefe Sunfire',
     },
   },
+  guru: {
+    lines: [
+      'Escuchad. Mirad a vuestro alrededor. Estáis todos sin un duro.',
+      'Yo he venido en un superdeportivo. Vosotros, en autobús.',
+      'Estáis en tercera hora. ¿Dónde está vuestro segundo sueldo?',
+      'Los ganadores se levantan a las cuatro. Vosotros os dormís en el pupitre.',
+      'Así que poneos las pilas. Desde ya.',
+      'O acabaréis así: de sustituto vago, sin dinero y sin mujeres.',
+    ],
+  },
   alarm: {
     kicker: 'Solo para emergencias',
     title: 'Introduce el código de seguridad',
@@ -604,6 +614,11 @@ export default {
     },
   },
   log: {
+    guruComing: 'Un motor, en el pasillo. Cada vez más cerca. Mucho más cerca.',
+    guruCrash: 'Un superdeportivo atraviesa la pared del fondo. Nadie sale herido. La pared, sí.',
+    guruOut: 'El orador motivacional se baja y repasa la clase con la mirada. No le impresiona.',
+    guruDone: 'Ha dicho lo que tenía que decir. La clase se ha quedado muy callada.',
+    guruGone: 'El orador motivacional sale marcha atrás por donde ha entrado. El agujero se queda.',
     phoneCalled: 'Llamas a «{line}». Da tono…',
     phoneNoAnswer: 'Llamas a «{line}». Suena y suena. No lo coge nadie.',
     visitTurnedBack: 'Quienquiera que fuese se asoma a la puerta y se lo piensa mejor.',

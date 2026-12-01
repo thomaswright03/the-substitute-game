@@ -444,6 +444,16 @@ export default {
       chief: 'Chef Sunfire',
     },
   },
+  guru: {
+    lines: [
+      'Écoutez-moi. Regardez autour de vous. Vous êtes tous fauchés.',
+      'Moi, je suis venu en supercar. Vous, en bus.',
+      'Vous êtes en troisième heure. Il est où, votre deuxième revenu ?',
+      'Les gagnants se lèvent à quatre heures. Vous, vous dormez sur vos tables.',
+      'Alors reprenez-vous en main. Dès maintenant.',
+      'Sinon vous finirez comme ça : remplaçant flemmard, sans argent et sans femmes.',
+    ],
+  },
   alarm: {
     kicker: 'En cas d’urgence seulement',
     title: 'Entrez le code de sécurité',
@@ -604,6 +614,11 @@ export default {
     },
   },
   log: {
+    guruComing: 'Un moteur, dans le couloir. De plus en plus près. Beaucoup plus près.',
+    guruCrash: 'Une supercar traverse le mur du fond. Personne n’est blessé. Le mur, si.',
+    guruOut: 'Le conférencier motivateur descend et jauge la salle. Il n’est pas impressionné.',
+    guruDone: 'Il a dit ce qu’il avait à dire. La classe ne fait plus un bruit.',
+    guruGone: 'Le conférencier motivateur repart en marche arrière par où il est entré. Le trou reste.',
     phoneCalled: 'Vous appelez « {line} ». Ça sonne…',
     phoneNoAnswer: 'Vous appelez « {line} ». Ça sonne, ça sonne. Personne ne décroche.',
     visitTurnedBack: 'La personne que vous avez appelée jette un œil par la porte et se ravise.',
