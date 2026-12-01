@@ -6,7 +6,7 @@
 //
 // This is where they are and how they got there; the rules only know how worked up they are
 // (rules.js), and world.js stands the characters where this says.
-import { DESK_SPOT, ROOM, STAGE, TEACHER_DESK, TIMEOUT } from './data.js';
+import { BUFFET, DESK_SPOT, ROOM, STAGE, TEACHER_DESK, TIMEOUT } from './data.js';
 import { DECOR_COLLIDERS, WINDOWS } from './decor.js';
 
 const WALK = 1.15; // metres a second, wandering
@@ -29,7 +29,7 @@ const ACROSS = [-4.0, BETWEEN, ROOM.rowsZ[1] + 1.35, 3.6];
 /**
  * Where a student is, off their seat.
  * @typedef {object} Roaming
- * @property {'wander' | 'escape' | 'return' | 'gone' | 'called' | 'staged' | 'timeout'} mode ('gone': they have lost it, and are leaving for good; 'called': up to the teacher's desk; 'staged': up to the front of the class; 'timeout': to the chair in the corner, and on it)
+ * @property {'wander' | 'escape' | 'return' | 'gone' | 'called' | 'staged' | 'timeout' | 'grazing'} mode ('gone': they have lost it, and are leaving for good; 'called': up to the teacher's desk; 'staged': up to the front of the class; 'timeout': to the chair in the corner, and on it; 'grazing': up at the buffet, if there is one)
  * @property {Point} pos
  * @property {number} yaw the way they face
  * @property {Point[]} path the points still to walk to
@@ -559,7 +559,7 @@ function fromTheFront(chair) {
 /**
  * Moves one student for this frame.
  * @param {string} id
- * @param {'seat' | 'wander' | 'escape' | 'desk' | 'stage' | 'timeout'} want what the rules say they are up to ('desk': called up to the teacher's; 'stage': to the front, to face the class; 'timeout': to the corner by the door, to sit facing the wall)
+ * @param {'seat' | 'wander' | 'escape' | 'desk' | 'stage' | 'timeout' | 'buffet'} want what the rules say they are up to ('desk': called up to the teacher's; 'stage': to the front, to face the class; 'timeout': to the corner by the door, to sit facing the wall; 'buffet': to the tables of food along the window wall)
  * @param {Point} chair where their chair is
  * @param {number} dt seconds
  * @param {number} leaving how far through leaving for good they are, 0 to 1 (drives the climb out)
@@ -608,6 +608,10 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
     // in by the gate, and from there straight to the chair
     r.mode = 'timeout';
     r.path = [...wayBetween(r.pos, TIMEOUT.gate), cornerSeat()];
+  } else if (want === 'buffet' && r.mode !== 'grazing') {
+    // to a place of their own at the tables
+    r.mode = 'grazing';
+    r.path = wayBetween(r.pos, ownSpot(id, BUFFET.spots, rnd), r.lane);
   } else if (want === 'wander' && r.mode !== 'wander') {
     r.mode = 'wander';
     r.exit = null;
@@ -642,6 +646,8 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
     if (r.mode === 'staged') r.yaw = 0;
     // on the chair in the corner, facing straight into it
     if (r.mode === 'timeout') r.yaw = TIMEOUT.yaw;
+    // at the buffet, facing the food
+    if (r.mode === 'grazing') r.yaw = Math.PI / 2;
     if (r.mode === 'wander') {
       // stand about for a moment, then somewhere else
       r.wait -= dt;
@@ -743,6 +749,12 @@ export function reachedStage(id) {
 export function inTimeout(id) {
   const r = roaming.get(id);
   return !!r && seatedInCorner(r);
+}
+
+/** Whether a student who went up to the buffet has got there. @param {string} id */
+export function atBuffet(id) {
+  const r = roaming.get(id);
+  return !!r && r.mode === 'grazing' && !r.path.length;
 }
 
 /** Whether a student is off their seat (and so not at their desk). @param {string} id */

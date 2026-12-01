@@ -141,6 +141,11 @@ the timeout corner.
 - `whoosh.mp3`: "Woosh" (freesound.org/s/683096), uploader florianreichelt, from Freesound,
   checked on its page as Creative Commons 0 and cut from the page's high-quality MP3 preview.
   Trimmed, made quieter (it plays under the yell) and saved in mono.
+- `thunder.mp3`: "Closeup Thunder Strike 01" (freesound.org/s/840628), uploader loganzsound, from
+  Freesound, shown on its page as Creative Commons 0 and cut from the page's high-quality MP3
+  preview (chosen by the repository owner on 2026-11-30). Cut to the 5.6 seconds from just before
+  the crack, with the end faded out; the crack falls 0.05 s in, which is `THUNDER_CRACK_AT` in
+  `src/lightning.js`.
 
 The pistol's dry click, added on 2026-11-27, is from Freesound, checked on its page as Creative
 Commons 0 and cut from the page's high-quality MP3 preview.

@@ -31,6 +31,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {boolean} warnedHigh the "about to lose it" warning was given
  * @property {number} frozenUntil stopped in their tracks by a shout until this game time
  * @property {number} shoutedAt when the teacher last shouted their name
+ * @property {number} grazingUntil up at the buffet, helping themselves, until this game time (-1: not)
  * @property {boolean} up out of their seat (said once, when their escalation first passes upAt)
  * @property {number} caughtUntil caught throwing: can be disciplined until this game time
  * @property {number} lastHelpAt
@@ -83,6 +84,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  *   | {type: 'shot', id: string, left: number}
  *   | {type: 'gunFired', left: number}
  *   | {type: 'gunEmpty'}
+ *   | {type: 'phoneCalled' | 'visitArrived', line: number}
  *   | {type: 'petFed', item: import('./data.js').ItemId, by: 'hand' | 'throw', fed: number, state: PetState}
  *   | {type: 'eaten', id: string, count: number}
  *   | {type: 'bell'}
@@ -120,6 +122,9 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {boolean} sheetHeld the attendance sheet has been picked up: it is in the teacher's left hand for as long as attendance lasts
  * @property {(import('./data.js').ItemId | null)[]} desk what is still on the teacher's own desk, place by place (null: taken)
  * @property {number} slapReadyAt
+ * @property {{called: number[], ringing: {line: number, left: number} | null, visit: number | null}} phone the phone on the teacher's desk: the lines called this period, the call that is ringing now (and the seconds until it is answered in person), and the line whose visitor is in the room
+ * @property {{open: boolean, next: number}} buffet whether there is food laid out at the back of the room, and the seconds until the next of the class goes up for some
+ * @property {number} hushUntil the class is silent and still until this game time: nobody starts anything, gets any worse, throws anything or leaves their seat for the buffet (-1: it is not)
  * @property {number} maxChaos the highest chaos this period
  * @property {GameEvent[]} events
  */
@@ -169,6 +174,9 @@ export function createGame(options = {}) {
     sheetHeld: false,
     desk: [...DESK_ITEMS],
     slapReadyAt: 0,
+    phone: { called: [], ringing: null, visit: null },
+    buffet: { open: false, next: 0 },
+    hushUntil: -1,
     maxChaos: 0,
     events: [],
   };
@@ -190,6 +198,7 @@ export function createGame(options = {}) {
       up: false,
       frozenUntil: -1,
       shoutedAt: -Infinity,
+      grazingUntil: -1,
       caughtUntil: -1,
       lastHelpAt: -Infinity,
       eggedOnNoted: false,
@@ -459,7 +468,8 @@ function gentleWindow(game) {
 
 /** @param {Game} game */
 function calmPool(game) {
-  const pool = game.roster.filter((s) => canMisbehave(game, s.id) && !game.students[s.id].active);
+  // (nobody starts anything with a plate in their hand)
+  const pool = game.roster.filter((s) => canMisbehave(game, s.id) && !game.students[s.id].active && !grazing(game, s.id));
   if (gentleWindow(game)) return pool.filter((s) => !adjacentFriend(game, s.id));
   return pool;
 }
@@ -507,8 +517,12 @@ export function tick(game, dt, view = {}) {
   // gets worse, nobody throws anything. The clock runs, and that is all)
   const loose = game.pet.state === 'loose';
 
+  // (somebody is speaking whom even this class listens to: for as long as that lasts nobody starts
+  // anything or gets any worse)
+  const quiet = hushed(game);
+
   // misbehaviour starts on its own timer, during attendance as well as the lesson
-  game.spawnTimer -= dt;
+  if (!quiet) game.spawnTimer -= dt;
   if (game.spawnTimer <= 0 && !loose) {
     const pool = calmPool(game);
     if (pool.length) activate(game, pick(game, pool).id);
@@ -527,7 +541,7 @@ export function tick(game, dt, view = {}) {
       emit(game, { type: 'eggedOn', id: s.id, friendId: friend });
     }
     // stopped in their tracks by a shout: for a moment they get no worse
-    if (game.elapsed < st.frozenUntil) continue;
+    if (game.elapsed < st.frozenUntil || quiet) continue;
     st.escalation += escalationRate(game, s.id) * dt;
     checkFail(game, s.id);
   }
@@ -542,7 +556,18 @@ export function tick(game, dt, view = {}) {
     if (setOff) activate(game, setOff, t.zapCommotionEscalation);
   }
 
-  if (!loose) updateThrow(game, dt, view);
+  // (what is already in the air lands; nothing new is thrown)
+  if (!loose && (!quiet || game.throw)) updateThrow(game, dt, view);
+
+  // the phone has rung for long enough: whoever was called is here
+  const phone = game.phone;
+  if (phone.ringing && (phone.ringing.left -= dt) <= 0) {
+    phone.visit = phone.ringing.line;
+    phone.ringing = null;
+    emit(game, { type: 'visitArrived', line: phone.visit });
+  }
+
+  if (!quiet) updateBuffet(game, dt);
 
   game.maxChaos = Math.max(game.maxChaos, chaos(game));
 
@@ -1213,6 +1238,143 @@ export function pelt(game, id, item) {
  */
 export function endSpecial(game, reason) {
   finish(game, { won: false, reason });
+}
+
+/* ---------------- the phone on the teacher's desk ---------------- */
+
+/**
+ * Whether a line of the phone can be called now. Each line can be called once a period, and one
+ * call at a time: not while another is ringing, nor while whoever the last one brought is still
+ * in the room.
+ * @param {Game} game
+ * @param {number} line 1 to tuning.phoneLines
+ * @returns {{ok: true} | {ok: false, reason: 'over' | 'noLine' | 'used' | 'engaged'}}
+ */
+export function phoneLine(game, line) {
+  if (game.phase === 'over') return { ok: false, reason: 'over' };
+  if (!Number.isInteger(line) || line < 1 || line > game.tuning.phoneLines) return { ok: false, reason: 'noLine' };
+  if (game.phone.called.includes(line)) return { ok: false, reason: 'used' };
+  if (game.phone.ringing || game.phone.visit !== null) return { ok: false, reason: 'engaged' };
+  return { ok: true };
+}
+
+/**
+ * The teacher calls a line: it rings, and tuning.phoneArrives seconds of play later whoever
+ * answers it is in the room ('visitArrived').
+ * @param {Game} game
+ * @param {number} line
+ */
+export function phoneCall(game, line) {
+  if (!phoneLine(game, line).ok) return false;
+  game.phone.called.push(line);
+  game.phone.ringing = { line, left: game.tuning.phoneArrives };
+  emit(game, { type: 'phoneCalled', line });
+  return true;
+}
+
+/**
+ * Whoever the phone brought has gone again (or never came): the phone is free for another call.
+ * @param {Game} game
+ */
+export function visitOver(game) {
+  game.phone.visit = null;
+}
+
+/**
+ * The class is shamed quiet by something a visitor says: everybody in the room who is acting up
+ * is brought down by `amount` (and settles, if that is all they had in them).
+ * @param {Game} game
+ * @param {number} amount percent of escalation
+ */
+export function shame(game, amount) {
+  if (game.phase === 'over') return;
+  for (const s of game.roster) {
+    if (game.students[s.id].active && canMisbehave(game, s.id)) changeEscalation(game, s.id, -Math.abs(amount));
+  }
+}
+
+/**
+ * ...or cheered up by what a visitor brings, which comes to the same thing.
+ * @param {Game} game
+ * @param {number} amount percent of escalation
+ */
+export function cheer(game, amount) {
+  shame(game, amount);
+}
+
+/**
+ * The class falls silent, and stays that way for `seconds` from now (or for as long as it was
+ * already going to, if that is longer).
+ * @param {Game} game
+ * @param {number} seconds
+ */
+export function hush(game, seconds) {
+  if (game.phase === 'over' || !(seconds > 0)) return;
+  game.hushUntil = Math.max(game.hushUntil, game.elapsed + seconds);
+}
+
+/** Whether the class is being silent and still. @param {Game} game */
+export function hushed(game) {
+  return game.elapsed < game.hushUntil;
+}
+
+/**
+ * Something is eaten off a student's desk (by a horse): the apple, if there is one on it, or
+ * whatever is first to hand. It is gone for the period, like a thing thrown.
+ * @param {Game} game
+ * @param {string} id whose desk
+ * @returns {import('./data.js').ItemId | null} what went
+ */
+export function eatFromDesk(game, id) {
+  const st = game.students[id];
+  if (!st || !st.items.length) return null;
+  const at = Math.max(0, st.items.indexOf('apple'));
+  return st.items.splice(at, 1)[0];
+}
+
+/**
+ * Whether a student is up at the buffet (or on their way there, or still to notice it is time
+ * they sat down again).
+ * @param {Game} game
+ * @param {string} id
+ */
+export function grazing(game, id) {
+  const st = game.students[id];
+  return !!st && st.grazingUntil >= 0;
+}
+
+/**
+ * There is food at the back of the room, for the rest of the period: the class will be up for
+ * it, a few at a time.
+ * @param {Game} game
+ */
+export function openBuffet(game) {
+  if (game.buffet.open) return;
+  game.buffet.open = true;
+  game.buffet.next = 1;
+}
+
+/**
+ * @param {Game} game
+ * @param {number} dt
+ */
+function updateBuffet(game, dt) {
+  if (!game.buffet.open) return;
+  const t = game.tuning;
+  let up = 0;
+  for (const s of game.roster) {
+    const st = game.students[s.id];
+    if (st.grazingUntil < 0) continue;
+    // back to their seat when they have had enough, or when anything else takes them
+    if (game.elapsed >= st.grazingUntil || st.active || !canMisbehave(game, s.id)) st.grazingUntil = -1;
+    else up++;
+  }
+  game.buffet.next -= dt;
+  if (game.buffet.next > 0) return;
+  game.buffet.next = t.buffetEvery;
+  const pool = calmPool(game);
+  if (up >= t.buffetAtOnce || !pool.length) return;
+  game.students[pick(game, pool).id].grazingUntil = game.elapsed + t.buffetStay;
 }
 
 /* ---------------- end of period ---------------- */

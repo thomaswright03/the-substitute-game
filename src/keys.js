@@ -76,7 +76,7 @@ export function heldKey(code) {
 /** @type {Readonly<Record<string, number>>} */
 export const DIGITS = {
   Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Numpad1: 1, Numpad2: 2, Numpad3: 3, Numpad4: 4,
-  Digit5: 5, Numpad5: 5,
+  Digit5: 5, Numpad5: 5, Digit6: 6, Numpad6: 6,
 };
 
 // Without KeyboardEvent.code (some on-screen keyboards), a letter stands for its US position.

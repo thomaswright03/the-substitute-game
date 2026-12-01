@@ -2,7 +2,7 @@
 // their head (with their name, so you can tell who said it) and is said aloud in their own
 // voice (voice.js), often with a grunt, a sigh or a yelp before it (audio.js).
 import * as THREE from 'three';
-import { lookup } from './strings.js';
+import { lookup, t } from './strings.js';
 import { el } from './dom.js';
 import { S, name, studentNumber } from './session.js';
 import { project, world } from './world.js';
@@ -58,11 +58,19 @@ const REACTIONS = {
  * @property {number} priority
  * @property {number} [age] seconds it has been up
  * @property {string} [text] the words themselves, for a line that isn't one of the game's own (a reply at the teacher's desk)
+ * @property {Speaker} [who] the speaker, when it isn't one of the class (a visitor: the phone brought them)
  * @property {number} [bw] the bubble's size, measured the first frame it shows
  * @property {number} [bh]
  * @property {number} [x]
  * @property {number} [y]
  * @property {number} [tail]
+ */
+/**
+ * Somebody who is not one of the class, and has something to say.
+ * @typedef {object} Speaker
+ * @property {string} id
+ * @property {string} label the string-table key of what they are called over their bubble
+ * @property {() => THREE.Vector3 | null} head where their head is now (null: out of sight)
  */
 /** @type {Shout | null} */
 let shout = null;
@@ -77,8 +85,8 @@ function lines(key) {
 
 /** @param {Shout} s */
 function writeShout(s) {
-  el.shoutBubble.dataset.who = String(studentNumber(s.id));
-  el.shoutName.textContent = name(s.id);
+  el.shoutBubble.dataset.who = s.who ? '0' : String(studentNumber(s.id));
+  el.shoutName.textContent = s.who ? t(s.who.label) : name(s.id);
   el.shoutText.textContent = s.text ?? (lines(s.key)[s.line] || '');
   delete s.bw;
   delete s.bh;
@@ -157,6 +165,20 @@ export function studentSaysText(id, text, { silent = false } = {}) {
   if (!silent) speak(id, text, { priority: 3, from: world.students[id].position });
 }
 
+/**
+ * A visitor says one of their lines, with a bubble over their head, in the placeholder voice.
+ * @param {Speaker} who
+ * @param {string} key the string-table key of the list the line is in
+ * @param {number} line
+ */
+export function visitorSays(who, key, line) {
+  const text = lines(key)[line];
+  if (!text) return;
+  shout = { id: who.id, who, key, line, at: S.game.elapsed, priority: 3 };
+  writeShout(shout);
+  speak(who.id, text, { priority: 3, from: who.head() });
+}
+
 export function clearShout() {
   shout = null;
   el.shoutBubble.hidden = true;
@@ -191,7 +213,7 @@ export function updateShout(dt) {
     clearShout();
     return;
   }
-  const head = characterData(world.students[shout.id]).headWorld;
+  const head = shout.who ? shout.who.head() : characterData(world.students[shout.id]).headWorld;
   if (!head) {
     // (they have left the room, and taken the last word with them)
     el.shoutBubble.hidden = true;

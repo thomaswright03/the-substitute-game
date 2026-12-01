@@ -13,6 +13,7 @@ import { setSeatChart, toggleSeatChart } from './seating.js';
 import { chooseDiscipline, closeDiscipline } from './discipline.js';
 import { closeInstructions, closeKeypad, keypadKey, openInstructions } from './alarm.js';
 import { summonTripleT } from './triplet.js';
+import { choosePhoneLine, closePhone, skipVisit } from './phone.js';
 import { refreshButtonLabels, setPaused } from './round.js';
 import { cancelConfirm } from './confirm.js';
 import { closeSheet, isSheet } from './sheets.js';
@@ -182,6 +183,13 @@ function onKeyDown(e) {
     else if (code === 'Escape') { e.preventDefault(); closeKeypad(); }
     return;
   }
+  if (top === el.phoneOverlay) {
+    // the phone's six lines: a number calls one; Esc, or the key that picked it up, puts it down
+    const line = DIGITS[code];
+    if (line) { e.preventDefault(); choosePhoneLine(line); }
+    else if (code === 'Escape' || action === 'help') { e.preventDefault(); closePhone(); }
+    return;
+  }
   if (top === el.sheetOverlay) {
     // the sheet of instructions, held up: the key that picked it up puts it down, and so do Esc and E
     if (code === 'Escape' || action === 'seats' || action === 'help') { e.preventDefault(); closeInstructions(); }
@@ -238,7 +246,7 @@ function onKeyDown(e) {
     case 'rollCall': startCalling(); break; // held to mute the microphone (or, without one, pressed to speak): see keyup
     case 'pause': setPaused(true); break;
     case 'mute': setMuted(!audioPrefs().muted); break;
-    case 'skip': if (!skipNote()) return; break;
+    case 'skip': if (!skipNote() && !skipVisit()) return; break;
     default: return;
   }
   e.preventDefault();

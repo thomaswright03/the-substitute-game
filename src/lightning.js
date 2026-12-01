@@ -24,9 +24,9 @@ import { gentleFlashes } from './flashes.js';
  * How many seconds into the thunder's recording the crack falls. The recording is started this
  * long before the bolt connects, so the return stroke lands exactly on it: the leader plays out
  * under whatever comes before the crack, and the channel fades under the rumble after it.
- * (0: the sound opens on the crack.)
+ * (assets/sfx/thunder.mp3 has a twentieth of a second of quiet before its crack.)
  */
-const THUNDER_CRACK_AT = 0;
+const THUNDER_CRACK_AT = 0.05;
 
 const FRIED_SECONDS = 2.6;
 const SOOT_SECONDS = 9;

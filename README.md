@@ -147,6 +147,39 @@ and they walk up to the front and stand at your desk. "Go sit down" (without a m
 again) sends them back, and so does getting up (E, or walking off). A student at your desk is
 no trouble, but the rest of the class carries on behind them.
 
+**The phone on your desk.** Look at it and press E (from your chair, or standing by the desk)
+and it shows its six lines, each with a label: press its number, or click it, to call. The call
+rings, and a few seconds later whoever answers that line is in the room. Each line is good for
+one call a period, one call at a time, and nobody comes out while the principal is at his work,
+during Steve's solo, or once anything worse has the room. Whoever comes, the period carries on
+round them: you can walk about and the clock runs. A visit you have seen before can be cut short
+with N. Three lines are labelled so far (*Motivational speaker*, *Order food*, *Chief Sunfire*);
+the other three are out of order.
+- *Motivational speaker* (1): a supercar comes through the back wall, between the emergency
+  panel and the bookshelf, and stops among the rubble. A bald man in sunglasses, with a cigar,
+  gets out, walks to the front and tells the class in six short lines how broke they are and
+  where they are headed; the last one he says pointing at you. Every line takes 14% off
+  everybody who is acting up, and the class slumps in its seats for as long as he talks. Then
+  he reverses out. The hole in the wall, and the rubble, stay for the rest of the period.
+- *Order food* (2): what turns up for one phone call. At once a mariachi band (trumpet, violin,
+  guitar, guitarrón) comes in at the door, playing, and lines up along the wall by the cubbies;
+  three caterers carry tables in over their heads and lay a whole Mexican buffet along the
+  windows, with a piñata over it; and a man under a tower of sombreros sends one spinning onto
+  every head in the room, yours last (you see its brim along the top of your view). In about a
+  quarter of a minute they are done, and gone. The band takes 15% off everybody who is acting
+  up and the food another 25%. The buffet and the sombreros stay for the period, and from then
+  on the class is up at the buffet a few at a time (three at most, about eleven seconds each):
+  happy, and out of their seats, which Steve's solo will not start with.
+- *Chief Sunfire* (3): he rides into the classroom on a paint horse: in at the door, bowing
+  under the frame, or through the hole in the back wall if the supercar has left one. At the
+  front he turns his horse to face the class and delivers a land acknowledgement on behalf of
+  his people, the Sunfire Nation (an invented one), in six lines that narrow from the mountains
+  and the rivers down to Room 204, the parking lot and the vending machine in the hall. He is
+  entirely serious, and so, for once, is the class: for as long as he speaks and five seconds
+  after, nobody starts anything, gets any worse, throws anything or leaves their seat, and the
+  sombreros come off if there are any. His horse is not listening, and eats something off the
+  desk in front of it. Then he nods to you, and rides out.
+
 When the bell goes the game stops and asks, **Class finished!**: *Keep going* carries on with
 the same period and no time limit (the clock runs past 9:50, and the pause menu gains *See
 period summary* to end it whenever you like); *See period summary* ends it there. Either way
@@ -162,6 +195,7 @@ D). Points come off for hits taken, heavy discipline and close calls.
 | Look up / down | Shift+↑/↓ or Page Up / Page Down, or the mouse | drag the view |
 | Help / pick up / give card | E | action button |
 | Discipline | F, then 1–5 | Discipline button |
+| The phone on your desk | E (looking at it), then 1–6; N cuts short a visit you have seen before | action button, then tap a line |
 | Slap / throw | G (close) / T | Slap / Throw buttons |
 | Fire the pistol (once you have it) | X | Fire button |
 | Seating chart | R (Tab / Enter to pick seats) | Seats button |
@@ -178,7 +212,7 @@ from AZERTY names otherwise, and pressing a key corrects its name.
 The keys in the table are the ones the game comes with. Settings has a **Keys** list where each
 action (walking, stepping, turning, help, discipline, slap, throw, fire, the seating chart, the
 microphone key, putting a note away, pause, sound) can be given another key: click it, press the
-new key. A key another action has swaps with it; Esc, Enter, Tab, the menu digits 1–5, Shift, the
+new key. A key another action has swaps with it; Esc, Enter, Tab, the menu digits 1–6, Shift, the
 up and down arrows and Page Up / Page Down are kept by the game and cannot be given away. "Reset
 to defaults" puts them back. The choice is kept in the browser, and everything on screen that
 names a key follows it.
@@ -293,6 +327,10 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/input.js`, `src/keys.js`, `src/aim.js` | Keyboard, mouse, touch and stick input; the key bindings and the names of the player's keys; what the teacher is aiming at and what E / F do |
 | `src/call.js`, `src/listen.js`, `src/hearing.js` | The teacher's voice: the always-open microphone, the mute key and what each sentence is taken for; the browser's speech recognition; working out which student a phrase names |
 | `src/deskside.js` | The teacher's desk: the chair, what is on the desk for the taking, calling a student up and sending them back |
+| `src/phone.js`, `src/visits.js` | The phone on the teacher's desk: the model, its six lines, the call and the wait; and the list of who each line brings (one module to a visit: `start`, `update`, `finished`, `skip`, `reset`), which is all the phone knows of them |
+| `src/fiesta.js` | Line 2, "Order food": the mariachi band, the caterers and their buffet, the man with the sombreros, and what they leave behind (the tables, the piñata, a sombrero on every head and the brim of the teacher's own) |
+| `src/chief.js` | Line 3, Chief Sunfire: the horse, the man on it, the ride in and out, his land acknowledgement, and what the horse does meanwhile |
+| `src/guru.js`, `src/breach.js` | Line 1, the motivational speaker: his supercar, the man himself and his lecture; and the hole the car leaves in the back wall (the wall recut with a gap in it, the brick round its edge, the rubble, the corridor beyond) |
 | `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
 | `src/gun.js`, `src/asking.js`, `src/volley.js`, `src/sightline.js` | The protester's pistol: asking for it through his window, the hand-over, asking him to reload it, firing it along a real line of fire (students, desks, the window wall, the men outside); what counts as asking; when he fires it into the air himself; and the geometry of a shot that leaves the room |
 | `src/hands.js`, `src/register.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the page on that clipboard (ticks, the highlighted Mikes, anyone shot crossed out); the lightning (below) |
@@ -346,9 +384,9 @@ and two dimmer re-strikes follow before the clouds thin away. The bolt is geomet
 sleeve of glow), a new shape every time: `src/bolt.js` makes the shape and holds the timing,
 and is unit-tested (it reaches, it forks, it never repeats, and nothing flashes more than three
 times in a second). The rules are untouched: the leader sets out early enough to connect at
-the rules' own `zapStrike`. The sound is the `thunder` cue; `THUNDER_CRACK_AT` in
-`src/lightning.js` is how many seconds into the recording the crack falls, and the return
-stroke is put on it. With **Flashing lights** off in Settings (`src/flashes.js`), or a device
+the rules' own `zapStrike`. The sound is the `thunder` cue, a recording of a close strike
+(`assets/sfx/thunder.mp3`); `THUNDER_CRACK_AT` in `src/lightning.js` is how many seconds into
+the recording the crack falls, and the return stroke is put on it. With **Flashing lights** off in Settings (`src/flashes.js`), or a device
 that asks for less motion, nothing flickers: the light swells once and fades, and the lights
 failing before Triple T fade instead of stuttering.
 
@@ -522,7 +560,7 @@ gzip-compressed. If you host the game somewhere else, turn on gzip or Brotli com
   you would rather not, turn off "Talk to the class by voice" in Settings or refuse the
   microphone, and you play with the keyboard instead.
 - **Settings are stored on your device only**, in the browser's `localStorage`: language,
-  difficulty, graphics quality, sound on/off and volume, whether you talk to the class by voice, and your best report-card grade per
+  difficulty, graphics quality, sound on/off and volume, whether you talk to the class by voice, which of the phone's visitors you have already seen, and your best report-card grade per
   difficulty. None of it leaves your browser; clear this site's data in your browser to remove it.
 - **Offline cache:** on the published site a service worker (`sw.js`) keeps the game's own files
   in your browser's cache so repeat visits load faster. It never caches other sites.
