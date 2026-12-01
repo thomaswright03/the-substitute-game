@@ -5,7 +5,8 @@ import * as R from './rules.js';
 import { applyStaticStrings, onLanguageChange, t } from './strings.js';
 import { el } from './dom.js';
 import { S, TEST_MODE, frozen, handsFree, teacherFree } from './session.js';
-import { buildWorld, camera, createRenderer, ensurePrincipal, render, resizeRenderer, updateAir, updateStudents } from './world.js';
+import { QUALITY_LEVELS, buildWorld, camera, createRenderer, ensurePrincipal, render, resizeRenderer, updateAir, updateStudents } from './world.js';
+import { pushLog } from './log.js';
 import { releaseKeys, stepPlayer, syncCamera } from './player.js';
 import { setupDialogs, openDialog } from './dialogs.js';
 import { renderControlsLists, setTouch, setupInput } from './input.js';
@@ -50,7 +51,8 @@ import { refreshButtonLabels, setupRound, showBest, updateCountdown } from './ro
 import { setEars, setupAudio } from './audio.js';
 import { setupMusic } from './music.js';
 import { difficulty, setupGraphicsSettings, setupLanguage, setupSettings } from './settings.js';
-import { noteFrame, setupQuality } from './quality.js';
+import { noteFrame, qualityLevel, setupQuality, slowDownNews } from './quality.js';
+import { setupLook } from './looking.js';
 import { applyCameraOverride, exposeTestHooks, testFault, testFrameTime } from './testhooks.js';
 import { registerServiceWorker } from './offline.js';
 import { onKeyLabelsChange, setupBindings, setupKeyLabels } from './keys.js';
@@ -107,6 +109,8 @@ function step(now) {
   const realDt = lastT === null ? 0 : Math.min(MAX_FRAME_DT, nowS - lastT);
   lastT = nowS;
   noteFrame(realDt);
+  // (a machine that is struggling has had its graphics turned down for it: said once, where a period's news is read)
+  if (S.running && !S.paused && slowDownNews()) pushLog(t('log.graphicsLowered', { level: t('settings.quality.' + QUALITY_LEVELS[qualityLevel()].name) }));
 
   if (S.running && teacherFree()) stepPlayer(realDt);
   syncCamera(camera);
@@ -195,6 +199,7 @@ async function init() {
   });
   // (the player's own keys, before anything is written that names one)
   setupBindings();
+  setupLook();
   setupKeyLabels();
   setupLanguage();
   setTouch(window.matchMedia('(pointer: coarse)').matches);

@@ -942,6 +942,10 @@ body.touch .pausePanel .hint { display: none; }
 .group > * + * { box-shadow: 0 -1px 0 color-mix(in srgb, var(--chalk) 10%, transparent); }
 .settingsRow { font-size: var(--fs-3); }
 .settingsRow small { display: block; font-size: var(--fs-1); color: var(--chalk-faint); }
+/* a slider with what it is set to written beside it (how fast the view turns) */
+.lookControl { display: flex; align-items: center; gap: var(--space-3); width: min(60%, calc(270 * var(--px))); }
+.field .lookControl input[type="range"] { width: auto; flex: 1; min-width: 0; }
+.lookControl output { min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; color: var(--chalk-dim); font-size: var(--fs-2); }
 /* the list of keys: each action, and the key it has (a button: click it, then press the new key) */
 .keyBtn { min-width: calc(72 * var(--px)); justify-content: center; font-variant-numeric: tabular-nums; }
 .keyBtn.listening { background: var(--pencil-yellow); color: var(--ink); }

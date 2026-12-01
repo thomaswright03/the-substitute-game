@@ -231,7 +231,13 @@
           <div class="group">
             <label class="field settingsRow language"><span data-i18n="settings.language">Language</span> <select data-language></select></label>
             <label class="field settingsRow quality"><span data-i18n="settings.graphics">Graphics</span> <select data-quality></select></label>
+            <label class="toggle settingsRow"><span><span data-i18n="settings.lowGraphics">Low graphics mode</span><small data-i18n="settings.lowGraphicsNote">For a slower computer: no shadows or glow, fewer particles and a softer picture. Left on Automatic, the game turns the graphics down by itself if it is running slowly.</small></span> <input type="checkbox" data-lowgraphics></label>
             <label class="toggle settingsRow"><span><span data-i18n="settings.flashes">Flashing lights</span><small data-i18n="settings.flashesNote">Off: lightning and failing lights come as one gentle change of light, with no flicker</small></span> <input type="checkbox" data-flashes checked></label>
+          </div>
+          <h3 data-i18n="settings.lookGroup">Looking around</h3>
+          <div class="group">
+            <label class="field settingsRow look"><span><span data-i18n="settings.mouseSpeed">Mouse sensitivity</span><small data-i18n="settings.mouseSpeedNote">How fast the view turns with the mouse, or a finger on a touch screen</small></span> <span class="lookControl"><input type="range" min="0" max="100" step="5" value="50" data-look="mouse"> <output data-look-value="mouse">1×</output></span></label>
+            <label class="field settingsRow look"><span><span data-i18n="settings.keyTurnSpeed">Turning with the keys</span><small data-i18n="settings.keyTurnSpeedNote">How fast the view turns with the keyboard</small></span> <span class="lookControl"><input type="range" min="0" max="100" step="5" value="50" data-look="keys"> <output data-look-value="keys">1×</output></span></label>
           </div>
           <h3 data-i18n="settings.keys.title">Keys</h3>
           <p class="sheetNote" data-i18n="settings.keys.note">Click a key to change it, then press the key you want instead. Esc cancels.</p>

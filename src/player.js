@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { ROOM, TEACHER, TEACHER_CHAIR } from './data.js';
 import { S } from './session.js';
 import { BINDINGS } from './keys.js';
+import { keyTurnFactor } from './looking.js';
 import { world } from './world.js';
 import { onTheirFeet, shove } from './roam.js';
 
@@ -11,7 +12,7 @@ const SEATED_EYE = 1.2; // sitting in the chair behind the teacher's desk
 const SIT_RATE = 9; // how briskly the view sinks into the chair and rises out of it
 const PLAYER_RADIUS = 0.35;
 const MOVE_SPEED = TEACHER.speed;
-const TURN_SPEED = 2.4; // radians per second for keyboard turning
+const TURN_SPEED = 2.4; // radians per second for keyboard turning, at the usual speed (Settings has a slider: looking.js)
 const PITCH_SPEED = 1.2; // radians per second for looking up and down from the keyboard
 const EDGE_ASSIST_START = 0.82;
 const EDGE_ASSIST_RATE_YAW = 1.1;
@@ -64,12 +65,13 @@ function movePlayer(dt) {
     if (ax > EDGE_ASSIST_START) player.yaw -= Math.sign(look.edgeX) * ((ax - EDGE_ASSIST_START) / (1 - EDGE_ASSIST_START)) * EDGE_ASSIST_RATE_YAW * dt;
     if (ay > EDGE_ASSIST_START) player.pitch -= Math.sign(look.edgeY) * ((ay - EDGE_ASSIST_START) / (1 - EDGE_ASSIST_START)) * EDGE_ASSIST_RATE_PITCH * dt;
   }
-  if (keys[BINDINGS.turnLeft]) player.yaw += TURN_SPEED * dt;
-  if (keys[BINDINGS.turnRight]) player.yaw -= TURN_SPEED * dt;
+  const turning = keyTurnFactor();
+  if (keys[BINDINGS.turnLeft]) player.yaw += TURN_SPEED * turning * dt;
+  if (keys[BINDINGS.turnRight]) player.yaw -= TURN_SPEED * turning * dt;
   // Shift turns the up and down arrows from walking into looking up and down
   const lookMode = keys.ShiftLeft || keys.ShiftRight;
-  if (keys.PageUp || (lookMode && keys.ArrowUp)) player.pitch += PITCH_SPEED * dt;
-  if (keys.PageDown || (lookMode && keys.ArrowDown)) player.pitch -= PITCH_SPEED * dt;
+  if (keys.PageUp || (lookMode && keys.ArrowUp)) player.pitch += PITCH_SPEED * turning * dt;
+  if (keys.PageDown || (lookMode && keys.ArrowDown)) player.pitch -= PITCH_SPEED * turning * dt;
   clampPitch();
 
   player.eye += ((player.seated ? SEATED_EYE : EYE_HEIGHT) - player.eye) * Math.min(1, SIT_RATE * dt);
