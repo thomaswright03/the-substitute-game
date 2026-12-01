@@ -456,6 +456,13 @@ export default {
     clear: 'Effacer',
     enter: 'Valider',
   },
+  aliens: {
+    remark: {
+      first: 'On dirait que celui-ci a chié dans son froc',
+      second: 'ptdr',
+      third: 'dégueu',
+    },
+  },
   pet: {
     label: 'Mascotte de la classe',
   },
@@ -644,6 +651,7 @@ export default {
     alienSky: 'Le ciel s’assombrit. Il y a quelque chose là-haut.',
     alienTaken: '{name} monte dans la lumière.',
     alienYou: 'La lumière glisse vers vous.',
+    alienSays: 'L’un des membres d’équipage : « {line} »',
     bell: 'La sonnerie retentit. Faites l’appel : la classe s’agite déjà.',
     overtime: 'La sonnerie a retenti et vous continuez. Le bilan du cours est dans le menu de pause quand vous le voudrez.',
     calledBusy: '{name} est trop occupé à chahuter pour entendre son nom. Calmez-le d’abord.',
