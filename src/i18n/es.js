@@ -457,6 +457,7 @@ export default {
       speaker: 'Orador motivacional',
       food: 'Pedir comida',
       chief: 'Jefe Sunfire',
+      hypnotist: 'Hipnotizador',
     },
   },
   guru: {
@@ -483,6 +484,14 @@ export default {
       'Esta aula. La 204. El aparcamiento, donde antes pastaban los ciervos.',
       'Y la máquina expendedora del pasillo, que nos ha quitado más de lo que podemos decir.',
       'Solo pedimos que lo recordéis. Gracias. Podéis continuar.',
+    ],
+  },
+  hypno: {
+    lines: [
+      'Buenos días. Los ojos en el reloj, si sois tan amables. Todos.',
+      'Va, y viene. Va, y viene. Os pesan mucho los párpados.',
+      'Estáis tranquilos. Estáis sentados. No habéis tirado nada en vuestra vida.',
+      'Y cuando despertéis... bueno. Ya lo veréis. ¡A dormir!',
     ],
   },
   alarm: {
@@ -650,6 +659,11 @@ export default {
     },
   },
   log: {
+    hypnoComing: 'Entra sin llamar un hombre alto, de frac y capa. Lleva un reloj de bolsillo con cadena.',
+    hypnoUnder: 'La clase entera cae en trance. Todos sentados muy rectos, con las manos juntas.',
+    hypnoLeaves: 'El hipnotizador hace una reverencia a la sala y se va. La clase no se entera.',
+    hypnoChickens: 'La clase sale del trance. Convertida en gallinas.',
+    hypnoOver: 'Se les pasa, y vuelven a ser los de siempre. Una lástima.',
     chiefComing: 'Cascos, en el pasillo. Sin prisa.',
     chiefInByDoor: 'El jefe Sunfire entra a caballo por la puerta, inclinándose bajo el marco con gran dignidad.',
     chiefInByHole: 'El jefe Sunfire entra a caballo por el agujero de la pared, como si lo hubieran hecho para él.',

@@ -43,7 +43,7 @@ const until = (page, want) => hooks(page, (s, w) => s.runVisit(() => (w.phase ? 
 test('line 1: a supercar comes through the back wall, the motivational speaker lectures the class into the ground, and the hole stays', async ({ page }) => {
   test.setTimeout(240_000);
   await begin(page);
-  expect(await hooks(page, (s) => s.visits())).toEqual(['speaker', 'food', 'chief', null, null, null]);
+  expect(await hooks(page, (s) => s.visits())).toEqual(['speaker', 'food', 'chief', 'hypnotist', null, null]);
   // the wall he comes through is clear of the desks, the door, the bin, the bookshelf and the emergency panel
   const room = await hooks(page, (s) => ({ breach: s.breach(), boxes: s.world.boxColliders.map((b) => ({ ...b })) }));
   expect(room.breach.open).toBe(false);

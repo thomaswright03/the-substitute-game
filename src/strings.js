@@ -479,6 +479,7 @@ const EN = {
       speaker: 'Motivational speaker',
       food: 'Order food',
       chief: 'Chief Sunfire',
+      hypnotist: 'Hypnotist',
     },
   },
   // the motivational speaker (guru.js): his lecture, line by line
@@ -508,6 +509,15 @@ const EN = {
       'This classroom. Room 204. The parking lot, where the elk once stood.',
       'And the vending machine in the hall, which has taken more from us than we can say.',
       'We ask only that you remember. Thank you. Carry on.',
+    ],
+  },
+  // the hypnotist (hypno.js): his patter
+  hypno: {
+    lines: [
+      'Good morning. Eyes on the watch, if you please. All of you.',
+      'Back, and forth. Back, and forth. Your eyelids are very heavy.',
+      'You are calm. You are in your seats. You have never thrown anything in your lives.',
+      'And when you wake... well. You will see. Sleep!',
     ],
   },
   alarm: {
@@ -684,6 +694,11 @@ const EN = {
     },
   },
   log: {
+    hypnoComing: 'A tall man in a tailcoat and a cape lets himself in. He has a pocket watch on a chain.',
+    hypnoUnder: 'The whole class goes under. Every one of them is sitting up straight, hands folded.',
+    hypnoLeaves: 'The hypnotist bows to the room, and leaves. The class does not notice.',
+    hypnoChickens: 'The class comes out of it. As chickens.',
+    hypnoOver: 'They shake it off, and are themselves again. Which is a pity.',
     chiefComing: 'Hooves, in the corridor. Unhurried.',
     chiefInByDoor: 'Chief Sunfire rides in at the door, bowing under the frame with great dignity.',
     chiefInByHole: 'Chief Sunfire rides in through the hole in the wall, as if it had been made for him.',

@@ -153,8 +153,8 @@ rings, and a few seconds later whoever answers that line is in the room. Each li
 one call a period, one call at a time, and nobody comes out while the principal is at his work,
 during Steve's solo, or once anything worse has the room. Whoever comes, the period carries on
 round them: you can walk about and the clock runs. A visit you have seen before can be cut short
-with N. Three lines are labelled so far (*Motivational speaker*, *Order food*, *Chief Sunfire*);
-the other three are out of order.
+with N. Four lines are labelled so far (*Motivational speaker*, *Order food*, *Chief Sunfire*,
+*Hypnotist*); the other two are out of order.
 - *Motivational speaker* (1): a supercar comes through the back wall, between the emergency
   panel and the bookshelf, and stops among the rubble. A bald man in sunglasses, with a cigar,
   gets out, walks to the front and tells the class in six short lines how broke they are and
@@ -179,6 +179,15 @@ the other three are out of order.
   after, nobody starts anything, gets any worse, throws anything or leaves their seat, and the
   sombreros come off if there are any. His horse is not listening, and eats something off the
   desk in front of it. Then he nods to you, and rides out.
+- *Hypnotist* (4): a stage hypnotist in a tailcoat, cape and top hat lets himself in, goes to
+  the front, swings a pocket watch and puts the whole class under in four lines of patter. He
+  bows and leaves. For 30 seconds after his last word every student in the room is a perfect
+  student: in their seat (anyone wandering walks back), sitting up, hands folded, and nobody
+  starts anything, gets any worse or throws anything. Then for 20 seconds they are chickens:
+  clucking, flapping their elbows, pecking at their desks and strutting about. Then they shake
+  it off and are exactly as rowdy as they were before he came. You are not hypnotised at any
+  point. Anyone gone or shot is left out of it; one on the timeout chair stays as they are
+  while the rest are under, and clucks where they sit after.
 
 When the bell goes the game stops and asks, **Class finished!**: *Keep going* carries on with
 the same period and no time limit (the clock runs past 9:50, and the pause menu gains *See
@@ -330,6 +339,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/phone.js`, `src/visits.js` | The phone on the teacher's desk: the model, its six lines, the call and the wait; and the list of who each line brings (one module to a visit: `start`, `update`, `finished`, `skip`, `reset`), which is all the phone knows of them |
 | `src/fiesta.js` | Line 2, "Order food": the mariachi band, the caterers and their buffet, the man with the sombreros, and what they leave behind (the tables, the piñata, a sombrero on every head and the brim of the teacher's own) |
 | `src/chief.js` | Line 3, Chief Sunfire: the horse, the man on it, the ride in and out, his land acknowledgement, and what the horse does meanwhile |
+| `src/hypno.js` | Line 4, the hypnotist: the man, his watch and his patter; and the sound of a class that thinks it is chickens (what the spell does is `hypnotise` in the rules) |
 | `src/guru.js`, `src/breach.js` | Line 1, the motivational speaker: his supercar, the man himself and his lecture; and the hole the car leaves in the back wall (the wall recut with a gap in it, the brick round its edge, the rubble, the corridor beyond) |
 | `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
 | `src/gun.js`, `src/asking.js`, `src/volley.js`, `src/sightline.js` | The protester's pistol: asking for it through his window, the hand-over, asking him to reload it, firing it along a real line of fire (students, desks, the window wall, the men outside); what counts as asking; when he fires it into the air himself; and the geometry of a shot that leaves the room |

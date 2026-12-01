@@ -42,6 +42,7 @@ import { buildAlarm, setupAlarm } from './alarm.js';
 import { buildChair, buildDeskItems, setupDeskside, updateDeskside } from './deskside.js';
 import { buildPhone, setupPhone, updatePhone } from './phone.js';
 import { updateFiesta } from './fiesta.js';
+import { updateTrance } from './hypno.js';
 import { setupSolo, updateSolo } from './solo.js';
 import { aliensCamera, updateAliens } from './aliens.js';
 import { updatePrincipal } from './principal.js';
@@ -142,6 +143,7 @@ function step(now) {
   // (whoever the phone has brought is here for as long as the period is being played: a menu holds them still)
   updatePhone(S.paused || S.disciplineTarget !== null || S.keypadOpen || S.phoneOpen || S.sheetOpen ? 0 : Math.min(realDt, CUTSCENE_MAX_DT));
   updateFiesta(S.paused ? 0 : realDt);
+  updateTrance(S.paused || frozen() ? 0 : realDt);
   updateProjectile();
   // (what the teacher has thrown goes on flying, and what is on the floor can be picked up, for as long as their hands are their own)
   if (S.running && handsFree()) updateHandsOn(realDt);

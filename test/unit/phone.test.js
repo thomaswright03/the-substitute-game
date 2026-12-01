@@ -2,7 +2,9 @@
 // for one call a period, one call at a time, and a few seconds between the call and the visit.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { cheer, discipline, eatFromDesk, endPeriod, grazing, hush, hushed, openBuffet, phoneCall, phoneLine, shame, stayOn, summon, tick, visitOver } from '../../src/rules.js';
+import {
+  cheer, discipline, eatFromDesk, endPeriod, entranced, grazing, hush, hushed, hypnotise, openBuffet, phoneCall, phoneLine, shame, spellbound, stayOn, summon, tick, visitOver,
+} from '../../src/rules.js';
 import { TUNING } from '../../src/data.js';
 import { eventsOf, newGame, run } from './helpers.js';
 
@@ -239,5 +241,125 @@ describe('what a visitor does to the class', () => {
     assert.equal(eatFromDesk(game, 'steve'), 'ruler');
     assert.equal(eatFromDesk(game, 'steve'), null);
     assert.equal(eatFromDesk(game, 'nobody'), null);
+  });
+});
+
+describe('hypnotised', () => {
+  const set = (game, id, escalation) => Object.assign(game.students[id], { active: true, escalation, activatedAt: 1, up: escalation >= 45, warnedHigh: escalation >= 80 });
+  const phases = (game) => Object.fromEntries(game.roster.map((s) => [s.id, entranced(game, s.id)]));
+
+  test('under, then chickens, then themselves again, exactly as rowdy as they were', () => {
+    const game = newGame({ seed: 9 });
+    game.spawnTimer = 3;
+    openBuffet(game);
+    run(game, 2.5);
+    set(game, 'steve', 62);
+    set(game, 'benDover', 85);
+    // one is in the corner, one is at the teacher's desk, one is up at the buffet, one has gone, one has been shot
+    set(game, 'hughJass', 40);
+    discipline(game, 'hughJass', 'detention');
+    game.students.dixieNormous.atDesk = true;
+    game.students.gabeIches.grazingUntil = game.elapsed + 50;
+    Object.assign(game.students.mikeHunt, { removed: true, escaped: true });
+    Object.assign(game.students.mikeOxlong, { removed: true, shot: true });
+    const steveWas = game.students.steve.escalation, benWas = game.students.benDover.escalation;
+    const timer = game.spawnTimer;
+    assert.equal(spellbound(game), false);
+    assert.deepEqual(new Set(Object.values(phases(game))), new Set([null]));
+
+    // he says the word
+    const at = game.elapsed;
+    assert.equal(hypnotise(game), true);
+    assert.equal(hypnotise(game), false, 'once is enough');
+    assert.equal(spellbound(game), true);
+    assert.equal(eventsOf(game, 'tranced').length, 1);
+    assert.deepEqual(phases(game), {
+      dixieNormous: 'under', benDover: 'under', moeLester: 'under', steve: 'under', gabeIches: 'under',
+      // (on the timeout chair, gone, and shot: left as they are)
+      hughJass: null, mikeHunt: null, mikeOxlong: null,
+    });
+    // a perfect class: nobody is acting up, nobody is at the teacher's desk or the buffet
+    for (const id of ['dixieNormous', 'benDover', 'moeLester', 'steve', 'gabeIches']) {
+      const st = game.students[id];
+      assert.deepEqual([st.active, st.escalation, st.up, st.atDesk, grazing(game, id)], [false, 0, false, false, false], id);
+    }
+    assert.equal(game.students.hughJass.detained, true);
+    assert.equal(eventsOf(game, 'dismissed').length, 1);
+
+    // while they are under: nothing rises, nobody starts, nobody throws, nobody goes for food
+    const everyone = game.roster.map((s) => s.id);
+    run(game, TUNING.tranceSeconds - 0.5, { unseen: everyone });
+    assert.equal(entranced(game, 'steve'), 'under');
+    assert.equal(game.roster.filter((s) => game.students[s.id].active).length, 0);
+    assert.equal(game.spawnTimer, timer, 'the spawn timer stands still');
+    assert.equal(eventsOf(game, 'activate').filter((e) => e.t > at).length, 0);
+    assert.equal(eventsOf(game, 'throwWindup').filter((e) => e.t > at).length, 0);
+    assert.equal(game.roster.filter((s) => grazing(game, s.id)).length, 0);
+    assert.equal(eventsOf(game, 'chickens').length, 0);
+
+    // thirty seconds: they come out of it as chickens, the one in the corner too
+    run(game, 1);
+    assert.equal(eventsOf(game, 'chickens').length, 1);
+    assert.ok(Math.abs(eventsOf(game, 'chickens')[0].t - (at + TUNING.tranceSeconds)) < 0.05);
+    assert.deepEqual(phases(game), {
+      dixieNormous: 'chickens', benDover: 'chickens', moeLester: 'chickens', steve: 'chickens', gabeIches: 'chickens', hughJass: 'chickens',
+      mikeHunt: null, mikeOxlong: null,
+    });
+    run(game, TUNING.chickenSeconds - 1, { unseen: everyone });
+    assert.equal(entranced(game, 'steve'), 'chickens');
+    assert.equal(game.roster.filter((s) => game.students[s.id].active).length, 0, 'chickens are no trouble');
+    assert.equal(game.spawnTimer, timer);
+
+    // twenty more: themselves again, as rowdy as they were before he came
+    run(game, 1);
+    assert.equal(spellbound(game), false);
+    assert.equal(eventsOf(game, 'tranceOver').length, 1);
+    assert.ok(Math.abs(eventsOf(game, 'tranceOver')[0].t - (at + TUNING.tranceSeconds + TUNING.chickenSeconds)) < 0.05);
+    assert.deepEqual(new Set(Object.values(phases(game))), new Set([null]));
+    const steve = game.students.steve, ben = game.students.benDover;
+    assert.equal(steve.active, true);
+    assert.ok(steve.escalation >= steveWas && steve.escalation < steveWas + 6, 'steve is back where he was: ' + steve.escalation);
+    assert.deepEqual([steve.up, steve.warnedHigh], [true, false]);
+    assert.equal(ben.active, true);
+    assert.ok(ben.escalation >= benWas && ben.escalation < benWas + 6, 'ben is back where he was: ' + ben.escalation);
+    assert.equal(ben.warnedHigh, true);
+    // (the ones who were behaving still are, and the one in the corner is still in it)
+    assert.equal(game.students.moeLester.active, false);
+    assert.equal(game.students.hughJass.detained, true);
+    // and it is a class again: the spawn timer runs on from where it stood, and somebody starts something
+    run(game, timer + 0.2);
+    assert.equal(eventsOf(game, 'activate').filter((e) => e.t > at).length, 1);
+  });
+
+  test('an arm wound up to throw comes down when they go under; what is in the air still lands', () => {
+    const windup = quietGame();
+    windup.throw = { id: 'steve', phase: 'windup', t: 0.2, item: 'eraser', brazen: false };
+    hypnotise(windup);
+    assert.equal(windup.throw, null);
+    assert.deepEqual(eventsOf(windup, 'throwCancelled').map((e) => e.id), ['steve']);
+    const flight = quietGame();
+    flight.throw = { id: 'steve', phase: 'flight', t: 0, item: 'eraser', brazen: false };
+    hypnotise(flight);
+    run(flight, TUNING.throwFlight + 0.5, { unseen: ['steve'] });
+    assert.equal(flight.throw, null);
+    assert.equal(eventsOf(flight, 'hit').length + eventsOf(flight, 'caught').length, 1);
+  });
+
+  test('whoever is taken out of it meanwhile is not put back, and nobody is hypnotised after the bell', () => {
+    const game = quietGame();
+    set(game, 'steve', 50);
+    set(game, 'benDover', 50);
+    hypnotise(game);
+    // (the teacher is not under: one of them goes to the corner while the rest are chickens)
+    run(game, TUNING.tranceSeconds + 1);
+    game.students.benDover.detained = true;
+    assert.equal(entranced(game, 'benDover'), 'chickens', 'clucking where they sit');
+    run(game, TUNING.chickenSeconds);
+    assert.equal(spellbound(game), false);
+    assert.equal(game.students.steve.active, true);
+    assert.equal(game.students.benDover.active, false);
+    game.phase = 'over';
+    assert.equal(hypnotise(game), false);
+    assert.equal(entranced(game, 'nobody'), null);
   });
 });

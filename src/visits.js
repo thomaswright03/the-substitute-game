@@ -7,6 +7,7 @@
 import { guru } from './guru.js';
 import { fiesta } from './fiesta.js';
 import { chief } from './chief.js';
+import { hypnotist } from './hypno.js';
 
 /**
  * What a line of the phone brings.
@@ -25,7 +26,7 @@ export const VISITS = [
   guru,
   fiesta,
   chief,
-  null,
+  hypnotist,
   null,
   null,
 ];

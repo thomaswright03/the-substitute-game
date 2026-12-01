@@ -407,6 +407,10 @@ function poseStateFor(s, st, now) {
     if (th.phase === 'windup') return pose('throwing', null, false, th.t / game.tuning.throwWindup);
     if (th.t < THROW_THROUGH) return pose('throwing', null, false, 1 + th.t / THROW_THROUGH);
   }
+  // what a hypnotist has made of them (one on the timeout chair clucks where they sit)
+  const spell = R.entranced(game, s.id);
+  if (spell === 'chickens') return pose('chicken');
+  if (spell === 'under') return pose('tranced');
   if (st.detained) return pose('detained');
   if (st.active) return pose('active', s.type, s.type === 'argue' && R.argueReady(game, s.id));
   return pose('calm');
@@ -446,6 +450,10 @@ function roamWant(s, st) {
   if (st.atDesk && !st.removed) return S.onStage === s.id ? 'stage' : 'desk';
   // given a timeout: to the corner by the door, and there they stay
   if (st.detained && !st.removed) return 'timeout';
+  // hypnotised (hypno.js): in their seat while they are under; out of it, strutting, as chickens
+  const spell = R.entranced(S.game, s.id);
+  if (spell === 'under' && !st.removed) return 'seat';
+  if (spell === 'chickens' && !st.removed) return 'wander';
   // helping themselves at the buffet (fiesta.js), if one has been laid on
   if (R.grazing(S.game, s.id) && !st.active && !st.removed) return 'buffet';
   if (!st.active || st.detained || st.removed) return 'seat';

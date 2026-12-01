@@ -124,11 +124,12 @@ test('the phone has six labelled lines; a number or a click calls one, it rings,
   await expect(dialog).toBeVisible();
   const lines = dialog.locator('#phoneLines button');
   await expect(lines).toHaveCount(6);
-  // the first three have names; the last three are out of order
+  // the first four have names; the last two are out of order
   await expect(lines.nth(0)).toContainText('Motivational speaker');
   await expect(lines.nth(2)).toContainText('Chief Sunfire');
-  for (const i of [0, 1, 2]) await expect(lines.nth(i)).toBeEnabled();
-  for (const i of [3, 4, 5]) {
+  await expect(lines.nth(3)).toContainText('Hypnotist');
+  for (const i of [0, 1, 2, 3]) await expect(lines.nth(i)).toBeEnabled();
+  for (const i of [4, 5]) {
     await expect(lines.nth(i)).toContainText('Out of order');
     await expect(lines.nth(i)).toBeDisabled();
   }
@@ -209,7 +210,7 @@ test('the phone has six labelled lines; a number or a click calls one, it rings,
   await page.waitForFunction(() => window.__substitute.running && !window.__substitute.paused && window.__substitute.game.elapsed < 1);
   expect(await hooks(page, (s) => s.game.phone)).toEqual({ called: [], ringing: null, visit: null });
   expect((await stub(page, 1)).resets).toBeGreaterThan(0);
-  expect(await hooks(page, (s) => s.phone().lines.map((l) => l.can))).toEqual([true, true, true, false, false, false]);
+  expect(await hooks(page, (s) => s.phone().lines.map((l) => l.can))).toEqual([true, true, true, true, false, false]);
 });
 
 test('nobody comes out while the principal is at his work, and a visit that has been seen before can be cut short', async ({ page }) => {

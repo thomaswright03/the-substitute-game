@@ -85,6 +85,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  *   | {type: 'gunFired', left: number}
  *   | {type: 'gunEmpty'}
  *   | {type: 'phoneCalled' | 'visitArrived', line: number}
+ *   | {type: 'tranced' | 'chickens' | 'tranceOver'}
  *   | {type: 'petFed', item: import('./data.js').ItemId, by: 'hand' | 'throw', fed: number, state: PetState}
  *   | {type: 'eaten', id: string, count: number}
  *   | {type: 'bell'}
@@ -124,6 +125,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {number} slapReadyAt
  * @property {{called: number[], ringing: {line: number, left: number} | null, visit: number | null}} phone the phone on the teacher's desk: the lines called this period, the call that is ringing now (and the seconds until it is answered in person), and the line whose visitor is in the room
  * @property {{open: boolean, next: number}} buffet whether there is food laid out at the back of the room, and the seconds until the next of the class goes up for some
+ * @property {{under: number, chickens: number, clucking: boolean, was: Record<string, {active: boolean, escalation: number, up: boolean, warnedHigh: boolean, activatedAt: number}>} | null} trance the class has been hypnotised: the game times at which it stops being under and stops being chickens, whether it has got as far as chickens, and how each student who went under was carrying on before
  * @property {number} hushUntil the class is silent and still until this game time: nobody starts anything, gets any worse, throws anything or leaves their seat for the buffet (-1: it is not)
  * @property {number} maxChaos the highest chaos this period
  * @property {GameEvent[]} events
@@ -177,6 +179,7 @@ export function createGame(options = {}) {
     phone: { called: [], ringing: null, visit: null },
     buffet: { open: false, next: 0 },
     hushUntil: -1,
+    trance: null,
     maxChaos: 0,
     events: [],
   };
@@ -518,8 +521,10 @@ export function tick(game, dt, view = {}) {
   const loose = game.pet.state === 'loose';
 
   // (somebody is speaking whom even this class listens to: for as long as that lasts nobody starts
-  // anything or gets any worse)
-  const quiet = hushed(game);
+  // anything or gets any worse;
+  // ...or the class is not itself: under a hypnotist's spell, or chickens)
+  updateTrance(game);
+  const quiet = hushed(game) || game.trance !== null;
 
   // misbehaviour starts on its own timer, during attendance as well as the lesson
   if (!quiet) game.spawnTimer -= dt;
@@ -1316,6 +1321,79 @@ export function hush(game, seconds) {
 /** Whether the class is being silent and still. @param {Game} game */
 export function hushed(game) {
   return game.elapsed < game.hushUntil;
+}
+
+/**
+ * A hypnotist puts the class under. Every student who is in the room and free to take part (not
+ * gone, not on the timeout chair) is, for tuning.tranceSeconds, a perfect student: whatever they
+ * were up to stops, anyone at the teacher's desk or the buffet goes back to their seat, and
+ * nobody starts anything, gets any worse or throws anything. Then, for tuning.chickenSeconds,
+ * they are chickens (and no more trouble than chickens are). Then they are themselves again,
+ * exactly as rowdy as they were when he came.
+ * @param {Game} game
+ */
+export function hypnotise(game) {
+  if (game.phase === 'over' || game.trance) return false;
+  const t = game.tuning;
+  /** @type {NonNullable<Game['trance']>['was']} */
+  const was = {};
+  for (const s of game.roster) {
+    const st = game.students[s.id];
+    if (st.removed || st.detained) continue;
+    if (st.atDesk) dismiss(game, s.id);
+    was[s.id] = { active: st.active, escalation: st.escalation, up: st.up, warnedHigh: st.warnedHigh, activatedAt: st.activatedAt };
+    calm(game, s.id);
+    st.grazingUntil = -1;
+  }
+  // (an arm that was winding up to throw comes down again; what is already in the air lands)
+  if (game.throw && game.throw.phase === 'windup' && was[game.throw.id]) {
+    const { id } = game.throw;
+    game.throw = null;
+    emit(game, { type: 'throwCancelled', id });
+  }
+  game.trance = { under: game.elapsed + t.tranceSeconds, chickens: game.elapsed + t.tranceSeconds + t.chickenSeconds, clucking: false, was };
+  emit(game, { type: 'tranced' });
+  return true;
+}
+
+/** Whether the class is under a hypnotist's spell, at either stage of it. @param {Game} game */
+export function spellbound(game) {
+  return game.trance !== null;
+}
+
+/**
+ * What the spell has made of a student just now: 'under' (the perfect student), 'chickens', or
+ * null (themselves: there is no spell, or they were in no state to take part). One on the
+ * timeout chair stays as they are while the rest are under, and clucks where they sit after.
+ * @param {Game} game
+ * @param {string} id
+ * @returns {'under' | 'chickens' | null}
+ */
+export function entranced(game, id) {
+  const tr = game.trance, st = game.students[id];
+  if (!tr || !st || st.removed) return null;
+  if (!tr.clucking) return tr.was[id] && !st.detained ? 'under' : null;
+  return tr.was[id] || st.detained ? 'chickens' : null;
+}
+
+// The spell runs its course: under, then chickens, then over, and everybody is put back as they were.
+/** @param {Game} game */
+function updateTrance(game) {
+  const tr = game.trance;
+  if (!tr) return;
+  if (!tr.clucking && game.elapsed >= tr.under) {
+    tr.clucking = true;
+    emit(game, { type: 'chickens' });
+  }
+  if (game.elapsed < tr.chickens) return;
+  for (const [id, was] of Object.entries(tr.was)) {
+    const st = game.students[id];
+    // (whoever has been taken out of it meanwhile stays out of it)
+    if (!was.active || st.removed || st.detained || st.atDesk) continue;
+    Object.assign(st, was);
+  }
+  game.trance = null;
+  emit(game, { type: 'tranceOver' });
 }
 
 /**

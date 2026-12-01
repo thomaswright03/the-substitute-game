@@ -548,6 +548,14 @@ const CUES = {
       for (const freq of [440, 480]) tone(a, dest, at + start, { freq, dur: 1.0, peak: 0.09, attack: 0.02, hold: 0.9 });
     }
   },
+  // PLACEHOLDER (synthesized: no recording yet). A chicken, or a student who thinks they are one:
+  // a short "bok", pitched to whoever it is.
+  cluck(a, dest, at, { pitch = 130 }) {
+    const f = pitch * 3.4;
+    tone(a, dest, at, { type: 'sawtooth', freq: f, to: f * 1.5, dur: 0.07, peak: 0.12, attack: 0.004 });
+    tone(a, dest, at + 0.06, { type: 'sawtooth', freq: f * 1.5, to: f * 0.8, dur: 0.09, peak: 0.1, attack: 0.004 });
+    noise(a, dest, at, { dur: 0.05, peak: 0.08, filter: 'bandpass', freq: 1800, q: 2, attack: 0.002 });
+  },
   // PLACEHOLDER (synthesized: no recording yet). A hoof coming down on a wooden floor.
   hoof(a, dest, at) {
     noise(a, dest, at, { dur: 0.05, peak: 0.4, filter: 'bandpass', freq: 900, q: 3, attack: 0.002 });

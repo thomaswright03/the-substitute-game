@@ -457,6 +457,7 @@ export default {
       speaker: 'Conférencier motivateur',
       food: 'Commander à manger',
       chief: 'Chef Sunfire',
+      hypnotist: 'Hypnotiseur',
     },
   },
   guru: {
@@ -483,6 +484,14 @@ export default {
       'Cette salle de classe. La 204. Le parking, où se tenaient autrefois les cerfs.',
       'Et le distributeur du couloir, qui nous a pris plus que nous ne saurions le dire.',
       'Nous vous demandons seulement de vous en souvenir. Merci. Poursuivez.',
+    ],
+  },
+  hypno: {
+    lines: [
+      'Bonjour. Les yeux sur la montre, je vous prie. Tous.',
+      'Elle va, elle vient. Elle va, elle vient. Vos paupières sont très lourdes.',
+      'Vous êtes calmes. Vous êtes assis. Vous n’avez jamais rien lancé de votre vie.',
+      'Et à votre réveil... eh bien. Vous verrez. Dormez !',
     ],
   },
   alarm: {
@@ -650,6 +659,11 @@ export default {
     },
   },
   log: {
+    hypnoComing: 'Un grand homme en queue-de-pie et en cape entre sans frapper. Il tient une montre de gousset au bout de sa chaîne.',
+    hypnoUnder: 'Toute la classe tombe en transe. Tous assis bien droits, les mains jointes.',
+    hypnoLeaves: 'L’hypnotiseur salue la salle et s’en va. La classe ne remarque rien.',
+    hypnoChickens: 'La classe en sort. En poules.',
+    hypnoOver: 'Ça leur passe, et ils redeviennent eux-mêmes. Dommage.',
     chiefComing: 'Des sabots, dans le couloir. Sans hâte.',
     chiefInByDoor: 'Le chef Sunfire entre à cheval par la porte, en s’inclinant sous le cadre avec une grande dignité.',
     chiefInByHole: 'Le chef Sunfire entre à cheval par le trou du mur, comme s’il avait été fait pour lui.',

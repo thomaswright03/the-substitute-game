@@ -584,8 +584,9 @@ function blinkAt(t, seed) {
 
 /**
  * How a student is posed this frame. kind 'shake' is a wrong card, 'hand' is marked present,
- * 'deflated' the class groaning at a wrong guess (for `span` seconds, `age` of them gone).
- * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'deflated' | 'throwing' | 'smacked' | 'dread' | 'fried', type: Behaviour | null, argueReady: boolean, age: number, span?: number, standing?: boolean, moving?: boolean, lean?: number}} PoseState
+ * 'deflated' the class groaning at a wrong guess (for `span` seconds, `age` of them gone),
+ * 'tranced' and 'chicken' what a hypnotist makes of them.
+ * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'deflated' | 'throwing' | 'smacked' | 'dread' | 'fried' | 'tranced' | 'chicken', type: Behaviour | null, argueReady: boolean, age: number, span?: number, standing?: boolean, moving?: boolean, lean?: number}} PoseState
  */
 
 /**
@@ -612,6 +613,8 @@ function raiseRightArm(p, lift, bend) {
 
 // t is the animation clock and dt the time since the last pose, both in seconds.
 const SPIN_SPEED = 4.8; // radians a second
+const FOLD = 0.4; // radians each arm is swung in from where it rests, to bring the hands together
+const _fold = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
 /**
  * @param {THREE.Object3D} group
  * @param {PoseState} state
@@ -693,6 +696,34 @@ export function poseCharacter(group, state, t, dt) {
       p.armBones.forEach((b, i) => { if (i % 2 === 0) b.rotation.set(-0.9, 0, i ? 0.9 : -0.9); else b.rotation.set(-0.3, 0, 0); });
       const cough = Math.max(0, Math.sin(age * 7));
       applyExpression(face, { jawOpen: 0.25 + cough * 0.5, browInnerUp: 0.7, eyeWide_L: 0.6, eyeWide_R: 0.6 });
+      return;
+    }
+    case 'tranced':
+      // under: bolt upright, hands folded on the desk in front of them, eyes wide and seeing nothing
+      p.joints.Spine.rotation.x = -0.05;
+      p.joints.Spine.scale.y = 1;
+      p.head.rotation.set(p.headRest.x - 0.05, p.headRest.y, p.headRest.z);
+      if (!standing) {
+        p.armBones[0].quaternion.premultiply(_fold.setFromAxisAngle(_up, FOLD));
+        p.armBones[2].quaternion.premultiply(_fold.setFromAxisAngle(_up, -FOLD));
+      }
+      applyExpression(face, { eyeWide_L: 0.85, eyeWide_R: 0.85 });
+      return;
+    case 'chicken': {
+      // a chicken: elbows out and flapping, hands tucked up under their arms; the head jabs
+      // forward and down at the desk, twice, and then looks sharply about
+      const seed = group.id * 1.7;
+      const flap = Math.sin(t * 13 + seed) * 0.32;
+      for (const [side, way] of /** @type {[string, number][]} */ ([['L', 1], ['R', -1]])) {
+        p.joints['UpperArm' + side].rotation.set(-0.2, 0, way * (1.05 + flap));
+        p.joints['LowerArm' + side].rotation.set(-2.4, 0, 0);
+      }
+      const beat = (t * 1.3 + seed) % 1;
+      const peck = beat < 0.5 ? Math.max(0, Math.sin(beat * 4 * Math.PI)) : 0;
+      p.head.rotation.x = p.headRest.x + peck * (standing ? 0.45 : 0.8);
+      p.head.rotation.y = p.headRest.y + (beat >= 0.5 ? Math.sin((beat - 0.5) * 4 * Math.PI) * 0.5 : 0);
+      p.joints.Spine.rotation.x = peck * (standing ? 0.25 : 0.45);
+      applyExpression(face, { eyeWide_L: 0.8, eyeWide_R: 0.8, jawOpen: 0.15 + peck * 0.5 });
       return;
     }
     case 'detained': {
