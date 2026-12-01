@@ -408,7 +408,7 @@ describe('whoever the phone brings', () => {
       ...Object.values(cast).map((entry) => ({ id: entry.id, name: entry.name || 'Added ' + entry.id.slice(0, 4), category: entry.name ? 'premade' : 'professional', labels: { gender: 'male', age: 'young' } })),
       // (one the owner has added himself comes first by name, and is not what these two get)
       { id: 'own-one', name: 'Aaa - My Own Clone', category: 'cloned', labels: { gender: 'male', age: 'young' } },
-      { id: 'stock-one', name: 'Liam - Stock', category: 'premade', labels: { gender: 'male', age: 'young' } },
+      { id: 'stock-one', name: 'Fin - Stock', category: 'premade', labels: { gender: 'male', age: 'young' } },
       { id: 'stock-two', name: 'River - Stock', category: 'premade', labels: { gender: 'male', age: 'young' } },
     ];
     const settled = fillCast(structuredClone(cast), voices);
