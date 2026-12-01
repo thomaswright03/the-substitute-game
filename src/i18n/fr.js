@@ -687,6 +687,7 @@ export default {
     slapFumes: '{name} ne faisait même rien et est furieux.',
     pelt: 'Vous lancez {item} sur {name}. Boum !',
     thrownMissed: 'Vous lancez {item}. Personne n’est touché, et l’objet reste là où il tombe.',
+    peltTripleT: 'Vous touchez Triple T avec {item}. Ça rebondit sur lui. Il vacille, se retourne et vous regarde.',
     peltFumes: '{name} ne faisait même rien et n’est pas content.',
     pickedUp: 'Vous ramassez {item}. Gardez-le pour le renvoyer.',
     sheetPicked: 'Vous prenez la feuille d’appel. Il est temps de faire l’appel.',
