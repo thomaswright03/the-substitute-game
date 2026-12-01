@@ -12,6 +12,7 @@ import { QUALITY_LEVELS } from './world.js';
 import { flashesWanted, setFlashes } from './flashes.js';
 import { ACTIONS, BINDINGS, bindingsChanged, eventCode, keyLabel, nameKey, onKeyLabelsChange, rebind, resetBindings } from './keys.js';
 import { onSheetOpen } from './sheets.js';
+import { openMicSettings, setupMicSettings } from './micsettings.js';
 
 const DIFFICULTY_KEY = 'substitute.difficulty';
 /** @typedef {import('./data.js').Difficulty} Difficulty */
@@ -309,6 +310,8 @@ export function setupSettings() {
   renderSound(audioPrefs());
   setupLookSettings();
   setupKeySettings();
+  setupMicSettings();
+  onSheetOpen('settingsOverlay', openMicSettings);
 }
 
 // After the renderer exists: applies the saved graphics choice and wires up its controls.

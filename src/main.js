@@ -53,6 +53,8 @@ import { setupMusic } from './music.js';
 import { difficulty, setupGraphicsSettings, setupLanguage, setupSettings } from './settings.js';
 import { noteFrame, qualityLevel, setupQuality, slowDownNews } from './quality.js';
 import { setupLook } from './looking.js';
+import { setupSpellings } from './spellings.js';
+import { STUDENTS } from './data.js';
 import { applyCameraOverride, exposeTestHooks, testFault, testFrameTime } from './testhooks.js';
 import { registerServiceWorker } from './offline.js';
 import { onKeyLabelsChange, setupBindings, setupKeyLabels } from './keys.js';
@@ -200,6 +202,7 @@ async function init() {
   // (the player's own keys, before anything is written that names one)
   setupBindings();
   setupLook();
+  setupSpellings(STUDENTS.map((s) => s.id));
   setupKeyLabels();
   setupLanguage();
   setTouch(window.matchMedia('(pointer: coarse)').matches);

@@ -17,6 +17,18 @@ export function onSheetOpen(id, fn) {
   openers.set(id, [...(openers.get(id) || []), fn]);
 }
 
+/** @type {Map<string, (() => void)[]>} ...and when it closes */
+const closers = new Map();
+
+/**
+ * Runs `fn` every time the sheet is closed, so that whatever it had going can be stopped.
+ * @param {string} id
+ * @param {() => void} fn
+ */
+export function onSheetClose(id, fn) {
+  closers.set(id, [...(closers.get(id) || []), fn]);
+}
+
 /** @param {string} id */
 function openSheet(id) {
   const sheet = $(id);
@@ -27,6 +39,7 @@ function openSheet(id) {
 /** @param {HTMLElement} sheet */
 export function closeSheet(sheet) {
   closeDialog(sheet);
+  for (const fn of closers.get(sheet.id) || []) fn();
 }
 
 /** @param {HTMLElement | null} node whether this is a sheet that is open on top of something */
