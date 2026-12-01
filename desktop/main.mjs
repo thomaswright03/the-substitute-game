@@ -6,9 +6,11 @@
 //   npm run desktop:build        a packaged application (scripts/desktop-build.mjs)
 //
 // Flags: --windowed starts in a window (the default is the way it was last left; full screen the
-// first time), --site <dir> serves another folder (the built _site/, say).
+// first time), --site <dir> serves another folder (the built _site/, say), --test opens the game
+// with its test API (?test) and --fake-microphone <wav> plays a recording into it in place of the
+// microphone (over and over), neither of which a packaged build does.
 import { app, BrowserWindow, Menu, protocol, session, shell, systemPreferences } from 'electron';
-import { createReadStream, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
@@ -29,6 +31,26 @@ function flag(name) {
 const SITE = resolve(flag('--site') || (existsSync(join(HERE, 'site', 'index.html')) ? join(HERE, 'site') : join(HERE, '..')));
 const SERVED = ['index.html', 'css', 'src', 'lib', 'assets'];
 
+// The recogniser that hears the teacher (src/listen-local.js), served to the page under
+// /speech/: its script (the vosk-browser package: beside this file when packaged, in
+// node_modules from a checkout) and a speech model for each language there is one for
+// (desktop/speech/, fetched by `npm run desktop:model`; they are too big for the repository).
+const SPEECH = join(HERE, 'speech');
+const SPEECH_SCRIPT = [join(SPEECH, 'vosk.js'), join(HERE, '..', 'node_modules', 'vosk-browser', 'dist', 'vosk.js')].find((file) => existsSync(file)) || null;
+/** The model files there are, by language: vosk-model-small-en-us-0.15.tar.gz is English's. */
+function speechModels() {
+  /** @type {Record<string, string>} */
+  const models = {};
+  let files = /** @type {string[]} */ ([]);
+  try { files = readdirSync(SPEECH); } catch { /* none fetched yet */ }
+  for (const file of files.sort()) {
+    const named = /^vosk-model-small-([a-z]{2})\b.*\.tar\.gz$/.exec(file);
+    if (named) models[named[1]] = 'speech/' + file;
+  }
+  return models;
+}
+const MODELS = speechModels();
+
 const TYPES = /** @type {Record<string, string>} */ ({
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -45,9 +67,18 @@ const TYPES = /** @type {Record<string, string>} */ ({
   '.ogg': 'audio/ogg',
   '.m4a': 'audio/mp4',
   '.wasm': 'application/wasm',
+  '.gz': 'application/gzip',
 });
 
 app.setName('The Substitute');
+// A recording for a microphone (for trying the listening without anybody speaking): Chromium's
+// fake capture device, which can only read the file with the audio service out of its sandbox.
+const fakeMicrophone = PACKAGED ? null : flag('--fake-microphone');
+if (fakeMicrophone) {
+  app.commandLine.appendSwitch('use-fake-device-for-media-stream');
+  app.commandLine.appendSwitch('use-file-for-fake-audio-capture', resolve(fakeMicrophone));
+  app.commandLine.appendSwitch('disable-features', 'AudioServiceSandbox');
+}
 // (before the app is ready: the scheme is as good as https to the page, so that modules, fetch,
 // localStorage, the microphone and sound that is streamed all work on it)
 protocol.registerSchemesAsPrivileged([
@@ -63,9 +94,14 @@ async function serve(request) {
   if (url.host !== 'substitute') return new Response('Not found', { status: 404 });
   let path = decodeURIComponent(url.pathname);
   if (path === '/') path = '/index.html';
-  const file = normalize(join(SITE, path));
   const first = path.split('/')[1];
-  if (!file.startsWith(SITE + sep) || !SERVED.includes(first)) return new Response('Not found', { status: 404 });
+  let file = normalize(join(SITE, path));
+  if (first === 'speech') {
+    const name = path.slice('/speech/'.length);
+    if (name === 'vosk.js' && SPEECH_SCRIPT) file = SPEECH_SCRIPT;
+    else if (Object.values(MODELS).includes('speech/' + name)) file = join(SPEECH, name);
+    else return new Response('Not found', { status: 404 });
+  } else if (!file.startsWith(SITE + sep) || !SERVED.includes(first)) return new Response('Not found', { status: 404 });
   let size;
   try {
     const info = await stat(file);
@@ -149,6 +185,8 @@ function createWindow() {
     show: false,
     webPreferences: {
       preload: join(HERE, 'preload.cjs'),
+      // (what the preload script tells the page about this application)
+      additionalArguments: ['--substitute-desktop=' + JSON.stringify({ speech: SPEECH_SCRIPT ? { script: 'speech/vosk.js', models: MODELS } : null })],
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
@@ -168,6 +206,9 @@ function createWindow() {
   contents.on('will-navigate', (event, url) => {
     if (!url.startsWith(ORIGIN + '/')) event.preventDefault();
   });
+  // (the web page asks "leave the period?" when its tab is closed in the middle of one; here that
+  // question has nowhere to be shown, and would just leave a window that will not close)
+  contents.on('will-prevent-unload', (event) => event.preventDefault());
   contents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\//.test(url)) shell.openExternal(url);
     return { action: 'deny' };
@@ -182,7 +223,7 @@ function createWindow() {
     // (a packaged game has no reload and no dev tools to stumble into)
     else if (PACKAGED && (((input.control || input.meta) && ['r', 'R'].includes(input.key)) || input.key === 'F5')) event.preventDefault();
   });
-  win.loadURL(ORIGIN + '/index.html');
+  win.loadURL(ORIGIN + '/index.html' + (!PACKAGED && flag('--test') !== null ? '?test' : ''));
   return win;
 }
 
@@ -192,7 +233,8 @@ function lockDown() {
   const ses = session.defaultSession;
   // the game is all on this machine: nothing is fetched from anywhere else, and nothing is sent
   ses.webRequest.onBeforeRequest((details, callback) => {
-    const ok = details.url.startsWith(ORIGIN + '/') || (!PACKAGED && details.url.startsWith('devtools:'));
+    const ok = details.url.startsWith(ORIGIN + '/') || details.url.startsWith('blob:' + ORIGIN + '/')
+      || (!PACKAGED && details.url.startsWith('devtools:'));
     callback({ cancel: !ok });
   });
   /** @param {string} permission @param {string} origin */

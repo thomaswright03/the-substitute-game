@@ -28,5 +28,8 @@
   },
   "ignoreUnresolved": [
     "/src/strings.js"
+  ],
+  "ignoreDependencies": [
+    "vosk-browser"
   ]
 }
