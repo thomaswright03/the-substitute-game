@@ -5,6 +5,7 @@
 // looked at, and to the side it is on.
 import { STUDENTS } from './data.js';
 import { LOUD, heardAt } from './ears.js';
+import { bedPiece, bedPlan, fadeCurve, pieceStart } from './bed.js';
 
 const PREFS_KEY = 'substitute.audio';
 // (`music` is the menu music's own level, a share of the volume: quiet by default, under everything else)
@@ -247,6 +248,7 @@ export function dropSounds() {
     if (loop.nodes && a) try { loop.nodes.stop(a.ctx.currentTime); } catch { /* it had not started */ }
   }
   loops.clear();
+  for (const end of [...beds]) end();
   if (!a) return;
   const old = a.bus;
   a.bus = a.ctx.createGain();
@@ -1006,6 +1008,136 @@ export function play(name, { pan = 0, from = null, who = null, ...opts } = {}) {
     Promise.race([Promise.all(pending), new Promise((done) => setTimeout(done, RECORDING_WAIT))]).then(sound);
   } else sound();
   return (fade = 0) => cut.gain.setTargetAtTime(0, a.ctx.currentTime, Math.max(0.03, fade / 3));
+}
+
+/* ---------------- a bed of sound ---------------- */
+
+// Something that goes on for as long as it is wanted without being heard to loop: the class
+// laughing. A few voices at once, each a chain of pieces cut from the body of one recording and
+// cross-faded into each other, every piece from a different place in it, a little faster or
+// slower than the last (bed.js has the plan and the numbers). The voices together are as loud
+// as one copy of the recording, however many there are.
+
+/** A bed that is sounding: how loud to make it, and how to end it. @typedef {{set: (level: number) => void, stop: (fade?: number) => void}} Bed */
+/** @type {Set<() => void>} how to end, at once, each bed that is sounding */
+const beds = new Set();
+/** @type {{name: string, lanes: number, level: number, pieces: number, over: boolean}[]} the beds started lately, newest last (for tests and diagnostics) */
+const bedLog = [];
+const BED_AHEAD = 1.5; // seconds of pieces kept scheduled ahead of the clock
+const BED_SETTLE = 0.2; // seconds for a bed to follow a change of level
+
+/**
+ * Starts a bed made from the recording of a cue: one voice at each of `places` (points on the
+ * floor plan: the voices are spread across them), `level` loud (1: as loud as the recording).
+ * Returns the means to change its level as the scene goes (`set`), and to end it (`stop`, faded
+ * out over the seconds given). It pauses with every other sound, and ends with its period.
+ * @param {string} name
+ * @param {Place[]} places
+ * @param {number} [level]
+ * @returns {Bed}
+ */
+export function startBed(name, places, level = 1) {
+  playedCues.push(name + 'Bed');
+  if (playedCues.length > 50) playedCues.shift();
+  const state = { name, lanes: places.length, level, pieces: 0, over: false };
+  bedLog.push(state);
+  if (bedLog.length > 8) bedLog.shift();
+  const a = engine;
+  if (held) refused++;
+  if (!a || !sounding(a) || !places.length) {
+    return { set(l) { state.level = l; }, stop() { state.over = true; } };
+  }
+  const buffer = (recorded.get(name) || []).map((take) => take.buffer).find(Boolean);
+  if (!buffer) {
+    // (no recording to cut it from: the cue itself, going round, as it always did)
+    const cut = play(name, { from: places[0], loop: true, dur: 150, fadeIn: 0.5, fadeOut: 2 });
+    return { set(l) { state.level = l; }, stop(fade) { state.over = true; cut(fade); } };
+  }
+  const plan = bedPlan(buffer.duration, places.length);
+  const t0 = a.ctx.currentTime + 0.03;
+  const mine = period;
+  // (voices on different stretches add as power: this much each, and together they are one)
+  const share = 1 / Math.sqrt(plan.lanes);
+  const lanes = places.map((place, lane) => {
+    const gain = a.ctx.createGain();
+    gain.gain.value = level * share;
+    gain.connect(output(a, { from: place }, t0 + 3600));
+    return { lane, gain, index: 0, start: pieceStart(plan, lane, 0, Math.random) };
+  });
+  /** @type {number[]} where in the recording the last few pieces were read from */
+  const lately = [];
+  /** @type {Set<AudioBufferSourceNode>} */
+  const sources = new Set();
+  /** @type {ReturnType<typeof setInterval> | null} */
+  let timer = null;
+  const end = () => {
+    state.over = true;
+    if (timer !== null) clearInterval(timer);
+    timer = null;
+    beds.delete(end);
+  };
+  // Keeps the pieces scheduled a little way ahead of the audio clock. (That clock stands still
+  // while the game is paused, so nothing is added then.)
+  const fill = () => {
+    if (state.over || period !== mine) {
+      end();
+      return;
+    }
+    const now = a.ctx.currentTime;
+    for (;;) {
+      const due = lanes.reduce((x, y) => (y.start < x.start ? y : x));
+      if (t0 + due.start >= now + BED_AHEAD) break;
+      const next = pieceStart(plan, due.lane, due.index + 1, Math.random);
+      const piece = bedPiece(plan, due.lane, due.start, next, Math.random, lately.slice(-3));
+      lately.push(piece.offset);
+      if (lately.length > 6) lately.shift();
+      // (the bed's first piece is the laugh breaking out: it is there almost at once)
+      const comesIn = due.lane === 0 && due.index === 0 ? Math.min(0.3, piece.fade) : piece.fade;
+      const at = Math.max(now + 0.01, t0 + piece.start);
+      const source = a.ctx.createBufferSource();
+      source.buffer = buffer;
+      source.playbackRate.value = piece.rate;
+      const shape = a.ctx.createGain();
+      shape.gain.value = 0;
+      shape.gain.setValueCurveAtTime(fadeCurve(true, piece.level), at, comesIn);
+      shape.gain.setValueCurveAtTime(fadeCurve(false, piece.level), at + piece.hold, piece.fade);
+      source.connect(shape).connect(due.gain);
+      source.start(at, piece.offset);
+      source.stop(at + piece.hold + piece.fade + 0.05);
+      sources.add(source);
+      source.onended = () => sources.delete(source);
+      due.index++;
+      due.start = next;
+      state.pieces++;
+    }
+  };
+  timer = setInterval(fill, 250);
+  beds.add(end);
+  fill();
+  return {
+    set(l) {
+      if (state.over || Math.abs(l - state.level) < 0.005) return;
+      state.level = l;
+      for (const lane of lanes) lane.gain.gain.setTargetAtTime(l * share, a.ctx.currentTime, BED_SETTLE);
+    },
+    stop(fade = 0) {
+      if (state.over) return;
+      end();
+      const now = a.ctx.currentTime;
+      for (const lane of lanes) {
+        lane.gain.gain.cancelScheduledValues(now);
+        lane.gain.gain.setTargetAtTime(0, now, Math.max(0.03, fade / 3));
+      }
+      for (const source of sources) {
+        try { source.stop(now + fade + 0.15); } catch { /* it had already finished */ }
+      }
+    },
+  };
+}
+
+/** The beds started lately, newest last (for tests and diagnostics). */
+export function bedsNow() {
+  return bedLog.map((b) => ({ ...b }));
 }
 
 /* ---------------- sounds that go on ---------------- */
