@@ -232,19 +232,31 @@ test('the teacher can slap a student up close, and throw back what they carry', 
   // nothing to throw yet; the slap is offered
   await expect(page.locator('#prompt')).toContainText('Slap Steve');
   await expect(page.locator('#prompt')).not.toContainText('Throw');
+  // (from here the test keeps the clock, so that a slow machine can neither miss the moment the
+  // eyes bulge nor give anybody time to wander out of the way of what is thrown)
+  await hooks(page, (s) => s.holdTime());
   await page.keyboard.press('g');
   await expect(page.locator('#log')).toContainText('You slap Steve silly');
   const slapped = await hooks(page, (s) => ({ active: s.game.students.steve.active, slaps: s.game.counters.slaps }));
   expect(slapped).toEqual({ active: false, slaps: 1 });
   // the head snaps and the eyes bulge
-  await page.waitForFunction(() => window.__substitute.world.students.steve.userData.parts.face.eyes[0].group.scale.x > 1.2);
+  const bulged = await hooks(page, async (s) => {
+    for (let i = 0; i < 40; i++) {
+      await s.advance(50);
+      if (s.world.students.steve.userData.parts.face.eyes[0].group.scale.x > 1.2) return true;
+    }
+    return false;
+  });
+  expect(bulged).toBe(true);
 
-  // pick something up and throw it at someone else
+  // pick something up and throw it at someone else (acting up, and still in his seat)
   await hooks(page, (s) => { s.game.stash.push('apple'); s.game.slapReadyAt = Infinity; });
-  await activate(page, 'moeLester', 60);
+  await activate(page, 'moeLester', 30);
   await faceStudent(page, 'moeLester');
   await expect(page.locator('#prompt')).toContainText('Throw an apple at Moe Lester');
   await page.keyboard.press('t');
+  // (it flies there: a second or so of play)
+  await hooks(page, async (s) => { for (let i = 0; i < 60; i++) await s.advance(50); });
   await expect(page.locator('#log')).toContainText('You pelt Moe Lester with an apple');
   expect(await hooks(page, (s) => s.game.stash)).toEqual([]);
 });
