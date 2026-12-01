@@ -4,7 +4,8 @@ import { ICON, STUDENTS } from './data.js';
 import * as R from './rules.js';
 import { setWallClock } from './decor.js';
 import { currentLanguage, formatClock, formatPercent, plural, t } from './strings.js';
-import { el, keyedLabel, setText } from './dom.js';
+import { el, keyedLabel, setMaskedText, setText } from './dom.js';
+import { maskRude } from './mask.js';
 import { S, frozen, name } from './session.js';
 import { project, world } from './world.js';
 import { characterData } from './characters.js';
@@ -293,10 +294,11 @@ export function updatePromptAndActions() {
   // a pill shows what the microphone is making of the teacher's words, and when it is muted
   const pill = !S.running || !voice ? ''
     : calling.muted ? t('attendance.muted')
-    : calling.heard ? t('attendance.heard', { heard: calling.heard })
+    : calling.heard ? t('attendance.heard', { heard: maskRude(calling.heard) })
     : S.isTouch || frozen() ? '' : t('attendance.micIdle', { rollCallKey: keyLabel('rollCall') });
   if (el.heardPill.hidden === !!pill) el.heardPill.hidden = !pill;
-  if (pill) setText(el.heardPill, pill);
+  // (what was heard is shown with any rude word in it masked: mask.js)
+  if (pill) setMaskedText(el.heardPill, pill);
   el.heardPill.classList.toggle('muted', !!pill && calling.muted);
   el.heardPill.classList.toggle('idle', !!pill && !calling.muted && !calling.heard);
   updateHands();
@@ -525,7 +527,7 @@ export function updateAttendancePanel() {
   el.attPanel.classList.toggle('byVoice', voice);
   const next = R.nextName(game);
   if (voice && calling.muted) setText(el.attHint, t('attendance.muted'));
-  else if (voice && calling.heard) setText(el.attHint, t('attendance.heard', { heard: calling.heard }));
+  else if (voice && calling.heard) setMaskedText(el.attHint, t('attendance.heard', { heard: maskRude(calling.heard) }));
   else if (voice) setText(el.attHint, t(S.isTouch ? 'attendance.sayNameTouch' : 'attendance.sayName'));
   else setText(el.attHint, t(S.isTouch ? 'attendance.callNextTouch' : 'attendance.callNext', { name: next ? name(next) : '' }));
   el.attPanel.classList.toggle('listening', voice && calling.open);

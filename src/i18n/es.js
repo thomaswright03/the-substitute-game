@@ -533,6 +533,7 @@ export default {
       spaces: 'Una sola palabra, sin espacios. ¿Cuál es la palabra?',
       short: 'Demasiado corta: necesita al menos 3 letras.',
       long: 'Demasiado larga: 14 letras como máximo.',
+      rude: 'Esa no: va a estar en la pizarra. Elige otra palabra.',
     },
     toBoard: 'Ahora ve a la pizarra y dibújalo ({helpKey}).',
     toBoardTouch: 'Ahora ve a la pizarra y toca Dibujar.',

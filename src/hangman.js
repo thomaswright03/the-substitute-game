@@ -21,6 +21,7 @@ import { keyLabel } from './keys.js';
 import { pushLog } from './log.js';
 import { currentLanguage, lookup, t } from './strings.js';
 import { emit } from './bus.js';
+import { maskRude } from './mask.js';
 import { PARTS, checkWord, guess, newHangman, pickLetter, shown } from './gallows.js';
 
 const SOLOIST = 'steve';
@@ -214,8 +215,10 @@ function field() {
 function offerWord(text) {
   if (state.stage !== 'ask') return false;
   const checked = checkWord(text);
-  if (!checked.ok) {
-    state.refused = checked.reason;
+  // (the word goes up on the board and into the log: a rude one is turned down, as mask.js would hide it)
+  const refused = !checked.ok ? checked.reason : maskRude(checked.word) !== checked.word ? 'rude' : null;
+  if (!checked.ok || refused) {
+    state.refused = refused;
     emit('rulesChanged');
     return false;
   }

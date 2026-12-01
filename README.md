@@ -390,6 +390,18 @@ the recording the crack falls, and the return stroke is put on it. With **Flashi
 that asks for less motion, nothing flickers: the light swells once and fades, and the lights
 failing before Triple T fade instead of stuttering.
 
+**Rude words on screen.** The microphone is open for the whole period and what it hears is
+shown (the pill at the bottom, the attendance hint, a log line), so `src/mask.js` masks swear
+words and slurs at the point of display: each is replaced, letter for letter, by a block
+character in a span drawn as a soft blurred bar, and the word itself is not in the page.
+Matching (names, the solo, the pistol, a note read out) still works from exactly what was
+heard. Whole words only, in English, Spanish and French; a word the browser has already
+starred out is masked as it stands; the class's joke names are left alone, but the rude phrase
+a name is heard as is masked like any other. The word list is not in the repository in clear:
+`src/rude.js` holds a hash of each word, made by `scripts/rude-hashes.mjs` from a list kept
+outside it (the script's comment says how). A rude word typed as the hangman word is turned
+down, since it would go up on the board.
+
 **Sound.** `src/audio.js` synthesises every cue with the Web Audio API, so there are no
 audio files: the school bell at the start and end of the period, a tick for each of the last
 ten seconds, a thrower's wind-up (panned toward where they sit), the hit or the catch, the zap

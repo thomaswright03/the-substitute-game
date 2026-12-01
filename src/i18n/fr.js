@@ -533,6 +533,7 @@ export default {
       spaces: 'Un seul mot, sans espace. Quel est le mot ?',
       short: 'Trop court : il faut au moins 3 lettres.',
       long: 'Trop long : 14 lettres au maximum.',
+      rude: 'Pas celui-là : il va être écrit au tableau. Choisissez un autre mot.',
     },
     toBoard: 'Allez maintenant au tableau et dessinez-le ({helpKey}).',
     toBoardTouch: 'Allez maintenant au tableau et touchez Dessiner.',
