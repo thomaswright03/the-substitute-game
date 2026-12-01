@@ -1,7 +1,7 @@
 // What the page can see of the desktop application around it: `window.substituteDesktop`
-// (types/globals.d.ts says what is in it). Sandboxed and context-isolated: the page gets these
-// few things and nothing of Node.
-const { contextBridge } = require('electron');
+// (types/globals.d.ts says what is in it; src/platform.js and src/listen-local.js are what use
+// it). Sandboxed and context-isolated: the page gets these few things and nothing of Node.
+const { contextBridge, ipcRenderer } = require('electron');
 
 /** What the main process had to say (desktop/main.mjs passes it on the command line). */
 function told() {
@@ -14,7 +14,22 @@ function told() {
 }
 
 const info = told();
+let fullscreen = !!info.fullscreen;
+/** @type {((full: boolean) => void)[]} */
+const fullscreenListeners = [];
+ipcRenderer.on('substitute:fullscreen', (_event, full) => {
+  fullscreen = !!full;
+  for (const listener of fullscreenListeners) listener(fullscreen);
+});
+
 contextBridge.exposeInMainWorld('substituteDesktop', {
-  platform: process.platform,
+  os: process.platform,
   speech: info.speech || null,
+  steam: !!info.steam,
+  achieve: (id) => ipcRenderer.send('substitute:achieve', String(id)),
+  score: (board, value) => ipcRenderer.send('substitute:score', String(board), Number(value)),
+  onOverlay: (listener) => { ipcRenderer.on('substitute:overlay', (_event, open) => listener(!!open)); },
+  isFullscreen: () => fullscreen,
+  toggleFullscreen: () => ipcRenderer.send('substitute:toggle-fullscreen'),
+  onFullscreen: (listener) => { fullscreenListeners.push(listener); },
 });

@@ -9,12 +9,13 @@
 // first time), --site <dir> serves another folder (the built _site/, say), --test opens the game
 // with its test API (?test) and --fake-microphone <wav> plays a recording into it in place of the
 // microphone (over and over), neither of which a packaged build does.
-import { app, BrowserWindow, Menu, protocol, session, shell, systemPreferences } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, protocol, session, shell, systemPreferences } from 'electron';
 import { createReadStream, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import { prepareSteam, startSteam, steamAppId } from './steam.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const ORIGIN = 'app://substitute';
@@ -71,6 +72,13 @@ const TYPES = /** @type {Record<string, string>} */ ({
 });
 
 app.setName('The Substitute');
+
+// Steam, when the application has been given an app id (desktop/steam.mjs); otherwise none of it.
+const STEAM_APP_ID = steamAppId();
+/** @type {ReturnType<typeof startSteam>} */
+let steam = null;
+const steamRestarting = STEAM_APP_ID !== null && prepareSteam(STEAM_APP_ID, PACKAGED);
+
 // A recording for a microphone (for trying the listening without anybody speaking): Chromium's
 // fake capture device, which can only read the file with the audio service out of its sandbox.
 const fakeMicrophone = PACKAGED ? null : flag('--fake-microphone');
@@ -173,12 +181,13 @@ function buildMenu() {
 
 function createWindow() {
   const state = savedState();
+  const startFull = state.fullscreen && flag('--windowed') === null;
   const win = new BrowserWindow({
     width: state.width,
     height: state.height,
     minWidth: 960,
     minHeight: 540,
-    fullscreen: state.fullscreen && flag('--windowed') === null,
+    fullscreen: startFull,
     backgroundColor: '#060b08',
     title: 'The Substitute',
     autoHideMenuBar: true,
@@ -186,7 +195,11 @@ function createWindow() {
     webPreferences: {
       preload: join(HERE, 'preload.cjs'),
       // (what the preload script tells the page about this application)
-      additionalArguments: ['--substitute-desktop=' + JSON.stringify({ speech: SPEECH_SCRIPT ? { script: 'speech/vosk.js', models: MODELS } : null })],
+      additionalArguments: ['--substitute-desktop=' + JSON.stringify({
+        speech: SPEECH_SCRIPT ? { script: 'speech/vosk.js', models: MODELS } : null,
+        steam: !!steam,
+        fullscreen: startFull,
+      })],
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
@@ -199,6 +212,11 @@ function createWindow() {
   });
   win.once('ready-to-show', () => win.show());
   win.on('close', () => saveState(win));
+  // (the game's own full-screen button shows which way it would go: src/platform.js)
+  const tellFullscreen = () => { if (!win.isDestroyed()) win.webContents.send('substitute:fullscreen', win.isFullScreen()); };
+  win.on('enter-full-screen', tellFullscreen);
+  win.on('leave-full-screen', tellFullscreen);
+  win.webContents.on('did-finish-load', tellFullscreen);
 
   const contents = win.webContents;
   // the page is the whole application: it never goes anywhere else, and a link opens in the
@@ -219,6 +237,10 @@ function createWindow() {
     if (input.key === 'F11' || (input.key === 'Enter' && input.alt)) {
       toggleFullScreen(win);
       event.preventDefault();
+    } else if (steam && input.key === 'Tab' && input.shift) {
+      // Steam's overlay opens on Shift+Tab, over the game and without telling it: the game is
+      // told here, and waits behind it (the player resumes when they are back)
+      contents.send('substitute:overlay', true);
     } else if (!PACKAGED && input.key === 'F12') contents.toggleDevTools();
     // (a packaged game has no reload and no dev tools to stumble into)
     else if (PACKAGED && (((input.control || input.meta) && ['r', 'R'].includes(input.key)) || input.key === 'F5')) event.preventDefault();
@@ -252,7 +274,24 @@ function lockDown() {
   });
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
+/* ---------------- what the page asks of the application ---------------- */
+
+/** Whether a message came from the game's own page. @param {Electron.IpcMainEvent} event */
+const fromTheGame = (event) => !!event.senderFrame && event.senderFrame.url.startsWith(ORIGIN + '/');
+const NAME = /^[A-Za-z0-9_]{1,64}$/;
+
+ipcMain.on('substitute:toggle-fullscreen', (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (win && fromTheGame(event)) toggleFullScreen(win);
+});
+ipcMain.on('substitute:achieve', (event, id) => {
+  if (steam && fromTheGame(event) && typeof id === 'string' && NAME.test(id)) steam.achieve(id);
+});
+ipcMain.on('substitute:score', (event, board, value) => {
+  if (steam && fromTheGame(event) && typeof board === 'string' && NAME.test(board) && Number.isSafeInteger(value)) steam.score(board, value);
+});
+
+if (steamRestarting || !app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => {
     const [win] = BrowserWindow.getAllWindows();
@@ -263,6 +302,7 @@ else {
   app.whenReady().then(() => {
     protocol.handle('app', serve);
     lockDown();
+    if (STEAM_APP_ID !== null) steam = startSteam(STEAM_APP_ID);
     Menu.setApplicationMenu(buildMenu());
     createWindow();
   });
