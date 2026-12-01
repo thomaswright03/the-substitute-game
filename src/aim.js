@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { STUDENTS } from './data.js';
 import * as R from './rules.js';
-import { S, frozen } from './session.js';
+import { S, frozen, handsFree } from './session.js';
 import { camera, world } from './world.js';
 import { camForward, player } from './player.js';
 import { characterData } from './characters.js';
@@ -138,9 +138,11 @@ export function currentContext() {
 }
 
 export function primaryAction() {
-  if (!S.running || frozen()) return;
+  if (!S.running || !handsFree()) return;
   const ctx = currentContext();
   if (!ctx) return;
+  // (with a visitor loose in the room there is no teaching to be done: only things to pick up, to throw at him)
+  if (frozen() && ctx.kind !== 'take') return;
   switch (ctx.kind) {
     case 'swap': pickSeat(ctx.id); break;
     case 'help': R.help(S.game, ctx.id); break;
@@ -180,7 +182,7 @@ export function slapAction() {
 
 /** Whether the throw key would throw something now: there is something in a hand to throw, and nothing has the teacher's attention. */
 export function canThrow() {
-  return S.running && !frozen() && !S.seatChartOpen && R.nextThrown(S.game) !== null;
+  return S.running && handsFree() && !S.seatChartOpen && R.nextThrown(S.game) !== null;
 }
 
 /** The throw key: what the teacher is carrying goes wherever they are looking, student or no student (effects.js). */

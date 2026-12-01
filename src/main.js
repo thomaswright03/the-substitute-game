@@ -4,7 +4,7 @@ import './three-setup.js';
 import * as R from './rules.js';
 import { applyStaticStrings, onLanguageChange, t } from './strings.js';
 import { el } from './dom.js';
-import { S, TEST_MODE, frozen, teacherFree } from './session.js';
+import { S, TEST_MODE, frozen, handsFree, teacherFree } from './session.js';
 import { buildWorld, camera, createRenderer, ensurePrincipal, render, resizeRenderer, updateAir, updateStudents } from './world.js';
 import { releaseKeys, stepPlayer, syncCamera } from './player.js';
 import { setupDialogs, openDialog } from './dialogs.js';
@@ -138,10 +138,9 @@ function step(now) {
   updateCalling();
   updateDeskside();
   updateProjectile();
-  if (S.running && !frozen()) {
-    updateHandsOn(realDt);
-    updateLightning(realDt);
-  }
+  // (what the teacher has thrown goes on flying, and what is on the floor can be picked up, for as long as their hands are their own)
+  if (S.running && handsFree()) updateHandsOn(realDt);
+  if (S.running && !frozen()) updateLightning(realDt);
   // (every frame of a period: he may be owed a visit, his name having been said at a bad moment)
   if (S.running) updateTripleT(realDt);
   // (the class pet: in its tank, or out of it and after somebody)

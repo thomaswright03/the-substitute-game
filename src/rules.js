@@ -79,6 +79,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  *   | {type: 'thrown', item: Thrown, hand: 'left' | 'right'}
  *   | {type: 'gunBack', rounds: number}
  *   | {type: 'gunTaken', rounds: number}
+ *   | {type: 'gunReloaded', rounds: number}
  *   | {type: 'shot', id: string, left: number}
  *   | {type: 'gunFired', left: number}
  *   | {type: 'gunEmpty'}
@@ -109,6 +110,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {{held: boolean, rounds: number}} gun the pistol: whether the teacher has it, and how many rounds are left in it
  * @property {{fed: number, state: PetState}} pet the class pet: how many times it has been fed this period, and where that has got it
  * @property {boolean} gunLoose the teacher has thrown the pistol: it is in the air or lying somewhere in the room, with the rounds it had
+ * @property {boolean} gunAway the teacher has handed the pistol out of the window to be reloaded: it is theirs still, and that hand is kept for it, but until it comes back it cannot be fired or thrown
  * @property {number} zapReadyAt
  * @property {{id: string, at: number} | null} zapStrike a bolt on its way: who it is for, and the game time it lands
  * @property {Throw | null} throw
@@ -157,6 +159,7 @@ export function createGame(options = {}) {
     gun: { held: false, rounds: 0 },
     pet: { fed: 0, state: 'tank' },
     gunLoose: false,
+    gunAway: false,
     zapReadyAt: 0,
     zapStrike: null,
     throw: null,
@@ -1152,7 +1155,7 @@ export function slap(game, id) {
  */
 export function nextThrown(game) {
   if (game.phase === 'over') return null;
-  return game.stash[0] || (game.gun.held ? 'gun' : null);
+  return game.stash[0] || (game.gun.held && !game.gunAway ? 'gun' : null);
 }
 
 /**
@@ -1289,6 +1292,32 @@ export function takeGun(game) {
 }
 
 /**
+ * The teacher hands the pistol back out of the window to be reloaded (gun.js: the man who gave
+ * it does it, for the asking, as often as he is asked). Only a pistol that is in their hand, with
+ * less than a full load in it. Until it comes back it is neither fired nor thrown.
+ * @param {Game} game
+ * @returns {boolean} whether it went
+ */
+export function handOutGun(game) {
+  if (game.phase === 'over' || !game.gun.held || game.gunAway || game.gun.rounds >= game.tuning.gunRounds) return false;
+  game.gunAway = true;
+  return true;
+}
+
+/**
+ * ...and it comes back, full.
+ * @param {Game} game
+ * @returns {boolean} whether there was a pistol out there to come back
+ */
+export function reloadGun(game) {
+  if (!game.gunAway) return false;
+  game.gunAway = false;
+  game.gun.rounds = game.tuning.gunRounds;
+  emit(game, { type: 'gunReloaded', rounds: game.gun.rounds });
+  return true;
+}
+
+/**
  * The teacher pulls the trigger, with `id` in the crosshairs (or nobody). Returns what came of
  * it: 'hit' (that student is out for the period, flat on the floor), 'missed' (a round gone, and
  * nobody the worse for it), 'empty' (a click), or null when there is no pistol to fire.
@@ -1300,7 +1329,7 @@ export function takeGun(game) {
  * @returns {'hit' | 'missed' | 'empty' | null}
  */
 export function fire(game, id) {
-  if (game.phase === 'over' || !game.gun.held) return null;
+  if (game.phase === 'over' || !game.gun.held || game.gunAway) return null;
   if (game.gun.rounds <= 0) {
     emit(game, { type: 'gunEmpty' });
     return 'empty';
