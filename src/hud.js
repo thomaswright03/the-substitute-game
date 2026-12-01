@@ -207,6 +207,7 @@ function handsKey(ctx, game) {
   if (ctx && (ctx.kind === 'note' || ctx.kind === 'panel')) return speaking + free + alarmState().code + alarmState().unlocked;
   if (ctx && ctx.kind === 'take') return speaking + free + game.desk.join(',');
   if (ctx && ctx.kind === 'clipboard') return speaking + free + S.instructionsRead;
+  if (ctx && ctx.kind === 'pet') return speaking + game.pet.state + game.stash.join(',');
   // (and what there is to be done with the pistol: asking for it, and how many rounds are in it)
   const armed = gunKey() + '|';
   if (ctx && ctx.kind === 'window') return speaking + armed + windowOpen(Number(ctx.id)) + windowGone(Number(ctx.id));
@@ -360,6 +361,13 @@ export function updatePromptAndActions() {
         parts.push({ key: keyLabel('help'), text: t('prompt.callOn', { name: n }) });
         primary = t('actions.callOn') + ' ' + n;
         break;
+      case 'pet': {
+        // the class pet in its tank: anything the teacher is carrying will do (the pistol won't)
+        const food = R.petFood(game);
+        parts.push(food ? { key: keyLabel('help'), text: t('prompt.feedPet', { item: t('items.' + food) }) } : { key: null, text: t('prompt.petHungry') });
+        if (food) primary = t('actions.feed');
+        break;
+      }
       case 'window': {
         const open = windowOpen(Number(ctx.id));
         // (one with no glass left in it is past opening and shutting)

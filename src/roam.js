@@ -160,8 +160,11 @@ export function wayBetween(from, to, lane = 0) {
 
 /**
  * What the class is running from: where it is, where it will be in under a second (`next`), who
- * it is after (`after`), and for how many seconds it has been after them (`chased`).
- * @typedef {Point & {next?: Point, after?: string | null, chased?: number}} Threat
+ * it is after (`after`), and for how many seconds it has been after them (`chased`). `size` is
+ * how much more room it wants than a man with a bat does, in metres (something big is run from
+ * sooner, dashed past earlier, and given a wider berth: and where there is not that much floor
+ * to either side of it, there is no getting past it).
+ * @typedef {Point & {next?: Point, after?: string | null, chased?: number, size?: number}} Threat
  */
 
 /**
@@ -258,10 +261,10 @@ function alongside(dash, p) {
 
 // How far out to the side one on a dash should be, so far along it, to pass that wide of it on
 // their side: as far as the floor allows, anyway.
-/** @param {Dash} dash @param {number} along @param {Point} it */
+/** @param {Dash} dash @param {number} along @param {Threat} it */
 function widePast(dash, along, it) {
-  const where = alongside(dash, it);
-  const wanted = dash.side > 0 ? Math.max(0, where.out + BERTH) : Math.min(0, where.out - BERTH);
+  const where = alongside(dash, it), berth = BERTH + (it.size || 0);
+  const wanted = dash.side > 0 ? Math.max(0, where.out + berth) : Math.min(0, where.out - berth);
   for (const part of [1, 0.75, 0.5, 0.25]) if (clear(beside(dash, along, wanted * part))) return wanted * part;
   return 0;
 }
@@ -272,14 +275,14 @@ function widePast(dash, along, it) {
 /**
  * @param {string} id
  * @param {Roaming} r
- * @param {Point} it
+ * @param {Threat} it
  * @returns {Dash | null}
  */
 function wayPast(id, r, it) {
   const off = r.lane * LANE;
   /** @type {Dash | null} */
   let best = null;
-  let widest = SQUEEZE;
+  let widest = SQUEEZE + (it.size || 0);
   for (const to of waysFrom(r)) {
     if (taken(id, r, to)) continue;
     const first = Math.hypot(to.x - r.pos.x, to.z - r.pos.z);
@@ -288,7 +291,7 @@ function wayPast(id, r, it) {
     const where = alongside(dash, it);
     // (behind them, this way: no getting past to be done, only running)
     if (where.along <= 0) {
-      if (widest < 2) { best = dash; widest = 2; }
+      if (widest < 2 + (it.size || 0)) { best = dash; widest = 2 + (it.size || 0); }
       continue;
     }
     // the first crossing far enough beyond it, along the same aisle or strip
@@ -316,7 +319,7 @@ function wayPast(id, r, it) {
 
 // One on a dash steers round it as they go: out to their side of it while it is still ahead of
 // them, wherever it has got to by now, and straight on for the crossing once they are past.
-/** @param {Roaming} r @param {Dash} dash @param {Point} it */
+/** @param {Roaming} r @param {Dash} dash @param {Threat} it */
 function steer(r, dash, it) {
   if (!dash.side) return;
   const me = alongside(dash, r.pos).along, there = alongside(dash, it).along;
@@ -362,11 +365,11 @@ function flee(id, r, it, rnd, dt) {
     r.path = [];
     f.think = 0;
   }
-  const off = Math.hypot(it.x - r.pos.x, it.z - r.pos.z);
+  const off = Math.hypot(it.x - r.pos.x, it.z - r.pos.z), size = it.size || 0;
   if (f.think <= 0) {
     f.think = RETHINK;
     f.cornered = false;
-    if (mine || f.scatter > 0 || off < TOO_CLOSE || Math.hypot(ahead.x - r.pos.x, ahead.z - r.pos.z) < TOO_CLOSE) {
+    if (mine || f.scatter > 0 || off < TOO_CLOSE + size || Math.hypot(ahead.x - r.pos.x, ahead.z - r.pos.z) < TOO_CLOSE + size) {
       // as far from it as the next crossing can put them; of two much alike, the way they were going already
       const going = r.path[0];
       /** @type {Point | null} */
@@ -383,7 +386,7 @@ function flee(id, r, it, rnd, dt) {
     }
   }
   // cornered, and it is nearly on them: now or never
-  if (f.cornered && !r.path.length && off < DASH_AT && !(mine && (it.chased || 0) > SPENT)) {
+  if (f.cornered && !r.path.length && off < DASH_AT + size && !(mine && (it.chased || 0) > SPENT)) {
     f.dash = wayPast(id, r, it);
     if (f.dash) {
       f.cornered = f.held = false;
@@ -745,6 +748,11 @@ export function inTimeout(id) {
 /** Whether a student is off their seat (and so not at their desk). @param {string} id */
 export function isRoaming(id) {
   return roaming.has(id);
+}
+
+/** Somebody is gone from the room, from wherever they stood, and not by any way out (the class pet has had them): nobody is there to walk into any more. @param {string} id */
+export function takenAway(id) {
+  roaming.delete(id);
 }
 
 /** Sits everyone back down at once (a new period). */

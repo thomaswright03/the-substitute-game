@@ -24,7 +24,7 @@ const LONGEST = 0.25; // the most time one call moves it on by (a stalled frame 
 
 /** @typedef {{x: number, y: number, z: number}} Point */
 /** A piece of furniture: solid from the floor up to `top`. @typedef {{minX: number, maxX: number, minZ: number, maxZ: number, top: number}} Box */
-/** A student: a line from their middle to their head, with some width to it. @typedef {{id: string, from: Point, to: Point}} Target */
+/** A student: a line from their middle to their head, with some width to it (`wide`: how much, for something that is not the width of a student). @typedef {{id: string, from: Point, to: Point, wide?: number}} Target */
 /**
  * What a thrown thing can meet.
  * @typedef {object} Surroundings
@@ -119,7 +119,7 @@ export function aimAt(eye, dir, around) {
   for (const target of around.targets) {
     const n = nearest(eye, dir, target.from, target.to);
     // (somebody just the other side of the edge of their own desk is still who is meant)
-    if (n.apart > AIM_WIDTH || n.t - AIM_WIDTH >= reach) continue;
+    if (n.apart > Math.max(AIM_WIDTH, target.wide || 0) || n.t - AIM_WIDTH >= reach) continue;
     const square = n.apart <= AIM_SQUARE, bestSquare = !!best && best.apart <= AIM_SQUARE;
     if (!best || (square ? !bestSquare || n.t < best.t : !bestSquare && n.apart < best.apart)) best = { id: target.id, ...n };
   }
@@ -182,7 +182,7 @@ function step(body, dt, around) {
   // a student in its way, while it is still a thrown thing and not a thing on the floor
   if (body.live) {
     for (const target of around.targets) {
-      if (apartFrom(body, target.from, target.to) > BODY_WIDTH) continue;
+      if (apartFrom(body, target.from, target.to) > (target.wide || BODY_WIDTH)) continue;
       // it comes back off them a little way, and drops
       body.vx *= -0.12;
       body.vz *= -0.12;

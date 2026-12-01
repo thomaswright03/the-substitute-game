@@ -31,6 +31,7 @@ import { buildHands, updateHands } from './hands.js';
 import { updateRegister } from './register.js';
 import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
 import { updateGetaways } from './getaway.js';
+import { buildClassPet, updatePet } from './monster.js';
 import { updateCrowd } from './crowd.js';
 import { setupHangman, updateHangman } from './hangman.js';
 import { buildTimeoutCorner, updateTimeout } from './timeout.js';
@@ -143,6 +144,8 @@ function step(now) {
   }
   // (every frame of a period: he may be owed a visit, his name having been said at a bad moment)
   if (S.running) updateTripleT(realDt);
+  // (the class pet: in its tank, or out of it and after somebody)
+  updatePet(realDt);
   if (S.cutscene === 'aliens') updateAliens(Math.min(realDt, CUTSCENE_MAX_DT));
   updateTags();
   updatePromptAndActions();
@@ -225,6 +228,7 @@ async function init() {
   buildHands();
   buildAlarm();
   buildTimeoutCorner();
+  buildClassPet();
   buildGun();
   buildChair();
   buildDeskItems();

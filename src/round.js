@@ -19,6 +19,7 @@ import { clearFloor, clearHandsOn, clearProjectile } from './effects.js';
 import { clearLightning } from './lightning.js';
 import { clearTripleT } from './triplet.js';
 import { resetGetaways } from './getaway.js';
+import { resetPet } from './monster.js';
 import { resetCrowd } from './crowd.js';
 import { resetHangman } from './hangman.js';
 import { resetYell } from './yell.js';
@@ -210,6 +211,7 @@ function resetVisuals() {
   clearLightning();
   clearTripleT();
   resetGetaways();
+  resetPet();
   resetPrincipal();
   resetSolo();
   resetHangman();
@@ -287,12 +289,14 @@ function describeWin(game) {
   const removed = R.removedStudents(game).map(name);
   const escaped = R.escapedStudents(game).map(name);
   const shot = R.shotStudents(game).map(name);
+  const eaten = R.eatenStudents(game).map(name);
   const detainedIds = R.detainedStudents(game);
   const sentences = [];
   if (escaped.length) sentences.push(t('end.wonEscaped', { names: listNames(escaped) }));
   if (removed.length) sentences.push(t('end.wonRemoved', { names: listNames(removed) }));
   if (shot.length) sentences.push(t('end.wonShot', { names: listNames(shot) }));
-  if (!escaped.length && !removed.length && !shot.length) sentences.push(t('end.wonAllStayed'));
+  if (eaten.length) sentences.push(t('end.wonEaten', { names: listNames(eaten) }));
+  if (!escaped.length && !removed.length && !shot.length && !eaten.length) sentences.push(t('end.wonAllStayed'));
   if (detainedIds.length === 1) {
     const who = student(detainedIds[0]);
     sentences.push(t('end.wonDetainedOne', { name: name(who.id), possessive: t('pronoun.' + who.pronoun + '.possessive') }));
@@ -362,7 +366,7 @@ export function endRound(outcome) {
     text.textContent = t('end.lostAttendanceText', { count: outcome.unmarked, students: plural(outcome.unmarked, 'end.student', 'end.students') });
     reportCard.hidden = true;
   } else {
-    emoji.textContent = outcome.reason === 'tripleT' ? '🥁' : '🛸';
+    emoji.textContent = outcome.reason === 'tripleT' ? '🥁' : outcome.reason === 'eaten' ? '👾' : '🛸';
     kicker.textContent = t('end.' + outcome.reason + 'Kicker');
     title.textContent = t('end.' + outcome.reason + 'Title');
     text.textContent = t('end.' + outcome.reason + 'Text');

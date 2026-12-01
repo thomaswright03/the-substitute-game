@@ -283,6 +283,30 @@ export function breakWindow(index) {
   return true;
 }
 
+/**
+ * Glass that is not a window goes (the class pet's tank: monster.js): its pieces fly out into the
+ * room from a box of it `wide` across and `tall` high, centred on `at`, and it sounds the same.
+ * @param {{x: number, y: number, z: number}} at
+ * @param {number} wide
+ * @param {number} tall
+ */
+export function burstGlass(at, wide, tall) {
+  if (!shardMesh) buildShards();
+  shards.length = 0;
+  for (let i = 0; i < SHARDS; i++) {
+    shards.push({
+      at: new THREE.Vector3(at.x + (Math.random() - 0.5) * wide, at.y + (Math.random() - 0.5) * tall, at.z + (Math.random() - 0.5) * 0.3),
+      // (out into the room, mostly, and to both sides)
+      v: new THREE.Vector3((Math.random() - 0.5) * 5, 0.6 + Math.random() * 2.8, 0.5 + Math.random() * 3.6),
+      turn: new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6),
+      spin: new THREE.Vector3((Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16),
+      size: 0.04 + Math.random() * 0.1,
+      life: SHARD_LIFE * (0.6 + Math.random() * 0.4),
+    });
+  }
+  play('glass');
+}
+
 /** Whether a window has no glass left in it this period. @param {number} index */
 export function windowBroken(index) {
   return broken.has(index);

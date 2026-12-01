@@ -4,7 +4,7 @@ import { fakeMicrophone, freezeRandomness, hooks, openGame, startRound } from '.
 // The end screen reads the period out by the numbers: one line at a time, each with its sound,
 // and the last of them, after a drum roll, is always Steve.
 
-const ORDER = ['slaps', 'sacrificed', 'shot', 'aliens', 'tripleT', 'hits', 'pelts', 'escapes', 'summons', 'zaps', 'detentions', 'nuisance', 'loser'];
+const ORDER = ['slaps', 'sacrificed', 'shot', 'eaten', 'aliens', 'tripleT', 'hits', 'pelts', 'escapes', 'summons', 'zaps', 'detentions', 'nuisance', 'loser'];
 
 const landed = (page) => hooks(page, (s) => s.breakdown().landed);
 const row = (page, stat) => page.locator(`#breakdownList [data-stat="${stat}"]`);
@@ -62,9 +62,9 @@ test('the end screen reads the period out one line at a time, each with its soun
     const now = await landed(page);
     seen.push(now);
     return now.length;
-  }, { intervals: [150], timeout: 20_000 }).toBeGreaterThanOrEqual(12);
+  }, { intervals: [150], timeout: 20_000 }).toBeGreaterThanOrEqual(13);
   for (const now of seen) expect(now).toEqual(ORDER.slice(0, now.length));
-  expect(seen.some((now) => now.length > 0 && now.length < 12), 'the lines did not all arrive at once').toBe(true);
+  expect(seen.some((now) => now.length > 0 && now.length < 13), 'the lines did not all arrive at once').toBe(true);
   expect(new Set(seen.map((now) => now.length)).size).toBeGreaterThan(3);
 
   // the last one keeps everybody waiting: a drum roll, and nothing in it yet
@@ -81,7 +81,7 @@ test('the end screen reads the period out one line at a time, each with its soun
   // every figure is the period's own
   const figures = await page.locator('#breakdownList li').evaluateAll((rows) => Object.fromEntries(rows.map((r) => [r.dataset.stat, r.querySelector('strong').textContent])));
   expect(figures).toEqual({
-    slaps: '2', sacrificed: '1', shot: '0', aliens: '1', tripleT: '0', hits: '3', pelts: '0', escapes: '0', summons: '1', zaps: '0', detentions: '1',
+    slaps: '2', sacrificed: '1', shot: '0', eaten: '0', aliens: '1', tripleT: '0', hits: '3', pelts: '0', escapes: '0', summons: '1', zaps: '0', detentions: '1',
     nuisance: 'Ben Dover', loser: 'Steve',
   });
   for (const stat of ORDER) await expect(row(page, stat)).toHaveCSS('opacity', '1');
@@ -89,7 +89,7 @@ test('the end screen reads the period out one line at a time, each with its soun
   // a stamp for each line that lands, then the roll, the cymbal and the trombone
   const cues = await hooks(page, (s) => s.audio.cues());
   const mine = cues.slice(cues.lastIndexOf('bell') + 1);
-  expect(mine).toEqual([...Array(12).fill('statLand'), 'drumroll', 'reveal', 'sadTrombone']);
+  expect(mine).toEqual([...Array(13).fill('statLand'), 'drumroll', 'reveal', 'sadTrombone']);
 });
 
 test('any key finishes the reading at once, and does not start another period', async ({ page }) => {
@@ -188,12 +188,12 @@ test('on a phone-width stage, with reduced motion: the lines still come one at a
   await eventfulPeriod(page);
   expect(await landed(page)).toEqual([]);
   await expect.poll(() => landed(page).then((l) => l.length), { timeout: 20_000 }).toBeGreaterThanOrEqual(3);
-  expect((await landed(page)).length).toBeLessThan(13);
+  expect((await landed(page)).length).toBeLessThan(14);
   // nothing moves: a line that is up is simply there
   expect(await row(page, 'slaps').evaluate((r) => getComputedStyle(r).animationName)).toBe('none');
   await expect(page.locator('#statLoser')).toHaveText('Steve', { timeout: 20_000 });
   const cues = await hooks(page, (s) => s.audio.cues());
-  expect(cues.filter((c) => c === 'statLand')).toHaveLength(12);
+  expect(cues.filter((c) => c === 'statLand')).toHaveLength(13);
   expect(cues.slice(-3)).toEqual(['drumroll', 'reveal', 'sadTrombone']);
 
   // one line under another, each inside the panel, and the label never under its figure

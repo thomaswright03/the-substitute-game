@@ -16,6 +16,7 @@ import { t } from './strings.js';
 import { ROOM, STUDENTS } from './data.js';
 import { aimAt, fly, launch } from './flight.js';
 import { play } from './audio.js';
+import { PET, peltPet, petCatches, petTarget } from './monster.js';
 
 export function hitFlash() {
   restartAnimation(el.hitVignette, 'show');
@@ -233,12 +234,16 @@ function surroundings() {
     // (from the middle of them up to their head)
     targets.push({ id: s.id, from: { x: g.position.x, y: Math.max(0.3, head.y - 0.75), z: g.position.z }, to: head });
   }
+  // (and the class pet, if it is out of its tank)
+  const pet = petTarget();
+  if (pet) targets.push(pet);
   return around;
 }
 
 /** The student a throw would be at now (the one the crosshair is on, or passes close to), or null. */
 export function thrownAt() {
-  return aimAt({ x: player.x, y: player.eye, z: player.z }, camForward, surroundings()).id;
+  const id = aimAt({ x: player.x, y: player.eye, z: player.z }, camForward, surroundings()).id;
+  return id && S.game.students[id] ? id : null;
 }
 
 /**
@@ -298,8 +303,17 @@ export function updateHandsOn(dt) {
     f.mesh.position.set(f.body.x, f.body.y, f.body.z);
     f.mesh.rotation.x += dt * 14;
     f.mesh.rotation.z += dt * 5;
+    // into the class pet's tank: eaten, and that is the last of it
+    if (!before && f.body.bounces && petCatches(f.body, f.item)) {
+      flights.splice(i, 1);
+      scene.remove(f.mesh);
+      disposeModel(f.mesh);
+      continue;
+    }
+    // off the class pet itself, loose in the room: it rocks back, and the thing drops
+    if (hit === PET) f.hit = peltPet(f.item) || f.hit;
     // a student in its way takes it as they always have (events.js has the bonk and the stars)
-    if (hit && R.pelt(S.game, hit, f.item)) f.hit = true;
+    else if (hit && R.pelt(S.game, hit, f.item)) f.hit = true;
     // the first thing it lands on or bounces off: a knock
     else if (!before && f.body.bounces) play('footstep', { from: { x: f.body.x, z: f.body.z }, loud: 0.3, rate: 1.7 });
     if (!f.body.resting) continue;
