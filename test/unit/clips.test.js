@@ -294,7 +294,8 @@ describe('the cast (assets/voices/cast.json)', () => {
   test('everyone the cast names is looked up on the account, by id or else by name', () => {
     const settled = fillCast(structuredClone(cast), account());
     assert.deepEqual(Object.keys(settled).sort(), SPEAKERS.map((s) => s.id).sort());
-    assert.equal(settled.protester1.name, cast.protester1.name + ' - Some, Description');
+    // (the full name the account lists him under: the file has it already once a recording run has settled it)
+    assert.equal(settled.protester1.name, account().find((voice) => voice.id === cast.protester1.id).name);
     assert.equal(settled.protester1.id, cast.protester1.id);
     assert.deepEqual(castProblems(settled), []);
     // a wrong id in the file: the name still finds him, and the file is put right
