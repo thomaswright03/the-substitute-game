@@ -5,10 +5,14 @@
 // discipline, ...). The rules never produce text: they push semantic events onto
 // game.events, which the UI drains and turns into log lines, sounds and effects.
 import { DESK_ITEMS, DIFFICULTY, ITEMS, ITEMS_PER_DESK, STUDENTS, TUNING, isDifficulty } from './data.js';
+import { stepHaze } from './haze.js';
 
 /** @typedef {import('./data.js').StudentConfig} StudentConfig */
 /** @typedef {import('./data.js').Tuning} Tuning */
 /** @typedef {import('./data.js').Difficulty} Difficulty */
+/** @typedef {import('./week.js').Day} Day */
+/** @typedef {import('./week.js').Feature} Feature */
+/** @typedef {import('./week.js').Loss} Loss */
 
 /** @typedef {'talk' | 'detention' | 'principal' | 'zap' | 'read'} DisciplineOption */
 /** Something the teacher can throw: a classroom object, or the pistol. @typedef {import('./data.js').ItemId | 'gun'} Thrown */
@@ -46,7 +50,9 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * How a period ended.
  * @typedef {{won: true, reason: 'bell'}
  *   | {won: false, reason: 'attendance', unmarked: number}
- *   | {won: false, reason: 'tripleT' | 'abducted' | 'eaten'}} Outcome
+ *   | {won: false, reason: 'tripleT' | 'abducted' | 'eaten'}
+ *   | {won: false, reason: 'lost', id: string, how: Loss}} Outcome
+ * ('lost': a day of the school week, lost with the student who is named: see `Game.day`.)
  */
 
 /**
@@ -85,7 +91,8 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  *   | {type: 'shot', id: string, left: number}
  *   | {type: 'gunFired', left: number}
  *   | {type: 'gunEmpty'}
- *   | {type: 'phoneCalled' | 'visitArrived', line: number}
+ *   | {type: 'phoneCalled', line: number}
+ *   | {type: 'visitArrived', line: number, booked?: boolean}
  *   | {type: 'tranced' | 'chickens' | 'tranceOver'}
  *   | {type: 'gas', id: string, quiet: boolean}
  *   | {type: 'petFed', item: import('./data.js').ItemId, by: 'hand' | 'throw', fed: number, state: PetState}
@@ -101,6 +108,8 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {StudentConfig[]} roster
  * @property {Tuning} tuning
  * @property {Difficulty} difficulty
+ * @property {{id: import('./week.js').DayId, features: readonly Feature[], lost: readonly Loss[], scheduled: {at: number, line: number, done: boolean}[]} | null} day the day of the school week this period is (week.js): what is in it, what loses it, and who is booked to turn up. Null in Free Play, which has everything in it and is not lost by losing anybody
+ * @property {number} haze how thick the air is with what the buffet did, 0 to 1 (only kept on a day when it makes the class restless: tuning.hazeRate)
  * @property {() => number} rng
  * @property {'attendance' | 'lesson' | 'over'} phase
  * @property {Outcome | null} outcome set when phase becomes 'over'
@@ -134,19 +143,23 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  */
 
 /**
- * @param {{students?: StudentConfig[], difficulty?: string, tuning?: Partial<Tuning>, rng?: () => number}} [options]
+ * @param {{students?: StudentConfig[], difficulty?: string, tuning?: Partial<Tuning>, rng?: () => number, day?: Day | null}} [options]
  * @returns {Game}
  */
 export function createGame(options = {}) {
   const roster = options.students || STUDENTS;
-  const difficulty = isDifficulty(options.difficulty) ? options.difficulty : 'standard';
+  const day = options.day || null;
+  // (a day of the week has its own numbers: the difficulty chosen for Free Play is not asked)
+  const difficulty = !day && isDifficulty(options.difficulty) ? options.difficulty : 'standard';
   /** @type {Tuning} */
-  const tuning = { ...TUNING, ...DIFFICULTY[difficulty], ...(options.tuning || {}) };
+  const tuning = { ...TUNING, ...DIFFICULTY[difficulty], ...(day ? day.tuning : {}), ...(options.tuning || {}) };
   /** @type {Game} */
   const game = {
     roster,
     tuning,
     difficulty,
+    day: day && { id: day.id, features: [...day.features], lost: [...day.lost], scheduled: day.scheduled.map((s) => ({ ...s, done: false })) },
+    haze: 0,
     rng: options.rng || Math.random,
     phase: 'attendance', // 'attendance' -> 'lesson' -> 'over'
     outcome: null, // set when phase becomes 'over'
@@ -230,6 +243,16 @@ function pickKit(rng) {
 /* ---------------- queries ---------------- */
 
 /**
+ * Whether something is in this period: always, in Free Play; on a day of the school week, when
+ * the day has it (week.js).
+ * @param {Game} game
+ * @param {Feature} feature
+ */
+export function has(game, feature) {
+  return !game.day || game.day.features.includes(feature);
+}
+
+/**
  * @param {Game} game
  * @param {string} id
  */
@@ -286,6 +309,8 @@ export function escalationRate(game, id) {
   let rate = cfg.rate * t.rateScale;
   if (game.phase === 'attendance') rate *= t.attendanceRateScale;
   if (adjacentFriend(game, id)) rate *= t.friendBoost;
+  // (nobody can sit still in a room that smells like this one does)
+  if (game.haze > 0) rate *= 1 + t.hazeRate * game.haze;
   return rate;
 }
 
@@ -441,8 +466,20 @@ function leave(game, id) {
   st.escaped = true;
   game.counters.escapes++;
   emit(game, { type: 'escaped', id });
+  lose(game, id, 'escaped');
   bumpOthers(game, id, t.escapeClassBump);
   resolveAttendanceForRemoved(game, id);
+}
+
+// The school week's one rule: the class is a student short, and if that is a way of losing one
+// that counts on this day, the day is lost with them, there and then.
+/**
+ * @param {Game} game
+ * @param {string} id
+ * @param {Loss} how
+ */
+function lose(game, id, how) {
+  if (game.day && game.day.lost.includes(how)) finish(game, { won: false, reason: 'lost', id, how });
 }
 
 /**
@@ -497,7 +534,8 @@ function completeAttendanceIfDone(game) {
 /**
  * What the teacher can see: `unseen` the students well behind them, `watched` the one they are
  * looking straight at (if any), `facingBoard` everyone out of sight at once.
- * @typedef {{facingBoard?: boolean, unseen?: readonly string[], watched?: string | null}} View
+ * `open` is how much air the windows are letting in: 0 all shut, 1 one wide open.
+ * @typedef {{facingBoard?: boolean, unseen?: readonly string[], watched?: string | null, open?: number}} View
  */
 
 /**
@@ -576,15 +614,35 @@ export function tick(game, dt, view = {}) {
     emit(game, { type: 'visitArrived', line: phone.visit });
   }
 
+  if (game.day) updateBooked(game);
   if (!quiet) updateBuffet(game, dt);
   if (!loose && !hushed(game)) updateGas(game);
+  // (the air, on a day when it matters: as thick as the number of them the food has disagreed
+  // with, and as clear as the windows let it be)
+  if (t.hazeRate > 0) game.haze = stepHaze(game.haze, game.roster.filter((s) => gassy(game, s.id)).length, view.open || 0, dt);
 
   game.maxChaos = Math.max(game.maxChaos, chaos(game));
 
   // the bell: class is finished, and it is for the teacher to say whether they are (stayOn, endPeriod)
   if (!game.bell && game.elapsed >= t.period) {
+    // (a day of the school week ends at its bell: there is no staying on)
+    if (game.day) return finish(game, verdict(game));
     game.bell = 'ringing';
     emit(game, { type: 'bell' });
+  }
+}
+
+// Whoever is booked for today turns up when their time comes, unsent for: at once if the phone
+// is free, and as soon as it is if somebody it brought is still in the room.
+/** @param {Game} game */
+function updateBooked(game) {
+  const phone = game.phone;
+  for (const booked of game.day ? game.day.scheduled : []) {
+    if (booked.done || game.elapsed < booked.at || phone.ringing || phone.visit !== null) continue;
+    booked.done = true;
+    phone.called.push(booked.line);
+    phone.visit = booked.line;
+    emit(game, { type: 'visitArrived', line: booked.line, booked: true });
   }
 }
 
@@ -855,8 +913,9 @@ export function disciplineMenu(game, id) {
   return {
     talk: { available: eligible },
     detention: { available: eligible && detentionsLeft > 0, left: detentionsLeft },
-    principal: { available: eligible && principalLeft > 0, left: principalLeft },
-    zap: { available: eligible && zapIn === 0, cooldown: zapIn },
+    // (`absent`: not a thing that can be done this period at all, and not on the menu)
+    principal: { available: eligible && principalLeft > 0 && has(game, 'pit'), left: principalLeft, absent: !has(game, 'pit') },
+    zap: { available: eligible && zapIn === 0 && has(game, 'lightning'), cooldown: zapIn, absent: !has(game, 'lightning') },
     // only a student who is passing notes has a note to read
     read: { available: eligible && studentConfig(game, id)?.type === 'notes' },
   };
@@ -900,6 +959,7 @@ export function discipline(game, id, option) {
       calm(game, id);
       st.removed = true;
       emit(game, { type: 'principal', id });
+      lose(game, id, 'sacrificed');
       bumpOthers(game, id, -t.principalClassCalm);
       resolveAttendanceForRemoved(game, id);
       break;
@@ -1258,11 +1318,13 @@ export function endSpecial(game, reason) {
  * in the room.
  * @param {Game} game
  * @param {number} line 1 to tuning.phoneLines
- * @returns {{ok: true} | {ok: false, reason: 'over' | 'noLine' | 'used' | 'engaged'}}
+ * @returns {{ok: true} | {ok: false, reason: 'over' | 'noLine' | 'used' | 'engaged' | 'booked'}}
  */
 export function phoneLine(game, line) {
   if (game.phase === 'over') return { ok: false, reason: 'over' };
-  if (!Number.isInteger(line) || line < 1 || line > game.tuning.phoneLines) return { ok: false, reason: 'noLine' };
+  if (!has(game, 'phone') || !Number.isInteger(line) || line < 1 || line > game.tuning.phoneLines) return { ok: false, reason: 'noLine' };
+  // (whoever is booked for today is coming anyway, and is not sent for twice)
+  if (game.day && game.day.scheduled.some((s) => s.line === line && !s.done)) return { ok: false, reason: 'booked' };
   if (game.phone.called.includes(line)) return { ok: false, reason: 'used' };
   if (game.phone.ringing || game.phone.visit !== null) return { ok: false, reason: 'engaged' };
   return { ok: true };
@@ -1563,7 +1625,7 @@ export function detainedStudents(game) {
 /** @param {Game} game */
 export function takeGun(game) {
   // (there is only the one: not while the teacher has it, nor once they have thrown it away)
-  if (game.phase === 'over' || game.gun.held || game.gunLoose) return false;
+  if (game.phase === 'over' || game.gun.held || game.gunLoose || !has(game, 'gun')) return false;
   // it needs a hand: with both full, the last thing picked up is let go of, and falls at the teacher's feet
   const dropped = freeHands(game) < 1 ? game.stash.pop() : undefined;
   if (dropped) {
@@ -1636,6 +1698,7 @@ export function fire(game, id) {
   st.shot = true;
   game.tally.shot++;
   emit(game, { type: 'shot', id, left: game.gun.rounds });
+  lose(game, id, 'shot');
   bumpOthers(game, id, -t.gunClassCalm);
   resolveAttendanceForRemoved(game, id);
   return 'hit';
@@ -1655,7 +1718,7 @@ export function fire(game, id) {
  * @returns {import('./data.js').ItemId | null}
  */
 export function petFood(game) {
-  if (game.phase === 'over' || game.pet.state === 'loose') return null;
+  if (game.phase === 'over' || game.pet.state === 'loose' || !has(game, 'pet')) return null;
   return game.stash[0] || null;
 }
 
@@ -1669,7 +1732,7 @@ export function petFood(game) {
  */
 export function petFed(game, item, by = 'throw') {
   const pet = game.pet;
-  if (game.phase === 'over' || pet.state === 'loose' || item === 'gun') return false;
+  if (game.phase === 'over' || pet.state === 'loose' || item === 'gun' || !has(game, 'pet')) return false;
   pet.fed++;
   const left = game.tuning.petFeeds - pet.fed;
   pet.state = left <= 0 ? 'loose' : left === 1 ? 'cracked' : 'tank';
@@ -1707,6 +1770,7 @@ export function eatStudent(game, id) {
   st.eaten = true;
   game.tally.eaten++;
   emit(game, { type: 'eaten', id, count: game.tally.eaten });
+  lose(game, id, 'eaten');
   resolveAttendanceForRemoved(game, id);
   return true;
 }

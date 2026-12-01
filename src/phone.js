@@ -27,20 +27,24 @@ const TURN = Math.PI + 0.22; // facing whoever sits in the chair, and not quite 
 const SEEN_KEY = 'substitute.visitsSeen';
 
 /** Something the teacher can look at and use. @type {{id: 'phone', position: THREE.Vector3}[]} */
+/** @type {typeof THINGS} */
+const NOTHING = [];
 const THINGS = [{ id: 'phone', position: new THREE.Vector3(TEACHER_DESK.x + AT.x, DESK_TOP + 0.06, TEACHER_DESK.z + AT.z) }];
 
-/** @type {{face: THREE.Texture, lamp: THREE.MeshStandardMaterial, handset: THREE.Object3D} | null} */
+/** @type {{face: THREE.Texture, lamp: THREE.MeshStandardMaterial, handset: THREE.Object3D, all: THREE.Object3D} | null} */
 let model = null;
 let drawn = '';
 let clock = 0;
 /** Whether the visit that is on can be sent on its way (it has been seen before). */
 let skippable = false;
+/** @type {number | null} the line of whoever is booked for today and is being kept at the door */
+let waiting = null;
 /** @type {Record<string, number>} how many times each visit has been seen, on this browser */
 let seen = {};
 
 /** The phone, for the teacher's aim (aim.js). */
 export function phoneThings() {
-  return THINGS;
+  return R.has(S.game, 'phone') ? THINGS : NOTHING;
 }
 
 /* ---------------- what is going on ---------------- */
@@ -61,7 +65,7 @@ function lineNow(line) {
   if (!visit) return { label: t('phone.outOfOrder'), note: '', can: false };
   const label = t(visit.label);
   const rule = R.phoneLine(S.game, line);
-  if (rule.ok === false) return { label, note: t(rule.reason === 'used' ? 'phone.used' : 'phone.engaged'), can: false };
+  if (rule.ok === false) return { label, note: t(rule.reason === 'used' ? 'phone.used' : rule.reason === 'booked' ? 'phone.booked' : 'phone.engaged'), can: false };
   if (roomTaken()) return { label, note: t('phone.notNow'), can: false };
   return { label, note: t('phone.ready'), can: true };
 }
@@ -159,7 +163,7 @@ export function buildPhone() {
   g.position.set(TEACHER_DESK.x + AT.x, DESK_TOP, TEACHER_DESK.z + AT.z);
   g.rotation.y = TURN;
   scene.add(g);
-  model = { face, lamp, handset };
+  model = { face, lamp, handset, all: g };
 }
 
 /* ---------------- the panel ---------------- */
@@ -252,9 +256,18 @@ export function phoneRings(line) {
   pushLog(t('log.phoneCalled', { line: visit ? t(visit.label) : String(line) }));
 }
 
-/** ...and answered in person ('visitArrived'). @param {number} line */
-export function visitArrives(line) {
+/**
+ * ...and answered in person ('visitArrived').
+ * @param {number} line
+ * @param {boolean} [booked] nobody sent for them: they were booked for today (and wait at the door, if the room is not theirs to walk into yet)
+ */
+export function visitArrives(line, booked = false) {
   const visit = VISITS[line - 1];
+  if (booked && visit && visit.start && roomTaken()) {
+    waiting = line;
+    return;
+  }
+  if (booked) pushLog(t('log.visitBooked', { line: visit ? t(visit.label) : String(line) }));
   // (something else got here first: they take one look in at the door)
   if (!visit || !visit.start || roomTaken()) {
     R.visitOver(S.game);
@@ -306,6 +319,13 @@ export function updatePhone(dt) {
       redrawTexture(model.face);
     }
   }
+  // (somebody booked for today has been kept at the door: in they come, as soon as the room is free)
+  if (waiting !== null && S.running) {
+    if (roomTaken()) return;
+    const line = waiting;
+    waiting = null;
+    visitArrives(line, true);
+  }
   const visit = visitNow();
   if (!S.running) {
     // (no period is being played: whoever is here holds still, and whatever they were playing stops)
@@ -327,6 +347,9 @@ export function updatePhone(dt) {
 export function resetPhone() {
   if (S.phoneOpen) closePhone();
   skippable = false;
+  waiting = null;
+  // (on a day of the school week that has no phone, there is none on the desk)
+  if (model) model.all.visible = R.has(S.game, 'phone');
   for (const visit of VISITS) if (visit && visit.reset) visit.reset();
 }
 

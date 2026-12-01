@@ -33,7 +33,7 @@ import { updateRegister } from './register.js';
 import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
 import { updateGetaways } from './getaway.js';
 import { buildClassPet, updatePet } from './monster.js';
-import { updateCrowd } from './crowd.js';
+import { lettingIn, updateCrowd } from './crowd.js';
 import { setupHangman, updateHangman } from './hangman.js';
 import { buildTimeoutCorner, updateTimeout } from './timeout.js';
 import { updateYell } from './yell.js';
@@ -49,6 +49,7 @@ import { setupSolo, updateSolo } from './solo.js';
 import { aliensCamera, updateAliens } from './aliens.js';
 import { updatePrincipal } from './principal.js';
 import { refreshButtonLabels, setupRound, showBest, updateCountdown } from './round.js';
+import { drawMenu, menuStart } from './menu.js';
 import { setEars, setupAudio } from './audio.js';
 import { setupMusic } from './music.js';
 import { difficulty, setupGraphicsSettings, setupLanguage, setupSettings } from './settings.js';
@@ -129,7 +130,7 @@ function step(now) {
   if (TEST_MODE) testFault();
   if (S.running && !frozen()) {
     // the rules advance by real elapsed time, so the period lasts the same on any machine
-    R.tick(S.game, realDt, { unseen: unseenStudents(), watched: watchedStudent() });
+    R.tick(S.game, realDt, { unseen: unseenStudents(), watched: watchedStudent(), open: lettingIn() });
   }
   drainEvents();
   updatePrincipal(Math.min(realDt, CUTSCENE_MAX_DT));
@@ -194,6 +195,7 @@ function refreshDrawnText() {
   invalidateHud();
   renderSeatChart();
   showBest();
+  drawMenu();
 }
 
 async function init() {
@@ -273,7 +275,7 @@ async function init() {
   syncCamera(camera);
   boot.ready();
   showBest();
-  openDialog(el.startOverlay, el.startBtn);
+  openDialog(el.startOverlay, menuStart());
   requestAnimationFrame(frame);
   // fetch the principal in the background once the classroom is up
   setTimeout(() => ensurePrincipal().catch(() => { /* retried when first needed */ }), 1500);

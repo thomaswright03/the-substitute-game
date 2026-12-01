@@ -273,7 +273,7 @@ export function buildGun() {
  */
 export function canAskForGun(at) {
   const hand = armedProtester();
-  if (gun.where !== 'outside' || !made || !hand || protesterDown(hand.index) || !S.running || frozen() || S.game.phase === 'over' || chanting() < 1) return false;
+  if (gun.where !== 'outside' || !made || !hand || protesterDown(hand.index) || !S.running || frozen() || S.game.phase === 'over' || chanting() < 1 || !R.has(S.game, 'gun')) return false;
   const his = windowNear(hand.at.z);
   return his.open && (at === undefined || at === his.index);
 }
@@ -382,7 +382,7 @@ function askForBullets(at) {
 /** Whether he is out there with it in his hand, able to fire it: not while he is handing it over, or once he has, or once he is somebody else. */
 function hisToFire() {
   const hand = armedProtester();
-  return gun.where === 'outside' && !!made && !!hand && hand.parent.visible && !protesterDown(hand.index) && S.game.phase !== 'over';
+  return gun.where === 'outside' && !!made && !!hand && hand.parent.visible && chanting() > 0 && !protesterDown(hand.index) && S.game.phase !== 'over';
 }
 
 /** One shot into the air. @param {boolean} first whether it is the first of a burst */

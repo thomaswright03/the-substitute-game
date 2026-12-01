@@ -25,6 +25,8 @@ export const FIRST_TIMER = {
   misheard: 0.15, // chance the microphone makes nothing of it, and the name has to be said again
   takeIn: 1.5, // seconds to take in what happened (who answered, or that nobody did)
   splitFriends: false, // a first-timer doesn't know about friends yet
+  // (`room`: called before every tick with the game and the seconds about to pass, for whatever
+  // the classroom itself does to the rules that period; what it returns is added to the view)
 };
 
 export function playWell(game, opts = {}) {
@@ -60,7 +62,9 @@ export function playWell(game, opts = {}) {
       const before = game.events.length;
       // (it sees a throw coming from in front, and looks at whoever is winding up: that catches it)
       const watched = watching && game.throw && game.throw.id === watching.id && game.elapsed >= watching.from ? watching.id : null;
-      tick(game, DT, { unseen: unseen(), watched });
+      // (whatever else is going on in the room this period, and how open the windows are: `room`)
+      const room = o.room ? o.room(game, DT) : null;
+      tick(game, DT, { unseen: unseen(), watched, ...(room || {}) });
       // (the bell: this player has had enough, and asks for the summary)
       if (game.bell === 'ringing') endPeriod(game);
       for (const e of game.events.slice(before)) {

@@ -224,7 +224,7 @@ function handleEvent(e) {
     case 'eaten': renderSeatChart(); break;
     // the phone on the teacher's desk (phone.js): a call made, and answered in person
     case 'phoneCalled': phoneRings(e.line); break;
-    case 'visitArrived': visitArrives(e.line); break;
+    case 'visitArrived': visitArrives(e.line, e.booked); break;
     // what the buffet does to whoever ate from it (gas.js)
     case 'gas': gasFrom(e.id, e.quiet); break;
     // what the hypnotist leaves behind (hypno.js): the class under, then chickens, then itself again

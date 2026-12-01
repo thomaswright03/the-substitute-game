@@ -190,6 +190,8 @@ function drawCrack(ctx, w, h) {
  * @property {Model} pet
  * @property {THREE.Object3D[]} glass the panes and the rim round the top of them: what goes when it gets out
  * @property {THREE.Mesh} crack
+ * @property {THREE.Object3D} tank the stand and the glass, all of it
+ * @property {object[]} solids what the teacher walks round and thrown things bounce off, while the tank is there
  */
 /** @type {Built | null} */
 let built = null;
@@ -279,11 +281,10 @@ export function buildClassPet() {
   scene.add(g);
   const pet = buildMonster();
   scene.add(pet.root);
-  built = { pet, glass, crack };
+  built = { pet, glass, crack, tank: g, solids: [] };
   // the teacher walks round it, and what is thrown at it bounces off it (or is eaten: see petCatches)
   const solid = { minX: T.x - T.halfWidth - 0.04, maxX: T.x + T.halfWidth + 0.04, minZ: T.z - T.halfDepth - 0.1, maxZ: T.z + T.halfDepth + 0.03 };
-  world.boxColliders.push(solid);
-  world.solids.push({ ...solid, top: T.top });
+  built.solids = [solid, { ...solid, top: T.top }];
   resetPet();
 }
 
@@ -405,7 +406,7 @@ const NOTHING = [];
 
 /** The tank, as something to look at and feed (aim.js), for as long as there is something in it. */
 export function petThings() {
-  return built && S.game.pet.state !== 'loose' ? THINGS : NOTHING;
+  return built && S.game.pet.state !== 'loose' && R.has(S.game, 'pet') ? THINGS : NOTHING;
 }
 
 /**
@@ -416,7 +417,7 @@ export function petThings() {
  * @returns {boolean} whether it was eaten (it is gone: nothing is left to land)
  */
 export function petCatches(at, item) {
-  if (!built || state.chase) return false;
+  if (!built || state.chase || !R.has(S.game, 'pet')) return false;
   if (Math.abs(at.x - T.x) > T.halfWidth + CATCH || Math.abs(at.z - T.z) > T.halfDepth + CATCH) return false;
   if (at.y < T.standTop - 0.04 || at.y > T.top + 0.3) return false;
   return R.petFed(S.game, item, 'throw');
@@ -652,6 +653,15 @@ export function resetPet() {
   Object.assign(state, { fed: 0, shown: petRadius(0, 1, 0), hop: 0, gulp: 0, flinch: 0, chase: null, out: 0, step: 0, swallow: -1, dark: false, bites: 0, loud: 0 });
   const b = built;
   if (!b) return;
+  // (on a day of the school week with no class pet, the corner is empty: no tank, nothing in it, nothing to walk round)
+  const here = R.has(S.game, 'pet');
+  b.tank.visible = b.pet.root.visible = here;
+  const [wall, block] = b.solids;
+  for (const [list, solid] of /** @type {[object[], object][]} */ ([[world.boxColliders, wall], [world.solids, block]])) {
+    const at = list.indexOf(solid);
+    if (here && at < 0) list.push(solid);
+    if (!here && at >= 0) list.splice(at, 1);
+  }
   b.crack.visible = false;
   for (const part of b.glass) part.visible = true;
   for (const brow of b.pet.brows) brow.visible = false;

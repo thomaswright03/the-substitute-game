@@ -315,6 +315,10 @@ export const TUNING = {
   gasSlows: 0.9,
   gasEveryMost: 12,
   gasClassBump: 2,
+  // How much faster everybody who is acting up gets worse when the room is as thick with it as
+  // it gets (rules.js: `haze`): 0.8 is 80% faster. Nothing, except on a day of the school week
+  // that says otherwise (week.js).
+  hazeRate: 0,
   // The hypnotist (hypno.js): for how long the class is under, a perfect class; and then for how
   // long it is chickens, before it is itself again.
   tranceSeconds: 30,

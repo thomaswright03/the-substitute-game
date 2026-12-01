@@ -17,7 +17,8 @@ import { camera } from './world.js';
 import { WINDOWS, windowPane, windowSash } from './decor.js';
 import { windowBroken } from './getaway.js';
 import { partOfWall } from './sightline.js';
-import { chanting, protesterCount, signHolderNear } from './protest.js';
+import { chanting, holdProtest, protesterCount, signHolderNear } from './protest.js';
+import { has } from './rules.js';
 import { settle, turnout } from './turnout.js';
 import { heard, loopNow, play, setLoop, stopLoop } from './audio.js';
 import { heckle } from './voice.js';
@@ -217,6 +218,7 @@ export function updateCrowd(dt) {
 
 /** A new period: every window shut, and nobody has read anything out yet. */
 export function resetCrowd() {
+  holdProtest(has(S.game, 'protest'));
   windows.forEach((w, i) => {
     w.open = false;
     w.lift = 0;
