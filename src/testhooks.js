@@ -17,7 +17,7 @@ import { soloNow, updateSolo } from './solo.js';
 import { audioStarted, audioState, heard, loopNow, playedCues } from './audio.js';
 import { playedClips, spokenLines } from './voice.js';
 import { currentShout } from './shout.js';
-import { stormsNow } from './lightning.js';
+import { lightningNow, stormsNow } from './lightning.js';
 import { tripleTNow } from './triplet.js';
 import { getawaysNow, updateGetaways } from './getaway.js';
 import { aliensNow } from './aliens.js';
@@ -46,6 +46,7 @@ import { chiefNow } from './chief.js';
 import { atBuffet } from './roam.js';
 import { breachNow } from './breach.js';
 import { updatePhone } from './phone.js';
+import { petNow } from './monster.js';
 
 /** @type {{position: THREE.Vector3, target: THREE.Vector3} | null} look at the scene from anywhere */
 let cameraOverride = null;
@@ -112,6 +113,7 @@ export function exposeTestHooks() {
     voice: { lines: () => spokenLines.map((l) => ({ ...l })), clips: () => [...playedClips] },
     shout: currentShout,
     storms: stormsNow,
+    lightning: lightningNow,
     tripleT: tripleTNow,
     getaways: getawaysNow,
     desk: deskNow,
@@ -160,6 +162,7 @@ export function exposeTestHooks() {
       return played;
     },
     visits: () => VISITS.map((v) => (v ? v.id : null)),
+    pet: petNow,
     hangmanLuck,
     calling: () => ({ ...calling, byVoice: callsByVoice() }),
     // Run the rules forward as if `seconds` of unpaused play had passed. A period that reaches its

@@ -105,6 +105,13 @@ export function teacherFree() {
   return S.cutscene === 'tripleT' && !S.pinned && !S.paused && S.disciplineTarget === null && S.principalSeq === null && !S.keypadOpen && !S.phoneOpen;
 }
 
+// Whether the teacher's hands are their own, to throw what they carry and to pick things up:
+// whenever the class isn't frozen, and for as much of a certain visitor's visit as their legs are
+// their own too (they may not be able to teach through it, but they can throw things at it).
+export function handsFree() {
+  return !frozen() || (S.cutscene === 'tripleT' && teacherFree());
+}
+
 /**
  * Students are always called by their full name: two of them share a first name.
  * @param {string} id

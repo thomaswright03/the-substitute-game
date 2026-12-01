@@ -368,7 +368,8 @@ function playRecorded(a, name, where, at, opts, cut) {
     gain.gain.linearRampToValueAtTime(0, at + length);
   }
   source.connect(gain).connect(cut).connect(output(a, where, at + length));
-  source.start(at);
+  // (`skip`: picked up this far into the recording, when its beginning has been missed)
+  source.start(at, Math.min(opts.skip || 0, Math.max(0, buffer.duration - 0.05)));
   if (clipped) source.stop(at + length);
   return true;
 }
@@ -518,7 +519,7 @@ function voiced(a, dest, at, { pitch, contour, dur, vowel = [640, 1190], peak = 
 
 /**
  * `ui`: a sound of the interface's own, not of the period in play: it is made even while the game is paused.
- * @typedef {{long?: boolean, pitch?: number, delay?: number, loud?: number, rate?: number, dur?: number, loop?: boolean, fadeIn?: number, fadeOut?: number, ui?: boolean}} CueOptions
+ * @typedef {{long?: boolean, pitch?: number, delay?: number, loud?: number, rate?: number, dur?: number, loop?: boolean, fadeIn?: number, fadeOut?: number, ui?: boolean, skip?: number}} CueOptions
  */
 /** @typedef {(a: Engine, dest: AudioNode, at: number, options: CueOptions) => void} Cue */
 /** @type {Record<string, Cue>} */
@@ -737,6 +738,33 @@ const CUES = {
       tone(a, dest, at + 0.06 + i * 0.05 + Math.random() * 0.03, { type: 'triangle', freq: 2200 + Math.random() * 3800, dur: 0.1 + Math.random() * 0.16, peak: 0.06 });
     }
   },
+  // The class pet (monster.js). These four are placeholders, synthesized until there are
+  // recordings: a swallow (one wet gulp, and the little squeak of something pleased with itself)
+  petGulp(a, dest, at) {
+    tone(a, dest, at, { type: 'sine', freq: 420, to: 110, dur: 0.16, peak: 0.45, attack: 0.01 });
+    noise(a, dest, at, { dur: 0.12, peak: 0.2, filter: 'lowpass', freq: 700, to: 250, attack: 0.01 });
+    tone(a, dest, at + 0.17, { type: 'sine', freq: 130, to: 300, dur: 0.1, peak: 0.3, attack: 0.01 });
+    voiced(a, dest, at + 0.34, { pitch: 520, contour: [1, 1.5], dur: 0.12, vowel: [900, 2200], peak: 0.12, attack: 0.01, breath: 0.1 });
+  },
+  // ...its tank cracking: one sharp tick, and the glass singing after it
+  glassCrack(a, dest, at) {
+    noise(a, dest, at, { dur: 0.05, peak: 0.6, filter: 'highpass', freq: 3000, q: 0.7, attack: 0.002 });
+    for (const [when, freq] of [[0.02, 3900], [0.07, 5200], [0.13, 4400]]) tone(a, dest, at + when, { type: 'triangle', freq, dur: 0.22, peak: 0.07 });
+  },
+  // ...the roar it lets out when it is loose: small, to begin with, and meaning it
+  petRoar(a, dest, at) {
+    voiced(a, dest, at, { pitch: 150, contour: [0.8, 1.5, 1.3, 0.7], dur: 1.1, vowel: [760, 1250], peak: 0.5, attack: 0.05, breath: 0.5 });
+    noise(a, dest, at, { dur: 1.1, peak: 0.22, filter: 'bandpass', freq: 500, to: 220, q: 0.8, attack: 0.08, hold: 0.5 });
+    tone(a, dest, at, { type: 'sawtooth', freq: 70, to: 48, dur: 1.0, peak: 0.16, attack: 0.08, hold: 0.5 });
+  },
+  // ...and somebody going down it: the jaws shutting, and a swallow much too big for it
+  petChomp(a, dest, at) {
+    noise(a, dest, at, { dur: 0.08, peak: 0.6, filter: 'lowpass', freq: 1400, to: 300, attack: 0.003 });
+    tone(a, dest, at, { type: 'sine', freq: 180, to: 60, dur: 0.14, peak: 0.55, attack: 0.004 });
+    tone(a, dest, at + 0.22, { type: 'sine', freq: 300, to: 70, dur: 0.3, peak: 0.5, attack: 0.02 });
+    noise(a, dest, at + 0.22, { dur: 0.26, peak: 0.2, filter: 'lowpass', freq: 500, to: 160, attack: 0.02 });
+    tone(a, dest, at + 0.6, { type: 'sine', freq: 90, to: 150, dur: 0.16, peak: 0.3, attack: 0.02 });
+  },
   // a door shut behind somebody who is not coming back
   slam(a, dest, at) {
     noise(a, dest, at, { dur: 0.16, peak: 0.8, filter: 'lowpass', freq: 520, attack: 0.002 });
@@ -771,7 +799,8 @@ const CUES = {
     }
   },
   // the lightning: a crack that splits the air, the boom under it, thunder rolling away, and a sizzle
-  zap(a, dest, at) {
+  // (a stand-in until assets/sfx has a recording: see THUNDER_CRACK_AT in lightning.js)
+  thunder(a, dest, at) {
     noise(a, dest, at, { dur: 0.14, peak: 0.95, filter: 'highpass', freq: 1800, q: 0.5 });
     tone(a, dest, at, { type: 'square', freq: 2400, to: 90, dur: 0.22, peak: 0.22 });
     for (const again of [0.09, 0.2]) noise(a, dest, at + again, { dur: 0.08, peak: 0.6, filter: 'highpass', freq: 2200, q: 0.5 });

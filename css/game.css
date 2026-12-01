@@ -767,8 +767,9 @@ body.touch .pausePanel .hint { display: none; }
 
 /* ================= effects ================= */
 .flash { position: absolute; inset: 0; z-index: 9; background: var(--white); opacity: 0; pointer-events: none; }
-.flash.zap { animation: zapFlash 0.16s ease-out; }
-@keyframes zapFlash { 0% { opacity: 0.6; } 100% { opacity: 0; } }
+/* (one soft flash for the stroke that lands; the bolt's own light does the rest) */
+.flash.zap { animation: zapFlash 0.3s ease-out; }
+@keyframes zapFlash { 0% { opacity: 0.16; } 100% { opacity: 0; } }
 /* taken up into the light, and coming round afterwards */
 .flash.whiteout { animation: whiteOut 1.3s ease-in forwards; }
 .flash.wakeup { animation: wakeUp 2.6s ease-out; }
@@ -792,6 +793,7 @@ body.touch .pausePanel .hint { display: none; }
 .stage.cutscene :is(.attendancePanel, .actions, .hint, .crosshair, .prompt, .threatCue) { visibility: hidden; }
 /* ...unless the visitor is one that can be shot at, and there is a pistol to do it with */
 .stage.cutscene.fightBack :is(.crosshair, #actFire) { visibility: visible; }
+.stage.cutscene.throwBack :is(.crosshair, #actPelt) { visibility: visible; }
 /* and when even the lights have gone, there is nothing to read either */
 .stage.blackout :is(.hud, .bottomBar, .topStack, .studentLayer, .speechBubble, .noteCard, .heardPill) { visibility: hidden; }
 @keyframes hitShake {

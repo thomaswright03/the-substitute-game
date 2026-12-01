@@ -1,7 +1,8 @@
 // The attendance sheet itself: the page on the teacher's clipboard, as it stands. A box and a
 // name for each of the class, ticked off as they answer. The two who share a first name are gone
 // over with a highlighter, with a note at the top in the regular teacher's hand saying why; and
-// anybody who has been shot is crossed out in red, with what became of them written beside it.
+// anybody who has been shot, or eaten by the class pet, is crossed out in red, with what became of
+// them written beside it.
 //
 // One page, drawn once and shown in two places: on the clipboard in the teacher's left hand
 // (hands.js) and on the one lying on their desk (deskside.js).
@@ -20,12 +21,22 @@ const NAME_FONT = '600 42px Fredoka, sans-serif';
 const STRIKE = 0.45; // seconds the red line takes to cross a name
 const HELD_UP = 2.6; // seconds the teacher holds the sheet up to cross somebody off
 
-/** @type {Map<string, number>} how far across each shot student's name the red line has got, 0 to 1 */
+/** @type {Map<string, number>} how far across each shot (or eaten) student's name the red line has got, 0 to 1 */
 const struck = new Map();
 let heldUp = 0; // seconds the sheet is still to be held up for
 /** @type {import('three').Texture | null} */
 let page = null;
 let drawn = '';
+
+/**
+ * What became of a student who is crossed off: shot ("slimed out"), or eaten. Null for anybody
+ * who is not.
+ * @param {string} id
+ */
+function fate(id) {
+  const st = S.game.students[id];
+  return !st ? null : st.shot ? 'attendance.slimedOut' : st.eaten ? 'attendance.eaten' : null;
+}
 
 /** Whether there is a note to write at the top: somebody shares a first name. */
 function someShare() {
@@ -111,9 +122,8 @@ function draw(ctx, w, h) {
   const { top, tall } = rows();
   STUDENTS.forEach((s, i) => {
     const y = top + i * tall + tall / 2;
-    const st = S.game.students[s.id];
     const done = !a.remaining.includes(s.id);
-    const shot = !!st && st.shot;
+    const out = fate(s.id), shot = !!out;
     ctx.strokeStyle = '#9fb4c8';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -149,7 +159,7 @@ function draw(ctx, w, h) {
       ctx.moveTo(x0, y + 7);
       ctx.lineTo(x0 + (x1 - x0) * k, y + 7 - 9 * k);
       ctx.stroke();
-      if (k >= 1) scrawl(ctx, t('attendance.slimedOut'), x1 + 10, y - 2, 30, RED, W - 10 - (x1 + 10));
+      if (k >= 1 && out) scrawl(ctx, t(out), x1 + 10, y - 2, 30, RED, W - 10 - (x1 + 10));
     }
   });
   ctx.restore();
@@ -159,9 +169,8 @@ function draw(ctx, w, h) {
 function key() {
   const a = S.game.attendance;
   return currentLanguage() + '|' + STUDENTS.map((s) => {
-    const st = S.game.students[s.id];
-    const shot = !!st && st.shot;
-    return (a.remaining.includes(s.id) ? '-' : 'x') + (shot ? Math.round((struck.get(s.id) ?? 1) * 20) : '');
+    const out = fate(s.id);
+    return (a.remaining.includes(s.id) ? '-' : 'x') + (out ? out + Math.round((struck.get(s.id) ?? 1) * 20) : '');
   }).join(',');
 }
 
@@ -180,7 +189,7 @@ export function registerHeldUp() {
 }
 
 /**
- * Every frame: a student who has just been shot is crossed off (the line takes a moment to
+ * Every frame: a student who has just been shot (or eaten) is crossed off (the line takes a moment to
  * draw, and the sheet is held up for it), and the page is drawn again when anything on it has
  * changed.
  * @param {number} dt seconds of play since the last frame
@@ -188,8 +197,7 @@ export function registerHeldUp() {
 export function updateRegister(dt) {
   heldUp = S.running ? Math.max(0, heldUp - dt) : 0;
   for (const s of STUDENTS) {
-    const st = S.game.students[s.id];
-    if (!st || !st.shot) {
+    if (!fate(s.id)) {
       struck.delete(s.id);
       continue;
     }
@@ -219,15 +227,15 @@ export function registerNow() {
     heldUp: heldUp > 0,
     note: someShare() ? { text: t('attendance.twoMikes'), y: 104 / H, x: (LEFT + 20) / W } : null,
     rows: STUDENTS.map((s, i) => {
-      const st = S.game.students[s.id];
+      const out = fate(s.id);
       const wide = ctx ? nameWidth(ctx, s.id) : 0;
       return {
         id: s.id,
         name: name(s.id),
-        ticked: !S.game.attendance.remaining.includes(s.id) && !(st && st.shot),
+        ticked: !S.game.attendance.remaining.includes(s.id) && !out,
         highlighted: sharesFirstName(s.id),
-        struck: !!st && st.shot ? struck.get(s.id) ?? 1 : 0,
-        label: !!st && st.shot ? t('attendance.slimedOut') : '',
+        struck: out ? struck.get(s.id) ?? 1 : 0,
+        label: out ? t(out) : '',
         y: (top + i * tall + tall / 2) / H,
         x0: NAME_X / W,
         x1: (NAME_X + wide) / W,

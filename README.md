@@ -101,7 +101,12 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      eight seconds into the period and then 48 seconds after each burst ends. Open the window he is
      standing at, the third from the board (E, close to it), and ask him for it ("Can I have
      that?" or "Give me that"; without a microphone, Q at that window) and he hands it in: six
-     rounds. No other window will do. X fires at whoever your crosshairs are on, from anywhere
+     rounds. No other window will do. He will load it again as often as he is asked: at that
+     window, open or with no glass in it, with the pistol in your hand and a round or more gone
+     from it, ask for more bullets ("More bullets", "Reload", "I'm out"; without a microphone, Q
+     at the window). You hand it out, he puts the rounds in, and it comes back full, two or three
+     seconds later; until then it is neither fired nor thrown. A full pistol gets a word from him
+     and nothing more, and a man who has been shot reloads nothing. X fires at whoever your crosshairs are on, from anywhere
      in the room: the shot has to meet their body, with no desk in the way, or it is a miss. It is a cartoon: a student who is hit goes over backwards and lies there for the
      rest of the period, out of the class as far as everything else goes. The class goes very
      quiet, and the report card takes 25 points for each. Empty, it clicks. The men
@@ -114,6 +119,18 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      With nothing else in your hands, T throws the pistol itself, loaded or not: it flies and
      lands like anything else, a student it hits takes it as a thrown thing (not a shot), and
      when you walk over it you have it again, with the rounds it had.
+
+**The class pet** is a baby monster in a glass tank in the front corner by the windows. It is
+hungry. Look into the tank from close by with something in your hand and E feeds it that (the
+pistol is not food); anything you throw that hits the tank is eaten too. Every feed makes it
+bigger. The fourth cracks the glass, and the fifth is one too many: the tank bursts and it is
+loose. From then on it goes for whoever is nearest, you included, and eats whoever it reaches.
+A student it eats is gone for the period (crossed off the sheet as "eaten", 20 report points
+each), and each one makes it bigger and a little faster: it starts at less than half your
+speed and never quite reaches it. The class runs from it, and nobody acts up while it is loose.
+Nothing stops it: a round from the pistol or a thrown thing only rocks it back for a moment.
+If it gets to you the period ends there, with an ending of its own. It stands still while a
+menu, the principal or another visitor has the room, and the bell still comes.
 
 **A student's name.** Say a student's name, any time after they have answered the roll,
 and they answer: "Yes?" (one who was acting up stops in their tracks instead). Without a
@@ -315,10 +332,11 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/chief.js` | Line 3, Chief Sunfire: the horse, the man on it, the ride in and out, his land acknowledgement, and what the horse does meanwhile |
 | `src/guru.js`, `src/breach.js` | Line 1, the motivational speaker: his supercar, the man himself and his lecture; and the hole the car leaves in the back wall (the wall recut with a gap in it, the brick round its edge, the rubble, the corridor beyond) |
 | `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
-| `src/gun.js`, `src/asking.js`, `src/volley.js`, `src/sightline.js` | The protester's pistol: asking for it through his window, the hand-over, firing it along a real line of fire (students, desks, the window wall, the men outside); what counts as asking; when he fires it into the air himself; and the geometry of a shot that leaves the room |
-| `src/hands.js`, `src/register.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the page on that clipboard (ticks, the highlighted Mikes, anyone shot crossed out); the storm cloud, the bolt, the skeleton flash and the soot |
+| `src/gun.js`, `src/asking.js`, `src/volley.js`, `src/sightline.js` | The protester's pistol: asking for it through his window, the hand-over, asking him to reload it, firing it along a real line of fire (students, desks, the window wall, the men outside); what counts as asking; when he fires it into the air himself; and the geometry of a shot that leaves the room |
+| `src/hands.js`, `src/register.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the page on that clipboard (ticks, the highlighted Mikes, anyone shot crossed out); the lightning (below) |
 | `src/hud.js`, `src/dialogs.js`, `src/sheets.js`, `src/rollcall.js` | HUD, log, prompts and buttons; modal dialogs and focus; the sheets that open over the start and pause screens (how to play, settings, Voice studio); roll-call bubble and arrow |
 | `src/seating.js`, `src/discipline.js`, `src/principal.js`, `src/effects.js` | Seating chart, discipline menu, the principal's visit, hit / zap / throw effects |
+| `src/monster.js`, `src/pet.js` | The class pet: its tank, what it looks like, feeding it, the glass going and what it does loose; and the sums of it (how big it is, how fast, who it goes for), which run without a room to draw |
 | `src/flight.js` | What the teacher throws: where the crosshair sends it, its flight under gravity, what it bounces off, where it stops and who it hits on the way |
 | `src/events.js`, `src/round.js`, `src/session.js`, `src/dom.js` | Rule events to log lines and effects; starting, pausing and ending a round; shared UI state; the page elements the game drives |
 | `src/bus.js`, `src/pointer.js`, `src/log.js` | The small event bus that keeps the UI modules free of import cycles (`npm run lint` checks for cycles); pointer lock; the play log |
@@ -356,6 +374,21 @@ at a time: a pixel ratio of 1, then no glow (and with it no ambient occlusion an
 sunlight), then no shadows (and no finishing passes), then drawing at 60% of the resolution. The setting then reads, for example, "Automatic · Low". Choosing a level fixes it.
 Since the period runs on real time, this keeps a slow device playable rather than letting the
 bell ring while the teacher can barely move.
+
+**The lightning.** `src/lightning.js` plays the zap as a storm indoors, slowed down enough to
+watch. Clouds roll in under the ceiling until they cover all of it and the daylight dims; a
+faint stepped leader works its way down over the student for about half a second, forking as
+it comes; the return stroke lights the whole channel at once (a light at the channel throws
+hard shadows, the windows flash, things on nearby desks jump, the student shows as a skeleton),
+and two dimmer re-strikes follow before the clouds thin away. The bolt is geometry (rods with a
+sleeve of glow), a new shape every time: `src/bolt.js` makes the shape and holds the timing,
+and is unit-tested (it reaches, it forks, it never repeats, and nothing flashes more than three
+times in a second). The rules are untouched: the leader sets out early enough to connect at
+the rules' own `zapStrike`. The sound is the `thunder` cue; `THUNDER_CRACK_AT` in
+`src/lightning.js` is how many seconds into the recording the crack falls, and the return
+stroke is put on it. With **Flashing lights** off in Settings (`src/flashes.js`), or a device
+that asks for less motion, nothing flickers: the light swells once and fades, and the lights
+failing before Triple T fade instead of stuttering.
 
 **Sound.** `src/audio.js` synthesises every cue with the Web Audio API, so there are no
 audio files: the school bell at the start and end of the period, a tick for each of the last

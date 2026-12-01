@@ -23,7 +23,7 @@ seconds of it), `generator` (about three seconds of something winding down), `he
 beat), `tungFar` and `tung` (three drum beats), `crash` (the door), `stinger` (the scare),
 `drone`, `flicker`, `powerDown`. Elsewhere: `bonk`, `hit`, `slap`, `laugh` (one student), `laughClass` (a couple of seconds of the class)
 and `laughBig` (all of them, up to nine seconds), `gasp`, `bell`,
-`alarm`, `rumble`, `ufo`, `beam`, `intercom`, `buzz`, `knock`, `zap`, `zapCharge`; `flute` (five seconds of it: the game loops it) and `splat` (Steve's solo), `spell` and `sizzle` (the principal's business in the corner); and for a
+`alarm`, `rumble`, `ufo`, `beam`, `intercom`, `buzz`, `knock`, `thunder` (the lightning: `THUNDER_CRACK_AT` in `src/lightning.js` says how many seconds into the recording the crack falls), `zapCharge`; `flute` (five seconds of it: the game loops it) and `splat` (Steve's solo), `spell` and `sizzle` (the principal's business in the corner); and for a
 student who loses it and leaves: `glass` (a window breaking), `slam` (a door), `portalOpen` and
 `portalShut` (under a second each).
 
@@ -44,6 +44,11 @@ to last as long).
 
 The pistol: `gunshot` (one shot, under a second) and `gunClick` (the trigger pulled on an empty
 chamber).
+
+The class pet: `petGulp` (one swallow, as it is fed), `glassCrack` (its tank cracking: one
+sharp tick), `petRoar` (about a second, as it breaks out; it is still small then) and `petChomp`
+(its jaws shutting on somebody and the swallow after, under a second). The tank bursting is
+`glass`, and its feet on the floor are `footstep`, slowed down as it grows.
 
 Two names are loops, not single sounds. `cry` is a student in the timeout corner: a few
 seconds or more of somebody crying quietly to themselves, played from where they sit, never

@@ -8,6 +8,7 @@ import { LANGUAGES, currentLanguage, onLanguageChange, setLanguage, t } from './
 import { DEFAULT_DIFFICULTY, isDifficulty } from './data.js';
 import { QUALITY_SETTINGS, onQualityChange, qualityLevel, qualitySetting, setQualitySetting } from './quality.js';
 import { QUALITY_LEVELS } from './world.js';
+import { flashesWanted, setFlashes } from './flashes.js';
 import { ACTIONS, BINDINGS, bindingsChanged, eventCode, keyLabel, nameKey, onKeyLabelsChange, rebind, resetBindings } from './keys.js';
 import { onSheetOpen } from './sheets.js';
 
@@ -261,6 +262,13 @@ export function setupSettings() {
     box.checked = voiceCallsWanted() && canListen();
     box.disabled = !canListen();
     box.addEventListener('change', () => setVoiceCalls(box.checked));
+  });
+  allInputs('[data-flashes]').forEach((box) => {
+    box.checked = flashesWanted();
+    box.addEventListener('change', () => {
+      setFlashes(box.checked);
+      allInputs('[data-flashes]').forEach((other) => { other.checked = box.checked; });
+    });
   });
   $('muteBtn').addEventListener('click', () => setMuted(!audioPrefs().muted));
   current = difficulty();

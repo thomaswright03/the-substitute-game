@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { STUDENTS } from './data.js';
 import * as R from './rules.js';
-import { S, frozen } from './session.js';
+import { S, frozen, handsFree } from './session.js';
 import { camera, world } from './world.js';
 import { camForward, player } from './player.js';
 import { characterData } from './characters.js';
@@ -14,6 +14,7 @@ import { deskAction, deskContext, deskThings } from './deskside.js';
 import { toggleWindow, windowThings } from './crowd.js';
 import { boardThings, callOn, drawItUp, handUp } from './hangman.js';
 import { openPhone, phoneThings } from './phone.js';
+import { petThings } from './monster.js';
 
 const INTERACT_RANGE = 3.3;
 const INTERACT_COS = 0.82;
@@ -46,7 +47,7 @@ function nearestThing() {
   // looked at squarely counts, or the desk would never stop offering)
   let best = null, bestScore = player.seated ? SEATED_COS : THING_COS;
   aimedWindow = -1;
-  for (const thing of [...alarmThings(), ...deskThings(), ...phoneThings(), ...windowThings(), ...boardThings()]) {
+  for (const thing of [...alarmThings(), ...deskThings(), ...phoneThings(), ...windowThings(), ...boardThings(), ...petThings()]) {
     const d = tmpV.copy(thing.position).sub(camera.position);
     if (d.length() > THING_RANGE) continue;
     const dot = d.normalize().dot(camForward);
@@ -98,7 +99,7 @@ export function updateAim() {
 
 // What E / F would act on right now, or null. The same object is reused on every call (this
 // runs every frame), so read it straight away.
-/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'window' | 'board' | 'guess' | 'seated' | 'coming' | 'visitor' | 'take' | 'show' | 'clipboard' | 'phone'} ContextKind */
+/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'window' | 'board' | 'guess' | 'seated' | 'coming' | 'visitor' | 'take' | 'show' | 'clipboard' | 'phone' | 'pet'} ContextKind */
 /** @type {{kind: ContextKind, id: string}} */
 const context = { kind: 'calm', id: '' };
 /**
@@ -129,7 +130,7 @@ export function currentContext() {
   if (desk && !S.seatChartOpen && thing !== 'note') return ctx(desk.kind, desk.id);
   // (a window's id is which one it is, counting from the board)
   if (thing === 'window') return ctx('window', String(aimedWindow));
-  if (thing === 'note' || thing === 'panel' || thing === 'chair' || thing === 'board') return ctx(thing, '');
+  if (thing === 'note' || thing === 'panel' || thing === 'chair' || thing === 'board' || thing === 'pet') return ctx(thing, '');
   if (!id) return null;
   // a hand up in a game of hangman: they have a guess, and are waiting to be called on
   if (handUp(id)) return ctx('guess', id);
@@ -140,9 +141,11 @@ export function currentContext() {
 }
 
 export function primaryAction() {
-  if (!S.running || frozen()) return;
+  if (!S.running || !handsFree()) return;
   const ctx = currentContext();
   if (!ctx) return;
+  // (with a visitor loose in the room there is no teaching to be done: only things to pick up, to throw at him)
+  if (frozen() && ctx.kind !== 'take') return;
   switch (ctx.kind) {
     case 'swap': pickSeat(ctx.id); break;
     case 'help': R.help(S.game, ctx.id); break;
@@ -157,6 +160,8 @@ export function primaryAction() {
     case 'board': drawItUp(); break;
     case 'phone': openPhone(); break;
     case 'guess': callOn(ctx.id); break;
+    // the class pet, in its tank: it gets the first thing the teacher is carrying
+    case 'pet': R.feedPet(S.game); break;
     default: break;
   }
   emit('rulesChanged');
@@ -181,7 +186,7 @@ export function slapAction() {
 
 /** Whether the throw key would throw something now: there is something in a hand to throw, and nothing has the teacher's attention. */
 export function canThrow() {
-  return S.running && !frozen() && !S.seatChartOpen && R.nextThrown(S.game) !== null;
+  return S.running && handsFree() && !S.seatChartOpen && R.nextThrown(S.game) !== null;
 }
 
 /** The throw key: what the teacher is carrying goes wherever they are looking, student or no student (effects.js). */

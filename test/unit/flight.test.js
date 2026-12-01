@@ -189,3 +189,56 @@ describe('a thrown thing', () => {
     assert.ok(body.z <= ROOM.backZ && body.z > 0);
   });
 });
+
+describe('a doorway with no door in it', () => {
+  // the classroom door is in the back wall; once it is off its hinges there is a corridor behind it
+  const DOORWAY = { minX: ROOM.doorX - 0.55, maxX: ROOM.doorX + 0.55, top: 2.1, deep: 2.2 };
+  // somebody standing out there, a stride beyond the wall
+  const him = { id: 'tripleT', from: { x: ROOM.doorX, y: 0.6, z: ROOM.backZ + 1.2 }, to: { x: ROOM.doorX, y: 1.45, z: ROOM.backZ + 1.2 } };
+  const eye = { x: ROOM.doorX, y: 1.62, z: 3 };
+  const hand = { x: ROOM.doorX + 0.2, y: 1.37, z: 3 };
+  const at = unit(0, 1.05 - 1.62, him.from.z - eye.z);
+
+  test('a throw at whoever stands in it goes through and hits them', () => {
+    const around = { room: ROOM, boxes: [], targets: [him], doorway: DOORWAY };
+    const aim = aimAt(eye, at, around);
+    assert.equal(aim.id, 'tripleT');
+    const body = launch(hand, aim.point);
+    assert.deepEqual(flyOut(body, around), ['tripleT']);
+    // it drops where it bounced off them: out in the corridor, or back in the room, and nowhere else
+    assert.equal(body.resting, true);
+    assert.ok(body.z <= ROOM.backZ + DOORWAY.deep && body.y === 0);
+    if (body.z > ROOM.backZ) assert.ok(body.x > DOORWAY.minX && body.x < DOORWAY.maxX, 'in the corridor, between its walls');
+  });
+
+  test('with the door on its hinges the same throw stops at the wall, and hits nobody', () => {
+    const around = room({ targets: [him] });
+    const aim = aimAt(eye, at, around);
+    assert.equal(aim.id, null);
+    assert.ok(Math.abs(aim.point.z - ROOM.backZ) < 1e-9);
+    const body = launch(hand, { x: him.from.x, y: 1.05, z: him.from.z });
+    assert.deepEqual(flyOut(body, around, (b) => assert.ok(b.z <= ROOM.backZ)), []);
+    assert.ok(body.z < ROOM.backZ);
+  });
+
+  test('the wall beside the doorway, and over it, is still a wall', () => {
+    const around = { room: ROOM, boxes: [], targets: [him], doorway: DOORWAY };
+    for (const to of [{ x: ROOM.doorX + 1.5, y: 1.2, z: ROOM.backZ + 1 }, { x: ROOM.doorX, y: 2.7, z: ROOM.backZ + 0.2 }, { x: 2, y: 0.5, z: ROOM.backZ + 1 }]) {
+      const body = launch({ x: to.x, y: 1.37, z: 2 }, to);
+      assert.deepEqual(flyOut(body, around, (b) => assert.ok(b.z <= ROOM.backZ, 'it never gets through')), [], JSON.stringify(to));
+      assert.equal(body.resting, true);
+    }
+  });
+
+  test('thrown through it past everybody, it lies in the corridor: it does not go on for ever, or come to rest inside a wall', () => {
+    const around = { room: ROOM, boxes: [], targets: [], doorway: DOORWAY };
+    for (const aside of [0, 0.4, -0.45]) {
+      const body = launch({ x: ROOM.doorX, y: 1.37, z: 3 }, { x: ROOM.doorX + aside, y: 0.9, z: ROOM.backZ + 1.5 });
+      flyOut(body, around, (b) => {
+        assert.ok(b.z <= ROOM.backZ + DOORWAY.deep && b.y >= 0);
+        if (b.z > ROOM.backZ) assert.ok(b.x >= DOORWAY.minX && b.x <= DOORWAY.maxX, 'between the corridor walls');
+      });
+      assert.equal(body.resting, true, 'it stops');
+    }
+  });
+});

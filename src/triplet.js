@@ -19,6 +19,7 @@ import { hauntProtest } from './protest.js';
 import { onPhrase } from './call.js';
 import { closeInstructions } from './alarm.js';
 import { saidTripleT } from './hearing.js';
+import { gentleFlashes } from './flashes.js';
 import { pushLog } from './log.js';
 import { t } from './strings.js';
 import { play } from './audio.js';
@@ -50,8 +51,8 @@ const BAT_DRAGS = 6.7; // after the last drum: a bat, dragged along the corridor
 const ASKS = 11.2; // ...and when it stops, nothing, for long enough to hope. Then somebody in the class finds their voice
 const SAYS = [1.2, 3.5]; // seconds it takes them to get it out: at the least, and at the most
 const FLINCH = 0.55; // seconds he takes to rock back from something that has hit him, and come upright again
+const GLANCE = 1.1; // seconds he takes to turn and look at whoever threw something at him, and turn back
 const HUSH = 4; // ...and after their last word, nothing at all for this long: not even a heartbeat. Then the door goes
-const reducedMotion = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
 /**
  * @typedef {object} Visit
@@ -72,6 +73,7 @@ const reducedMotion = typeof window !== 'undefined' && window.matchMedia ? windo
  * @property {THREE.Object3D[]} legs
  * @property {number} swing seconds left of a swing of the bat
  * @property {number} flinch seconds left of rocking back from a hit
+ * @property {number} glance seconds left of turning to look at the teacher, who has thrown something at him
  * @property {number} drum seconds until the next "tung tung tung"
  * @property {{v: THREE.Vector3, spin: number} | null} door the door's flight across the room
  */
@@ -152,7 +154,7 @@ export function summonTripleT() {
   made.body.position.set(ROOM.doorX, 0, ROOM.backZ + 1.2);
   made.body.rotation.y = Math.PI;
   scene.add(made.body);
-  visit = { act: 'knock', t: 0, was: -1, beat: 0, lit: 0, gasp: 2, pulse: 0, kick: Infinity, hunt: null, ...made, swing: 0, flinch: 0, drum: 0, door: null };
+  visit = { act: 'knock', t: 0, was: -1, beat: 0, lit: 0, gasp: 2, pulse: 0, kick: Infinity, hunt: null, ...made, swing: 0, flinch: 0, glance: 0, drum: 0, door: null };
   S.cutscene = 'tripleT';
   R.noteVisitor(S.game, 'tripleT'); // (the breakdown at the end of the period counts him)
   S.dreading = true; // nobody moves
@@ -178,9 +180,9 @@ function omen(v, dt) {
   /** @param {number} time */
   const reached = (time) => v.was < time && v.t >= time;
   const leaf = doorObject();
-  // the lights stutter (a slow fade for anyone who has asked their device for less motion)...
+  // the lights stutter (a slow fade for anyone who has switched flashing lights off, or asked their device for less motion)...
   if (v.t < LIGHTS_OUT) {
-    if (reducedMotion && reducedMotion.matches) darken(0.9 * (v.t / LIGHTS_OUT));
+    if (gentleFlashes()) darken(0.9 * (v.t / LIGHTS_OUT));
     else {
       darken(BLINKS.filter((at) => at <= v.t).length % 2 ? 0.88 : 0.25 * (v.t / LIGHTS_OUT));
       if (BLINKS.some(reached)) play('flicker');
@@ -393,7 +395,7 @@ export function updateTripleT(dt) {
     const found = stepHunt(h, standing(), dt);
     v.body.position.x = h.x;
     v.body.position.z = h.z;
-    v.body.rotation.y = h.yaw;
+    v.body.rotation.y = h.yaw + glance(v, h.yaw, dt);
     if (found.nobody) {
       v.act = 'teacher';
       v.t = 0;
@@ -471,6 +473,38 @@ export function shootTripleT() {
   if (v.hunt) v.hunt.threat.z = v.hunt.z = v.body.position.z;
   play('stinger');
   return true;
+}
+
+/** Where he is, while he is in the room to be hit by something thrown (effects.js): null otherwise. */
+export function tripleTAt() {
+  return visit && tripleTAbout() ? visit.body.position : null;
+}
+
+/**
+ * Something the teacher threw has bounced off him. He rocks back, and turns to look at who threw
+ * it. That is all: unlike a bullet, it changes nothing about who he is after, or when.
+ */
+export function peltTripleT() {
+  const v = visit;
+  if (!v || !tripleTAbout()) return;
+  v.flinch = FLINCH;
+  v.glance = GLANCE;
+}
+
+/**
+ * How far round he has turned, from the way he is going, to look at the teacher who threw
+ * something at him: round to them, and back again.
+ * @param {Visit} v
+ * @param {number} yaw the way he is going
+ * @param {number} dt
+ */
+function glance(v, yaw, dt) {
+  if (v.glance <= 0) return 0;
+  v.glance = Math.max(0, v.glance - dt);
+  let turn = Math.atan2(player.x - v.body.position.x, player.z - v.body.position.z) - yaw;
+  turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+  // (quickly round, a moment's look, and back)
+  return turn * Math.min(1, 2.5 * Math.sin(Math.PI * (1 - v.glance / GLANCE)));
 }
 
 /** Sends him home and hangs the door back up (a new period). */

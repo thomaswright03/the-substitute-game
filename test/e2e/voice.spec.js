@@ -199,6 +199,7 @@ test('the teacher’s hands are in view during a period, with the attendance she
 });
 
 test('the lightning gathers, strikes and leaves its target scorched for a while', async ({ page }) => {
+  test.slow();
   await openGame(page);
   await startRound(page);
   await freezeRandomness(page);
@@ -207,26 +208,105 @@ test('the lightning gathers, strikes and leaves its target scorched for a while'
   await hooks(page, (s) => s.holdTime());
   await activate(page, 'gabeIches', 50);
   await faceStudent(page, 'gabeIches');
+  const daylight = await hooks(page, (s) => s.scene.getObjectByName('outside').material.color.getHex());
   await page.keyboard.press('f');
   await expect(page.locator('#disciplineOverlay')).toBeVisible();
   await page.keyboard.press('4');
   await page.evaluate(() => window.__substitute.advance(100));
-  await expect(page.locator('#log')).toContainText('a storm cloud gathers over Gabe Iches');
+  await expect(page.locator('#log')).toContainText('storm clouds roll in across the ceiling. Gabe Iches looks up');
   expect(await hooks(page, (s) => s.storms())).toEqual([{ id: 'gabeIches', act: 'gathering' }]);
-  // she is calm at once, frozen under the cloud; the bolt lands a moment later
+  // she is calm at once, frozen under the clouds; the bolt lands a moment later
   expect(await hooks(page, (s) => s.game.students.gabeIches.active)).toBe(false);
-  await page.evaluate(async () => {
+
+  // Plays the show on, a fiftieth of a second at a time, until it reaches `act`; says what was
+  // seen on the way.
+  const until = (act, before = 0) => page.evaluate(async ([want, before]) => {
     const s = window.__substitute;
-    for (let i = 0; i < 100 && !(s.storms()[0] && s.storms()[0].act === 'smoking'); i++) await s.advance(100);
-  });
+    const seen = { frames: 0, cover: 0, light: 0, level: 0, shown: [], rises: [], t: 0 };
+    let last = before;
+    for (let i = 0; i < 400 && !(s.storms()[0] && s.storms()[0].act === want); i++) {
+      await s.advance(20);
+      const l = s.lightning();
+      seen.frames++;
+      seen.t += 0.02;
+      seen.cover = Math.max(seen.cover, l.cover);
+      seen.light = Math.max(seen.light, l.light);
+      seen.level = Math.max(seen.level, l.level);
+      if (l.bolts[0] && seen.shown.at(-1) !== l.bolts[0].shown) seen.shown.push(l.bolts[0].shown);
+      // (a flash: the channel suddenly much brighter than it was a moment ago)
+      if (l.level - last > 0.15) seen.rises.push(+seen.t.toFixed(2));
+      last = l.level;
+    }
+    return { ...seen, last, now: s.lightning(), act: s.storms()[0] && s.storms()[0].act };
+  }, [act, before]);
+
+  // the clouds come over, from the windows across, until the whole ceiling is under them, and
+  // the daylight goes; somewhere in them something flickers
+  const gathered = await until('leader');
+  expect(gathered.act).toBe('leader');
+  expect(gathered.now.clouds).toBe(true);
+  expect(gathered.cover).toBeGreaterThan(0.99);
+  const halfWidth = 4.6, frontZ = -6.2, backZ = 6.2, height = 3.15; // (the room: ROOM in src/data.js)
+  expect(gathered.now.deck.x[0]).toBeLessThanOrEqual(-halfWidth);
+  expect(gathered.now.deck.x[1]).toBeGreaterThanOrEqual(halfWidth);
+  expect(gathered.now.deck.z[0]).toBeLessThanOrEqual(frontZ);
+  expect(gathered.now.deck.z[1]).toBeGreaterThanOrEqual(backZ);
+  // (a puff for every half square metre of it, and all of it up above everybody's head)
+  expect(gathered.now.deck.puffs).toBeGreaterThan((2 * halfWidth) * (backZ - frontZ) * 1.9);
+  expect(gathered.now.deck.lowest).toBeGreaterThan(height - 0.9);
+  expect(gathered.light, 'a flicker in the cloud lit the room').toBeGreaterThan(1);
+  expect(await hooks(page, (s) => s.scene.getObjectByName('outside').material.color.getHex())).not.toBe(daylight);
+
+  // the leader works its way down out of the cloud in steps, forking as it comes: faint, and no flash yet
+  const bolt = gathered.now.bolts[0];
+  expect(bolt).toMatchObject({ id: 'gabeIches', drawn: true, since: -1 });
+  expect(bolt.main).toBeGreaterThanOrEqual(12);
+  expect(bolt.pieces).toBeGreaterThan(bolt.main + 3);
+  expect(bolt.from.y).toBeGreaterThan(height - 0.5);
+  const head = await hooks(page, (s) => s.world.students.gabeIches.userData.headWorld);
+  expect(Math.hypot(bolt.to.x - head.x, bolt.to.z - head.z)).toBeLessThan(0.1);
+  expect(bolt.to.y).toBeGreaterThan(head.y);
+  const coming = await until('striking');
+  expect(coming.shown.length, 'it comes down in steps').toBeGreaterThanOrEqual(6);
+  expect([...coming.shown].sort((a, b) => a - b)).toEqual(coming.shown);
+  // (nothing flashed on the way down: the only leap is the last moment of it, the connection itself)
+  expect(coming.rises.filter((at) => at < coming.t - 0.03)).toEqual([]);
+
+  // it connects: the whole channel at once, the room lit from where it is, and things on the desks jump
   await expect(page.locator('#log')).toContainText('CRACK! The bolt lands on Gabe Iches');
-  expect((await hooks(page, (s) => s.storms()))[0].act).toBe('smoking');
+  const landed = await hooks(page, (s) => s.lightning());
+  expect(landed.bolts[0].shown).toBe(landed.bolts[0].pieces);
+  expect(landed.bolts[0].thunder).toBe(true);
+  expect(landed.hopping).toBeGreaterThanOrEqual(1);
+  expect(await hooks(page, (s) => s.world.students.gabeIches.userData.struck.bones.some((b) => b.visible))).toBe(true);
+  // the return stroke, then two dimmer ones down the same channel: three flashes, and no more
+  const strokes = await until('smoking', coming.last);
+  expect(strokes.act).toBe('smoking');
+  expect(Math.max(coming.level, strokes.level)).toBeGreaterThan(0.7);
+  expect(Math.max(coming.light, strokes.light)).toBeGreaterThan(10);
+  expect(coming.rises.length + strokes.rises.length).toBe(3);
+  // (the two after the first, each a good quarter of a second from the one before)
+  const again = strokes.rises.slice(-2);
+  expect(again[0]).toBeGreaterThanOrEqual(0.25);
+  expect(again[1] - again[0]).toBeGreaterThanOrEqual(0.25);
+  expect(strokes.t).toBeGreaterThan(1);
   // scorched: her clothes are soot, her skeleton is put away again
   const look = await hooks(page, (s) => {
     const struck = s.world.students.gabeIches.userData.struck;
-    return { sooty: struck.body.filter((m) => m.material.color.getHex() === 0x1b1a19).length, bones: struck.bones.some((b) => b.visible) };
+    return { sooty: struck.body.filter((m) => m.material.color.getHex() === 0x1b1a19).length, bones: struck.bones.some((b) => b.visible), bolts: s.lightning().bolts.filter((b) => b.drawn).length };
   });
   expect(look.sooty).toBeGreaterThan(5);
   expect(look.bones).toBe(false);
-  expect(await hooks(page, (s) => s.audio.cues())).toEqual(expect.arrayContaining(['zapCharge', 'zap']));
+  expect(look.bolts).toBe(0);
+  const cues = await hooks(page, (s) => s.audio.cues());
+  expect(cues).toEqual(expect.arrayContaining(['zapCharge', 'thunder']));
+  expect(cues.indexOf('zapCharge')).toBeLessThan(cues.indexOf('thunder'));
+
+  // the clouds thin away, and the day comes back exactly as it was
+  await page.evaluate(async () => {
+    const s = window.__substitute;
+    for (let i = 0; i < 200 && s.lightning().clouds; i++) await s.advance(50);
+  });
+  expect(await hooks(page, (s) => s.lightning())).toMatchObject({ clouds: false, cover: 0, light: 0 });
+  expect(await hooks(page, (s) => s.scene.getObjectByName('outside').material.color.getHex())).toBe(daylight);
 });

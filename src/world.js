@@ -495,7 +495,8 @@ export function updateStudents(dt) {
         data.headWorld = null;
         continue;
       }
-      const floored = S.floored.has(s.id) || st.shot, panic = S.cutscene !== null && !S.dreading && !st.shot;
+      // (running: from whoever has taken the period over, or from something loose in the room)
+      const floored = S.floored.has(s.id) || st.shot, panic = (S.cutscene !== null || S.threat !== null) && !S.dreading && !st.shot;
       const up = stepRoam(s.id, panic ? 'wander' : roamWant(s, st), chair, floored || lift || S.dreading || S.game.elapsed < st.frozenUntil || R.hushed(S.game) ? 0 : dt, leaving, Math.random, panic, panic ? S.threat : null);
       if (up && up.out) {
         // through it, and gone

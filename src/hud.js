@@ -10,11 +10,12 @@ import { project, world } from './world.js';
 import { characterData } from './characters.js';
 import { canThrow, currentContext, disciplineAction, inSlapRange, peltAction, primaryAction, slapAction } from './aim.js';
 import { thrownAt } from './effects.js';
+import { tripleTAbout } from './triplet.js';
 import { calling, callsByVoice, startCalling, stopCalling } from './call.js';
 import { toggleSeatChart } from './seating.js';
 import { alarmState } from './alarm.js';
 import { windowGone, windowOpen } from './crowd.js';
-import { canAskForGun, fireAction, gunKey, gunReady, gunTarget } from './gun.js';
+import { canAskForBullets, canAskForGun, fireAction, gunKey, gunReady, gunTarget } from './gun.js';
 import { asideWaiting } from './asides.js';
 import { keyLabel, keyLabelsVersion } from './keys.js';
 
@@ -207,6 +208,7 @@ function handsKey(ctx, game) {
   if (ctx && (ctx.kind === 'note' || ctx.kind === 'panel')) return speaking + free + alarmState().code + alarmState().unlocked;
   if (ctx && ctx.kind === 'take') return speaking + free + game.desk.join(',');
   if (ctx && ctx.kind === 'clipboard') return speaking + free + S.instructionsRead;
+  if (ctx && ctx.kind === 'pet') return speaking + game.pet.state + game.stash.join(',');
   // (and what there is to be done with the pistol: asking for it, and how many rounds are in it)
   const armed = gunKey() + '|';
   if (ctx && ctx.kind === 'window') return speaking + armed + windowOpen(Number(ctx.id)) + windowGone(Number(ctx.id));
@@ -285,7 +287,9 @@ export function updatePromptAndActions() {
   const voice = callsByVoice();
   // (at an open window, with a man outside who has a pistol, it is how he is asked for it)
   const askGun = !!ctx && ctx.kind === 'window' && canAskForGun(Number(ctx.id));
-  const canAsk = S.running && (voice || (!frozen() && (game.phase === 'attendance' || touchable(ctx) || asideWaiting() || askGun || (!!ctx && (ctx.kind === 'seated' || ctx.kind === 'visitor')))));
+  // (...and, once the teacher has it, for more bullets)
+  const askBullets = !!ctx && ctx.kind === 'window' && !askGun && canAskForBullets(Number(ctx.id));
+  const canAsk = S.running && (voice || (!frozen() && (game.phase === 'attendance' || touchable(ctx) || asideWaiting() || askGun || askBullets || (!!ctx && (ctx.kind === 'seated' || ctx.kind === 'visitor')))));
   // a pill shows what the microphone is making of the teacher's words, and when it is muted
   const pill = !S.running || !voice ? ''
     : calling.muted ? t('attendance.muted')
@@ -299,6 +303,8 @@ export function updatePromptAndActions() {
   // what is carried can be thrown wherever the teacher is looking: at the student the crosshair is on, if it is on one
   const thrown = canThrow() ? R.nextThrown(game) : null;
   const thrownTo = thrown ? thrownAt() : null;
+  // (with a certain visitor in the room the crosshair is back for as long as there is something to throw at him)
+  el.stage.classList.toggle('throwBack', !!thrown && tripleTAbout());
   if (samePromptInputs(ctx, game, canAsk, thrown ? thrown + '>' + thrownTo : '')) return;
   /** @type {{key: string | null, text: string}[]} */
   const parts = [];
@@ -364,6 +370,13 @@ export function updatePromptAndActions() {
         parts.push({ key: keyLabel('help'), text: t('prompt.callOn', { name: n }) });
         primary = t('actions.callOn') + ' ' + n;
         break;
+      case 'pet': {
+        // the class pet in its tank: anything the teacher is carrying will do (the pistol won't)
+        const food = R.petFood(game);
+        parts.push(food ? { key: keyLabel('help'), text: t('prompt.feedPet', { item: t('items.' + food) }) } : { key: null, text: t('prompt.petHungry') });
+        if (food) primary = t('actions.feed');
+        break;
+      }
       case 'window': {
         const open = windowOpen(Number(ctx.id));
         // (one with no glass left in it is past opening and shutting)
@@ -374,6 +387,7 @@ export function updatePromptAndActions() {
         }
         // the man out there with the pistol can be asked for it: aloud, or (with no microphone) on the call key
         if (askGun) parts.push(voice ? { key: null, text: t('prompt.askGunVoice') } : { key: keyLabel('rollCall'), text: t('prompt.askGun') });
+        if (askBullets) parts.push(voice ? { key: null, text: t('prompt.askBulletsVoice') } : { key: keyLabel('rollCall'), text: t('prompt.askBullets') });
         break;
       }
       case 'seated':
@@ -404,7 +418,7 @@ export function updatePromptAndActions() {
   const inSights = armed ? gunTarget() : null;
   if (inSights) parts.push({ key: keyLabel('fire'), text: t('prompt.fire', { name: name(inSights) }) });
   renderPrompt(parts);
-  el.crosshair.classList.toggle('target', !!ctx && ctx.kind !== 'calm' && ctx.kind !== 'detained' && (ctx.kind !== 'window' || askGun || !windowGone(Number(ctx.id))));
+  el.crosshair.classList.toggle('target', !!ctx && ctx.kind !== 'calm' && ctx.kind !== 'detained' && (ctx.kind !== 'window' || askGun || askBullets || !windowGone(Number(ctx.id))));
 
   el.actPrimary.hidden = !primary;
   if (primary) setButton(el.actPrimary, keyLabel('help'), primary);
@@ -420,6 +434,7 @@ export function updatePromptAndActions() {
   if (canAsk) {
     const label = voice ? t('rollCall.buttonVoice')
       : askGun ? t('rollCall.buttonAskGun')
+      : askBullets ? t('rollCall.buttonAskBullets')
       : ctx && ctx.kind === 'seated' ? t('rollCall.buttonCallUp') : ctx && ctx.kind === 'visitor' ? t('actions.sendBack')
       : game.phase === 'attendance' ? t('rollCall.button') : t('rollCall.buttonShoutAt', { name: ctx ? name(ctx.id) : '' });
     setButton(el.actRollCall, keyLabel('rollCall'), label);
