@@ -3,7 +3,7 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['lib/**', 'node_modules/**', 'test-results/**', 'playwright-report/**', '_site/**'],
+    ignores: ['lib/**', 'node_modules/**', 'test-results/**', 'playwright-report/**', '_site/**', '_desktop/**'],
   },
   js.configs.recommended,
   {
@@ -23,12 +23,22 @@ export default [
     languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.serviceworker } },
   },
   {
-    files: ['scripts/**/*.mjs', 'test/**/*.js', 'playwright.config.js', 'eslint.config.js'],
+    files: ['scripts/**/*.mjs', 'desktop/**/*.mjs', 'test/**/*.js', 'playwright.config.js', 'eslint.config.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',
       globals: { ...globals.node },
     },
+  },
+  {
+    // the desktop application's preload script: Electron runs it as CommonJS
+    files: ['desktop/**/*.cjs'],
+    languageOptions: { ecmaVersion: 2022, sourceType: 'commonjs', globals: { ...globals.node, ...globals.browser } },
+  },
+  {
+    // drives the desktop application's page as the browser tests drive the web page
+    files: ['scripts/desktop-check.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
     files: ['test/e2e/**/*.js'],

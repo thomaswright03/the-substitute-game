@@ -99,7 +99,8 @@ describe('the string table', () => {
         return dot === -1 || quoted.has(rest.slice(dot));
       });
     };
-    const unused = keys.filter((k) => !used(k.replace(/Touch$/, '')));
+    // (a key's Touch or Desktop sibling is used whenever the key is)
+    const unused = keys.filter((k) => !used(k.replace(/(Touch|Desktop)$/, '')));
     assert.deepEqual(unused, []);
   });
 

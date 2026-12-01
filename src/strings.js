@@ -188,20 +188,26 @@ const EN = {
       note: 'You run the class by talking to it. Check here, before a period starts, that the game can hear you.',
       device: 'Microphone',
       deviceNote: 'This choice is for the level meter. To turn what you say into words your browser always listens to its own default microphone: if that is the wrong one, change it in the browser’s or the computer’s sound settings.',
+      deviceNoteDesktop: 'The game listens to the microphone chosen here.',
       deviceDefault: 'The browser’s default',
+      deviceDefaultDesktop: 'The computer’s default',
       deviceNumber: 'Microphone {n}',
       level: 'Input level',
       start: 'Test the microphone',
       stop: 'Stop the test',
       asking: 'Waiting for the browser to allow the microphone…',
+      askingDesktop: 'Waiting for the computer to allow the microphone…',
       listening: 'Listening. Speak, and the bar should move.',
       silent: 'Nothing at all is coming from this microphone. Is it muted, unplugged, or the wrong one?',
       denied: 'The microphone is switched off for this page. Allow it in the browser’s site settings (the padlock by the address) and try again.',
+      deniedDesktop: 'The microphone is switched off for this game. Allow it in the computer’s privacy settings (Microphone) and try again.',
       unavailable: 'No microphone could be opened. Is one plugged in, and not in use by another program?',
       noMedia: 'This browser can’t open a microphone here.',
       noRecogniser: 'This browser can’t turn speech into text, so here the game is played with the keyboard.',
+      noRecogniserDesktop: 'The game’s speech model is missing, so here the game is played with the keyboard.',
       voiceOff: '“Talk to the class by voice” is switched off, so nothing is being recognised.',
       recogniserFailed: 'The browser’s speech recognition stopped and would not start again. Reloading the page sometimes helps; the keyboard always works.',
+      recogniserFailedDesktop: 'The microphone stopped and would not start again. Restarting the game sometimes helps; the keyboard always works.',
       saySomething: 'Say something…',
       heard: 'It heard: “{heard}”',
       namesTitle: 'Names it gets wrong',
@@ -866,6 +872,7 @@ const EN = {
     tripleTEyes: 'His eyes go out.',
     markedByOffice: 'The office marks {name} as present. One less name to call.',
     micDenied: 'The microphone is switched off for this page, so press {rollCallKey} to call each name instead.',
+    micDeniedDesktop: 'The microphone is switched off for this game, so press {rollCallKey} to call each name instead.',
     micUnavailable: 'The microphone isn’t available here, so press {rollCallKey} to call each name instead.',
     zapGather: 'You raise a hand, and storm clouds roll in across the ceiling. {name} looks up…',
     attendanceComplete: 'Attendance complete. Time to teach, and to keep an eye on them.',
@@ -1047,8 +1054,16 @@ export function setTouchStrings(on) {
   touch = !!on;
 }
 
+// In the desktop application a key with a sibling named <key>Desktop uses that text instead:
+// there is no browser there to send the player to, and no page to reload.
+const desktopApp = typeof window !== 'undefined' && !!window.substituteDesktop;
+
 /** @param {string} key */
 function variant(key) {
+  if (desktopApp) {
+    const v = lookup(key + 'Desktop');
+    if (v !== undefined) return v;
+  }
   if (touch) {
     const v = lookup(key + 'Touch');
     if (v !== undefined) return v;

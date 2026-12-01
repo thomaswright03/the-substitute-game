@@ -38,6 +38,7 @@ import { on } from './bus.js';
 import { dropSounds, holdSounds, play } from './audio.js';
 import { syncMusic } from './music.js';
 import { cancelBreakdown, setupBreakdown, showBreakdown } from './breakdown.js';
+import { isFullscreen, onFullscreenChange, onOverlay, periodEnded, toggleFullscreen } from './platform.js';
 import { difficulty, onDifficultyChange } from './settings.js';
 
 /** @typedef {import('./data.js').Difficulty} Difficulty */
@@ -85,7 +86,7 @@ export function refreshButtonLabels() {
   const pauseLabel = t(S.paused ? 'hud.resume' : 'hud.pause');
   el.pauseBtn.setAttribute('aria-label', pauseLabel);
   el.pauseBtn.title = pauseLabel;
-  const full = !!document.fullscreenElement;
+  const full = isFullscreen();
   setIcon(el.fullscreenBtn, full ? 'unfull' : 'full');
   const fullLabel = t(full ? 'hud.exitFullscreen' : 'hud.fullscreen');
   el.fullscreenBtn.setAttribute('aria-label', fullLabel);
@@ -355,6 +356,10 @@ export function endRound(outcome) {
   $('endTip').hidden = !tip;
   $('endTipText').textContent = tip ? t(tip) : '';
 
+  // (whatever the game is running on may have something to say about it: an achievement, a score)
+  const card = outcome.reason === 'bell' ? R.report(game) : null;
+  periodEnded({ reason: outcome.reason, difficulty: game.difficulty, grade: card?.grade, score: card?.score });
+
   let newBest = false;
   if (outcome.reason === 'bell') {
     emoji.textContent = '🔔';
@@ -455,14 +460,10 @@ export function setupRound() {
     e.returnValue = ''; // browsers that ask only when a return value is set
   });
 
-  el.fullscreenBtn.addEventListener('click', () => {
-    if (!document.fullscreenElement) {
-      const c = /** @type {any} */ (el.cabinet); // older Safari has only the prefixed call
-      const req = c.requestFullscreen ? c.requestFullscreen() : c.webkitRequestFullscreen ? c.webkitRequestFullscreen() : null;
-      if (req && req.catch) req.catch(() => { /* fullscreen unavailable: still playable windowed */ });
-    } else if (document.exitFullscreen) {
-      document.exitFullscreen();
-    }
+  el.fullscreenBtn.addEventListener('click', () => toggleFullscreen(el.cabinet));
+  onFullscreenChange(refreshButtonLabels);
+  // an overlay opened over the game (Steam's, in the desktop application): the class waits behind it
+  onOverlay((open) => {
+    if (open) setPaused(true);
   });
-  document.addEventListener('fullscreenchange', refreshButtonLabels);
 }

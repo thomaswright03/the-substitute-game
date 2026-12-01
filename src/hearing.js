@@ -29,6 +29,14 @@ export function setTaughtSpellings(spellings) {
 }
 
 /**
+ * Every way a name is known to be heard, the player's own spellings among them, for a recogniser
+ * that has to be told what to listen for (vocabulary.js).
+ */
+export function heardAs() {
+  return [...Object.values(HEARD_AS).flat(), ...Object.values(taught).flat()];
+}
+
+/**
  * Text as it sounds, roughly: lower case, letters only, and the spellings that sound alike
  * written the same way.
  * @param {string} text

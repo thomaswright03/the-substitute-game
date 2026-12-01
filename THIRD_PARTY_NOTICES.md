@@ -14,6 +14,18 @@ Development tools (ESLint, Playwright, esbuild) are installed by
 `npm install` into `node_modules/`. They are not part of the published game and are not
 committed.
 
+The **desktop application** (`npm run desktop:build`) carries more, none of it in the
+repository or in the web page. `scripts/desktop-build.mjs` writes the licences of the first two
+into the packaged build's `THIRD_PARTY_NOTICES.txt`; Electron puts its own (`LICENSE`,
+`LICENSES.chromium.html`) beside the application.
+
+| Component | Comes from | Licence | What it is for |
+|---|---|---|---|
+| Electron 45 (Chromium, Node.js) | the `electron` npm package, which fetches the runtime from Electron's GitHub releases | MIT, with Chromium's and Node's own licences | The application's window and runtime |
+| vosk-browser 0.0.8 (Vosk and Kaldi, compiled to WebAssembly) | the `vosk-browser` npm package | Apache-2.0 | Hears the teacher, on the player's machine (`src/listen-local.js`) |
+| Vosk small English model 0.15 | https://alphacephei.com/vosk/models, fetched by `npm run desktop:model` (SHA-256 pinned in `scripts/desktop-model.mjs`) | Apache-2.0 (© 2020 Alpha Cephei Inc) | The speech model the recogniser uses |
+| steamworks.js 0.4.0, with Valve's `steam_api` redistributable library | the `steamworks.js` npm package | MIT; the library under the Steamworks SDK's terms | Achievements and scores on Steam, when an app id is configured (`desktop/steam.mjs`) |
+
 ## three.js (r186) — MIT
 
 - **Source:** https://github.com/mrdoob/three.js, the `three` npm package pinned in
