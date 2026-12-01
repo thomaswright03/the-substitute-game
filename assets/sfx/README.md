@@ -61,6 +61,10 @@ in `src/pet.js`). Still synthesized: `glassCrack` (its tank cracking: one sharp 
 `petRoar` (about a second, as it breaks out; it is still small then). The tank bursting is
 `glass`, and its feet on the floor are `footstep`, slowed down as it grows.
 
+`hoof` is a loop too (a horse walking in: `src/chief.js`), but one that is played exactly as it
+is recorded, round and round, with no fading of its end into its beginning: the file has to be
+cut from just before one hoof-fall to just before another.
+
 Two names are loops, not single sounds. `cry` is a student in the timeout corner: a few
 seconds or more of somebody crying quietly to themselves, played from where they sit, never
 loud (the game turns it well down), one copy for each student who is there.

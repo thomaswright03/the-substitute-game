@@ -48,7 +48,7 @@ test('line 3: Chief Sunfire rides in at the door, acknowledges the land down to 
 
   // in at the door, on horseback, bent low under the frame; upright again once he is in
   await hooks(page, (s) => s.runVisit(() => s.chief().horse.z <= 6.25));
-  const under = await hooks(page, (s) => ({ c: s.chief(), hoof: s.audio.cues().includes('hoof') }));
+  const under = await hooks(page, (s) => ({ c: s.chief(), hoof: s.audio.state().loops.includes('hoof') }));
   expect(under.c).toMatchObject({ phase: 'in', via: 'door' });
   expect(under.c.horse.x).toBeCloseTo(-2.6, 5);
   expect(under.c.rider.lean).toBeGreaterThan(0.6);

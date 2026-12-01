@@ -543,8 +543,8 @@ const CUES = {
     lfo.start(at);
     lfo.stop(at + dur + 0.05);
   },
-  // PLACEHOLDER (synthesized: no recording yet). The teacher's desk phone, calling out: two bursts
-  // of the ringing tone heard in the earpiece.
+  // The teacher's desk phone, ringing. There is a recording (assets/sfx/phoneRing.mp3: a desk
+  // phone's bell, twice); this is what is heard without it: two bursts of a ringing tone.
   phoneRing(a, dest, at) {
     for (const start of [0, 1.5]) {
       for (const freq of [440, 480]) tone(a, dest, at + start, { freq, dur: 1.0, peak: 0.09, attack: 0.02, hold: 0.9 });
@@ -558,12 +558,8 @@ const CUES = {
     tone(a, dest, at + 0.06, { type: 'sawtooth', freq: f * 1.5, to: f * 0.8, dur: 0.09, peak: 0.1, attack: 0.004 });
     noise(a, dest, at, { dur: 0.05, peak: 0.08, filter: 'bandpass', freq: 1800, q: 2, attack: 0.002 });
   },
-  // PLACEHOLDER (synthesized: no recording yet). A hoof coming down on a wooden floor.
-  hoof(a, dest, at) {
-    noise(a, dest, at, { dur: 0.05, peak: 0.4, filter: 'bandpass', freq: 900, q: 3, attack: 0.002 });
-    tone(a, dest, at, { type: 'triangle', freq: 420, to: 250, dur: 0.07, peak: 0.16 });
-  },
-  // PLACEHOLDER (synthesized: no recording yet). A very large engine being revved, close by.
+  // A very large engine being revved, close by. There is a recording (assets/sfx/engine.mp3); this
+  // is what is heard without it.
   engine(a, dest, at) {
     tone(a, dest, at, { type: 'sawtooth', freq: 55, to: 190, dur: 1.5, peak: 0.16, attack: 0.25, hold: 0.9 });
     tone(a, dest, at, { type: 'square', freq: 82, to: 285, dur: 1.5, peak: 0.05, attack: 0.25, hold: 0.9 });
@@ -1191,6 +1187,36 @@ function seamless(a, buffer) {
 
 /** The loops that are synthesized until a recording is listed for them: each returns how to stop it. @type {Record<string, (a: Engine, dest: AudioNode) => (at: number) => void>} */
 const LOOPS = {
+  // a horse's hooves on a hard floor, at a trot. There is a recording (assets/sfx/hoof.mp3, which
+  // goes round as it is); this is what is heard without it: a knock, three or four times a second
+  hoof(a, dest) {
+    const src = a.ctx.createBufferSource();
+    src.buffer = a.noise;
+    src.loop = true;
+    const knock = a.ctx.createBiquadFilter();
+    knock.type = 'bandpass';
+    knock.frequency.value = 900;
+    knock.Q.value = 3;
+    const gate = a.ctx.createGain();
+    gate.gain.value = 0;
+    // (a square wave, sharpened, opens it for a moment at each hoof-fall)
+    const beat = a.ctx.createOscillator();
+    beat.type = 'square';
+    beat.frequency.value = 3.4;
+    const edge = a.ctx.createBiquadFilter();
+    edge.type = 'highpass';
+    edge.frequency.value = 12;
+    const depth = a.ctx.createGain();
+    depth.gain.value = 0.35;
+    beat.connect(edge).connect(depth).connect(gate.gain);
+    src.connect(knock).connect(gate).connect(dest);
+    src.start();
+    beat.start();
+    return (at) => {
+      src.stop(at);
+      beat.stop(at);
+    };
+  },
   // a crowd, a long way off: two bands of noise, swelling on the beat of a chant
   crowd(a, dest) {
     const beat = a.ctx.createOscillator();
