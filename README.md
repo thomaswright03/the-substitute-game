@@ -103,7 +103,9 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      that?" or "Give me that"; without a microphone, Q at that window) and he hands it in: six
      rounds. NOT A GUN is stencilled along its slide in pale paint, on both sides and
      the top, wherever it is (in his fist, in your hand, thrown): lettering on the thing
-     itself, the same in every language. No other window will do. He will load it again as often as he is asked: at that
+     itself, the same in every language. Its muzzle is blaze orange, the way a toy's is
+     marked: a matte orange tip over the end of the slide and standing out past it, on every
+     copy too. No other window will do. He will load it again as often as he is asked: at that
      window, open or with no glass in it, with the pistol in your hand and a round or more gone
      from it, ask for more bullets ("More bullets", "Reload", "I'm out"; without a microphone, Q
      at the window). You hand it out, he puts the rounds in, and it comes back full, two or three
