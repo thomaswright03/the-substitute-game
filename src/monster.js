@@ -20,7 +20,7 @@ import { PET_TANK, STUDENTS } from './data.js';
 import { S, frozen, name } from './session.js';
 import { scene, world } from './world.js';
 import { camForward, player } from './player.js';
-import { TEACHER, newChase, petRadius, petReach, rockBack, stepChase } from './pet.js';
+import { TEACHER, biteLoudness, newChase, petRadius, petReach, rockBack, stepChase } from './pet.js';
 import { takenAway } from './roam.js';
 import { burstGlass } from './getaway.js';
 import { buildItem } from './items.js';
@@ -210,6 +210,8 @@ const state = {
   step: 0, // metres until its next footfall
   swallow: -1, // seconds into swallowing the teacher (-1: it has not got them)
   dark: false, // the lights are out, and it was this that put them out
+  bites: 0, // how many times it has bitten this period
+  loud: 0, // ...and how loud the last of them was, 0 to 1
   /** @type {Morsel[]} */
   morsels: [],
 };
@@ -295,6 +297,21 @@ function stage() {
   return state.chase ? 'loose' : state.fed >= feeds() - 1 ? 'cracked' : 'tank';
 }
 
+/** The size it is (what it is drawn at follows this): by its feeds in the tank, by who it has eaten once out. */
+function size() {
+  return state.chase ? petRadius(1, 1, S.game.tally.eaten) : petRadius(state.fed, feeds(), 0);
+}
+
+/**
+ * Its bite: heard from where it is, and the bigger it has got the louder.
+ * @param {{x: number, z: number}} from
+ */
+function bite(from) {
+  state.bites++;
+  state.loud = biteLoudness(size());
+  play('petBite', { from, loud: state.loud });
+}
+
 /** Where its mouth is. @param {THREE.Vector3} into */
 function mouthAt(into) {
   const b = built;
@@ -345,7 +362,7 @@ function swallowed(fed) {
   state.fed = fed.fed;
   state.gulp = GULPS;
   state.hop = HOPS;
-  play('petGulp', { from: T });
+  bite(T);
   if (fed.state === 'tank') pushLog(t('log.petFed', { item }));
   else if (fed.state === 'cracked') {
     b.crack.visible = true;
@@ -442,14 +459,14 @@ function roam(dt) {
   }
   if (got === TEACHER) {
     state.swallow = 0;
-    play('petChomp');
+    bite(c);
     restartAnimation(el.hitVignette, 'show');
     pushLog(t('log.petAteYou'));
   } else if (got && R.eatStudent(S.game, got)) {
     // gone, in one: nobody is left standing there to be walked into
     takenAway(got);
     state.gulp = GULPS;
-    play('petChomp', { from: c });
+    bite(c);
     restartAnimation(el.stage, 'hit');
     pushLog(t('log.petAte', { name: name(got) }));
     emit('rulesChanged');
@@ -491,7 +508,7 @@ function pose(dt) {
   if (!b) return;
   const { root, body, mouth, eyes, pupils, feet, arms } = b.pet;
   const c = state.chase;
-  const want = c ? petRadius(1, 1, S.game.tally.eaten) : petRadius(state.fed, feeds(), 0);
+  const want = size();
   state.shown += (want - state.shown) * Math.min(1, dt * 4);
   const r = state.shown;
   root.scale.setScalar(r);
@@ -632,7 +649,7 @@ export function resetPet() {
   for (const m of state.morsels.splice(0)) dispose(m.mesh);
   if (state.chase && S.threat === state.chase.threat) S.threat = null;
   if (state.dark) darken(0);
-  Object.assign(state, { fed: 0, shown: petRadius(0, 1, 0), hop: 0, gulp: 0, flinch: 0, chase: null, out: 0, step: 0, swallow: -1, dark: false });
+  Object.assign(state, { fed: 0, shown: petRadius(0, 1, 0), hop: 0, gulp: 0, flinch: 0, chase: null, out: 0, step: 0, swallow: -1, dark: false, bites: 0, loud: 0 });
   const b = built;
   if (!b) return;
   b.crack.visible = false;
@@ -659,6 +676,8 @@ export function petNow() {
     feeding: state.morsels.length,
     flinching: state.flinch > 0,
     swallowing: state.swallow >= 0,
+    bites: state.bites,
+    biteLoudness: state.loud,
     tank: { ...T },
   };
 }

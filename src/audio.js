@@ -738,14 +738,18 @@ const CUES = {
       tone(a, dest, at + 0.06 + i * 0.05 + Math.random() * 0.03, { type: 'triangle', freq: 2200 + Math.random() * 3800, dur: 0.1 + Math.random() * 0.16, peak: 0.06 });
     }
   },
-  // The class pet (monster.js). These four are placeholders, synthesized until there are
-  // recordings: a swallow (one wet gulp, and the little squeak of something pleased with itself)
-  petGulp(a, dest, at) {
-    tone(a, dest, at, { type: 'sine', freq: 420, to: 110, dur: 0.16, peak: 0.45, attack: 0.01 });
-    noise(a, dest, at, { dur: 0.12, peak: 0.2, filter: 'lowpass', freq: 700, to: 250, attack: 0.01 });
-    tone(a, dest, at + 0.17, { type: 'sine', freq: 130, to: 300, dur: 0.1, peak: 0.3, attack: 0.01 });
-    voiced(a, dest, at + 0.34, { pitch: 520, contour: [1, 1.5], dur: 0.12, vowel: [900, 2200], peak: 0.12, attack: 0.01, breath: 0.1 });
+  // The class pet (monster.js). Its bite, every time it eats: something fed to it, a student, or
+  // the teacher. There is a recording of it (assets/sfx/petBite.mp3); this is what is heard
+  // without one. `loud` is how big the pet has got, 0 to 1: the bigger, the louder.
+  petBite(a, dest, at, { loud = 0.5 }) {
+    const k = 0.25 + 0.75 * loud;
+    noise(a, dest, at, { dur: 0.08, peak: 0.6 * k, filter: 'lowpass', freq: 1400, to: 300, attack: 0.003 });
+    tone(a, dest, at, { type: 'sine', freq: 180, to: 60, dur: 0.14, peak: 0.55 * k, attack: 0.004 });
+    tone(a, dest, at + 0.22, { type: 'sine', freq: 300, to: 70, dur: 0.3, peak: 0.5 * k, attack: 0.02 });
+    noise(a, dest, at + 0.22, { dur: 0.26, peak: 0.2 * k, filter: 'lowpass', freq: 500, to: 160, attack: 0.02 });
+    tone(a, dest, at + 0.6, { type: 'sine', freq: 90, to: 150, dur: 0.16, peak: 0.3 * k, attack: 0.02 });
   },
+  // (The next two are placeholders, synthesized until there are recordings.)
   // ...its tank cracking: one sharp tick, and the glass singing after it
   glassCrack(a, dest, at) {
     noise(a, dest, at, { dur: 0.05, peak: 0.6, filter: 'highpass', freq: 3000, q: 0.7, attack: 0.002 });
@@ -756,14 +760,6 @@ const CUES = {
     voiced(a, dest, at, { pitch: 150, contour: [0.8, 1.5, 1.3, 0.7], dur: 1.1, vowel: [760, 1250], peak: 0.5, attack: 0.05, breath: 0.5 });
     noise(a, dest, at, { dur: 1.1, peak: 0.22, filter: 'bandpass', freq: 500, to: 220, q: 0.8, attack: 0.08, hold: 0.5 });
     tone(a, dest, at, { type: 'sawtooth', freq: 70, to: 48, dur: 1.0, peak: 0.16, attack: 0.08, hold: 0.5 });
-  },
-  // ...and somebody going down it: the jaws shutting, and a swallow much too big for it
-  petChomp(a, dest, at) {
-    noise(a, dest, at, { dur: 0.08, peak: 0.6, filter: 'lowpass', freq: 1400, to: 300, attack: 0.003 });
-    tone(a, dest, at, { type: 'sine', freq: 180, to: 60, dur: 0.14, peak: 0.55, attack: 0.004 });
-    tone(a, dest, at + 0.22, { type: 'sine', freq: 300, to: 70, dur: 0.3, peak: 0.5, attack: 0.02 });
-    noise(a, dest, at + 0.22, { dur: 0.26, peak: 0.2, filter: 'lowpass', freq: 500, to: 160, attack: 0.02 });
-    tone(a, dest, at + 0.6, { type: 'sine', freq: 90, to: 150, dur: 0.16, peak: 0.3, attack: 0.02 });
   },
   // a door shut behind somebody who is not coming back
   slam(a, dest, at) {
