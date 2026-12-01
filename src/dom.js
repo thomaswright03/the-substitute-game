@@ -1,5 +1,6 @@
 // The page elements the game drives, and small DOM helpers.
 import { S } from './session.js';
+import { MASKED } from './mask.js';
 
 /**
  * The page element with this id. A missing element is a mistake in the page or the code, so it
@@ -67,6 +68,32 @@ export const el = {
  */
 export function setText(node, text) {
   if (node.textContent !== text) node.textContent = text;
+}
+
+/**
+ * Sets text that may have masked words in it (mask.js): each run of the masking character goes
+ * in a span of its own, drawn as a soft blurred bar. The word that was there is not in the page.
+ * @param {HTMLElement} node
+ * @param {string} text
+ */
+export function setMaskedText(node, text) {
+  if (node.textContent === text) return;
+  if (!text.includes(MASKED)) {
+    node.textContent = text;
+    return;
+  }
+  node.textContent = '';
+  for (const piece of text.split(new RegExp('(' + MASKED + '+)'))) {
+    if (!piece) continue;
+    if (piece[0] !== MASKED) {
+      node.append(document.createTextNode(piece));
+      continue;
+    }
+    const bar = document.createElement('span');
+    bar.className = 'masked';
+    bar.textContent = piece;
+    node.append(bar);
+  }
 }
 
 /**

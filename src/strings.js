@@ -567,6 +567,7 @@ const EN = {
       spaces: 'One word only: no spaces. What’s the hangman word?',
       short: 'Too short: it needs at least 3 letters.',
       long: 'Too long: 14 letters at most.',
+      rude: 'Not that one: it’s going up on the board. Pick another word.',
     },
     toBoard: 'Now go to the chalkboard and draw it up ({helpKey}).',
     toBoardTouch: 'Now go to the chalkboard and tap Draw it up.',
