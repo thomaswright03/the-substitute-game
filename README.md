@@ -457,6 +457,15 @@ stops dead when class starts, and starts from the top when the player comes back
 "Menu music" in Settings is its own level, a share of the main volume; the mute switch
 silences it too. The service worker leaves ranged requests like this one to the browser.
 
+The class laughing at Steve is a bed of sound, not a loop (`startBed` in `src/audio.js`, the
+plan and the numbers in `src/bed.js`): two or three voices at once, each a chain of pieces cut
+from the body of the laugh recording and cross-faded on equal-power curves, every piece from a
+different place in it and a little faster or slower than the last, staggered so that one voice
+is always at full strength. Together they are as loud as one copy, however many there are.
+The solo sets its level as the scene goes: it builds across the pelting, lifts when a tomato
+lands, and now and then the thrower's own laugh rings out from their desk. Fewer students in
+the room, a thinner and quieter bed.
+
 Pausing stops every sound of the period where it is, and resuming carries each one on from
 there: all of them are made on one audio context, which the pause suspends (the browser's
 speech voice has its own pause). While the game is paused only the interface makes a sound

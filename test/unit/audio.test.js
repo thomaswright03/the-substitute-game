@@ -18,6 +18,13 @@ class Param {
   exponentialRampToValueAtTime() { return this; }
 
   setTargetAtTime(v) { this.value = v; return this; }
+
+  setValueCurveAtTime(curve, at, over) {
+    this.curves = [...(this.curves || []), { from: curve[0], to: curve.at(-1), at, over }];
+    return this;
+  }
+
+  cancelScheduledValues() { return this; }
 }
 
 class Node {
@@ -35,7 +42,11 @@ class Node {
 
   disconnect() { this.outs.clear(); }
 
-  start() { this.ctx.started.push(this); }
+  start(at, offset) {
+    this.at = at;
+    this.offset = offset;
+    this.ctx.started.push(this);
+  }
 
   // (a stop asked for later on is the sound's own ending, not a silencing: the clock here never moves)
   stop(at) { if (at === undefined || at <= this.ctx.currentTime) this.stopped = true; }
@@ -128,7 +139,7 @@ globalThis.window = {
 globalThis.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
 // (one cue has a recording, so that a sound can be caught waiting for it to be read)
 globalThis.fetch = async (url) => (String(url).endsWith('manifest.json')
-  ? { ok: true, json: async () => ({ sounds: { knock: ['knock.mp3'] } }) }
+  ? { ok: true, json: async () => ({ sounds: { knock: ['knock.mp3'], laughBig: ['laughBig.mp3'] } }) }
   : { ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
 
 const tick = (ms = 0) => new Promise((done) => setTimeout(done, ms));
@@ -264,13 +275,98 @@ describe('sound, paused and thrown away', () => {
     audio.play('knock');
     assert.equal(main.started.length, started, 'it is waiting');
     audio.dropSounds();
-    for (const done of decoding.splice(0)) done(main.createBuffer(1, 800, 8000));
+    // (each recording comes out 8.9 seconds long: the length of the class's big laugh)
+    for (const done of decoding.splice(0)) done(main.createBuffer(1, 71200, 8000));
     await tick(20);
     assert.equal(main.started.length, started, 'the period it was for has gone');
     // in the next period the recording is ready, and plays
     audio.play('knock');
     assert.equal(main.started.length, started + 1);
     assert.ok(heardOn(main).includes(main.started.at(-1)));
+  });
+
+  test('a bed of laughter: three voices from the body of the recording, as loud together as one, and no loop', async () => {
+    const before = main.started.length;
+    const bed = audio.startBed('laughBig', [{ x: -2.6, z: -1.7 }, { x: 0, z: -1.7 }, { x: 2.6, z: -1.7 }], 0.8);
+    assert.deepEqual(audio.bedsNow().at(-1), { name: 'laughBig', lanes: 3, level: 0.8, pieces: audio.bedsNow().at(-1).pieces, over: false });
+    const first = main.started.slice(before);
+    assert.ok(first.length >= 2, `${first.length} pieces scheduled at the start`);
+    for (const piece of first) {
+      assert.equal(piece.kind, 'buffer');
+      assert.equal(piece.loop, undefined, 'nothing goes round and round');
+      assert.ok(reaches(piece));
+      // read from the body of the recording: not its attack, not its tail
+      assert.ok(piece.offset >= 0.89 && piece.offset < 6.94 - 3, `read from ${piece.offset}`);
+      assert.ok(piece.playbackRate.value >= 0.96 && piece.playbackRate.value <= 1.04);
+      // faded in and out on curves, not switched on and off
+      const shape = [...piece.outs][0];
+      assert.equal(shape.gain.curves.length, 2);
+      assert.ok(Math.abs(shape.gain.curves[0].from) < 1e-6 && Math.abs(shape.gain.curves[1].to) < 1e-6);
+      assert.ok(shape.gain.curves[1].over >= 1, 'a second or more to die away');
+      // ...into its lane, which carries a third of the power
+      const lane = [...shape.outs][0];
+      assert.ok(Math.abs(lane.gain.value - 0.8 / Math.sqrt(3)) < 1e-6);
+    }
+    assert.equal(new Set(first.map((p) => p.offset.toFixed(3))).size, first.length, 'each from a different place');
+    assert.equal(new Set(first.map((p) => [...[...p.outs][0].outs][0])).size, first.length, 'each in a lane of its own');
+
+    // the clock moves on, and more pieces are laid down ahead of it
+    main.currentTime += 6;
+    await tick(320);
+    const later = main.started.slice(before);
+    assert.ok(later.length >= first.length + 4, `${later.length} pieces after six seconds`);
+    assert.ok(audio.bedsNow().at(-1).pieces >= later.length);
+
+    // its level follows the scene
+    bed.set(1.1);
+    assert.equal(audio.bedsNow().at(-1).level, 1.1);
+    const lanes = new Set(later.map((p) => [...[...p.outs][0].outs][0]));
+    assert.equal(lanes.size, 3);
+    for (const lane of lanes) assert.ok(Math.abs(lane.gain.value - 1.1 / Math.sqrt(3)) < 1e-6);
+
+    // a pause: the clock stands still, and nothing more is laid down however long it lasts
+    audio.holdSounds(true);
+    const paused = main.started.length;
+    await tick(600);
+    assert.equal(main.started.length, paused);
+    audio.holdSounds(false);
+
+    // it ends when it is told to: every voice faded down together, and nothing new after
+    bed.stop(0.5);
+    assert.equal(audio.bedsNow().at(-1).over, true);
+    for (const lane of lanes) assert.equal(lane.gain.value, 0);
+    main.currentTime += 6;
+    await tick(320);
+    assert.equal(main.started.length, paused);
+    bed.set(1); // (too late to matter)
+    assert.equal(audio.bedsNow().at(-1).level, 1.1);
+  });
+
+  test('a bed is thrown away with its period, and one asked for during a pause is not begun', async () => {
+    const bed = audio.startBed('laughBig', [{ x: 0, z: 0 }, { x: 1, z: 0 }]);
+    assert.equal(audio.bedsNow().at(-1).over, false);
+    assert.ok(heardOn(main).length > 0);
+    audio.dropSounds();
+    assert.equal(audio.bedsNow().at(-1).over, true);
+    await tick(200); // (a quick fade, then it is gone)
+    assert.equal(heardOn(main).length, 0);
+    const after = main.started.length;
+    main.currentTime += 6;
+    await tick(320);
+    assert.equal(main.started.length, after, 'nothing of it is laid down in the new period');
+    bed.stop(1); // (harmless)
+
+    audio.holdSounds(true);
+    const refused = audio.audioState().refused;
+    const never = audio.startBed('laughBig', [{ x: 0, z: 0 }]);
+    assert.equal(main.started.length, after);
+    assert.equal(audio.audioState().refused, refused + 1);
+    never.set(0.5);
+    never.stop();
+    audio.holdSounds(false);
+    // and nobody to laugh is no bed at all
+    audio.startBed('laughBig', []);
+    assert.equal(main.started.length, after);
   });
 
   test('a line being said by the browser’s voice pauses mid-word and carries on', () => {

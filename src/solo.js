@@ -23,7 +23,8 @@ import { onTheirFeet, reachedStage } from './roam.js';
 import { walkAlong } from './principal.js';
 import { player } from './player.js';
 import { callsByVoice, onCallKey, onPhrase } from './call.js';
-import { play } from './audio.js';
+import { play, startBed } from './audio.js';
+import { bedSize } from './bed.js';
 import { speak } from './voice.js';
 import { PRINCIPAL_VOICE } from './clips.js';
 import { canvasTexture } from './textures.js';
@@ -44,9 +45,11 @@ const DESKS = { x: 0, z: (ROOM.rowsZ[0] + ROOM.rowsZ[1]) / 2 };
 const THROW_FROM = { x: 3.3, z: STAGE.z + 1.5 }; // where the principal plants himself to throw
 const VERDICT_AT = { x: DOOR.x + 0.2, z: ROOM.backZ - 1.6 };
 // about how long the principal takes to get the bags round (he walks it at 3.2 m/s)
-// the class goes on laughing from the end of the silence until the principal has his say: this
-// is only how long the sound is asked for, in case that never comes
-const LAUGH_AT_MOST = 150;
+// The class goes on laughing from the end of the silence until the principal has his say: one
+// continuous bed of it (audio.js), which breathes with the scene. How loud it is at each stage,
+// as a share of full; how much a tomato landing on him lifts it, and for how long; and how long
+// between one student's laugh ringing out over the rest and the next.
+const LAUGH = { opens: 0.8, bags: 0.86, pelt: [0.86, 1], collect: 0.92, lift: 0.28, swell: 0.4, dies: 0.9, burst: [1.3, 2.4] };
 const TOMATOES = 30; // in the air at once, at most
 const MARKS = 48; // splash marks that stay on him
 const FLOOR_MARKS = 40; // ...and on the floor round him
@@ -54,7 +57,7 @@ const MISSES = 0.24; // the share of tomatoes that go wide
 const SAUCE = new THREE.Color(0xb3160e);
 
 /** @typedef {'off' | 'offer' | 'coming' | 'play' | 'hush' | 'laugh' | 'bags' | 'pelt' | 'collect' | 'verdict' | 'leave' | 'done'} Stage */
-/** A tomato in the air. @typedef {{mesh: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3, t: number, dur: number, zone: Zone | null}} Flying */
+/** A tomato in the air (`by`: who threw it). @typedef {{mesh: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3, t: number, dur: number, zone: Zone | null, by: string}} Flying */
 /** Where on him a tomato lands. @typedef {'head' | 'chest' | 'legs' | 'left' | 'right'} Zone */
 /** How he holds his arms up against them: how far forward and how far apart his upper arms are, how bent his elbows, how hunched he is. @typedef {{up: number, out: number, bend: number, hunch: number, side: number}} Guard */
 
@@ -88,8 +91,11 @@ const show = {
   /** @type {Zone} */
   covering: 'head',
   flinch: 0,
-  /** @type {((fade?: number) => void) | null} stops the class laughing */
-  hush: null,
+  /** @type {import('./audio.js').Bed | null} the class laughing, for as long as it does */
+  laughs: null,
+  loud: 0, // how loud a full laugh is with this many of them in the room
+  excite: 0, // how worked up they are by what has just landed on him, 0 to 1
+  burstAt: 0, // when (by the show's clock) somebody's laugh may next ring out over the rest
   alone: false, // there is no class to laugh or throw: the principal sees to it by himself
 };
 
@@ -278,8 +284,8 @@ function throwers() {
   return STUDENTS.filter((s) => s.id !== WHO && !S.game.students[s.id].removed).map((s) => s.id);
 }
 
-/** @param {THREE.Object3D} hand @param {Zone | null} zone null: wide of him */
-function launch(hand, zone) {
+/** @param {THREE.Object3D} hand @param {Zone | null} zone null: wide of him @param {string} by who is throwing */
+function launch(hand, zone, by) {
   if (!props) return;
   const mesh = props.tomatoes.find((m) => !m.visible);
   if (!mesh) return;
@@ -294,7 +300,7 @@ function launch(hand, zone) {
   }
   mesh.visible = true;
   mesh.position.copy(from);
-  show.flying.push({ mesh, from, to, t: 0, dur: 0.5 + from.distanceTo(to) * 0.07, zone });
+  show.flying.push({ mesh, from, to, t: 0, dur: 0.5 + from.distanceTo(to) * 0.07, zone, by });
   show.thrown++;
 }
 
@@ -320,8 +326,10 @@ function flyTomatoes(dt) {
     f.mesh.visible = false;
     show.flying.splice(i, 1);
     play('splat', { from: f.to });
-    if (f.zone) struck(f.zone);
-    else splatFloor(f.to);
+    if (f.zone) {
+      struck(f.zone);
+      cheer(f.by);
+    } else splatFloor(f.to);
   }
 }
 
@@ -352,10 +360,45 @@ function unsettled() {
   }).map((s) => s.id);
 }
 
+// The class starts laughing at him: as many voices, and as loud, as there are of them to laugh,
+// spread across the desks.
+function startLaughing() {
+  stopLaughing();
+  const size = bedSize(throwers().length, STUDENTS.length - 1);
+  const across = size.lanes === 1 ? [0] : size.lanes === 2 ? [-1.7, 1.7] : [-2.6, 0, 2.6];
+  show.loud = size.level;
+  show.excite = 0;
+  show.burstAt = show.clock + LAUGH.burst[0];
+  show.laughs = startBed('laughBig', across.map((x) => ({ x: DESKS.x + x, z: DESKS.z })), size.level * LAUGH.opens);
+}
+
+/**
+ * The laughter follows the scene: `build` is how far along it has got (a share of full), and on
+ * top of that it is lifted by whatever has just hit him, and settles again.
+ * @param {number} build
+ * @param {number} dt
+ */
+function swellLaughter(build, dt) {
+  show.excite *= Math.exp(-dt / LAUGH.dies);
+  if (show.laughs) show.laughs.set(show.loud * build * (1 + LAUGH.swell * show.excite));
+}
+
+// One has landed on him: the room goes up a notch, and now and then whoever threw it is heard
+// laughing over the rest, from where they sit.
+/** @param {string} by */
+function cheer(by) {
+  if (!show.laughs) return;
+  show.excite = Math.min(1, show.excite + LAUGH.lift);
+  const thrower = world.students[by];
+  if (!thrower || show.clock < show.burstAt) return;
+  show.burstAt = show.clock + LAUGH.burst[0] + Math.random() * (LAUGH.burst[1] - LAUGH.burst[0]);
+  play(Math.random() < 0.65 ? 'laugh' : 'laughClass', { from: thrower.position, who: by, rate: 0.92 + Math.random() * 0.2 });
+}
+
 /** The class laughing at him stops (over `fade` seconds, or at once). @param {number} [fade] */
 function stopLaughing(fade) {
-  if (show.hush) show.hush(fade);
-  show.hush = null;
+  if (show.laughs) show.laughs.stop(fade);
+  show.laughs = null;
 }
 
 /** Attendance is done: next on the sheet is the solo. */
@@ -499,15 +542,16 @@ export function updateSolo(dt) {
         if (props) props.flute.visible = false;
         principalComesIn();
       } else {
-        // (it goes on, one laugh running into the next, while the principal comes in, the bags go
-        // out and the tomatoes fly: until he has his say at the door)
-        show.hush = play('laughBig', { from: DESKS, loop: true, dur: LAUGH_AT_MOST, fadeIn: 0.5, fadeOut: 2 });
+        // (it goes on, without a break, while the principal comes in, the bags go out and the
+        // tomatoes fly: until he has his say at the door)
+        startLaughing();
         go('laugh');
       }
     }
   } else if (stage === 'laugh') {
     lookTo(DESKS, dt);
     laughAtHim();
+    swellLaughter(LAUGH.opens, dt);
     droop(g, Math.min(1, show.t / 1.5));
     if (props) props.flute.visible = show.t < 2;
     if (show.t >= SECONDS.laugh) principalComesIn();
@@ -515,6 +559,7 @@ export function updateSolo(dt) {
     lookTo(p.position, dt);
     droop(g, 1);
     laughAtHim();
+    swellLaughter(LAUGH.bags, dt);
     partsOf(p).mixer.update(dt);
     const there = walkAlong(p, show.path, 3.2, dt);
     for (const id of throwers()) if (Math.abs(deskPosition(S.game.seats[id]).x - p.position.x) < 0.6 && Math.abs(p.position.z - BETWEEN_ROWS) < 0.3) giveBag(id);
@@ -530,6 +575,8 @@ export function updateSolo(dt) {
     lookTo(g.position, dt);
     face(p, g.position);
     laughAtHim();
+    // (it builds as the tomatoes go on landing)
+    swellLaughter(LAUGH.pelt[0] + (LAUGH.pelt[1] - LAUGH.pelt[0]) * Math.min(1, show.t / peltSeconds()), dt);
     pelt(dt, p);
     if (show.t >= peltSeconds() && !show.flying.length) {
       setWalking(p, true);
@@ -540,6 +587,7 @@ export function updateSolo(dt) {
   } else if (stage === 'collect' && p) {
     lookTo(p.position, dt);
     hold(g, dt);
+    swellLaughter(LAUGH.collect, dt);
     partsOf(p).mixer.update(dt);
     const there = walkAlong(p, show.path, 4.2, dt);
     if (props) for (const id of [...props.bags.keys()]) if (Math.abs(deskPosition(S.game.seats[id]).x - p.position.x) < 0.6) takeBag(id);
@@ -602,15 +650,15 @@ function peltSeconds() {
 function pelt(dt, p) {
   const g = world.students[WHO];
   const zones = /** @type {Zone[]} */ (['head', 'chest', 'chest', 'legs', 'left', 'right']);
-  /** @param {THREE.Object3D} thrower */
-  const fling = (thrower) => launch(partsOf(thrower).hand, Math.random() < MISSES ? null : zones[Math.floor(Math.random() * zones.length)]);
+  /** @param {THREE.Object3D} thrower @param {string} by */
+  const fling = (thrower, by) => launch(partsOf(thrower).hand, Math.random() < MISSES ? null : zones[Math.floor(Math.random() * zones.length)], by);
   if (show.t < peltSeconds()) {
     for (const [id, at] of show.next) {
       if (show.t < at) continue;
       if (show.alone) {
         // (as many as a slow frame owes him, within reason)
         let due = at;
-        for (let i = 0; i < ALONE.perFrame && show.t >= due; i++, due += ALONE.every) fling(p);
+        for (let i = 0; i < ALONE.perFrame && show.t >= due; i++, due += ALONE.every) fling(p, 'principal');
         show.next.set(id, Math.max(due, show.t - ALONE.every));
         show.arms.set(id, 0);
         continue;
@@ -619,7 +667,7 @@ function pelt(dt, p) {
       const thrower = id === 'principal' ? p : world.students[id];
       if (!thrower || (id !== 'principal' && S.game.students[id].removed)) continue;
       show.arms.set(id, 0);
-      fling(thrower);
+      fling(thrower, id);
     }
   }
   // each thrower's arm: up and over as it goes, then back down (his, alone, as fast as he throws)

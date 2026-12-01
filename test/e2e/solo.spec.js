@@ -62,12 +62,31 @@ test('Steve is called up, plays, is laughed at, pelted with tomatoes and told wh
   await hooks(page, (s) => s.holdTime());
   const until = (stage) => hooks(page, (s, want) => s.runSolo(want), stage);
   expect((await until('laugh')).stage).toBe('laugh');
-  expect(await hooks(page, (s) => s.audio.cues())).toContain('laughBig');
+  // the class laughs: not one recording going round, but a bed of it, three voices across the desks
+  expect(await hooks(page, (s) => s.audio.cues())).toContain('laughBigBed');
+  expect(await hooks(page, (s) => s.audio.cues())).not.toContain('laughBig');
+  const bed = () => hooks(page, (s) => s.audio.beds().at(-1));
+  const opening = await bed();
+  expect(opening).toMatchObject({ name: 'laughBig', lanes: 3, over: false });
+  expect(opening.level).toBeCloseTo(0.8, 2);
+  expect(opening.pieces).toBeGreaterThanOrEqual(1);
+  expect(await hooks(page, (s) => s.audio.beds().length)).toBe(1);
   // the principal, and a bag on every other desk
   const pelting = await until('pelt');
   expect(pelting.bags).toBe(7);
   expect(await hooks(page, (s) => s.world.principal.visible)).toBe(true);
+  // as the tomatoes land the laughter swells with them, and somebody is heard over the rest
+  await hooks(page, (s) => s.runSolo('never', 6));
+  const pelted = await bed();
+  expect(pelted.over).toBe(false);
+  expect(pelted.level, 'lifted by what has just hit him').toBeGreaterThan(1);
+  const during = await hooks(page, (s) => s.audio.cues());
+  expect(during.filter((cue) => cue === 'laugh' || cue === 'laughClass').length).toBeGreaterThanOrEqual(1);
+  // (one bed for the whole scene: nothing was started again)
+  expect(await hooks(page, (s) => s.audio.beds().length)).toBe(1);
   const after = await until('verdict');
+  // ...and at the verdict it has all stopped together
+  expect((await bed()).over).toBe(true);
   expect(after.thrown).toBeGreaterThan(40);
   expect(after.hits).toBeGreaterThan(25);
   // every one that hit him left its mark on him, and the ones that missed are on the floor;
@@ -166,6 +185,7 @@ test('with nobody left in the room nobody laughs: the principal does all the thr
   const heard = await hooks(page, (s) => s.audio.cues());
   expect(heard).toContain('splat');
   expect(heard.filter((cue) => cue.startsWith('laugh'))).toEqual([]);
+  expect(await hooks(page, (s) => s.audio.beds())).toEqual([]);
 
   // then what he always does: stops at the door, says it, and goes
   await hooks(page, (s) => s.runSolo('leave', 1.5));
