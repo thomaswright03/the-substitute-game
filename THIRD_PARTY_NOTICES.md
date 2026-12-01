@@ -172,6 +172,26 @@ The shot itself and the sounds of things being thrown were supplied by the game'
 - `throw-1.mp3` to `throw-4.mp3`: the four sounds of "Throw (Fast Passing Object) - Sound Effect
   for editing", supplied by the game's owner. Cut apart, faded at their ends and saved in mono.
 
+Seven more effects, added on 2026-11-30, are from Freesound: each was checked on its own page as
+Creative Commons 0 and cut from the page's high-quality MP3 preview, and each was chosen by the
+repository owner, who listened to it there.
+
+- `engine.mp3`: "Big Block V8 Rev.mp3" (freesound.org/s/127980), uploader Henaway. The first 3.4
+  seconds, faded at the end, made quieter and saved in mono.
+- `sizzle.mp3`: "Sizzle.wav" (freesound.org/s/234124), uploader CHEATSman115. Made quieter, faded
+  at the end.
+- `spell.mp3`: "Magic Spell 09.wav" (freesound.org/s/523204), uploader LilMati. Played at half
+  speed (an octave lower and twice as long), made quieter and saved in mono.
+- `portalOpen.mp3` and `portalShut.mp3`: "Retro, Portal Opens Up or Closes.wav"
+  (freesound.org/s/659369), uploader LilMati. Played at a quarter of its speed (two octaves lower)
+  and made quieter; the closing is the same thing backwards, its last 1.8 seconds.
+- `phoneRing.mp3`: "Ringtone: GVC desk phone" (freesound.org/s/345808), uploader knufds. The ends
+  of two of its rings, a short gap between them, played at 0.8 of their speed (about four
+  semitones lower): four seconds in all, which is how long a call rings before somebody comes.
+- `hoof.mp3`: "Horse Clip Clopping Downhill (stereo)" (freesound.org/s/182504), uploader swiftoid.
+  Seconds 8 to 11 of it, cut from just before one hoof-fall to just before another so that it
+  goes round without a join, and saved in mono.
+
 The class pet's bite was supplied by the game's owner on 2026-11-30 (its source and licence are
 not recorded here).
 

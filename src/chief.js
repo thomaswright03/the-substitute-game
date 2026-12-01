@@ -25,7 +25,7 @@ import { canvasTexture } from './textures.js';
 import { visitorSays } from './shout.js';
 import { pushLog } from './log.js';
 import { t } from './strings.js';
-import { play } from './audio.js';
+import { heard, setLoop, stopLoop } from './audio.js';
 
 const LINES = 6;
 const SECONDS = { line: 3.9, turn: 0.9, nod: 1.6 };
@@ -38,9 +38,11 @@ const AISLE = (ROOM.colsX[0] + ROOM.colsX[1]) / 2;
 const NECK_UP = -0.95, NECK_DOWN = 0.3; // radians: the horse's neck, carried, and down to a desk
 // when, in lines of the speech, the horse loses interest, takes something, and is done chewing
 const HORSE = { looks: 1.4, takes: 2.3, done: 4.6 };
+// its hooves: a few seconds of a real horse on a road, cut to go round from one hoof-fall to another (audio.js, assets/sfx/hoof.mp3)
+const HOOVES = 'hoof';
 
 /** @typedef {'in' | 'turn' | 'speak' | 'nod' | 'out' | 'gone'} Phase */
-/** @type {{phase: Phase, t: number, said: number, path: {x: number, z: number}[], via: 'door' | 'breach', ate: string | null | undefined, clop: number, doffed: boolean, entered: boolean, from: number} | null} */
+/** @type {{phase: Phase, t: number, said: number, path: {x: number, z: number}[], via: 'door' | 'breach', ate: string | null | undefined, doffed: boolean, entered: boolean, from: number} | null} */
 let visit = null;
 /** @type {{horse: THREE.Group, neck: THREE.Object3D, head: THREE.Object3D, legs: {upper: THREE.Object3D, lower: THREE.Object3D, front: boolean}[], tail: THREE.Object3D, ears: THREE.Object3D[], man: THREE.Object3D} | null} */
 let cast = null;
@@ -239,7 +241,7 @@ function start() {
   const c = theCast();
   const via = breachOpen() ? 'breach' : 'door';
   const mid = (BREACH.x0 + BREACH.x1) / 2;
-  visit = { phase: 'in', t: 0, said: 0, path: [], via, ate: undefined, clop: 0, doffed: false, entered: false, from: 0 };
+  visit = { phase: 'in', t: 0, said: 0, path: [], via, ate: undefined, doffed: false, entered: false, from: 0 };
   // in by the hole in the wall, if there is one; if not, by the door like anybody else
   if (via === 'breach') {
     c.horse.position.set(mid, 0, ROOM.backZ + 2.6);
@@ -298,11 +300,9 @@ function update(dt) {
   if (riding) {
     const there = walkAlong(c.horse, v.path, TROT, dt);
     if (v.via === 'door') setDoorOpen(1);
-    v.clop -= dt;
-    if (v.clop <= 0 && dt > 0) {
-      v.clop = 0.29;
-      play('hoof', { from: c.horse.position });
-    }
+    // its hooves, for as long as it is on the move: heard from where it is (and not at all while everything is held still)
+    const h = heard(c.horse.position, null);
+    setLoop(HOOVES, { gain: dt > 0 ? Math.min(1, h.gain) : 0, pan: h.pan, cutoff: 20000, at: 0 });
     if (v.phase === 'in' && c.horse.position.z < ROOM.backZ - 0.6 && !v.entered) {
       v.entered = true;
       pushLog(t(v.via === 'breach' ? 'log.chiefInByHole' : 'log.chiefInByDoor'));
@@ -360,6 +360,8 @@ function update(dt) {
     }
     return;
   }
+  // (standing, it is quiet)
+  if (!riding) stopLoop(HOOVES);
   pose(v.t, riding, neck, chew, duck);
 }
 
@@ -367,6 +369,7 @@ function update(dt) {
 function leave() {
   if (!visit) return;
   visit.phase = 'gone';
+  stopLoop(HOOVES);
   if (cast) cast.horse.visible = false;
   if (visit.doffed) doffSombreros(false);
   visit.doffed = false;
@@ -382,6 +385,7 @@ function skip() {
 
 function reset() {
   if (visit && visit.doffed) doffSombreros(false);
+  stopLoop(HOOVES);
   visit = null;
   if (cast) cast.horse.visible = false;
 }
