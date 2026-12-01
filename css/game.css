@@ -793,6 +793,7 @@ body.touch .pausePanel .hint { display: none; }
 .stage.cutscene :is(.attendancePanel, .actions, .hint, .crosshair, .prompt, .threatCue) { visibility: hidden; }
 /* ...unless the visitor is one that can be shot at, and there is a pistol to do it with */
 .stage.cutscene.fightBack :is(.crosshair, #actFire) { visibility: visible; }
+.stage.cutscene.throwBack :is(.crosshair, #actPelt) { visibility: visible; }
 /* and when even the lights have gone, there is nothing to read either */
 .stage.blackout :is(.hud, .bottomBar, .topStack, .studentLayer, .speechBubble, .noteCard, .heardPill) { visibility: hidden; }
 @keyframes hitShake {

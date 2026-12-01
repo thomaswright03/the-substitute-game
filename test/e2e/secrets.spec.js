@@ -275,6 +275,118 @@ test('with the pistol in hand, a student can be shot during his visit, and a rou
   expect(await hooks(page, (s) => s.game.outcome.reason)).toBe('tripleT');
 });
 
+test('during his visit things can still be thrown: off Triple T they bounce and he turns to look, a student takes it as ever, one he has laid out feels nothing, and it ends the way it ends', async ({ page }) => {
+  test.slow();
+  await fakeMicrophone(page);
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  // (a pistol in the right hand, and the attendance sheet in the left)
+  await hooks(page, (s) => { s.holdTime(); s.rules.takeGun(s.game); });
+  const frames = (ms, n = 1) => hooks(page, async (s, [each, times]) => { for (let i = 0; i < times; i++) await s.advance(each); }, [ms, n]);
+  // plays on, a tenth of a second at a time, until the log says so (or two seconds have gone)
+  const until = (text) => hooks(page, async (s, words) => {
+    for (let i = 0; i < 20 && !document.getElementById('log').textContent.includes(words); i++) await s.advance(100);
+  }, text);
+  const pelts = () => page.locator('#log div', { hasText: 'You pelt' }).count();
+  await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  await page.evaluate(() => window.__mic.say('triple tea is in the house'));
+  await frames(250, 12);
+  expect(await hooks(page, (s) => s.tripleT().act)).toBe('knock');
+  await expect(page.locator('#stage')).not.toHaveClass(/throwBack/);
+
+  // the door goes, and there he is in the doorway: something to throw at, so the crosshairs are back
+  await hooks(page, async (s) => {
+    for (let i = 0; i < 90 && s.tripleT().act === 'knock'; i++) await s.advance(250);
+  });
+  await frames(250, 1);
+  expect(await hooks(page, (s) => s.tripleT())).toMatchObject({ act: 'hunting', floored: [], after: null });
+  await expect(page.locator('#stage')).toHaveClass(/throwBack/);
+  await expect(page.locator('#crosshair')).toBeVisible();
+
+  // the pistol, thrown at him from a little to one side: it is a thing thrown, not a shot
+  const upright = await hooks(page, (s) => ({ lean: s.scene.getObjectByName('tripleT').rotation.x, yaw: s.scene.getObjectByName('tripleT').rotation.y }));
+  const heard = (await hooks(page, (s) => s.audio.cues())).length;
+  await hooks(page, async (s) => {
+    const him = s.tripleT().at;
+    s.lookAt(him.x, 1.05, him.z, him.x + 0.9, him.z - 3.2);
+    await s.advance(0);
+    await s.advance(0);
+  });
+  await page.keyboard.press('t');
+  await until('You hit Triple T');
+  await frames(100, 2);
+  const hit = await hooks(page, (s, n) => ({
+    now: s.tripleT(),
+    lean: s.scene.getObjectByName('tripleT').rotation.x,
+    yaw: s.scene.getObjectByName('tripleT').rotation.y,
+    gun: { ...s.game.gun },
+    where: s.gun().where,
+    pelts: s.game.counters.pelts,
+    cues: s.audio.cues().slice(n),
+  }), heard);
+  await expect(page.locator('#log')).toContainText('You hit Triple T with the pistol. It bounces off him. He rocks back, turns, and looks at you.');
+  // he rocks back, and turns toward the teacher; he is after whoever he was after (nobody yet), and still hunting
+  expect(hit.now).toMatchObject({ act: 'hunting', floored: [], after: null });
+  expect(hit.lean).toBeLessThan(upright.lean - 0.1);
+  expect(Math.abs(hit.yaw - upright.yaw)).toBeGreaterThan(0.1);
+  expect(hit.gun).toEqual({ held: false, rounds: 6 });
+  expect(hit.where).toBe('thrown');
+  expect(hit.pelts).toBe(0);
+  expect(hit.cues).toContain('bonk');
+  // (no shot, and none of what a shot does to him)
+  expect(hit.cues).not.toContain('gunshot');
+  expect(hit.cues).not.toContain('stinger');
+  await expect(page.locator('#log')).not.toContainText('Now it is you he wants');
+  // it fell where it bounced off him, and he is upright again in a moment
+  await frames(100, 12);
+  const after = await hooks(page, (s) => ({ lean: s.scene.getObjectByName('tripleT').rotation.x, lying: s.thrown().lying.map((l) => l.item), flying: s.thrown().flying.length, act: s.tripleT().act }));
+  expect(after).toEqual({ lean: upright.lean, lying: ['gun'], flying: 0, act: 'hunting' });
+
+  // a student, as they run from him: hit as at any other time
+  const runner = await hooks(page, async (s) => {
+    const now = s.tripleT();
+    const id = s.game.roster.map((r) => r.id).find((who) => !now.floored.includes(who) && who !== now.after && !s.game.students[who].removed);
+    s.game.stash.push('apple');
+    const head = s.world.students[id].userData.headWorld;
+    s.lookAt(head.x, head.y - 0.3, head.z, head.x + (head.x > 0 ? -1.1 : 1.1), head.z);
+    await s.advance(0);
+    await s.advance(0);
+    return { id, name: s.game.roster.find((r) => r.id === id).name };
+  });
+  await page.keyboard.press('t');
+  await until('You pelt ' + runner.name);
+  await expect(page.locator('#log')).toContainText('You pelt ' + runner.name + ' with an apple. Bonk!');
+  expect(await hooks(page, (s, id) => ({ pelts: s.game.counters.pelts, floored: s.tripleT().floored.includes(id), act: s.tripleT().act }), runner.id)).toEqual({ pelts: 1, floored: false, act: 'hunting' });
+  expect(await pelts()).toBe(1);
+
+  // one he has laid out: what is thrown at them now is thrown at nobody
+  await hooks(page, async (s) => {
+    for (let i = 0; i < 160 && !s.tripleT().floored.length && s.tripleT().act === 'hunting'; i++) await s.advance(250);
+  });
+  const down = await hooks(page, async (s) => {
+    const id = s.tripleT().floored[0];
+    if (!id) return null;
+    s.game.stash.length = 0;
+    s.game.stash.push('eraser');
+    const head = s.world.students[id].userData.headWorld || s.world.students[id].position;
+    s.lookAt(head.x, Math.max(0.2, head.y), head.z, head.x + (head.x > 0 ? -1.1 : 1.1), head.z);
+    await s.advance(0);
+    await s.advance(0);
+    return id;
+  });
+  expect(down).not.toBe(null);
+  await page.keyboard.press('t');
+  await frames(100, 12);
+  expect(await hooks(page, (s) => ({ pelts: s.game.counters.pelts, stash: s.game.stash }))).toEqual({ pelts: 1, stash: [] });
+  expect(await pelts()).toBe(1);
+
+  // and none of it has kept him from his business: it ends the way it always ends
+  await playToTheEnd(page);
+  await expect(page.locator('#endTitle')).toHaveText('Triple T Was in the House');
+  expect(await hooks(page, (s) => s.game.outcome.reason)).toBe('tripleT');
+});
+
 test('saying the words brings Triple T through the door, and nobody is left standing', async ({ page }) => {
   test.slow();
   await fakeMicrophone(page);

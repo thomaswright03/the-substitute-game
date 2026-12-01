@@ -335,6 +335,7 @@ export default {
     buttonShoutAt: 'Dire le nom de {name}',
     buttonCallUp: 'Appeler quelqu’un',
     buttonAskGun: 'Lui demander son pistolet',
+    buttonAskBullets: 'Lui demander des balles',
     lines: [
       'Me voilà, bien là !',
       'Toujours en vie. Et hélas debout.',
@@ -355,6 +356,8 @@ export default {
     windowBroken: 'Il n’y a plus de vitre',
     askGun: 'Lui demander son pistolet',
     askGunVoice: 'Dites « Je peux l’avoir ? »',
+    askBullets: 'Lui demander des balles',
+    askBulletsVoice: 'Dites « Encore des balles »',
     fire: 'Tirer sur {name}',
     drawBoard: 'Le dessiner au tableau',
     callOn: 'Interroger {name}',
@@ -497,6 +500,8 @@ export default {
   },
   gun: {
     sure: ['Bien sûr. Je ne m’en servais pas.', 'Faites-vous plaisir.', 'C’était pour les crampes. Mais d’accord.'],
+    reload: ['Donnez-le-moi.', 'Bien sûr. Passez-le-moi.', 'Donnez. J’en ai plein.'],
+    full: ['Il est plein.', 'Celui-là est déjà plein, l’ami.'],
   },
   solo: {
     offerVoice: 'Suite du programme : le solo de flûte de Steve. Dites « Steve, viens ».',
@@ -606,6 +611,9 @@ export default {
     gunOutside: 'Dehors, l’homme au pistolet tire en l’air.',
     gunAsked: 'Vous demandez son pistolet à l’homme à la fenêtre. « {line} »',
     gunTaken: 'Il vous le passe par la fenêtre. Vous avez un pistolet : {count} balles.',
+    gunHandedOut: 'Vous demandez des balles et lui passez le pistolet par la fenêtre. « {line} »',
+    gunReloaded: 'Il vous le rend chargé : {count} balles.',
+    gunFull: 'Vous demandez des balles. « {line} »',
     gunHit: 'PAN ! {name} tombe par terre, et y reste jusqu’à la fin du cours.',
     gunMissed: 'PAN ! Raté : personne n’est touché.',
     gunTripleT: 'PAN ! Triple T vacille en arrière. Maintenant, c’est vous qu’il veut.',
@@ -681,6 +689,7 @@ export default {
     slapFumes: '{name} ne faisait même rien et est furieux.',
     pelt: 'Vous lancez {item} sur {name}. Boum !',
     thrownMissed: 'Vous lancez {item}. Personne n’est touché, et l’objet reste là où il tombe.',
+    peltTripleT: 'Vous touchez Triple T avec {item}. Ça rebondit sur lui. Il vacille, se retourne et vous regarde.',
     peltFumes: '{name} ne faisait même rien et n’est pas content.',
     pickedUp: 'Vous ramassez {item}. Gardez-le pour le renvoyer.',
     sheetPicked: 'Vous prenez la feuille d’appel. Il est temps de faire l’appel.',

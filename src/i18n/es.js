@@ -335,6 +335,7 @@ export default {
     buttonShoutAt: 'Decir el nombre de {name}',
     buttonCallUp: 'Llamar a alguien',
     buttonAskGun: 'Pedirle la pistola',
+    buttonAskBullets: 'Pedirle más balas',
     lines: [
       '¡Presente y a la orden!',
       'Con vida y, por desgracia, sin dormir.',
@@ -357,6 +358,8 @@ export default {
     windowBroken: 'Ya no tiene cristal',
     askGun: 'Pedirle la pistola',
     askGunVoice: 'Di «¿Me das eso?»',
+    askBullets: 'Pedirle más balas',
+    askBulletsVoice: 'Di «Más balas»',
     fire: 'Disparar a {name}',
     sit: 'Sentarte en tu mesa',
     standUp: 'Levantarte',
@@ -497,6 +500,8 @@ export default {
   },
   gun: {
     sure: ['Claro. No la estaba usando.', 'Toda tuya.', 'Era para los cólicos. Pero vale.'],
+    reload: ['Trae, dámela.', 'Claro. Pásamela.', 'Dámela. Tengo de sobra.'],
+    full: ['Está llena.', 'Esa ya está llena, colega.'],
   },
   solo: {
     offerVoice: 'Lo siguiente del plan: el solo de flauta de Steve. Di «Steve, sube».',
@@ -606,6 +611,9 @@ export default {
     gunOutside: 'Fuera, el hombre de la pistola dispara al aire.',
     gunAsked: 'Le pides la pistola al hombre de la ventana. «{line}»',
     gunTaken: 'Te la pasa por la ventana. Tienes una pistola: {count} balas.',
+    gunHandedOut: 'Pides más balas y le pasas la pistola por la ventana. «{line}»',
+    gunReloaded: 'Te la devuelve cargada: {count} balas.',
+    gunFull: 'Pides más balas. «{line}»',
     gunHit: '¡PUM! {name} cae al suelo, y ahí se queda el resto de la clase.',
     gunMissed: '¡PUM! Fallas: no le das a nadie.',
     gunTripleT: '¡PUM! Triple T se tambalea hacia atrás. Ahora es a ti a quien quiere.',
@@ -681,6 +689,7 @@ export default {
     slapFumes: '{name} ni siquiera estaba haciendo nada y está furioso.',
     pelt: 'Le lanzas {item} a {name}. ¡Toc!',
     thrownMissed: 'Lanzas {item}. No le da a nadie y se queda donde cae.',
+    peltTripleT: 'Le das a Triple T con {item}. Rebota en él. Se tambalea, se gira y te mira.',
     peltFumes: '{name} ni siquiera estaba haciendo nada y no está contento.',
     pickedUp: 'Recoges {item}. Guárdalo para devolverlo.',
     sheetPicked: 'Coges la hoja de asistencia. Hora de pasar lista.',
