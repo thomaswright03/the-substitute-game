@@ -3,7 +3,8 @@
 // Oxlong" is on the list, word for word, the way the microphone tends to hear it (hearing.js
 // keeps those spellings). So the list has to hold everything the game may want to make out:
 //  - the students' names and the ways they are misheard, as whole phrases;
-//  - the lines the teacher reads or says word for word (the notes, "go sit down"), as phrases;
+//  - the lines the teacher reads or says word for word (the notes, "go sit down") and the usual
+//    ways of asking for something ("can I have that"), as phrases;
 //  - every word in the game's own text, in the language being played: what the teacher is asked
 //    to say is always written somewhere on the screen, and what the class says, coming back out
 //    of the loudspeakers, is then heard as itself and not as somebody's name;
@@ -36,6 +37,16 @@ const EVERYDAY = {
     may shall borrow hold lend toss throw gimme hand pass gun pistol bullet bullets ammo ammunition rounds shells cartridges
     reload reloaded reloading refill load fill top empty clip mag magazine another out
     triple t tee tea in the house steve steven stephen come on up solo flute play stage front`,
+};
+
+// What the teacher is most likely to say to get something: listened for whole, which is much
+// surer than word by word ("can I have that" otherwise comes out now and then as "can I have
+// dead"). The matchers take many more ways of putting it (asking.js, hearing.js, solo.js); these
+// are the ones the game itself suggests.
+/** @type {Record<string, string[]>} */
+const SAID_OFTEN = {
+  en: ['can i have that', 'could i have that', 'can i have it', 'can i have the gun', 'give me that', 'give me the gun', 'hand it over',
+    'more bullets', 'i need more bullets', 'reload it', 'triple t', 'triple t in the house', 'steve come on up', 'come on up steve'],
 };
 
 // Sound-alikes of one word that are too close to a word said all day long to be listened for by
@@ -96,6 +107,7 @@ export function vocabulary(language) {
   };
   for (const student of STUDENTS) phrase(student.name);
   for (const heard of heardAs()) phrase(heard);
+  for (const line of SAID_OFTEN[language] || []) phrase(line);
   for (const key of SAID_WHOLE) {
     // (a clause at a time: a line read out is rarely read in one breath)
     for (const line of textsIn(at(table, key))) for (const clause of line.split(/[,.;:!?¡¿]+/)) phrase(clause);

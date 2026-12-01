@@ -41,6 +41,10 @@ describe('the words the desktop application listens for', () => {
     for (const note of ENGLISH.note.texts) assert.ok(canBeHeard(english, note), note);
   });
 
+  test('the usual ways of asking for something are on it whole', () => {
+    for (const line of ['can i have that', 'give me that', 'more bullets', 'triple t', 'steve come on up']) assert.ok(english.includes(line), line);
+  });
+
   test('what the game waits to hear can all be heard', () => {
     // (each of these is something a matcher in the game answers to: said with words that are
     // not on the list, the recogniser could never write it down)
