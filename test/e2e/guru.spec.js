@@ -24,6 +24,9 @@ const FIX = 'So fix your lives. Starting now. Delete TikTok. Fire your parents. 
 const CLOSE = 'Because if you don’t, you’ll end up exactly like that man over there. A substitute teacher. No Bugatti. No business empire. No women. And worst of all... hourly wages.';
 // the music in his car: how it is heard from the corridor, at its top, and under his voice
 const MUSIC = { outside: 0.11, muffled: 520, top: 0.85, under: 0.17, clear: 20000 };
+// ...and where in its recording it has to be: the downbeat that lands on the wall, 11.73 s into
+// the cut the game ships, with ten seconds of lead-in before it
+const THEME = { burst: 11.73, lead: 10, start: 1.73 };
 const theme = (page) => hooks(page, (s) => ({ loop: s.loop('guruTheme'), at: s.guru().theme.at, phase: s.guru().phase }));
 
 async function begin(page) {
@@ -76,19 +79,27 @@ test('line 1: a supercar comes through the back wall, the motivational speaker l
   expect(await hooks(page, (s) => ({ phase: s.guru().phase, open: s.breach().open, visit: s.game.phone.visit })))
     .toEqual({ phase: 'coming', open: false, visit: 1 });
   // his music is heard before he is seen: quiet and muffled, as the crowd is through shut windows,
-  // and started far enough into the recording for its fiftieth second to arrive with the car
+  // and started far enough into the recording for its downbeat to arrive with the car
   const far = await theme(page);
-  expect(far.loop).toMatchObject({ cutoff: MUSIC.muffled, at: 44 });
+  expect(far.loop.cutoff).toBe(MUSIC.muffled);
+  expect(far.loop.at).toBeCloseTo(THEME.start, 5);
   expect(far.loop.gain).toBeCloseTo(MUSIC.outside / 2, 5);
-  expect(far.at).toBe(44);
-  expect(await hooks(page, (s) => s.guru().theme)).toMatchObject({ burst: 50, start: 44, coming: 6 });
+  expect(far.at).toBeCloseTo(THEME.start, 5);
+  const cue = await hooks(page, (s) => s.guru().theme);
+  expect(cue.burst).toBe(THEME.burst);
+  expect(cue.coming).toBe(THEME.lead);
+  expect(cue.start).toBeCloseTo(THEME.start, 5);
+  // (the recording is the one the game ships, and is listed for this cue)
+  const listed = await page.evaluate(() => fetch('assets/sfx/manifest.json').then((r) => r.json()).then((m) => m.sounds.guruTheme));
+  expect(listed).toEqual(['guruTheme.mp3']);
+  expect((await page.request.get('/assets/sfx/guruTheme.mp3')).ok()).toBe(true);
   await hooks(page, (s) => s.runVisit((t) => t >= 3));
   const nearer = await theme(page);
   expect(nearer.phase).toBe('coming');
   expect(nearer.loop.cutoff).toBe(MUSIC.muffled);
   expect(nearer.loop.gain).toBeGreaterThan(far.loop.gain);
   expect(nearer.loop.gain).toBeLessThanOrEqual(MUSIC.outside);
-  expect(nearer.at).toBeCloseTo(47, 1);
+  expect(nearer.at).toBeCloseTo(THEME.start + 3, 1);
 
   // through the wall
   await until(page, { phase: 'burst' });
@@ -99,10 +110,10 @@ test('line 1: a supercar comes through the back wall, the motivational speaker l
   }));
   expect(burst.breach.open).toBe(true);
   expect(burst.cues).toEqual(expect.arrayContaining(['engine', 'crash', 'glass']));
-  // the wall goes, and the music with it: unmuffled, at its top, at the fiftieth second of the recording
+  // the wall goes, and the music with it: unmuffled, at its top, on that downbeat
   const hit = await theme(page);
-  expect(hit.loop).toMatchObject({ gain: MUSIC.top, cutoff: MUSIC.clear, at: 50 });
-  expect(Math.abs(hit.at - 50)).toBeLessThan(0.051);
+  expect(hit.loop).toMatchObject({ gain: MUSIC.top, cutoff: MUSIC.clear, at: THEME.burst });
+  expect(Math.abs(hit.at - THEME.burst)).toBeLessThan(0.051);
   expect(burst).toMatchObject({ wall: 'ShapeGeometry', trim: false, rubble: true });
   expect(burst.car.visible).toBe(true);
 

@@ -2,6 +2,7 @@
 // each takes, and where his car's music has to start for the chosen bar to land on the wall.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, statSync } from 'node:fs';
 import { lectureScript, lineSeconds, themeStart } from '../../src/lecture.js';
 import { LANGUAGES } from '../../src/strings.js';
 import { seeded } from './helpers.js';
@@ -71,5 +72,20 @@ describe('the music in his car', () => {
     assert.equal(themeStart(50, 80), 0);
     assert.equal(themeStart(50, -3), 50);
     assert.equal(themeStart(0, 6), 0);
+    // (as the game has it: the downbeat 11.73 s into its recording, and ten seconds of lead-in)
+    assert.ok(Math.abs(themeStart(11.73, 10) - 1.73) < 1e-9);
+  });
+
+  test('the recording is in the game, listed for the cue, and credited as its licence asks', () => {
+    const read = (path) => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
+    const manifest = JSON.parse(read('assets/sfx/manifest.json'));
+    assert.deepEqual(manifest.sounds.guruTheme, ['guruTheme.mp3']);
+    const file = statSync(new URL('../../assets/sfx/guruTheme.mp3', import.meta.url));
+    assert.ok(file.size > 500_000 && file.size < 2_500_000, 'cut and re-encoded for the web: ' + file.size);
+    const credit = '"Hitman" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/';
+    assert.ok(read('THIRD_PARTY_NOTICES.md').replace(/\s+/g, ' ').includes(credit));
+    assert.ok(read('index.html').includes(`<p class="credit" id="themeCredit" lang="en">${credit}</p>`));
+    // the second it is cued to is in the source: the lead-in fits before it
+    assert.match(read('src/guru.js'), /const BURST_AT = 11\.73;/);
   });
 });

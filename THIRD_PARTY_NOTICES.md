@@ -48,6 +48,17 @@ the track's own page on 2026-11-30), with the silence trimmed from its start and
 re-encoded at 112 kbps for streaming. The same credit is shown in the game, at the foot of the
 How to play sheet.
 
+## The motivational speaker's music (`assets/sfx/guruTheme.mp3`) — Creative Commons Attribution 4.0
+
+"Hitman" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0
+License. http://creativecommons.org/licenses/by/4.0/
+
+`guruTheme.mp3` is cut from the track as published at incompetech.com (the licence was confirmed
+on the track's own page on 2026-11-30): 82 seconds of it, from 45 seconds in, with the start and
+the end faded, re-encoded at 128 kbps. In the game it is the music playing in the motivational
+speaker's car, turned up, down and muffled as his visit goes. The same credit is shown in the
+game, at the foot of the How to play sheet.
+
 ## Sound effects (`assets/sfx/`)
 
 Four recordings, chosen and downloaded by the repository owner on 2026-11-23, replace the

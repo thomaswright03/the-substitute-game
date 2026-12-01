@@ -29,8 +29,13 @@ import { lookup, t } from './strings.js';
 import { heard, play, seekLoop, setLoop, stopLoop } from './audio.js';
 import { lectureScript, lineSeconds, themeStart } from './lecture.js';
 
-const THEME = 'guruTheme'; // the music in his car: a recording listed under that name, or a placeholder
-const BURST_AT = 50; // seconds into that recording: the bar that has to land on the wall going
+// The music in his car: "Hitman" by Kevin MacLeod (THIRD_PARTY_NOTICES.md), as cut for the game
+// (assets/sfx/guruTheme.mp3: 82 seconds of it, from 45 seconds into the track), or a placeholder
+// if no recording is listed under that name.
+const THEME = 'guruTheme';
+// Seconds into that recording of the downbeat that has to land on the wall going: where the
+// quiet stretch and the build give way to the whole band (56.73 seconds into the full track).
+const BURST_AT = 11.73;
 // how it is heard: from the corridor (as the crowd is through shut windows: crowd.js), at its
 // top, and under his voice
 const MUSIC = { outside: 0.11, muffled: 520, top: 0.85, under: 0.17, clear: 20000 };
@@ -41,7 +46,7 @@ const FAR = PARKED + 9; // where it comes from, and goes back to
 const DOOR_AT = { x: CAR.x - CAR.wide / 2 - 0.5, z: PARKED - 0.35 }; // where he stands, getting out
 const FRONT = { x: 0, z: -4.75 }; // where he lectures from
 const AISLE = (ROOM.colsX[0] + ROOM.colsX[1]) / 2;
-const SECONDS = { coming: 6, revs: 1.4, burst: 1.0, out: 0.9, in: 0.7, away: 2.2 }; // (`coming`: long enough for the music to be heard on its way; `revs`: how long before the wall the engine is given some)
+const SECONDS = { coming: 10, revs: 1.4, burst: 1.0, out: 0.9, in: 0.7, away: 2.2 }; // (`coming`: long enough for the music to be heard on its way; `revs`: how long before the wall the engine is given some)
 const STRUT = 2.7; // metres a second
 const WHEEL = 0.31; // metres: the radius of one
 const JUMP_WITHIN = 3.7; // metres from where the car stops: whoever is this near jumps

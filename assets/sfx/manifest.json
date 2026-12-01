@@ -33,6 +33,7 @@
     "throw3": ["throw-3.mp3"],
     "throw4": ["throw-4.mp3"],
     "petBite": ["petBite.mp3"],
-    "mariachi": ["mariachi.mp3"]
+    "mariachi": ["mariachi.mp3"],
+    "guruTheme": ["guruTheme.mp3"]
   }
 }

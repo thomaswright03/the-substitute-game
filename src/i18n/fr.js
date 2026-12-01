@@ -103,6 +103,7 @@ export default {
       },
     ],
     controlsTitle: 'Commandes',
+    speakerMusic: 'La musique du conférencier motivateur',
     rulesTitle: 'Comment jouer',
     best: 'Meilleure note',
     bestNone: '—',

@@ -176,9 +176,11 @@ with N. Four lines are labelled so far (*Motivational speaker*, *Order food*, *C
   then "So fix your lives...", and last "Because if you don't...", said pointing at you. Every
   line takes 14% off everybody who is acting up, and the class slumps in its seats for as long
   as he talks. Then he reverses out. The hole in the wall, and the rubble, stay for the rest of
-  the period. His car has music on: heard from the corridor first, quiet and muffled; at its top
-  the instant the wall goes; a fifth of that under his voice; back up when he has done; and
-  fading with the car as it backs out of sight.
+  the period. His car has music on ("Hitman" by Kevin MacLeod, credited in
+  `THIRD_PARTY_NOTICES.md` and at the foot of the How to play sheet): heard from the corridor
+  for ten seconds first, quiet and muffled; at its top, on the downbeat where the whole band
+  comes in, the instant the wall goes; a fifth of that under his voice; back up when he has
+  done; and fading with the car as it backs out of sight.
 - *Order food* (2): what turns up for one phone call. At once a mariachi band (trumpet, violin,
   guitar, guitarrón) comes in at the door, playing, and lines up along the wall by the cubbies;
   three caterers carry tables in over their heads and lay a whole Mexican buffet along the

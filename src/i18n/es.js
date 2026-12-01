@@ -103,6 +103,7 @@ export default {
       },
     ],
     controlsTitle: 'Controles',
+    speakerMusic: 'La música del orador motivacional',
     rulesTitle: 'Cómo se juega',
     best: 'Mejor nota',
     bestNone: '—',

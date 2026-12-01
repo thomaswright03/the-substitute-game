@@ -49,6 +49,11 @@ to last as long).
 The pistol: `gunshot` (one shot, under a second) and `gunClick` (the trigger pulled on an empty
 chamber).
 
+The motivational speaker's car: `guruTheme` is its music, not an effect ("Hitman" by Kevin
+MacLeod, cut to the 82 seconds a visit can use). `src/guru.js` starts it at a place of its own,
+so that the second named there (`BURST_AT`) falls on the car coming through the wall: a
+different recording, or a different cut of this one, needs that number changed to match.
+
 The class pet: `petBite` (its bite, under a second: a chomp and the swallow after it), played
 every time it eats, whatever it eats, from where it is, and louder the bigger it has got (a
 quarter of full volume for the baby's first feed, full volume at its largest: `biteLoudness`
