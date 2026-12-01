@@ -175,6 +175,16 @@ function letter(g, wide, high, long, y, z) {
   face(wide * 0.86, 0, y + high / 2 + clear, -Math.PI / 2, -Math.PI / 2);
 }
 
+// ...and its muzzle is blaze orange, the way a toy's is marked: a matte orange plug over the end
+// of the slide and standing a little out of it, end face and all, with the bore a dark hole in
+// the middle. The same on every pistol, like the lettering (which it stops just short of).
+const TIP = 'gunTip';
+const TIP_FROM = 0.149; // metres ahead of the grip: where the orange starts (the slide ends at 0.155)
+const TIP_TO = 0.183; // ...and where its end face is: long enough to be seen for what it is at arm's length
+const BLAZE = 0xff5f00;
+/** @type {THREE.MeshStandardMaterial | null} */
+let blaze = null;
+
 /** A pistol, life size: its grip at the origin going down, its barrel pointing down -z. */
 function pistol() {
   const steel = new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: 0.35, metalness: 0.75 });
@@ -192,9 +202,13 @@ function pistol() {
   part(0.026, 0.02, 0.15, steel, 0, 0.015, -0.07); // the frame under it
   part(0.03, 0.115, 0.045, grip, 0, -0.045, 0.02).rotation.x = -0.22; // the grip
   part(0.008, 0.035, 0.05, steel, 0, -0.012, -0.03); // the trigger guard
+  // the orange tip: a hair proud of the slide all round, so it is seen from behind and above too
+  blaze = blaze || new THREE.MeshStandardMaterial({ color: BLAZE, roughness: 0.95, metalness: 0 });
+  part(0.032, 0.044, TIP_TO - TIP_FROM, blaze, 0, 0.045, -(TIP_FROM + TIP_TO) / 2).name = TIP;
   const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.012, 10), new THREE.MeshBasicMaterial({ color: 0x050505 }));
   bore.rotation.x = Math.PI / 2;
-  bore.position.set(0, 0.048, -0.156);
+  // (showing in the tip's end face)
+  bore.position.set(0, 0.048, -(TIP_TO - 0.005));
   g.add(bore);
   return g;
 }
@@ -772,7 +786,7 @@ export function gunNow() {
     // his: whether it can be seen in his fist, and where that is
     outside: !!made && made.his.visible && !!hand && made.his.parent === hand.parent,
     at: made ? made.his.getWorldPosition(new THREE.Vector3()).toArray() : null,
-    long: made ? 0.2 * made.his.scale.x : 0, // metres, muzzle to the back of the slide
+    long: made ? (TIP_TO + 0.045) * made.his.scale.x : 0, // metres, the end of the orange tip to the back of the slide
     inHand: !!made && !!made.mine.parent,
     flash: gun.flash > 0,
     target: gun.target,
