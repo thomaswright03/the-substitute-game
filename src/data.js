@@ -305,6 +305,16 @@ export const TUNING = {
   // "Order food" (fiesta.js): how much the band striking up, and then the food being out, takes
   // off everybody who is acting up. Once it is out, one of the class who is behaving goes up to
   // the buffet every `buffetEvery` seconds and stays `buffetStay`, `buffetAtOnce` of them at most.
+  // What the buffet does to whoever eats from it (gas.js): it starts `gasDelay` seconds after
+  // they eat, give or take; a bout lasts `gasBout` seconds; the first few come `gasEvery` seconds
+  // apart, give or take, and the gaps grow by `gasSlows` each time up to `gasEveryMost`. Each bout
+  // makes everybody else who is acting up `gasClassBump` rowdier (they are laughing).
+  gasDelay: 7,
+  gasBout: 2.4,
+  gasEvery: 4.5,
+  gasSlows: 0.9,
+  gasEveryMost: 12,
+  gasClassBump: 2,
   // The hypnotist (hypno.js): for how long the class is under, a perfect class; and then for how
   // long it is chickens, before it is itself again.
   tranceSeconds: 30,

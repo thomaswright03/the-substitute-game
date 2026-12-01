@@ -480,7 +480,7 @@ test('what the man with the pistol says is played from his own recordings where 
   expect(aloud.filter((text) => [...SURE, ...RELOAD].includes(text))).toEqual([]);
 });
 
-test('NOT A GUN is lettered on the pistol: on his, on the one in the teacher’s hand and on the one that is thrown, all from the one drawing', async ({ page }) => {
+test('NOT A GUN is lettered on the pistol and its muzzle is blaze orange: on his, on the one in the teacher’s hand and on the one that is thrown, all from the one drawing and the one paint', async ({ page }) => {
   test.slow();
   await openGame(page);
   await startRound(page);
@@ -510,6 +510,52 @@ test('NOT A GUN is lettered on the pistol: on his, on the one in the teacher’s
     }
     return found;
   });
+  // Every orange tip there is to be found: the pistol it is on, where on it, its colour, and where that pistol's muzzle flash is drawn.
+  const tips = () => hooks(page, (s) => {
+    const found = [], seen = new Set();
+    for (const root of [s.scene, s.camera]) {
+      root.traverse((o) => {
+        if (o.name !== 'gunTip' || seen.has(o.uuid)) return;
+        seen.add(o.uuid);
+        let shown = true;
+        for (let p = o; p; p = p.parent) shown = shown && p.visible;
+        const { width, height, depth } = o.geometry.parameters;
+        const hsl = o.material.color.getHSL({}, 'srgb');
+        // (the flash is the one thing on a pistol that is a group of its own)
+        const flash = o.parent.children.find((c) => c.isGroup);
+        found.push({
+          pistol: o.parent.uuid, material: o.material.uuid, shown, hue: Math.round(hsl.h * 360), vivid: hsl.s, bright: hsl.l,
+          rough: o.material.roughness, metal: o.material.metalness, wide: width, high: height,
+          from: Math.round((o.position.z + depth / 2) * 1000) / 1000, to: Math.round((o.position.z - depth / 2) * 1000) / 1000, y: o.position.y,
+          flashAt: flash ? flash.position.z : null,
+        });
+      });
+    }
+    return found;
+  });
+  // A pistol's one tip: bright safety orange and matte, over the muzzle end of the slide (which
+  // ends 0.155 m ahead of the grip) and out past it, just clear of the lettering, and a hair
+  // bigger round than the slide (0.03 by 0.042) so that it shows from behind and above as well.
+  const tipped = (found) => {
+    expect(found).toHaveLength(1);
+    const [tip] = found;
+    expect(tip.hue).toBeGreaterThanOrEqual(15);
+    expect(tip.hue).toBeLessThanOrEqual(30);
+    expect(tip.vivid).toBeGreaterThan(0.95);
+    expect(tip.bright).toBeGreaterThan(0.45);
+    expect(tip.rough).toBeGreaterThan(0.85);
+    expect(tip.metal).toBe(0);
+    expect(tip.from).toBeGreaterThan(-0.155);
+    expect(tip.from).toBeLessThanOrEqual(-0.149);
+    expect(tip.to).toBeLessThan(-0.175);
+    expect(tip.to).toBeGreaterThan(-0.19);
+    expect(tip.wide).toBeGreaterThan(0.03);
+    expect(tip.high).toBeGreaterThan(0.042);
+    expect(tip.y).toBeCloseTo(0.045, 4);
+    // (a pistol that fires has its flash out in front of the tip, not inside it)
+    if (tip.flashAt !== null) expect(tip.flashAt).toBeLessThan(tip.to - 0.01);
+  };
+
   // A pistol's three faces: each side reading left to right for whoever looks at that side
   // (the muzzle is down -z), and the top, read from the left of whoever holds it.
   const lettered = (faces) => {
@@ -537,6 +583,10 @@ test('NOT A GUN is lettered on the pistol: on his, on the one in the teacher’s
   expect(outside.every((f) => f.shown)).toBe(true);
   const his = outside[0].pistol;
   expect(new Set(outside.map((f) => f.pistol)).size).toBe(1);
+  const tipOutside = await tips();
+  tipped(tipOutside);
+  expect(tipOutside[0]).toMatchObject({ pistol: his, shown: true });
+  expect(tipOutside[0].flashAt).not.toBeNull();
 
   // handed in: the one in the teacher's hand has it too
   await atTheWindow(page);
@@ -549,6 +599,10 @@ test('NOT A GUN is lettered on the pistol: on his, on the one in the teacher’s
   lettered(held);
   expect(held.every((f) => f.shown)).toBe(true);
   const mine = held[0].pistol;
+  const tipHeld = (await tips()).filter((tip) => tip.pistol !== his);
+  tipped(tipHeld);
+  expect(tipHeld[0]).toMatchObject({ pistol: mine, shown: true });
+  expect(tipHeld[0].flashAt).not.toBeNull();
   await expect(page.locator('#handRight')).toContainText('Pistol 6/6');
 
   // thrown: what flies and lies on the floor is lettered as well
@@ -559,12 +613,17 @@ test('NOT A GUN is lettered on the pistol: on his, on the one in the teacher’s
   const thrown = (await labels()).filter((f) => f.pistol !== his && f.pistol !== mine);
   lettered(thrown);
   expect(thrown.every((f) => f.shown)).toBe(true);
+  const tipThrown = (await tips()).filter((tip) => tip.pistol !== his && tip.pistol !== mine);
+  tipped(tipThrown);
+  expect(tipThrown[0]).toMatchObject({ pistol: thrown[0].pistol, shown: true });
 
   // every one of them is the one drawing and the one paint
   const every = [...outside, ...held, ...thrown];
   expect(new Set(every.map((f) => f.map)).size).toBe(1);
   expect(new Set(every.map((f) => f.material)).size).toBe(1);
   expect(new Set(every.map((f) => f.pistol)).size).toBe(3);
+  // ...and every tip the one orange
+  expect(new Set([...tipOutside, ...tipHeld, ...tipThrown].map((tip) => tip.material)).size).toBe(1);
 });
 
 test('a shot hits only a student the crosshairs are on: beside them, over them, or with their desk in the way, it is a miss', async ({ page }) => {

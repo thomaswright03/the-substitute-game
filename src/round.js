@@ -31,6 +31,7 @@ import { resetPrincipal } from './principal.js';
 import { resetSolo } from './solo.js';
 import { resetDeskside } from './deskside.js';
 import { resetPhone } from './phone.js';
+import { resetGas } from './gas.js';
 import { updateCalling } from './call.js';
 import { releaseLook, requestLook, stopHoverLook } from './pointer.js';
 import { on } from './bus.js';
@@ -222,6 +223,7 @@ function resetVisuals() {
   resetAlarm();
   resetDeskside();
   resetPhone();
+  resetGas();
   clearSpeech();
   clearShout();
   clearAsides();

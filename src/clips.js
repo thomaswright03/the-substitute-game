@@ -22,12 +22,12 @@ export const PROTESTER_VOICES = ['protester1', 'protester2', 'protester3', 'prot
 export const GUNMAN_VOICE = 'gunman';
 /**
  * Whoever the phone on the teacher's desk brings who has something to say (visits.js): the
- * motivational speaker, Chief Sunfire, and the caterer and the man with the sombreros who come
- * with the food.
+ * motivational speaker, Chief Sunfire, the caterer and the man with the sombreros who come with
+ * the food, and the hypnotist.
  */
-export const VISITOR_VOICES = ['guru', 'chief', 'caterer', 'hatMan'];
+export const VISITOR_VOICES = ['guru', 'chief', 'caterer', 'hatMan', 'hypnotist'];
 /** The lists in the string tables that each of them speaks from. @type {Record<string, string[]>} */
-const VISITOR_LISTS = { guru: ['guru.open', 'guru.pool', 'guru.fix', 'guru.close'], chief: ['chief.lines'], caterer: ['fiesta.enjoy'], hatMan: ['fiesta.forTeacher'] };
+const VISITOR_LISTS = { guru: ['guru.open', 'guru.pool', 'guru.fix', 'guru.close'], chief: ['chief.lines'], caterer: ['fiesta.enjoy'], hatMan: ['fiesta.forTeacher'], hypnotist: ['hypno.lines'] };
 /** The biggest recording accepted, in bytes. */
 export const MAX_CLIP_BYTES = 6 * 1024 * 1024;
 /** The extensions scripts/voices.mjs picks up from the assets/voices folder. */
@@ -43,7 +43,7 @@ const MANIFEST_URL = 'assets/voices/manifest.json';
  */
 export const SITUATIONS = [
   'active', 'warn', 'calm', 'talk', 'detention', 'principal', 'zapFear', 'zap', 'read', 'slap', 'pelt', 'caught', 'hit',
-  'called', 'shouted', 'wrongStudent', 'nearlyLost', 'tripleT', 'rollcall',
+  'called', 'shouted', 'wrongStudent', 'nearlyLost', 'tripleT', 'gas', 'gasNear', 'rollcall',
 ];
 
 /**

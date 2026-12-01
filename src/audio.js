@@ -550,6 +550,26 @@ const CUES = {
       for (const freq of [440, 480]) tone(a, dest, at + start, { freq, dur: 1.0, peak: 0.09, attack: 0.02, hold: 0.9 });
     }
   },
+  // PLACEHOLDER (synthesized: no recording yet). What the buffet does to whoever ate from it: one
+  // of four, drawn each time, so that a run of them is not the one sound over and over (short
+  // and high, long and low, a stutter, and one that trails off upward). Several recordings listed
+  // under "fart" in assets/sfx/manifest.json take its place, a take at random each time.
+  fart(a, dest, at) {
+    const [freq, to, dur, flutter] = [[150, 110, 0.28, 34], [78, 52, 0.85, 22], [110, 95, 0.5, 13], [70, 135, 0.6, 28]][Math.floor(Math.random() * 4)];
+    const out = a.ctx.createGain();
+    out.gain.value = 0.6;
+    const lfo = a.ctx.createOscillator();
+    lfo.type = 'square';
+    lfo.frequency.value = flutter * (0.85 + Math.random() * 0.3);
+    const depth = a.ctx.createGain();
+    depth.gain.value = 0.4;
+    lfo.connect(depth).connect(out.gain);
+    out.connect(dest);
+    tone(a, out, at, { type: 'sawtooth', freq: freq * (0.9 + Math.random() * 0.2), to, dur, peak: 0.3, attack: 0.02, hold: dur * 0.6 });
+    noise(a, out, at, { dur, peak: 0.1, filter: 'lowpass', freq: 420, attack: 0.02, hold: dur * 0.6 });
+    lfo.start(at);
+    lfo.stop(at + dur + 0.1);
+  },
   // PLACEHOLDER (synthesized: no recording yet). A chicken, or a student who thinks they are one:
   // a short "bok", pitched to whoever it is.
   cluck(a, dest, at, { pitch = 130 }) {

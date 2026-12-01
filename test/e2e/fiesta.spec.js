@@ -184,3 +184,124 @@ test('a period that ends with the band still in the room takes the music with it
   await expect(page.locator('#endOverlay')).toBeVisible();
   expect(await hooks(page, async (s) => { await s.advance(0); await s.advance(0); return s.loop('mariachi'); })).toBe(null);
 });
+
+test('whoever eats from the buffet pays for it: gas, a line about it now and then, and a haze that an open window clears', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.addInitScript(() => localStorage.setItem('substitute.visitsSeen', JSON.stringify({ food: 1, hypnotist: 1 })));
+  await begin(page);
+  await call(page);
+  await hooks(page, (s) => s.runVisit((t) => t >= 0.3));
+  await page.keyboard.press('n');
+  await hooks(page, async (s) => { await s.advance(0); await s.advance(0); });
+  expect(await hooks(page, (s) => ({ open: s.game.buffet.open, gas: s.gas().affected, tally: s.game.tally.gassed }))).toEqual({ open: true, gas: [], tally: 0 });
+
+  // the first of the class to reach the tables eats; nobody who has not been up has anything coming
+  const first = await hooks(page, async (s) => {
+    for (let i = 0; i < 400; i++) {
+      s.rules.tick(s.game, 0.1, {});
+      s.stepStudents(0.1, 1);
+      const there = s.game.roster.map((r) => r.id).find((id) => s.atBuffet(id));
+      if (there) {
+        await s.advance(0);
+        await s.advance(0);
+        return { id: there, eaten: s.game.roster.filter((r) => s.game.students[r.id].gas).map((r) => r.id), bouts: s.game.students[there].gas.count, next: s.game.students[there].gas.next - s.game.elapsed };
+      }
+    }
+    return null;
+  });
+  expect(first).not.toBe(null);
+  expect(first.eaten).toContain(first.id);
+  expect(first.bouts).toBe(0);
+  expect(first.next).toBeGreaterThan(3); // (not at once)
+  expect(await hooks(page, (s) => s.game.tally.gassed)).toBe(first.eaten.length);
+  // (no more of them go up while we watch this one)
+  await hooks(page, (s) => { s.game.buffet.open = false; for (const r of s.game.roster) s.game.students[r.id].grazingUntil = -1; });
+
+  // a few seconds later: a puff of green from their seat, the sound of it, and they double over
+  const bout = await hooks(page, async (s, id) => {
+    const cues = () => s.audio.cues().filter((c) => c === 'fart').length;
+    const had = cues();
+    for (let i = 0; i < 300 && s.game.students[id].gas.count === 0; i++) { s.rules.tick(s.game, 0.1, {}); s.stepStudents(0.1, 1); }
+    s.fastForward(0);
+    const pending = s.gas().pending;
+    s.stepStudents(0.1, 6);
+    const spine = s.world.students[id].userData.parts.joints.Spine.rotation.x;
+    await s.advance(300);
+    await s.advance(300);
+    return { count: s.game.students[id].gas.count, cues: cues() - had, pending, spine, shown: s.gas().puffs, affected: s.gas().affected, noted: s.gas().noted };
+  }, first.id);
+  expect(bout.count).toBeGreaterThanOrEqual(1);
+  expect(bout.cues).toBeGreaterThanOrEqual(1);
+  expect(bout.pending).toBeGreaterThanOrEqual(6);
+  expect(bout.shown).toBeGreaterThanOrEqual(5);
+  expect(bout.spine).toBeGreaterThan(0.1);
+  expect(bout.affected).toContain(first.id);
+  expect(bout.noted).toContain(first.id);
+  const who = await hooks(page, (s, id) => s.game.roster.find((r) => r.id === id).name, first.id);
+  expect(await logLines(page)).toContain(`The buffet is not agreeing with ${who}.`);
+
+  // again and again; and now and then one of them, or whoever is beside them, says something about it
+  const GAS = ['I don’t feel so good.', 'What was in that food?', 'It wasn’t me.', 'Can I go to the nurse?', 'Somebody open a window.', 'I regret the beans.', 'Excuse me.'];
+  const NEAR = ['Ew!', 'Oh, come on!', 'Who was that?'];
+  const said = await hooks(page, (s) => {
+    for (const id of ['steve', 'moeLester', 'benDover', 'dixieNormous', 'gabeIches']) s.rules.eat(s.game, id);
+    for (let i = 0; i < 700; i++) { s.rules.tick(s.game, 0.1, {}); if (i % 5 === 0) s.fastForward(0); }
+    s.fastForward(0);
+    return { lines: s.voice.lines().map((l) => l.text), bouts: s.game.roster.map((r) => (s.game.students[r.id].gas ? s.game.students[r.id].gas.count : 0)), tally: s.game.tally.gassed };
+  });
+  expect(said.bouts.filter((n) => n >= 3).length).toBeGreaterThanOrEqual(5);
+  expect(said.lines.filter((line) => GAS.includes(line)).length).toBeGreaterThanOrEqual(2);
+  expect(said.lines.filter((line) => NEAR.includes(line)).length).toBeGreaterThanOrEqual(1);
+  expect(said.lines.every((line) => !/\[/.test(line))).toBe(true);
+  expect(said.tally).toBeGreaterThanOrEqual(5);
+
+  // with that many of them at it, and the windows shut, a green haze has gathered low in the room
+  const hazy = await hooks(page, async (s) => { for (let i = 0; i < 40; i++) await s.advance(500); return s.gas(); });
+  expect(hazy.open).toBe(0);
+  expect(hazy.affected.length).toBeGreaterThanOrEqual(5);
+  expect(hazy.haze).toBeGreaterThan(0.6);
+  expect(hazy.hazeShown).toBe(true);
+  expect(await logLines(page)).toContain('There is a green haze gathering low in the room. A window would help.');
+  // a window is opened: it thins in a few seconds, though they are all still at it
+  await hooks(page, async (s) => { s.lookAt(4.76, 1.5, -1.7, 3.6, -1.7); await s.advance(100); await s.advance(100); });
+  expect(await hooks(page, (s) => ({ ...s.context() }))).toEqual({ kind: 'window', id: '1' });
+  await page.keyboard.press('e');
+  const aired = await hooks(page, async (s) => { for (let i = 0; i < 16; i++) await s.advance(500); return s.gas(); });
+  expect(aired.open).toBe(1);
+  expect(aired.haze).toBeLessThan(hazy.haze * 0.35);
+
+  // hypnotised, they still go off, and nobody makes anything of it
+  await hooks(page, (s) => { s.rules.hypnotise(s.game); s.fastForward(0); });
+  const quiet = await hooks(page, (s) => {
+    // (the log of what was said and played keeps only the latest: what is said is told by its last entry)
+    const last = JSON.stringify(s.voice.lines().at(-1));
+    const seen = [];
+    let puffed = 0;
+    for (let i = 0; i < 200; i++) {
+      s.rules.tick(s.game, 0.1, {});
+      const went = s.game.events.filter((e) => e.type === 'gas');
+      for (const e of went) seen.push(e.quiet);
+      s.fastForward(0);
+      // (the sound of it is the last thing played, and its puff is in the air)
+      if (went.length && s.audio.cues().at(-1) === 'fart' && s.gas().pending > 0) puffed++;
+    }
+    s.stepStudents(0.1, 10);
+    return { seen, spoke: JSON.stringify(s.voice.lines().at(-1)) !== last, puffed, under: s.rules.entranced(s.game, 'steve'), spine: s.world.students.steve.userData.parts.joints.Spine.rotation.x };
+  });
+  expect(quiet.under).toBe('under');
+  expect(quiet.seen.length).toBeGreaterThanOrEqual(3);
+  expect(quiet.seen.every((q) => q === true)).toBe(true);
+  expect(quiet.puffed).toBeGreaterThanOrEqual(3);
+  expect(quiet.spoke).toBe(false);
+  expect(quiet.spine).toBeLessThan(0.05); // (bolt upright, as the spell has them)
+
+  // a new period: the air is clear, and nobody has eaten anything
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pauseOverlay')).toBeVisible();
+  await page.locator('#restartFromPause').click();
+  await page.locator('#confirmYes').click();
+  await page.waitForFunction(() => window.__substitute.running && !window.__substitute.paused && window.__substitute.game.elapsed < 1);
+  const fresh = await hooks(page, async (s) => { await s.advance(0); return { g: s.gas(), eaten: s.game.roster.filter((r) => s.game.students[r.id].gas).length, tally: s.game.tally.gassed }; });
+  expect(fresh.g).toMatchObject({ haze: 0, hazeShown: false, puffs: 0, affected: [], noted: [] });
+  expect(fresh).toMatchObject({ eaten: 0, tally: 0 });
+});

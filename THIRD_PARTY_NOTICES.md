@@ -198,11 +198,22 @@ not recorded here).
 - `petBite.mp3`: "Cartoon Chomp with Splat and Swallow Sound Effect", supplied by the game's
   owner. The silence before and after it cut off, faded at its end and saved in mono.
 
-The band that comes with the food order, supplied by the game's owner on 2026-11-30.
+The band that comes with the food order, replaced on 2026-11-30 (the recording the game's
+owner first supplied, "Classic Mariachi", came by way of a "No Copyright Music" re-upload whose
+licence could not be shown to cover a game that is sold; the game no longer has it, though
+the file is still in the repository's history).
 
-- `mariachi.mp3`: "Classic Mariachi" by Jimena Contreras, from a file labelled "No Copyright Music"
-  (its source page and licence are not recorded here; to be confirmed before the game is sold).
-  The first 82 seconds, made quieter, faded at the end and saved in mono.
+- `mariachi.mp3`: "Jarabe Tapatío / Mariachi" (https://freesound.org/people/Lenguaverde/sounds/177304/),
+  recorded and uploaded by Lenguaverde: a mariachi group playing in the street in Oakland,
+  California, on 2011-08-20. Checked on its own page on 2026-11-30 as released into the public
+  domain (Creative Commons 0, https://creativecommons.org/publicdomain/zero/1.0/), and cut from
+  that page's high-quality MP3 preview. The tune is the Jarabe Tapatío (the "Mexican Hat
+  Dance"), by Jesús González Rubio, who died in 1874: it is in the public domain. No credit is
+  required; the uploader is named here anyway.
+  Its last eighty seconds, from a full entrance of the band (66.3 seconds in) to the chord it
+  ends on. The rumble under 45 Hz taken off, its loud and quiet passages brought a little
+  closer together, made quieter, faded at the end and saved in mono; the game fades its end
+  into its beginning so that it loops.
 
 ## Removed: expressive face model (`assets/face.glb`) — licence unknown
 

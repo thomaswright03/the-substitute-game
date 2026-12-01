@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { activate, fakeSpeech, freezeRandomness, hooks, lastLog, openGame, startRound } from './helpers.js';
+import { activate, fakeSpeech, freezeRandomness, hooks, lastLog, noShippedVoices, openGame, shippedVoices, startRound } from './helpers.js';
 
 // Line 1 of the phone (src/guru.js): the motivational speaker, his supercar, and the hole it
 // leaves in the back wall (src/breach.js).
@@ -29,8 +29,13 @@ const MUSIC = { outside: 0.11, muffled: 520, top: 0.85, under: 0.17, clear: 2000
 const THEME = { burst: 11.73, lead: 10, start: 1.73 };
 const theme = (page) => hooks(page, (s) => ({ loop: s.loop('guruTheme'), at: s.guru().theme.at, phase: s.guru().phase }));
 
-async function begin(page) {
+// `recordings`: which of the recordings that ship with the game are there to be found. None, by
+// default: these tests are about the visit, and every line is then the fallback voice's (a line
+// with a recording is played from it instead, and never reaches the speech voice at all).
+async function begin(page, recordings = {}) {
   await fakeSpeech(page);
+  if (Object.keys(recordings).length) await shippedVoices(page, recordings);
+  else await noShippedVoices(page);
   await openGame(page);
   await startRound(page);
   await freezeRandomness(page);
@@ -161,7 +166,9 @@ test('line 1: a supercar comes through the back wall, the motivational speaker l
     expect(under.loop).toMatchObject({ gain: MUSIC.under, cutoff: MUSIC.clear });
   }
   expect(MUSIC.under / MUSIC.top).toBeCloseTo(0.2, 5);
+  // (with no recording of any of them, every one went to the fallback voice)
   expect(await page.evaluate(() => window.__said.map((u) => u.text))).toEqual(expect.arrayContaining(LINES));
+  expect(await hooks(page, (s) => s.voice.lines().filter((l) => l.id === 'guru').every((l) => l.source === 'speech'))).toBe(true);
   expect(await hooks(page, (s) => ['hughJass', 'benDover'].map((id) => s.game.students[id].active))).toEqual([false, false]);
   // the class has sunk: heads down
   const slumped = await hooks(page, (s) => { s.stepStudents(0.1, 6); return ['mikeHunt', 'dixieNormous', 'steve'].map((id) => s.headForward(id)[1]); });
@@ -235,4 +242,29 @@ test('nobody is under the car when it stops, and a lecture cut short still count
   expect(cut.steve).toBeCloseTo(95 - 6 * shame, 5);
   // (and what was left of his music is on its way out with him)
   expect(await hooks(page, (s) => s.loop('guruTheme'))).toBe(null);
+});
+
+test('a line of his that has a recording is said with it, and the rest by the fallback voice', async ({ page }) => {
+  // (two of his lines have recordings: the opener, and the one he always says fourth)
+  await begin(page, { 'en/guru/open.0': 'en/guru/open.0.mp3', 'en/guru/fix.0': 'en/guru/fix.0.mp3' });
+  await call(page);
+  // his first line: the recording is what plays (once it has been read), and the fallback voice
+  // is never asked for it
+  await until(page, { said: 1 });
+  expect(await hooks(page, (s) => s.voice.lines().filter((l) => l.id === 'guru'))).toEqual([{ id: 'guru', text: OPEN, source: 'file' }]);
+  await expect.poll(() => hooks(page, (s) => s.voice.clips()), { timeout: 30_000 }).toContain('en/guru/open.0');
+  // his second has none
+  await until(page, { said: 2 });
+  const two = await hooks(page, (s) => s.voice.lines().filter((l) => l.id === 'guru'));
+  expect(two).toHaveLength(2);
+  expect(two[1].source).toBe('speech');
+  expect(POOL).toContain(two[1].text);
+  const spoken = await page.evaluate(() => window.__said.map((u) => u.text));
+  expect(spoken).not.toContain(OPEN);
+  expect(spoken).toContain(two[1].text);
+  // (the bubble over his head shows the words either way, with no direction in them)
+  expect(await hooks(page, (s) => s.shout())).toEqual({ id: 'guru', text: two[1].text });
+  await until(page, { said: 5 });
+  const fifth = await hooks(page, (s) => s.voice.lines().filter((l) => l.id === 'guru').at(-1));
+  expect(fifth).toEqual({ id: 'guru', text: FIX, source: 'file' });
 });
