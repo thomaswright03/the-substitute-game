@@ -25,6 +25,7 @@
     "whoosh": ["whoosh.mp3"],
     "slap": ["slap.mp3"],
     "cry": ["cry.mp3"],
+    "thunder": ["thunder.mp3"],
     "gunshot": ["gunshot.mp3"],
     "gunClick": ["gunClick.mp3"],
     "throw1": ["throw-1.mp3"],
