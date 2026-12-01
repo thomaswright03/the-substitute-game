@@ -227,8 +227,8 @@ function waysFrom(r) {
   const ways = [];
   if (Math.abs(x - a) < ON) for (const to of either(z, ACROSS)) ways.push({ x: a + off, z: to + off });
   if (Math.abs(z - s) < ON) for (const to of either(x, AISLES)) ways.push({ x: to + off, z: s + off });
-  // (sideways, and no further than the aisle beside their own desk: not through the next one)
-  if (!ways.length) for (const to of either(x, AISLES)) if (Math.abs(to - x) < 1.2) ways.push({ x: to + off, z: r.pos.z });
+  // (sideways, and no further than the aisle beside their own desk, whichever side of it they keep to: not through the next one)
+  if (!ways.length) for (const to of either(x, AISLES)) if (Math.abs(to - x) < 1.3) ways.push({ x: to + off, z: r.pos.z });
   return ways;
 }
 

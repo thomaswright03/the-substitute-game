@@ -367,6 +367,22 @@ describe('the class pet, loose, and the class', () => {
     assert.ok(longest > 30, 'and the class gives it a run');
   });
 
+  test('when the glass goes, every one of them is out of their seat and away: nobody sits and watches', () => {
+    for (let seed = 1; seed <= 150; seed++) {
+      resetRoam();
+      const roll = dice(seed * 7919);
+      const c = newChase();
+      for (let t = 0; t < 4; t += 0.25) {
+        for (const id of ids) stepRoam(id, 'wander', chairs[id], 0.25, 0, roll, true, c.threat);
+        keepApart();
+        stepChase(c, onTheirFeet(), 0, 0.25);
+      }
+      for (const o of onTheirFeet()) {
+        assert.ok(Math.hypot(o.x - chairs[o.id].x, o.z - chairs[o.id].z) > 0.5, `${o.id} is still at their desk after four seconds (seed ${seed})`);
+      }
+    }
+  });
+
   test('it comes out the same on a slow machine and a fast one', () => {
     for (const dt of [1 / 144, 1 / 12, 0.25]) {
       for (const seed of [5, 6, 7]) {
