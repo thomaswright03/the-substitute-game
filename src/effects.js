@@ -16,6 +16,7 @@ import { t } from './strings.js';
 import { ROOM, STUDENTS } from './data.js';
 import { aimAt, fly, launch } from './flight.js';
 import { play } from './audio.js';
+import { PET, peltPet, petCatches, petTarget } from './monster.js';
 import { peltTripleT, tripleTAt } from './triplet.js';
 
 export function hitFlash() {
@@ -239,6 +240,9 @@ function surroundings() {
     // (from the middle of them up to their head)
     targets.push({ id: s.id, from: { x: g.position.x, y: Math.max(0.3, head.y - 0.75), z: g.position.z }, to: head });
   }
+  // (and the class pet, if it is out of its tank)
+  const pet = petTarget();
+  if (pet) targets.push(pet);
   // (the log of him, from his hips to the top of his head)
   const him = tripleTAt();
   // (he came in by the door, and it is not there any more: he can be hit where he stands in the doorway)
@@ -250,7 +254,8 @@ function surroundings() {
 /** The student a throw would be at now (the one the crosshair is on, or passes close to), or null. */
 export function thrownAt() {
   const id = aimAt({ x: player.x, y: player.eye, z: player.z }, camForward, surroundings()).id;
-  return id === HIM ? null : id;
+  // (a student, that is: not the visitor, and not the class pet)
+  return id && S.game.students[id] ? id : null;
 }
 
 /**
@@ -310,8 +315,17 @@ export function updateHandsOn(dt) {
     f.mesh.position.set(f.body.x, f.body.y, f.body.z);
     f.mesh.rotation.x += dt * 14;
     f.mesh.rotation.z += dt * 5;
+    // into the class pet's tank: eaten, and that is the last of it
+    if (!before && f.body.bounces && petCatches(f.body, f.item)) {
+      flights.splice(i, 1);
+      scene.remove(f.mesh);
+      disposeModel(f.mesh);
+      continue;
+    }
+    // off the class pet itself, loose in the room: it rocks back, and the thing drops
+    if (hit === PET) f.hit = peltPet(f.item) || f.hit;
     // off a certain visitor it bounces like off anybody: he rocks back and turns to look, and that is all
-    if (hit === HIM) {
+    else if (hit === HIM) {
       f.hit = true;
       peltTripleT();
       play('bonk', { from: { x: f.body.x, z: f.body.z } });

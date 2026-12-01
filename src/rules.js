@@ -24,6 +24,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {boolean} removed gone from the room: marched out by the principal, or out by themselves
  * @property {boolean} escaped lost it and left: out of a window, out of the door, or through the wall
  * @property {boolean} shot out for the period, flat on the floor where they fell (they count as gone from the class, like one who has been removed, but they are still lying there)
+ * @property {boolean} eaten gone for the period, down the class pet
  * @property {boolean} atDesk called up to the teacher's desk (on their way there, or standing at it)
  * @property {number} activatedAt game time they started acting up
  * @property {number} warnedUntil the phone warning lasts until this game time
@@ -43,7 +44,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * How a period ended.
  * @typedef {{won: true, reason: 'bell'}
  *   | {won: false, reason: 'attendance', unmarked: number}
- *   | {won: false, reason: 'tripleT' | 'abducted'}} Outcome
+ *   | {won: false, reason: 'tripleT' | 'abducted' | 'eaten'}} Outcome
  */
 
 /**
@@ -82,10 +83,13 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  *   | {type: 'shot', id: string, left: number}
  *   | {type: 'gunFired', left: number}
  *   | {type: 'gunEmpty'}
+ *   | {type: 'petFed', item: import('./data.js').ItemId, by: 'hand' | 'throw', fed: number, state: PetState}
+ *   | {type: 'eaten', id: string, count: number}
  *   | {type: 'bell'}
  *   | {type: 'over', outcome: Outcome}} RuleEvent
  */
 /** @typedef {RuleEvent & {t: number}} GameEvent a RuleEvent, stamped with the game time */
+/** Where the class pet is: in its tank, in its tank with the glass cracked (one more feed and it is out), or loose in the room. @typedef {'tank' | 'cracked' | 'loose'} PetState */
 
 /**
  * @typedef {object} Game
@@ -102,8 +106,9 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {Record<string, StudentState>} students
  * @property {{remaining: string[], delivered: number, callReadyAt: number, lastCalled: string | null}} attendance who is still to be marked present, and when the teacher can next call a name
  * @property {{helps: number, talks: number, detentions: number, principalCalls: number, zaps: number, hits: number, catches: number, slaps: number, pelts: number, escapes: number}} counters
- * @property {{tripleT: number, aliens: number, summons: number, gunshots: number, shot: number, trouble: Record<string, number>}} tally what the end-of-period breakdown counts: the visitors, the students called up to the desk, the shots fired and the students they hit, and how many seconds each student has spent acting up
+ * @property {{tripleT: number, aliens: number, summons: number, gunshots: number, shot: number, eaten: number, trouble: Record<string, number>}} tally what the end-of-period breakdown counts: the visitors, the students called up to the desk, the shots fired and the students they hit, the students the class pet has eaten, and how many seconds each student has spent acting up
  * @property {{held: boolean, rounds: number}} gun the pistol: whether the teacher has it, and how many rounds are left in it
+ * @property {{fed: number, state: PetState}} pet the class pet: how many times it has been fed this period, and where that has got it
  * @property {boolean} gunLoose the teacher has thrown the pistol: it is in the air or lying somewhere in the room, with the rounds it had
  * @property {boolean} gunAway the teacher has handed the pistol out of the window to be reloaded: it is theirs still, and that hand is kept for it, but until it comes back it cannot be fired or thrown
  * @property {number} zapReadyAt
@@ -150,8 +155,9 @@ export function createGame(options = {}) {
     counters: {
       helps: 0, talks: 0, detentions: 0, principalCalls: 0, zaps: 0, hits: 0, catches: 0, slaps: 0, pelts: 0, escapes: 0,
     },
-    tally: { tripleT: 0, aliens: 0, summons: 0, gunshots: 0, shot: 0, trouble: {} },
+    tally: { tripleT: 0, aliens: 0, summons: 0, gunshots: 0, shot: 0, eaten: 0, trouble: {} },
     gun: { held: false, rounds: 0 },
+    pet: { fed: 0, state: 'tank' },
     gunLoose: false,
     gunAway: false,
     zapReadyAt: 0,
@@ -176,6 +182,7 @@ export function createGame(options = {}) {
       removed: false,
       escaped: false,
       shot: false,
+      eaten: false,
       atDesk: false,
       activatedAt: 0,
       warnedUntil: -1,
@@ -496,10 +503,13 @@ export function tick(game, dt, view = {}) {
   const t = game.tuning;
   // the clock stops at the bell, unless the teacher has stayed on past it
   game.elapsed = game.bell ? game.elapsed + dt : Math.min(t.period, game.elapsed + dt);
+  // (with the class pet loose nobody has a thought to spare for acting up: nobody starts, nobody
+  // gets worse, nobody throws anything. The clock runs, and that is all)
+  const loose = game.pet.state === 'loose';
 
   // misbehaviour starts on its own timer, during attendance as well as the lesson
   game.spawnTimer -= dt;
-  if (game.spawnTimer <= 0) {
+  if (game.spawnTimer <= 0 && !loose) {
     const pool = calmPool(game);
     if (pool.length) activate(game, pick(game, pool).id);
     game.spawnTimer = spawnInterval(game);
@@ -507,7 +517,7 @@ export function tick(game, dt, view = {}) {
 
   for (const s of game.roster) {
     const st = game.students[s.id];
-    if (!st.active || !canMisbehave(game, s.id)) continue;
+    if (!st.active || !canMisbehave(game, s.id) || loose) continue;
     game.tally.trouble[s.id] = (game.tally.trouble[s.id] || 0) + dt; // (the breakdown names whoever has the most)
     const friend = adjacentFriend(game, s.id);
     if (friend && !st.eggedOnNoted) {
@@ -527,12 +537,12 @@ export function tick(game, dt, view = {}) {
     const { id } = game.zapStrike;
     game.zapStrike = null;
     const pool = calmPool(game).filter((s) => s.id !== id);
-    const setOff = pool.length ? pick(game, pool).id : null;
+    const setOff = pool.length && !loose ? pick(game, pool).id : null;
     emit(game, { type: 'zapStrike', id, setOffId: setOff });
     if (setOff) activate(game, setOff, t.zapCommotionEscalation);
   }
 
-  updateThrow(game, dt, view);
+  if (!loose) updateThrow(game, dt, view);
 
   game.maxChaos = Math.max(game.maxChaos, chaos(game));
 
@@ -1195,10 +1205,11 @@ export function pelt(game, id, item) {
   return true;
 }
 
-// The period ends some way the school has no form for: a visitor through the door, or the sky.
+// The period ends some way the school has no form for: a visitor through the door, the sky, or
+// the class pet.
 /**
  * @param {Game} game
- * @param {'tripleT' | 'abducted'} reason
+ * @param {'tripleT' | 'abducted' | 'eaten'} reason
  */
 export function endSpecial(game, reason) {
   finish(game, { won: false, reason });
@@ -1226,6 +1237,7 @@ export function report(game) {
   if (c.pelts) deductions.push({ kind: 'pelts', count: c.pelts, points: c.pelts * p.pelt });
   if (c.escapes) deductions.push({ kind: 'escapes', count: c.escapes, points: c.escapes * p.escape });
   if (game.tally.shot) deductions.push({ kind: 'shot', count: game.tally.shot, points: game.tally.shot * p.shot });
+  if (game.tally.eaten) deductions.push({ kind: 'eaten', count: game.tally.eaten, points: game.tally.eaten * p.eaten });
   if (game.maxChaos >= p.veryCloseCallAt) deductions.push({ kind: 'closeCall', count: 1, points: p.veryCloseCall });
   else if (game.maxChaos >= p.closeCallAt) deductions.push({ kind: 'closeCall', count: 1, points: p.closeCall });
   const score = Math.max(0, 100 - deductions.reduce((sum, d) => sum + d.points, 0));
@@ -1236,7 +1248,12 @@ export function report(game) {
 
 /** @param {Game} game */
 export function removedStudents(game) {
-  return game.roster.filter((s) => game.students[s.id].removed && !game.students[s.id].escaped && !game.students[s.id].shot).map((s) => s.id);
+  return game.roster.filter((s) => game.students[s.id].removed && !game.students[s.id].escaped && !game.students[s.id].shot && !game.students[s.id].eaten).map((s) => s.id);
+}
+
+/** Who the class pet ate. @param {Game} game */
+export function eatenStudents(game) {
+  return game.roster.filter((s) => game.students[s.id].eaten).map((s) => s.id);
 }
 
 /** Who was shot, and spent the rest of the period on the floor. @param {Game} game */
@@ -1339,6 +1356,76 @@ export function fire(game, id) {
   return 'hit';
 }
 
+/* ---------------- the class pet ---------------- */
+
+// A baby monster in a glass tank (monster.js). Anything the teacher is carrying will do to feed
+// it, and every feed makes it bigger. At the feed before the last the glass cracks; at the last
+// it is too big for the tank and it is out. Loose, it eats whoever it gets to (pet.js has how it
+// goes about that), and there is no putting it back.
+
+/**
+ * What the teacher would feed it now: the first thing they are carrying (never the pistol), or
+ * null when there is nothing, or it is past feeding.
+ * @param {Game} game
+ * @returns {import('./data.js').ItemId | null}
+ */
+export function petFood(game) {
+  if (game.phase === 'over' || game.pet.state === 'loose') return null;
+  return game.stash[0] || null;
+}
+
+/**
+ * Something has gone into the tank, out of the teacher's hand (`feedPet`) or thrown in from
+ * across the room. It is eaten, whatever it is, and the pet is a size bigger.
+ * @param {Game} game
+ * @param {Thrown} item
+ * @param {'hand' | 'throw'} [by]
+ * @returns {boolean} whether it was eaten (not the pistol, and not once the pet is out)
+ */
+export function petFed(game, item, by = 'throw') {
+  const pet = game.pet;
+  if (game.phase === 'over' || pet.state === 'loose' || item === 'gun') return false;
+  pet.fed++;
+  const left = game.tuning.petFeeds - pet.fed;
+  pet.state = left <= 0 ? 'loose' : left === 1 ? 'cracked' : 'tank';
+  emit(game, { type: 'petFed', item, by, fed: pet.fed, state: pet.state });
+  if (pet.state === 'loose') {
+    // whatever anybody was up to, they have stopped
+    game.throw = null;
+    for (const s of game.roster) if (!game.students[s.id].removed) calm(game, s.id);
+  }
+  return true;
+}
+
+/**
+ * The teacher feeds it the first thing they are carrying.
+ * @param {Game} game
+ */
+export function feedPet(game) {
+  const item = petFood(game);
+  if (!item) return false;
+  game.stash.shift();
+  return petFed(game, item, 'hand');
+}
+
+/**
+ * The pet, loose, has got to a student: they are gone for the period.
+ * @param {Game} game
+ * @param {string} id
+ */
+export function eatStudent(game, id) {
+  const st = game.students[id];
+  if (game.phase === 'over' || game.pet.state !== 'loose' || !st || st.removed) return false;
+  calm(game, id);
+  st.atDesk = false;
+  st.removed = true;
+  st.eaten = true;
+  game.tally.eaten++;
+  emit(game, { type: 'eaten', id, count: game.tally.eaten });
+  resolveAttendanceForRemoved(game, id);
+  return true;
+}
+
 /* ---------------- the breakdown ---------------- */
 
 // Somebody came to the period that the school has no form for. It is counted all the same.
@@ -1365,7 +1452,7 @@ export function biggestNuisance(game) {
 }
 
 /** What the breakdown counts, in the order it is read out. */
-const BREAKDOWN = /** @type {const} */ (['slaps', 'sacrificed', 'shot', 'aliens', 'tripleT', 'hits', 'pelts', 'escapes', 'summons', 'zaps', 'detentions']);
+const BREAKDOWN = /** @type {const} */ (['slaps', 'sacrificed', 'shot', 'eaten', 'aliens', 'tripleT', 'hits', 'pelts', 'escapes', 'summons', 'zaps', 'detentions']);
 
 /**
  * The period by the numbers, for the end screen: each count in the order it is read out, and

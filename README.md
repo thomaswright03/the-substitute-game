@@ -120,6 +120,18 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      lands like anything else, a student it hits takes it as a thrown thing (not a shot), and
      when you walk over it you have it again, with the rounds it had.
 
+**The class pet** is a baby monster in a glass tank in the front corner by the windows. It is
+hungry. Look into the tank from close by with something in your hand and E feeds it that (the
+pistol is not food); anything you throw that hits the tank is eaten too. Every feed makes it
+bigger. The fourth cracks the glass, and the fifth is one too many: the tank bursts and it is
+loose. From then on it goes for whoever is nearest, you included, and eats whoever it reaches.
+A student it eats is gone for the period (crossed off the sheet as "eaten", 20 report points
+each), and each one makes it bigger and a little faster: it starts at less than half your
+speed and never quite reaches it. The class runs from it, and nobody acts up while it is loose.
+Nothing stops it: a round from the pistol or a thrown thing only rocks it back for a moment.
+If it gets to you the period ends there, with an ending of its own. It stands still while a
+menu, the principal or another visitor has the room, and the bell still comes.
+
 **A student's name.** Say a student's name, any time after they have answered the roll,
 and they answer: "Yes?" (one who was acting up stops in their tracks instead). Without a
 microphone, look at a student and press Q. Be careful what else you
@@ -286,6 +298,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/hands.js`, `src/register.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the page on that clipboard (ticks, the highlighted Mikes, anyone shot crossed out); the storm cloud, the bolt, the skeleton flash and the soot |
 | `src/hud.js`, `src/dialogs.js`, `src/sheets.js`, `src/rollcall.js` | HUD, log, prompts and buttons; modal dialogs and focus; the sheets that open over the start and pause screens (how to play, settings, Voice studio); roll-call bubble and arrow |
 | `src/seating.js`, `src/discipline.js`, `src/principal.js`, `src/effects.js` | Seating chart, discipline menu, the principal's visit, hit / zap / throw effects |
+| `src/monster.js`, `src/pet.js` | The class pet: its tank, what it looks like, feeding it, the glass going and what it does loose; and the sums of it (how big it is, how fast, who it goes for), which run without a room to draw |
 | `src/flight.js` | What the teacher throws: where the crosshair sends it, its flight under gravity, what it bounces off, where it stops and who it hits on the way |
 | `src/events.js`, `src/round.js`, `src/session.js`, `src/dom.js` | Rule events to log lines and effects; starting, pausing and ending a round; shared UI state; the page elements the game drives |
 | `src/bus.js`, `src/pointer.js`, `src/log.js` | The small event bus that keeps the UI modules free of import cycles (`npm run lint` checks for cycles); pointer lock; the play log |

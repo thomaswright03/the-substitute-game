@@ -26,7 +26,7 @@ describe('the end-of-period breakdown', () => {
   test('reads the counts out in a fixed order, zeroes included', () => {
     const game = quietGame();
     assert.deepEqual(breakdown(game).counts.map((c) => c.kind),
-      ['slaps', 'sacrificed', 'shot', 'aliens', 'tripleT', 'hits', 'pelts', 'escapes', 'summons', 'zaps', 'detentions']);
+      ['slaps', 'sacrificed', 'shot', 'eaten', 'aliens', 'tripleT', 'hits', 'pelts', 'escapes', 'summons', 'zaps', 'detentions']);
     assert.ok(breakdown(game).counts.every((c) => c.count === 0));
     assert.equal(breakdown(game).nuisance, null, 'nobody was any trouble');
   });
@@ -44,7 +44,7 @@ describe('the end-of-period breakdown', () => {
     discipline(game, 'gabeIches', 'zap');
     game.counters.hits = 3;
     game.counters.pelts = 2;
-    assert.deepEqual(counts(game), { slaps: 2, sacrificed: 1, shot: 0, aliens: 0, tripleT: 0, hits: 3, pelts: 2, escapes: 0, summons: 0, zaps: 1, detentions: 1 });
+    assert.deepEqual(counts(game), { slaps: 2, sacrificed: 1, shot: 0, eaten: 0, aliens: 0, tripleT: 0, hits: 3, pelts: 2, escapes: 0, summons: 0, zaps: 1, detentions: 1 });
   });
 
   test('counts the visitors, and each student called up to the desk', () => {

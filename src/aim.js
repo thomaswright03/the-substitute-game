@@ -13,6 +13,7 @@ import { alarmState, alarmThings, openInstructions, openKeypad, pressAlarm } fro
 import { deskAction, deskContext, deskThings } from './deskside.js';
 import { toggleWindow, windowThings } from './crowd.js';
 import { boardThings, callOn, drawItUp, handUp } from './hangman.js';
+import { petThings } from './monster.js';
 
 const INTERACT_RANGE = 3.3;
 const INTERACT_COS = 0.82;
@@ -45,7 +46,7 @@ function nearestThing() {
   // looked at squarely counts, or the desk would never stop offering)
   let best = null, bestScore = player.seated ? SEATED_COS : THING_COS;
   aimedWindow = -1;
-  for (const thing of [...alarmThings(), ...deskThings(), ...windowThings(), ...boardThings()]) {
+  for (const thing of [...alarmThings(), ...deskThings(), ...windowThings(), ...boardThings(), ...petThings()]) {
     const d = tmpV.copy(thing.position).sub(camera.position);
     if (d.length() > THING_RANGE) continue;
     const dot = d.normalize().dot(camForward);
@@ -97,7 +98,7 @@ export function updateAim() {
 
 // What E / F would act on right now, or null. The same object is reused on every call (this
 // runs every frame), so read it straight away.
-/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'window' | 'board' | 'guess' | 'seated' | 'coming' | 'visitor' | 'take' | 'show' | 'clipboard'} ContextKind */
+/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'window' | 'board' | 'guess' | 'seated' | 'coming' | 'visitor' | 'take' | 'show' | 'clipboard' | 'pet'} ContextKind */
 /** @type {{kind: ContextKind, id: string}} */
 const context = { kind: 'calm', id: '' };
 /**
@@ -126,7 +127,7 @@ export function currentContext() {
   if (desk && !S.seatChartOpen && thing !== 'note') return ctx(desk.kind, desk.id);
   // (a window's id is which one it is, counting from the board)
   if (thing === 'window') return ctx('window', String(aimedWindow));
-  if (thing === 'note' || thing === 'panel' || thing === 'chair' || thing === 'board') return ctx(thing, '');
+  if (thing === 'note' || thing === 'panel' || thing === 'chair' || thing === 'board' || thing === 'pet') return ctx(thing, '');
   if (!id) return null;
   // a hand up in a game of hangman: they have a guess, and are waiting to be called on
   if (handUp(id)) return ctx('guess', id);
@@ -155,6 +156,8 @@ export function primaryAction() {
     case 'window': toggleWindow(Number(ctx.id)); break;
     case 'board': drawItUp(); break;
     case 'guess': callOn(ctx.id); break;
+    // the class pet, in its tank: it gets the first thing the teacher is carrying
+    case 'pet': R.feedPet(S.game); break;
     default: break;
   }
   emit('rulesChanged');

@@ -154,7 +154,7 @@ describe('the pistol', () => {
     assert.deepEqual(r.deductions.find((d) => d.kind === 'shot'), { kind: 'shot', count: 2, points: 2 * TUNING.report.shot });
     assert.ok(TUNING.report.shot >= TUNING.report.principal, 'dearer than a call to the principal');
     const b = breakdown(game).counts;
-    assert.deepEqual(b.map((c) => c.kind).slice(0, 4), ['slaps', 'sacrificed', 'shot', 'aliens']);
+    assert.deepEqual(b.map((c) => c.kind).slice(0, 3), ['slaps', 'sacrificed', 'shot']);
     assert.equal(b.find((c) => c.kind === 'shot').count, 2);
     assert.equal(b.find((c) => c.kind === 'sacrificed').count, 1, 'the principal’s are still the principal’s');
     // a period with no pistol in it has nothing to say about one

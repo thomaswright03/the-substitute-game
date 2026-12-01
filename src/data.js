@@ -126,6 +126,11 @@ export const STAGE = { x: 0.4, z: ROOM.rowsZ[0] - 1.55 };
 // how far down it goes.
 export const PIT = { x0: 2.92, x1: 4.52, z0: 4.05, z1: 5.65, depth: 1.7 };
 
+// The class pet's tank: on a stand against the front wall, in the corner by the windows (clear of
+// the board, the aisles and the tall plant), where it can be seen from every desk and from the
+// teacher's. `standTop` is where the glass starts and `top` is its open rim, in metres.
+export const PET_TANK = { x: 3.1, z: ROOM.frontZ + 0.36, halfWidth: 0.5, halfDepth: 0.3, standTop: 0.72, top: 1.2 };
+
 // The teacher walks at this speed (m/s) and starts each period at the back of the room.
 export const TEACHER = { speed: 3.4, startZ: ROOM.backZ - 1.7 };
 
@@ -236,6 +241,9 @@ export const TUNING = {
   // shot that hits nobody).
   gunRounds: 6,
   gunClassCalm: 30,
+  // The class pet (monster.js): how many times it can be fed before it is too big for its tank.
+  // (The glass cracks at the feed before the last.)
+  petFeeds: 5,
 
   // Attendance: the teacher calls names, and a student who hears theirs answers. The voice
   // carries hearQuiet metres over a quiet class, down to hearLoud when chaos reaches 100%.
@@ -283,6 +291,7 @@ export const TUNING = {
     pelt: 3,
     escape: 15, // a student who lost it and left
     shot: 25, // a student shot (they are only out for the period, but the office takes a dim view)
+    eaten: 20, // a student eaten by the class pet (somebody fed it)
     closeCall: 5, // the period's closest call reached closeCallAt
     closeCallAt: 75,
     veryCloseCall: 10, // the period's closest call reached veryCloseCallAt

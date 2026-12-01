@@ -45,6 +45,11 @@ to last as long).
 The pistol: `gunshot` (one shot, under a second) and `gunClick` (the trigger pulled on an empty
 chamber).
 
+The class pet: `petGulp` (one swallow, as it is fed), `glassCrack` (its tank cracking: one
+sharp tick), `petRoar` (about a second, as it breaks out; it is still small then) and `petChomp`
+(its jaws shutting on somebody and the swallow after, under a second). The tank bursting is
+`glass`, and its feet on the floor are `footstep`, slowed down as it grows.
+
 Two names are loops, not single sounds. `cry` is a student in the timeout corner: a few
 seconds or more of somebody crying quietly to themselves, played from where they sit, never
 loud (the game turns it well down), one copy for each student who is there.

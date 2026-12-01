@@ -40,6 +40,7 @@ import { asksForBullets, asksForIt, bulletsAnswer } from './asking.js';
 import { newVolleys, stepVolleys } from './volley.js';
 import { crossesWall, leavesBy } from './sightline.js';
 import { shootTripleT, tripleTAbout, tripleTOnLine } from './triplet.js';
+import { petOnLine, shootPet } from './monster.js';
 
 const HIS_SIZE = 1.25; // held up outside, it is drawn a little over life size: smaller than his head, and still to be seen from the room
 const ANSWER = 1.1; // seconds from the asking to his handing it over
@@ -78,7 +79,7 @@ const gun = {
   shown: -1, // the rounds the pips were last drawn for
   /** @type {string | null} the student the pistol is pointing at this frame, while the teacher has it */
   target: null,
-  /** @type {'protester' | 'glass' | 'tripleT' | null} what the last shot that hit no student hit instead, until the log has said so */
+  /** @type {'protester' | 'glass' | 'tripleT' | 'pet' | null} what the last shot that hit no student hit instead, until the log has said so */
   struck: null,
   dropped: 0, // protesters shot this period
   loads: 0, // rounds he is putting in it, this reload
@@ -377,10 +378,10 @@ function inTheSights() {
   takeAim();
   const student = studentOnLine();
   // (a desk or a chair between the two of them takes it instead; and so does a visitor with a bat)
-  return student && deskOnLine() > student.far && tripleTOnLine(sight) > student.far ? student.id : null;
+  return student && deskOnLine() > student.far && tripleTOnLine(sight) > student.far && petOnLine(sight) > student.far ? student.id : null;
 }
 
-/** @typedef {{kind: 'student', id: string} | {kind: 'protester', man: number} | {kind: 'glass', window: number} | {kind: 'tripleT'} | {kind: 'nothing'}} Struck */
+/** @typedef {{kind: 'student', id: string} | {kind: 'protester', man: number} | {kind: 'glass', window: number} | {kind: 'tripleT'} | {kind: 'pet'} | {kind: 'nothing'}} Struck */
 /** @type {Struck} */
 const NOTHING = { kind: 'nothing' };
 
@@ -394,6 +395,9 @@ function lineOfFire() {
   takeAim();
   const student = studentOnLine(), desk = deskOnLine(), him = tripleTOnLine(sight);
   if (him < desk && (!student || him < student.far)) return { kind: 'tripleT' };
+  // (or the class pet, in its tank or out of it)
+  const pet = petOnLine(sight);
+  if (pet < desk && (!student || pet < student.far)) return { kind: 'pet' };
   if (student && student.far < desk) return { kind: 'student', id: student.id };
   // out of the room, by the window wall?
   const o = sight.ray.origin, d = sight.ray.direction;
@@ -432,7 +436,7 @@ export function fireAction() {
       gun.struck = 'protester';
       gun.dropped++;
     } else if (aim.kind === 'glass') gun.struck = breakWindow(aim.window) ? 'glass' : null;
-    else gun.struck = aim.kind === 'tripleT' ? aim.kind : null;
+    else gun.struck = aim.kind === 'tripleT' || aim.kind === 'pet' ? aim.kind : null;
   }
   emit('rulesChanged');
 }
@@ -466,7 +470,11 @@ export function gunMissed() {
   bang();
   // (a round in Triple T is not a miss, and not much use either: the first one brings him for the teacher)
   if (gun.struck === 'tripleT') pushLog(t(shootTripleT() ? 'log.gunTripleT' : 'log.gunTripleTAgain'));
-  else pushLog(t(gun.struck === 'protester' ? 'log.gunProtester' : gun.struck === 'glass' ? 'log.gunGlass' : 'log.gunMissed'));
+  // (nor is one in the class pet, and it is less use still)
+  else if (gun.struck === 'pet') {
+    shootPet();
+    pushLog(t('log.gunPet'));
+  } else pushLog(t(gun.struck === 'protester' ? 'log.gunProtester' : gun.struck === 'glass' ? 'log.gunGlass' : 'log.gunMissed'));
   gun.struck = null;
   gasps(2);
 }
