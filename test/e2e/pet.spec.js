@@ -101,7 +101,11 @@ test('the class pet is in its tank; fed by hand or by a throw it grows, the glas
   expect(once).toMatchObject({ stage: 'tank', fed: 1, glass: 'whole', feeding: 0 });
   expect(once.radius).toBeGreaterThan(first.radius + 0.02);
   await expect(page.locator('#log')).toContainText('The class pet swallows an apple in one gulp. It is a little bigger.');
-  expect(await cues(page)).toContain('petGulp');
+  // its bite, from where it is: and a small one, for a small thing
+  expect(await cues(page)).toContain('petBite');
+  expect(once.bites).toBe(1);
+  expect(once.biteLoudness).toBeGreaterThan(0);
+  expect(once.biteLoudness).toBeLessThan(0.1);
 
   // a round from the pistol makes it flinch, and that is all
   await hooks(page, (s) => { s.rules.takeGun(s.game); });
@@ -135,6 +139,9 @@ test('the class pet is in its tank; fed by hand or by a throw it grows, the glas
   const full = await pet(page);
   expect(full).toMatchObject({ stage: 'cracked', state: 'cracked', fed: 4, glass: 'cracked' });
   expect(full.radius).toBeGreaterThan(0.22);
+  // (four bites so far, and the last of them louder than the first: it is bigger)
+  expect(full.bites).toBe(4);
+  expect(full.biteLoudness).toBeGreaterThan(once.biteLoudness + 0.1);
   await expect(page.locator('#log')).toContainText('The class pet swallows a ruler. It fills its tank now, and the glass has cracked.');
   expect(await cues(page)).toContain('glassCrack');
   await expect(page.locator('#stage')).not.toHaveClass(/cutscene/);
@@ -150,6 +157,8 @@ test('the class pet is in its tank; fed by hand or by a throw it grows, the glas
   expect(out.at.y).toBeLessThan(0.2);
   expect(out.at.z).toBeGreaterThan(out.tank.z + out.tank.halfDepth);
   expect(out.radius).toBeGreaterThan(0.27);
+  expect(out.bites).toBe(5);
+  expect(out.biteLoudness).toBeGreaterThan(full.biteLoudness + 0.05);
   await expect(page.locator('#log')).toContainText('One feed too many: a pencil. The tank bursts. The class pet is loose, and it is still hungry.');
   expect(await cues(page)).toEqual(expect.arrayContaining(['glass', 'petRoar']));
   // there is no feeding it now
@@ -218,7 +227,7 @@ test('loose, the class runs from it and it eats whoever it gets to: each one mak
   const who = eaten[0];
   const name = await hooks(page, (s, id) => s.game.roster.find((r) => r.id === id).name, who);
   await expect(page.locator('#log')).toContainText(`The class pet swallows ${name} whole. It is bigger.`);
-  expect(await cues(page)).toContain('petChomp');
+  expect(await cues(page)).toContain('petBite');
   await play(page, 1);
   const fed = await hooks(page, (s, id) => ({
     pet: s.pet(),
@@ -231,6 +240,9 @@ test('loose, the class runs from it and it eats whoever it gets to: each one mak
   expect(fed.student).toMatchObject({ removed: true, eaten: true, shot: false, escaped: false });
   expect(fed.visible).toBe(false);
   expect(fed.pet.radius).toBeGreaterThan(0.33);
+  // (and its bite is louder for every one it has had: louder than the last feed in the tank was)
+  expect(fed.pet.bites).toBe(5 + fed.eaten);
+  expect(fed.pet.biteLoudness).toBeGreaterThan(0.3);
   // crossed off the attendance sheet, with what became of them beside the name
   expect(fed.row).toMatchObject({ label: 'eaten', ticked: false });
   expect(fed.row.struck).toBeGreaterThan(0);
@@ -262,6 +274,11 @@ test('loose, the class runs from it and it eats whoever it gets to: each one mak
   await expect(page.locator('#endText')).toContainText('you kept feeding it');
   await expect(page.locator('#reportCard')).toBeHidden();
   await expect(page.locator('#log')).toContainText('Its mouth is the last thing you see.');
+  // (the last bite is the teacher: as loud as it has got)
+  const last = await pet(page);
+  expect(last.bites).toBe(5 + last.eaten + 1);
+  expect(last.biteLoudness).toBeGreaterThanOrEqual(fed.pet.biteLoudness);
+  expect((await cues(page)).filter((cue) => cue === 'petBite').length).toBeGreaterThan(0);
   const count = await hooks(page, (s) => s.game.tally.eaten);
   await expect(page.locator('#breakdownList [data-stat="eaten"] span')).toHaveText('Students eaten');
   await expect(page.locator('#statEaten')).toHaveText(String(count), { timeout: 30_000 });

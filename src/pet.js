@@ -41,6 +41,16 @@ export function petRadius(fed, feeds, eaten) {
   return Math.min(BIGGEST, OUT + PER_MEAL * eaten);
 }
 
+/**
+ * How loud its bite is, from 0 (the baby in its tank, the first time it is fed) to 1 (as big as
+ * it gets): it goes by its size, so every feed and every student is a step louder.
+ * @param {number} radius the radius of its body, in metres
+ */
+export function biteLoudness(radius) {
+  // (to the millionth: the sizes are sums of tenths, and the largest of them should come out as 1)
+  return Math.max(0, Math.min(1, Math.round(((radius - BABY) / (BIGGEST - BABY)) * 1e6) / 1e6));
+}
+
 /** How fast it goes, loose, in metres a second. @param {number} eaten */
 export function petSpeed(eaten) {
   return Math.min(FASTEST, SLOWEST + PER_MEAL_FASTER * eaten);

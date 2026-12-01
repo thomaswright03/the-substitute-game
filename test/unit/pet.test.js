@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../../src/rules.js';
-import { TEACHER, nearestPrey, newChase, petRadius, petReach, petSpeed, rockBack, stepChase } from '../../src/pet.js';
+import { TEACHER, biteLoudness, nearestPrey, newChase, petRadius, petReach, petSpeed, rockBack, stepChase } from '../../src/pet.js';
 import { isDashing, keepApart, onTheirFeet, resetRoam, stepRoam, takenAway } from '../../src/roam.js';
 import { PET_TANK, ROOM, TEACHER as TEACHER_WALKS, TUNING } from '../../src/data.js';
 import { newGame, run } from './helpers.js';
@@ -190,6 +190,39 @@ describe('the class pet: eating', () => {
     assert.deepEqual(game.outcome, { won: false, reason: 'eaten' });
     assert.deepEqual(game.events.at(-1), { type: 'over', outcome: { won: false, reason: 'eaten' }, t: game.elapsed });
     assert.equal(R.eatStudent(game, 'benDover'), false);
+  });
+});
+
+describe('the class pet: how loud its bite is', () => {
+  // every bite there can be in a period, in order: each feed (heard at the size it leaves the pet), each student, and the teacher last
+  const bites = [
+    ...Array.from({ length: FEEDS }, (_, i) => petRadius(i + 1, FEEDS, 0)),
+    ...Array.from({ length: 8 }, (_, i) => petRadius(FEEDS, FEEDS, i + 1)),
+  ].map(biteLoudness);
+
+  test('it goes by its size: nothing for the baby as it is first seen, everything at its largest, and never outside that', () => {
+    assert.equal(biteLoudness(petRadius(0, FEEDS, 0)), 0);
+    assert.equal(biteLoudness(petRadius(FEEDS, FEEDS, 8)), 1);
+    assert.equal(biteLoudness(petRadius(FEEDS, FEEDS, 80)), 1);
+    assert.equal(biteLoudness(0), 0);
+    assert.equal(biteLoudness(5), 1);
+  });
+
+  test('every feed and every student is a step louder than the one before', () => {
+    for (let i = 1; i < bites.length; i++) assert.ok(bites[i] > bites[i - 1] + 0.03, `bite ${i + 1}: ${bites[i].toFixed(3)} after ${bites[i - 1].toFixed(3)}`);
+    // (no one step is a jump: the biggest is breaking out of the tank)
+    for (let i = 1; i < bites.length; i++) assert.ok(bites[i] - bites[i - 1] < 0.12);
+  });
+
+  test('the first feed is quiet and a full-grown bite is not: well over twice as loud as played', () => {
+    assert.ok(bites[0] < 0.1);
+    assert.equal(bites.at(-1), 1);
+    // (a recording is played at a quarter of its volume for 0, and all of it for 1: audio.js)
+    const played = (loud) => 0.25 + 0.75 * loud;
+    assert.ok(played(bites.at(-1)) / played(bites[0]) > 3);
+    assert.ok(played(bites.at(-1)) <= 1, 'and never louder than it was recorded');
+    // out of the tank it is already plainly louder than it ever was in it
+    assert.ok(played(bites[FEEDS]) / played(bites[0]) > 1.6);
   });
 });
 
