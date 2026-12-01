@@ -42,6 +42,7 @@ const Vosk = {
   async createModel(url) {
     vosk.made.push(url);
     return {
+      setLogLevel() {},
       KaldiRecognizer: class {
         constructor(rate, grammar) { vosk.rate = rate; vosk.grammar = JSON.parse(grammar); }
         on(event, fn) { vosk.listeners[event] = fn; }

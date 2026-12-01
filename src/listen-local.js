@@ -82,8 +82,9 @@ function earFor(language) {
     if (!speech || !model) throw new Error('no speech model for ' + language);
     await loadLibrary(speech.script);
     if (!window.Vosk) throw new Error('the recogniser did not start');
-    // (-1: it would otherwise warn, once each, about the words on the list it doesn't know)
     const loaded = await window.Vosk.createModel(model, -1);
+    // (it would otherwise warn, once each, about the words on the list it doesn't know)
+    loaded.setLogLevel(-2);
     const recogniser = new loaded.KaldiRecognizer(RATE, JSON.stringify([...vocabulary(language), '[unk]']));
     /** @type {Ear} */
     const ear = { recogniser, stale: 0, fed: false };

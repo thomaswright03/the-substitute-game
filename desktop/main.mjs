@@ -8,7 +8,8 @@
 // Flags: --windowed starts in a window (the default is the way it was last left; full screen the
 // first time), --site <dir> serves another folder (the built _site/, say), --test opens the game
 // with its test API (?test) and --fake-microphone <wav> plays a recording into it in place of the
-// microphone (over and over), neither of which a packaged build does.
+// microphone (over and over), neither of which a packaged build does. --user-data <dir> keeps
+// the settings and best grades somewhere else (a throwaway folder, for a test).
 import { app, BrowserWindow, ipcMain, Menu, protocol, session, shell, systemPreferences } from 'electron';
 import { createReadStream, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
@@ -72,6 +73,8 @@ const TYPES = /** @type {Record<string, string>} */ ({
 });
 
 app.setName('The Substitute');
+const userData = flag('--user-data');
+if (userData) app.setPath('userData', resolve(userData));
 
 // Steam, when the application has been given an app id (desktop/steam.mjs); otherwise none of it.
 const STEAM_APP_ID = steamAppId();
@@ -187,7 +190,9 @@ function createWindow() {
     height: state.height,
     minWidth: 960,
     minHeight: 540,
-    fullscreen: startFull,
+    // (said only when it is wanted: on macOS a window told `fullscreen: false` can never be made full screen)
+    ...(startFull ? { fullscreen: true } : {}),
+    fullscreenable: true,
     backgroundColor: '#060b08',
     title: 'The Substitute',
     autoHideMenuBar: true,
@@ -198,7 +203,9 @@ function createWindow() {
       additionalArguments: ['--substitute-desktop=' + JSON.stringify({
         speech: SPEECH_SCRIPT ? { script: 'speech/vosk.js', models: MODELS } : null,
         steam: !!steam,
-        fullscreen: startFull,
+        // (said only when it is wanted: on macOS a window told `fullscreen: false` can never be made full screen)
+    ...(startFull ? { fullscreen: true } : {}),
+    fullscreenable: true,
       })],
       contextIsolation: true,
       sandbox: true,
@@ -251,12 +258,18 @@ function createWindow() {
 
 /* ---------------- what the page may do ---------------- */
 
+/** @type {string[]} requests the page made for somewhere other than its own files */
+const blocked = [];
+/** @type {any} */ (globalThis).substituteBlocked = blocked;
+
 function lockDown() {
   const ses = session.defaultSession;
   // the game is all on this machine: nothing is fetched from anywhere else, and nothing is sent
   ses.webRequest.onBeforeRequest((details, callback) => {
     const ok = details.url.startsWith(ORIGIN + '/') || details.url.startsWith('blob:' + ORIGIN + '/')
       || (!PACKAGED && details.url.startsWith('devtools:'));
+    // (scripts/desktop-check.mjs asks what was turned away: nothing should have been)
+    if (!ok) blocked.push(details.url.slice(0, 200));
     callback({ cancel: !ok });
   });
   /** @param {string} permission @param {string} origin */

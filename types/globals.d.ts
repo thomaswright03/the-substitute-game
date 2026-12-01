@@ -48,6 +48,7 @@ interface VoskRecogniser {
 }
 interface VoskModel {
   KaldiRecognizer: new (sampleRate: number, grammar?: string) => VoskRecogniser;
+  setLogLevel(level: number): void;
   terminate(): void;
 }
 

@@ -299,6 +299,132 @@ commit works: `git commit --allow-empty -m "Redeploy" && git push`). To roll bac
 revert the bad commit on `main` and push, or open *Actions > Deploy to GitHub Pages*, pick the
 last good run and choose *Re-run all jobs*, which rebuilds and redeploys that run's commit.
 
+## Desktop application and Steam
+
+The same game runs as a desktop application: an [Electron](https://www.electronjs.org/) window
+on the site's own files, with a speech recogniser that runs on the player's machine. It lives in
+`desktop/` and changes nothing about the web page.
+
+```bash
+npm install
+npm run desktop:model    # once: fetches the 40 MB English speech model into desktop/speech/
+npm run desktop          # the game from this checkout, in a window, with dev tools on F12
+npm run desktop:check    # starts it, calls the roll by voice with the teacher's recordings, checks the rest
+npm run desktop:build    # a packaged application under _desktop/ for this machine
+npm run desktop:build -- --platform win32 --arch x64      # ...for Windows
+```
+
+`npm run desktop` takes `-- --windowed` (it otherwise opens the way it was last left, full
+screen the first time), `-- --test` (the game's test API), `-- --fake-microphone file.wav` (a
+recording played in as the microphone, over and over) and `-- --user-data dir` (settings kept
+somewhere else).
+
+**What the application does that the page doesn't.**
+
+- *It listens on the player's machine.* The browser's speech recognition does not work inside
+  Electron: it starts, fails with a network error a second or two later, and would be started
+  again for ever. So `src/listen.js` chooses between two ways of listening that the rest of the
+  game cannot tell apart: the browser's (`listen-browser.js`, the web page) and
+  [Vosk](https://alphacephei.com/vosk/) compiled to WebAssembly (`listen-local.js`, the
+  desktop application). No service, no key, nothing sent: the application refuses every request
+  that is not for one of its own files.
+- *The window is its own.* F11, Alt+Enter and the game's full-screen button put the window in
+  and out of full screen; Esc pauses, as on the page. The window's size and whether it was full
+  screen are remembered. A packaged build has no menu bar (macOS keeps its application menu),
+  no reload and no dev tools. Closing the window quits, mid-period too.
+- *The microphone and the pointer are allowed, and nothing else.* macOS asks the player for the
+  microphone the first time (the question's wording is in `scripts/desktop-build.mjs`, in
+  English only); Windows has no such question for desktop applications, only the system
+  setting *Privacy > Microphone > Let desktop apps access your microphone*.
+- *Settings and best grades* are kept as on the page (`localStorage`), which for the application
+  is a folder of the player's own: `%APPDATA%\The Substitute` on Windows,
+  `~/Library/Application Support/The Substitute` on macOS, `~/.config/The Substitute` on Linux.
+- *It needs no network at all*, and no service worker.
+
+**How it hears, and how to keep it hearing.** The recogniser is told what to listen for, and
+hears nothing else. `src/vocabulary.js` builds the list: the class's names the way they are
+misheard (from `hearing.js`), the lines read out word for word (the notes, "go sit down"),
+every word in the game's own text for the language being played, and a few hundred everyday
+words so that chatter has somewhere to go that isn't a name. That is what makes it right about
+"Mike Oxlong" where a recogniser that knows the whole language is not (the measurements are in
+`docs/desktop-speech.md`), and it is also the one rule to remember:
+
+> **A phrase the game waits to hear has to be made of words that are in `src/strings.js` (or
+> the language's table in `src/i18n/`) or in `EVERYDAY` in `src/vocabulary.js`.** A matcher
+> that keeps its words in code (as `asking.js` does) needs them added to `EVERYDAY`, or the
+> desktop application will never hear them. `test/unit/vocabulary.test.js` has a list of
+> lines that must be hearable: add the new one there.
+
+Spanish and French: the application listens in a language only if there is a model for it in
+`desktop/speech/`. English is the only one set up. For another, add its Vosk small model's name
+and checksum to `scripts/desktop-model.mjs` (`vosk-model-small-es-0.42` and
+`vosk-model-small-fr-0.22` are the ones to try, about 40 MB each, Apache-2.0) and its everyday
+words to `EVERYDAY`; the rest of the list comes from the language's own string table. Until
+then a player in Spanish or French is told the microphone isn't available and calls by key.
+
+**Steam.** Everything Steam is behind `src/platform.js`: the game reports how each period
+ended, and on the web page that does nothing. In the application, `desktop/steam.mjs` talks to
+Steam through [steamworks.js](https://github.com/ceifa/steamworks.js) when `desktop/config.json`
+has an app id (`"steamAppId": 1234560`), or the build was made with `--steam-app-id`, or
+`SUBSTITUTE_STEAM_APP_ID` is set; with none of those the binding is never loaded. With it:
+
+| What happens | Steam API name |
+|---|---|
+| A period kept to the bell | achievement `FIRST_BELL` |
+| ...with an A | achievement `STRAIGHT_A` |
+| ...with an A at Standard | achievement `STANDARD_A` |
+| The period ends with Triple T in the room | achievement `SAID_HIS_NAME` |
+| ...with the class abducted | achievement `ABDUCTED` |
+| ...with the teacher eaten | achievement `EATEN` |
+| The report card's score, best kept, per difficulty | `BEST_SCORE_STANDARD`, `BEST_SCORE_RELAXED` |
+| The overlay opens (Shift+Tab) | the game pauses behind it |
+
+Two things steamworks.js (0.4.0) cannot do, both worked around in `desktop/steam.mjs` and both
+to be revisited once there is an app id to test against: it has **no leaderboards**, so the
+score is kept as a Steam *stat* of that name (create `BEST_SCORE_STANDARD` and
+`BEST_SCORE_RELAXED` as integer stats; a ranked board needs a binding with
+`ISteamUserStats` leaderboards, such as `steamworks-ffi-node`, which in turn needs the
+Steamworks SDK's redistributable files from the partner site); and it **does not say when the
+overlay opens**, so the game pauses when the overlay's key is pressed and the player resumes
+when they are back.
+
+**What only the owner can do.** None of this has been tried against Steam: there is no app id.
+
+1. Join [Steamworks](https://partner.steamgames.com/) as a partner: identity and tax
+   paperwork, a bank account, and the **$100 Steam Direct fee** for the game (returned after
+   $1,000 of sales). Allow a few days for verification.
+2. Create the app. That gives the **app id**: put it in `desktop/config.json`.
+3. In the app's Steamworks settings: create the six achievements and the two stats under the
+   API names above, each with a name, a description and two icons; set the supported systems
+   and launch options (the executable is `The Substitute.exe` on Windows); turn on the overlay.
+4. Build the store page: capsule images in Steam's sizes, screenshots, a trailer, the
+   description, the price, and the **content survey**. The class's names and the pistol make
+   that survey matter: answer it for what the game is.
+5. Depots and upload: one depot per system. `npm run desktop:build -- --platform win32 --arch
+   x64 --steam-app-id <id>` makes the folder; upload it with SteamPipe (`steamcmd` and an app
+   build script from the Steamworks SDK, or the SDK's GUI uploader), set the build live on a
+   beta branch, and install it through Steam to try it.
+6. Steam reviews the store page and the build before release (a few working days each, more
+   if they ask for changes), and the page has to have been up as "coming soon" for two weeks.
+
+**Windows, which this was not built or run on.** The application was developed and tried on
+macOS (Apple silicon). Everything in it is the same code on Windows (Chromium, WebAssembly,
+the same model file), but none of the following has been seen working there:
+
+- the packaged Windows build starting, and `npm run desktop:check` passing on a Windows
+  machine (run it there: it is the same check);
+- a real microphone, and Windows' microphone privacy setting when it is off (the game should
+  say the microphone isn't available and fall back to the key);
+- the Steam overlay drawing over the window, which is the part of Electron-on-Steam that most
+  often needs attention (`desktop/steam.mjs` starts Chromium the way steamworks.js asks for it);
+- the look of the game on Windows' graphics drivers, and full screen on more than one monitor.
+
+A Windows build can be *packaged* on a Mac (it fetches Electron for Windows, about 115 MB, the
+first time) but its `.exe` is unsigned: Windows SmartScreen warns about unsigned programs
+downloaded from the web, though not about games installed through Steam. A macOS release
+would need an Apple Developer ID ($99 a year), signing with the hardened runtime and the
+microphone entitlement, and notarisation; the build script only signs ad hoc, for this machine.
+
 ## Development
 
 ```bash
@@ -356,7 +482,10 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/main.js` | Start-up and the frame loop |
 | `src/world.js`, `src/quality.js`, `src/player.js` | The three.js renderer and classroom, the students' poses each frame; the graphics levels and the automatic step-down; the teacher's movement |
 | `src/input.js`, `src/keys.js`, `src/aim.js` | Keyboard, mouse, touch and stick input; the key bindings and the names of the player's keys; what the teacher is aiming at and what E / F do |
-| `src/call.js`, `src/listen.js`, `src/hearing.js` | The teacher's voice: the always-open microphone, the mute key and what each sentence is taken for; the browser's speech recognition; working out which student a phrase names |
+| `src/call.js`, `src/listen.js`, `src/hearing.js` | The teacher's voice: the always-open microphone, the mute key and what each sentence is taken for; the microphone itself, by whichever way of listening this build has; working out which student a phrase names |
+| `src/listen-browser.js`, `src/listen-local.js`, `src/mic-worklet.js`, `src/vocabulary.js` | The two ways of listening: the browser's speech recognition (the web page), and a recogniser on the player's own machine (the desktop application) with its tap on the microphone and the list of what it is told to listen for |
+| `src/platform.js` | What the game asks of whatever it runs on: achievements, a score, the overlay, full screen. Nothing on the web page; Steam in the desktop application |
+| `desktop/`, `scripts/desktop-*.mjs` | The desktop application: Electron's main process, the bridge to the page, Steam, icons; fetching the speech model, packaging, and the check that tries it all |
 | `src/deskside.js` | The teacher's desk: the chair, what is on the desk for the taking, calling a student up and sending them back |
 | `src/phone.js`, `src/visits.js` | The phone on the teacher's desk: the model, its six lines, the call and the wait; and the list of who each line brings (one module to a visit: `start`, `update`, `finished`, `skip`, `reset`), which is all the phone knows of them |
 | `src/fiesta.js` | Line 2, "Order food": the mariachi band, the caterers and their buffet, the man with the sombreros, and what they leave behind (the tables, the piñata, a sombrero on every head and the brim of the teacher's own) |
@@ -633,7 +762,8 @@ gzip-compressed. If you host the game somewhere else, turn on gzip or Brotli com
   is done by your browser's built-in speech recognition, and some browsers (Chrome among them)
   send the audio to their maker's servers to do it; that is between you and your browser. If
   you would rather not, turn off "Talk to the class by voice" in Settings or refuse the
-  microphone, and you play with the keyboard instead.
+  microphone, and you play with the keyboard instead. The **desktop application** is different:
+  it turns speech into text itself, on your computer, and makes no network requests at all.
 - **Settings are stored on your device only**, in the browser's `localStorage`: language,
   difficulty, graphics quality, sound on/off and volume, whether you talk to the class by voice, which of the phone's visitors you have already seen, and your best report-card grade per
   difficulty. None of it leaves your browser; clear this site's data in your browser to remove it.
