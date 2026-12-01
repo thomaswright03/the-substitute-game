@@ -9,7 +9,7 @@
 //
 // With --app it tries a packaged build (which has no test API: it is checked for starting,
 // finding its speech model, hearing a name, full screen and keeping what is saved). It opens a window while it
-// runs. Works the same on Windows, macOS and Linux; exits 1 if anything failed.
+// runs and brings it to the front (leave the machine alone for the minute it takes). Works the same on Windows, macOS and Linux; exits 1 if anything failed.
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -26,6 +26,11 @@ const results = [];
 function check(what, ok, detail = '') {
   results.push(ok);
   console.log(`${ok ? '  ok  ' : ' FAIL '} ${what}${detail ? '  (' + detail + ')' : ''}`);
+}
+
+/** Something that could not be tried here (the screen is locked, say): said, and not counted. @param {string} what @param {string} why */
+function skip(what, why) {
+  console.log(` skip  ${what}  (${why})`);
 }
 
 const userData = await mkdtemp(join(tmpdir(), 'substitute-check-'));
@@ -64,11 +69,20 @@ async function launch() {
   });
   await page.reload();
   await page.locator('#startOverlay').waitFor({ state: 'visible', timeout: 90_000 });
+  // (the pointer locks, and the window fills the screen, only for the application in front)
+  await app.evaluate(({ app: a, BrowserWindow }) => {
+    a.focus({ steal: true });
+    BrowserWindow.getAllWindows()[0].focus();
+  });
   return { app, page, errors };
 }
 
 try {
   let { app, page, errors } = await launch();
+  // The pointer locks, and a window fills the screen, only for the application in front: with the
+  // screen locked, or another program holding on to the front, neither can be tried.
+  const inFront = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFocused());
+  const NOT_IN_FRONT = 'the window could not come to the front: is the screen locked? Try again with it unlocked';
   const desk = await page.evaluate(() => /** @type {any} */ (window).substituteDesktop);
   check('the page is the application’s own, with the desktop bridge', page.url().startsWith('app://substitute/') && !!desk, page.url());
   check('there is a speech model for English', !!(desk && desk.speech && desk.speech.models.en), desk && desk.speech ? Object.values(desk.speech.models).join(', ') : 'none: npm run desktop:model');
@@ -76,7 +90,8 @@ try {
   if (!PACKAGED) {
     await page.locator('#startBtn').click();
     await page.waitForFunction(() => /** @type {any} */ (window).__substitute?.running);
-    check('the pointer locks to the classroom when the period starts', await page.waitForFunction(() => document.pointerLockElement === document.getElementById('gl'), null, { timeout: 5000 }).then(() => true, () => false));
+    if (!inFront) skip('the pointer locks to the classroom when the period starts', NOT_IN_FRONT);
+    else check('the pointer locks to the classroom when the period starts', await page.waitForFunction(() => document.pointerLockElement === document.getElementById('gl'), null, { timeout: 5000 }).then(() => true, () => false));
     // (the roll is heard from anywhere and nobody acts up: this is about the listening)
     await page.evaluate(() => {
       const s = /** @type {any} */ (window).__substitute;
@@ -118,12 +133,15 @@ try {
     await page.evaluate(() => localStorage.setItem('substitute_best_grade', 'B'));
   }
 
-  const wasFull = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen());
-  await page.evaluate(() => /** @type {any} */ (window).substituteDesktop.toggleFullscreen());
-  const wentFull = await page.waitForFunction((was) => /** @type {any} */ (window).substituteDesktop.isFullscreen() !== was, wasFull, { timeout: 8000 }).then(() => true, () => false);
-  check('the window goes into full screen, and the page is told', wentFull && await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen()) !== wasFull);
-  await page.evaluate(() => /** @type {any} */ (window).substituteDesktop.toggleFullscreen());
-  await page.waitForFunction((was) => /** @type {any} */ (window).substituteDesktop.isFullscreen() === was, wasFull, { timeout: 8000 }).catch(() => {});
+  if (!inFront) skip('the window goes into full screen, and the page is told', NOT_IN_FRONT);
+  else {
+    const wasFull = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen());
+    await page.evaluate(() => /** @type {any} */ (window).substituteDesktop.toggleFullscreen());
+    const wentFull = await page.waitForFunction((was) => /** @type {any} */ (window).substituteDesktop.isFullscreen() !== was, wasFull, { timeout: 8000 }).then(() => true, () => false);
+    check('the window goes into full screen, and the page is told', wentFull && await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen()) !== wasFull);
+    await page.evaluate(() => /** @type {any} */ (window).substituteDesktop.toggleFullscreen());
+    await page.waitForFunction((was) => /** @type {any} */ (window).substituteDesktop.isFullscreen() === was, wasFull, { timeout: 8000 }).catch(() => {});
+  }
 
   const blocked = await app.evaluate(() => /** @type {any} */ (globalThis).substituteBlocked);
   check('nothing was asked of the network', blocked.length === 0, blocked.slice(0, 3).join(' '));
@@ -140,5 +158,5 @@ try {
 }
 
 const failed = results.filter((ok) => !ok).length;
-console.log(failed ? `\n${failed} of ${results.length} checks failed.` : `\nAll ${results.length} checks passed.`);
+console.log(failed ? `\n${failed} of ${results.length} checks failed.` : `\nAll ${results.length} checks that could be tried passed.`);
 process.exit(failed ? 1 : 0);
