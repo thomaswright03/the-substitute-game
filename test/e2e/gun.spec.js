@@ -224,6 +224,7 @@ test('asked for at an open window, the protester hands his pistol in; it fires s
 });
 
 test('with a microphone the words do it: “Can I have that?” or “Give me that”, but only with his window open and while he still has it', async ({ page }) => {
+  test.slow();
   await fakeMicrophone(page);
   await fakeSpeech(page);
   await openGame(page);
@@ -268,6 +269,164 @@ test('with a microphone the words do it: “Can I have that?” or “Give me th
   await play(page, 1);
   expect(await gun(page)).toMatchObject({ where: 'held', rounds: 6, canAsk: false });
   expect(await hooks(page, (s) => s.game.tally.gunshots)).toBe(0);
+
+  // more bullets. A full pistol gets a word from him, at his window, and nothing else
+  const said = () => page.evaluate(() => window.__said.map((u) => u.text));
+  await atTheWindow(page);
+  await expect(page.locator('#prompt')).toHaveText('EClose the window');
+  await page.evaluate(() => window.__mic.say('more bullets'));
+  await play(page, 0.5);
+  expect(await gun(page)).toMatchObject({ where: 'held', rounds: 6, reloads: 0, canReload: false });
+  const full = (await said()).at(-1);
+  expect(['It’s full.', 'That one’s full, pal.']).toContain(full);
+  await expect(lastLog(page)).toHaveText(`You ask for more bullets. “${full}”`);
+  // two rounds into the back wall
+  await hooks(page, async (s) => { s.lookAt(0, 2.6, 6, 3.4, 1); await s.advance(100); await s.advance(100); });
+  for (let i = 0; i < 2; i++) {
+    await page.keyboard.press('x');
+    await hooks(page, (s) => s.advance(30));
+  }
+  expect(await gun(page)).toMatchObject({ where: 'held', rounds: 4 });
+  // from across the room the words are only words: it has to be handed out to him
+  await hooks(page, async (s) => { s.lookAt(0, 1.5, 6, -3, -2); await s.advance(100); });
+  await page.evaluate(() => window.__mic.say('reload'));
+  await play(page, 0.5);
+  expect(await gun(page)).toMatchObject({ where: 'held', rounds: 4, reloads: 0, canReload: false });
+  // at his window the prompt says what to say; what got the pistol in the first place gets nothing now
+  await atTheWindow(page);
+  await expect(page.locator('#prompt')).toHaveText('EClose the windowSay “More bullets”');
+  expect((await gun(page)).canReload).toBe(true);
+  await page.evaluate(() => window.__mic.say('can I have that'));
+  await play(page, 0.5);
+  expect(await gun(page)).toMatchObject({ where: 'held', rounds: 4 });
+  const before = (await said()).length;
+  // ...and asking for bullets does, however it is put
+  await page.evaluate(() => window.__mic.say('can I have more bullets', 'Can I have more bullets?'));
+  expect(await gun(page)).toMatchObject({ where: 'handing', inHand: false, rounds: 4 });
+  const sure = (await said()).slice(before);
+  expect(sure).toHaveLength(1);
+  expect(['Hand it here.', 'Sure. Pass it out.', 'Give it here. I’ve got plenty.']).toContain(sure[0]);
+  await expect(lastLog(page)).toHaveText(`You ask for more bullets and hand the pistol out of the window. “${sure[0]}”`);
+  await expect(page.locator('#log')).not.toContainText('nobody’s name');
+  await play(page, 4);
+  expect(await gun(page)).toMatchObject({ where: 'held', held: true, inHand: true, rounds: 6, reloads: 1 });
+  await expect(lastLog(page)).toHaveText('He hands it back loaded: 6 rounds.');
+  expect((await hooks(page, (s) => s.audio.cues())).filter((cue) => cue === 'gunClick')).toHaveLength(2);
+});
+
+test('asked for more bullets at his window, the man outside reloads the pistol: out it goes, the rounds click in, and it comes back full', async ({ page }) => {
+  test.slow();
+  await fakeSpeech(page);
+  await openGame(page);
+  await startRound(page);
+  await quietClass(page);
+  const clicks = async () => (await hooks(page, (s) => s.audio.cues())).filter((cue) => cue === 'gunClick').length;
+  const state = () => hooks(page, (s) => ({ ...s.gun(), away: s.game.gunAway, fired: s.game.tally.gunshots, loose: s.game.gunLoose }));
+  const fire = async (times = 1) => {
+    for (let i = 0; i < times; i++) {
+      await page.keyboard.press('x');
+      await hooks(page, (s) => s.advance(30));
+    }
+  };
+  // Points the pistol up at the back wall, from beside his window: a round that hits nobody.
+  const atTheWall = () => hooks(page, async (s) => { s.lookAt(0, 2.6, 6, 3.4, 1); await s.advance(100); await s.advance(100); });
+
+  // the pistol, asked for and handed in: six rounds, and with all six in it there is nothing to ask for
+  await atTheWindow(page);
+  await page.keyboard.press('e');
+  await play(page, 1);
+  await page.keyboard.press('q');
+  await play(page, 2.5);
+  expect(await state()).toMatchObject({ where: 'held', rounds: 6, canReload: false, reloads: 0 });
+  await atTheWindow(page);
+  await expect(page.locator('#prompt')).toHaveText('EClose the window');
+  await page.keyboard.press('q');
+  await play(page, 0.5);
+  expect(await state()).toMatchObject({ where: 'held', rounds: 6, away: false });
+
+  // four rounds gone
+  await atTheWall();
+  await fire(4);
+  expect(await state()).toMatchObject({ where: 'held', rounds: 2, fired: 4 });
+  await expect(page.locator('#handRight')).toContainText('Pistol 2/6');
+  // at another window, open, there is nobody to ask
+  await atTheWindow(page, 1);
+  await page.keyboard.press('e');
+  await play(page, 1);
+  await expect(page.locator('#prompt')).toHaveText('EClose the window');
+  await page.keyboard.press('q');
+  await play(page, 0.5);
+  expect(await state()).toMatchObject({ where: 'held', rounds: 2, away: false });
+  // nor through his own when it is shut
+  await atTheWindow(page);
+  await page.keyboard.press('e');
+  await play(page, 1);
+  await expect(page.locator('#prompt')).toHaveText('EOpen the window');
+  expect((await state()).canReload).toBe(false);
+  await page.keyboard.press('q');
+  await play(page, 0.5);
+  expect(await state()).toMatchObject({ where: 'held', rounds: 2, away: false });
+
+  // open, it is offered: on the call key, for want of a microphone
+  await page.keyboard.press('e');
+  await play(page, 1);
+  expect((await state()).canReload).toBe(true);
+  await expect(page.locator('#prompt')).toHaveText('EClose the windowQAsk for more bullets');
+  await expect(page.locator('#actRollCall')).toHaveText('QAsk for more bullets');
+  const quiet = await clicks();
+  await page.keyboard.press('q');
+  // out of the teacher's hand it goes, and he has something to say about it
+  expect(await state()).toMatchObject({ where: 'handing', inHand: false, held: true, away: true, rounds: 2, canReload: false });
+  const line = (await page.evaluate(() => window.__said)).at(-1).text;
+  expect(['Hand it here.', 'Sure. Pass it out.', 'Give it here. I’ve got plenty.']).toContain(line);
+  await expect(lastLog(page)).toHaveText(`You ask for more bullets and hand the pistol out of the window. “${line}”`);
+  // while he has it there is nothing to fire and nothing to throw, and no asking twice
+  await expect(page.locator('#actFire')).toBeHidden();
+  await page.keyboard.press('x');
+  await page.keyboard.press('t');
+  await page.keyboard.press('q');
+  // in his fist, the rounds go in one at a time, each with a click
+  await play(page, 1.5);
+  const loading = await state();
+  expect(loading).toMatchObject({ where: 'loading', outside: true, inHand: false, away: true, fired: 4, loose: false, rounds: 2 });
+  expect(loading.loading.rounds).toBe(4);
+  expect(loading.loading.in).toBeGreaterThanOrEqual(1);
+  expect(loading.loading.in).toBeLessThan(4);
+  expect(await clicks()).toBe(quiet + loading.loading.in);
+  // and back it comes, full: the hand has it again, and the count says so
+  await play(page, 2.5);
+  expect(await state()).toMatchObject({ where: 'held', held: true, inHand: true, away: false, rounds: 6, reloads: 1, outside: false, canReload: false });
+  expect(await clicks()).toBe(quiet + 4);
+  await expect(lastLog(page)).toHaveText('He hands it back loaded: 6 rounds.');
+  await expect(page.locator('#handRight')).toContainText('Pistol 6/6');
+  expect(await pips(page)).toMatchObject({ count: '6/6', spent: 0 });
+  await expect(page.locator('#actFire')).toHaveText('XFire');
+
+  // it fires again, and he will do it as often as he is asked: one round short is enough
+  await atTheWall();
+  await fire();
+  expect(await state()).toMatchObject({ rounds: 5, fired: 5 });
+  await atTheWindow(page);
+  await expect(page.locator('#prompt')).toHaveText('EClose the windowQAsk for more bullets');
+  await page.keyboard.press('q');
+  await play(page, 3);
+  expect(await state()).toMatchObject({ where: 'held', rounds: 6, reloads: 2, inHand: true });
+  expect(await clicks()).toBe(quiet + 5);
+
+  // shot, he reloads nothing: two rounds, the second into him through his open window, and there is no more asking
+  const armed = (await gun(page)).men.find((m) => m.armed);
+  await atTheWall();
+  await fire();
+  await hooks(page, async (s, a) => { s.lookAt(a.x, 1.0, a.z, 2, a.z); await s.advance(100); await s.advance(100); }, { x: armed.x, z: armed.z });
+  await fire();
+  const after = await state();
+  expect(after).toMatchObject({ rounds: 4, dropped: 1, canReload: false });
+  expect(after.men.find((m) => m.armed).down).toBe(true);
+  await atTheWindow(page);
+  await expect(page.locator('#prompt')).toHaveText('EClose the window');
+  await page.keyboard.press('q');
+  await play(page, 1);
+  expect(await state()).toMatchObject({ where: 'held', rounds: 4, away: false, reloads: 2 });
 });
 
 test('a shot hits only a student the crosshairs are on: beside them, over them, or with their desk in the way, it is a miss', async ({ page }) => {

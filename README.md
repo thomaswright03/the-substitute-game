@@ -101,7 +101,12 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      eight seconds into the period and then 48 seconds after each burst ends. Open the window he is
      standing at, the third from the board (E, close to it), and ask him for it ("Can I have
      that?" or "Give me that"; without a microphone, Q at that window) and he hands it in: six
-     rounds. No other window will do. X fires at whoever your crosshairs are on, from anywhere
+     rounds. No other window will do. He will load it again as often as he is asked: at that
+     window, open or with no glass in it, with the pistol in your hand and a round or more gone
+     from it, ask for more bullets ("More bullets", "Reload", "I'm out"; without a microphone, Q
+     at the window). You hand it out, he puts the rounds in, and it comes back full, two or three
+     seconds later; until then it is neither fired nor thrown. A full pistol gets a word from him
+     and nothing more, and a man who has been shot reloads nothing. X fires at whoever your crosshairs are on, from anywhere
      in the room: the shot has to meet their body, with no desk in the way, or it is a miss. It is a cartoon: a student who is hit goes over backwards and lies there for the
      rest of the period, out of the class as far as everything else goes. The class goes very
      quiet, and the report card takes 25 points for each. Empty, it clicks. The men
@@ -277,7 +282,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/call.js`, `src/listen.js`, `src/hearing.js` | The teacher's voice: the always-open microphone, the mute key and what each sentence is taken for; the browser's speech recognition; working out which student a phrase names |
 | `src/deskside.js` | The teacher's desk: the chair, what is on the desk for the taking, calling a student up and sending them back |
 | `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
-| `src/gun.js`, `src/asking.js`, `src/volley.js`, `src/sightline.js` | The protester's pistol: asking for it through his window, the hand-over, firing it along a real line of fire (students, desks, the window wall, the men outside); what counts as asking; when he fires it into the air himself; and the geometry of a shot that leaves the room |
+| `src/gun.js`, `src/asking.js`, `src/volley.js`, `src/sightline.js` | The protester's pistol: asking for it through his window, the hand-over, asking him to reload it, firing it along a real line of fire (students, desks, the window wall, the men outside); what counts as asking; when he fires it into the air himself; and the geometry of a shot that leaves the room |
 | `src/hands.js`, `src/register.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the page on that clipboard (ticks, the highlighted Mikes, anyone shot crossed out); the storm cloud, the bolt, the skeleton flash and the soot |
 | `src/hud.js`, `src/dialogs.js`, `src/sheets.js`, `src/rollcall.js` | HUD, log, prompts and buttons; modal dialogs and focus; the sheets that open over the start and pause screens (how to play, settings, Voice studio); roll-call bubble and arrow |
 | `src/seating.js`, `src/discipline.js`, `src/principal.js`, `src/effects.js` | Seating chart, discipline menu, the principal's visit, hit / zap / throw effects |
