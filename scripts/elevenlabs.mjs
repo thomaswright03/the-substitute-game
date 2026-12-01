@@ -1,11 +1,15 @@
-// Records every line the students say with ElevenLabs voices, into assets/voices/, where the
-// game picks them up in place of the browser's placeholder speech (see scripts/voices.mjs).
+// Records every line the students say with ElevenLabs voices (and the teacher's, the principal's
+// and the protesters' outside), into assets/voices/, where the game picks them up in place of
+// the browser's placeholder speech (see scripts/voices.mjs).
 //
 //   npm run voices:generate -- --dry-run        what would be recorded, and how many characters
 //   npm run voices:generate -- --list-voices    the voices your account can use
 //   npm run voices:generate                     record what is missing, in English
 //   npm run voices:generate -- --lang en,es,fr  ...in several languages
 //   npm run voices:generate -- --who steve      ...for one student ("teacher" is the note-reader)
+//   npm run voices:generate -- --who protesters ...for the men outside: the five who read their
+//                                               signs out (protester1 to protester5) and the
+//                                               one with the pistol (gunman)
 //   npm run voices:generate -- --force          record again what is already there
 //   npm run voices:generate -- --directed       ...acted: each line is sent with a direction in
 //                                               square brackets in front of it ("[annoyed] Ugh.
@@ -20,16 +24,18 @@
 // Who speaks with which voice is kept in assets/voices/cast.json. The first run casts the class
 // from your account's voices (a different one for each student, matched by gender, the younger
 // the better) and writes the file; edit a "name" or "id" there to recast someone, then run again
-// with --force --who <student>. Nothing here runs when the game is played: the recordings are
-// ordinary files that ship with it.
+// with --force --who <student>. The men outside are not cast from whatever the account has: each
+// is named in cast.json, with a voice nobody in the class has, and the script stops before it
+// records anything if one of them is missing from the account or is somebody else's voice too.
+// Nothing here runs when the game is played: the recordings are ordinary files that ship with it.
 import { mkdir, readFile, writeFile, access } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { lineCatalogue, principalLines, teacherLines } from '../src/clips.js';
+import { lineCatalogue } from '../src/clips.js';
 import { LANGUAGES, setLanguage } from '../src/strings.js';
 import { STUDENTS } from '../src/data.js';
-import { PRINCIPAL_VOICE, TEACHER_VOICE, VOICES_DIR } from './voices.mjs';
+import { GUNMAN_VOICE, PRINCIPAL_VOICE, PROTESTER_VOICES, PROTEST_VOICES, SPEAKERS, TEACHER_VOICE, VOICES_DIR, castProblems, extraLines, fillCast } from './voices.mjs';
 
 const API = 'https://api.elevenlabs.io';
 const CAST_FILE = join(VOICES_DIR, 'cast.json');
@@ -85,6 +91,11 @@ const MOOD = {
   shout: 'stern',
   verdict: 'contemptuous',
 };
+// The men outside. A sign is shouted or chanted, each in its own way (in the order of
+// protest.signs in the string tables, the same in every language); the man with the pistol is
+// in no hurry about anything.
+const SIGN_MOOD = ['shouting', 'chanting', 'defiant', 'chanting', 'shouting', 'angry', 'sheepish', 'furious', 'shouting', 'chanting', 'chanting', 'cheerful'];
+const GUNMAN_MOOD = { sure: 'nonchalant', reload: 'gruff', full: 'amused' };
 
 /**
  * The line as it is sent when it is directed.
@@ -93,18 +104,24 @@ const MOOD = {
  * @param {string} text
  */
 function directed(who, slot, text) {
-  const tag = MOOD[/** @type {keyof typeof MOOD} */ (slot.split('.')[0])] || CHARACTER[who];
+  const [kind, index] = slot.split('.');
+  const tag = PROTESTER_VOICES.includes(who) ? SIGN_MOOD[Number(index)] || 'shouting'
+    : who === GUNMAN_VOICE ? GUNMAN_MOOD[/** @type {keyof typeof GUNMAN_MOOD} */ (kind)] || 'gruff'
+      : MOOD[/** @type {keyof typeof MOOD} */ (kind)] || CHARACTER[who];
   return tag ? `[${tag}] ${text}` : text;
 }
 
 /* ---------------- arguments and the key ---------------- */
+
+/** Names that stand for several speakers at once. @type {Record<string, string[]>} */
+const GROUPS = { protesters: PROTEST_VOICES };
 
 function parseArgs(argv) {
   const opts = { languages: ['en'], who: null, model: null, force: false, dryRun: false, listVoices: false, directed: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--lang') opts.languages = String(argv[++i] || '').split(',').filter(Boolean);
-    else if (a === '--who') opts.who = String(argv[++i] || '').split(',').filter(Boolean);
+    else if (a === '--who') opts.who = String(argv[++i] || '').split(',').map((w) => w.trim()).filter(Boolean).flatMap((w) => GROUPS[w] || [w]);
     else if (a === '--model') opts.model = argv[++i];
     else if (a === '--force') opts.force = true;
     else if (a === '--directed') opts.directed = true;
@@ -165,44 +182,6 @@ async function listVoices(key) {
   return voices.map((v) => ({ id: v.voice_id, name: v.name, category: v.category, labels: v.labels || {} }));
 }
 
-/* ---------------- casting ---------------- */
-
-/** Everyone who speaks: the students, and the teacher who reads the note out. */
-const SPEAKERS = [...STUDENTS.map((s) => ({ id: s.id, name: s.name, gender: s.pronoun === 'she' ? 'female' : 'male' })), { id: TEACHER_VOICE, name: 'The teacher', gender: 'male' }, { id: PRINCIPAL_VOICE, name: 'The principal', gender: 'male' }];
-
-/**
- * Chooses a voice for everyone who has none in the cast yet: the right gender where there is
- * one, young before middle-aged before old, and nobody sharing a voice while there are enough.
- * @param {Record<string, {id?: string, name?: string}>} cast
- * @param {{id: string, name: string, category: string, labels: Record<string, string>}[]} voices
- */
-function fillCast(cast, voices) {
-  const age = { young: 0, middle_aged: 1, 'middle aged': 1, old: 2 };
-  const taken = new Set();
-  for (const speaker of SPEAKERS) {
-    const entry = cast[speaker.id];
-    if (!entry) continue;
-    const found = voices.find((v) => v.id === entry.id) || voices.find((v) => v.name.toLowerCase() === String(entry.name || '').toLowerCase())
-      || voices.find((v) => v.name.toLowerCase().startsWith(String(entry.name || '\n').toLowerCase()));
-    if (!found) throw new Error(`cast.json gives ${speaker.id} the voice "${entry.name || entry.id}", which your account doesn't have. Run with --list-voices to see the ones it has.`);
-    cast[speaker.id] = { name: found.name, id: found.id };
-    taken.add(found.id);
-  }
-  for (const speaker of SPEAKERS) {
-    if (cast[speaker.id]) continue;
-    // the teacher is the grown-up in the room; the students are as young as the voices go
-    const want = speaker.id === TEACHER_VOICE ? [1, 2, 0] : speaker.id === PRINCIPAL_VOICE ? [2, 1, 0] : [0, 1, 2];
-    const ranked = voices
-      .filter((v) => !v.labels.gender || v.labels.gender === speaker.gender)
-      .sort((a, b) => want.indexOf(age[a.labels.age] ?? 1) - want.indexOf(age[b.labels.age] ?? 1) || a.name.localeCompare(b.name));
-    const pick = ranked.find((v) => !taken.has(v.id)) || ranked[0] || voices[0];
-    if (!pick) throw new Error('Your ElevenLabs account has no voices to use.');
-    cast[speaker.id] = { name: pick.name, id: pick.id };
-    taken.add(pick.id);
-  }
-  return cast;
-}
-
 /* ---------------- the lines ---------------- */
 
 /**
@@ -222,11 +201,16 @@ function linesFor(language, only) {
     }
   }
   if (!only || only.includes(TEACHER_VOICE)) {
-    for (const line of teacherLines()) lines.push({ who: TEACHER_VOICE, slot: line.slot, text: line.text, delivery: DELIVERY.read });
+    for (const line of extraLines(TEACHER_VOICE) || []) lines.push({ who: TEACHER_VOICE, slot: line.slot, text: line.text, delivery: DELIVERY.read });
   }
   if (!only || only.includes(PRINCIPAL_VOICE)) {
     // (said slowly, and meant)
-    for (const line of principalLines()) lines.push({ who: PRINCIPAL_VOICE, slot: line.slot, text: line.text, delivery: DELIVERY.read });
+    for (const line of extraLines(PRINCIPAL_VOICE) || []) lines.push({ who: PRINCIPAL_VOICE, slot: line.slot, text: line.text, delivery: DELIVERY.read });
+  }
+  // the men outside: every one of the sign-readers reads every sign, at the top of his voice
+  for (const who of PROTEST_VOICES) {
+    if (only && !only.includes(who)) continue;
+    for (const line of extraLines(who) || []) lines.push({ who, slot: line.slot, text: line.text, delivery: who === GUNMAN_VOICE ? DELIVERY.spoken : DELIVERY.shouted });
   }
   return lines.map((l) => ({ ...l, language, sent: l.text, file: join(VOICES_DIR, language, l.who, l.slot + '.mp3') }));
 }
@@ -243,7 +227,15 @@ const format = config.format || DEFAULT_FORMAT;
 
 let todo = [];
 for (const language of opts.languages) todo.push(...linesFor(language, opts.who));
-if (opts.who && !todo.length) throw new Error(`Nobody called ${opts.who.join(', ')}. The speakers are: ${SPEAKERS.map((s) => s.id).join(', ')}.`);
+const unknown = (opts.who || []).filter((w) => !SPEAKERS.some((s) => s.id === w));
+if (unknown.length) throw new Error(`Nobody called ${unknown.join(', ')}. The speakers are: ${SPEAKERS.map((s) => s.id).join(', ')} (or "protesters" for all the men outside).`);
+// the men outside may not sound like anybody in the class: checked as the cast is written down...
+/** @param {Record<string, {id?: string, name?: string}>} cast @param {boolean} complete */
+function checkCast(cast, complete) {
+  const problems = castProblems(cast, { complete });
+  if (problems.length) throw new Error(`The cast (assets/voices/cast.json) won't do: ${problems.join('; ')}. Give each of the men outside a voice of his own. Nothing was recorded.`);
+}
+checkCast(config.voices || {}, false);
 const all = todo.length;
 if (!opts.force) {
   const there = await Promise.all(todo.map((l) => exists(l.file)));
@@ -279,10 +271,12 @@ if (opts.listVoices) {
 }
 
 const cast = fillCast(config.voices || {}, voices);
+// ...and again as the account has it (a name and an id can turn out to be the same voice)
+checkCast(cast, true);
 await mkdir(VOICES_DIR, { recursive: true });
 await writeFile(CAST_FILE, JSON.stringify({ model, format, voices: cast }, null, 2) + '\n');
 console.log('The cast (assets/voices/cast.json):');
-for (const s of SPEAKERS) console.log(`  ${s.name.padEnd(16)} ${cast[s.id].name}`);
+for (const s of SPEAKERS) console.log(`  ${s.name.padEnd(24)} ${cast[s.id].name}`);
 
 let done = 0, failed = 0;
 const queue = [...todo];

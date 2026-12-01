@@ -433,7 +433,13 @@ student and line:
 
 Student ids are `dixieNormous`, `benDover`, `moeLester`, `steve`, `hughJass`, `mikeHunt`,
 `gabeIches` and `mikeOxlong`. The folder `teacher` holds the teacher reading each confiscated
-note out (`note.0`, `note.1`...).
+note out (`note.0`, `note.1`...). The men at the protest outside have folders too:
+`protester1` to `protester5` are the five who read their signs out through an open window
+(`sign.0`, `sign.1`... in the order of `protest.signs` in the string tables; any of the five
+can read any sign), and `gunman` is the one with the pistol (`sure.0`... as he hands it over,
+`reload.0`... as he takes it back to reload it, `full.0`... when it is full). Their
+recordings are played from where they stand outside, as loud as their placeholder voices
+were; a line with no recording is still shouted by the browser's voice.
 
 **Recording every line with ElevenLabs.** `npm run voices:generate` records every line with
 voices from your ElevenLabs account and files them in `assets/voices/`, so they ship with the
@@ -446,13 +452,17 @@ secret and the recording is run from the workflow described below.
 npm run voices:generate -- --dry-run
 ```
 
-shows what would be recorded and how many characters it comes to (about 7,000 for English,
-23,000 for all three languages) without sending anything. Without `--dry-run` it records what
-is missing; add `--lang en,es,fr` for more languages, `--who steve` for one speaker, `--force`
-to record lines again, and `--list-voices` to see the voices your account has. The first run
+shows what would be recorded and how many characters it comes to (about 9,700 for English,
+32,000 for all three languages) without sending anything. Without `--dry-run` it records what
+is missing; add `--lang en,es,fr` for more languages, `--who steve` for one speaker (`--who
+protesters` for all six men outside), `--force` to record lines again, and `--list-voices` to
+see the voices your account has. The first run
 casts the class (a different voice for each student, matched by gender, the younger the
 better) and writes the choice to `assets/voices/cast.json`; put another voice's name there and
-run again with `--force --who <student>` to recast someone. The model is
+run again with `--force --who <student>` to recast someone. The men outside are cast by name in
+`cast.json`, none of them with a voice anybody in the classroom has (nor each other's): the
+script stops before recording anything if one of those voices is not on the account, or turns
+out to be somebody else's. The model is
 `eleven_multilingual_v2` unless `cast.json` or `--model` says otherwise. With `--directed` each
 line is sent with a one-word direction in square brackets in front of it (`[annoyed] Ugh.
 Fine.`): what is happening when the line is said, or else how that student always sounds. That

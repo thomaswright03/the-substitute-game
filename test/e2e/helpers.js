@@ -179,3 +179,9 @@ export function fakeMicrophone(page, { refuses = false } = {}) {
 export function noShippedVoices(page) {
   return page.route('**/assets/voices/manifest.json', (route) => route.fulfill({ json: { version: 1, clips: {} } }));
 }
+
+// ...and the game with these recordings and no others: `clips` maps a line's key
+// ('en/gunman/sure.0') to a file under assets/voices (any sound will do for a test).
+export function shippedVoices(page, clips) {
+  return page.route('**/assets/voices/manifest.json', (route) => route.fulfill({ json: { version: 1, clips } }));
+}
