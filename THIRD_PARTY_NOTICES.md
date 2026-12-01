@@ -156,6 +156,12 @@ The shot itself and the sounds of things being thrown were supplied by the game'
 - `throw-1.mp3` to `throw-4.mp3`: the four sounds of "Throw (Fast Passing Object) - Sound Effect
   for editing", supplied by the game's owner. Cut apart, faded at their ends and saved in mono.
 
+The class pet's bite was supplied by the game's owner on 2026-11-30 (its source and licence are
+not recorded here).
+
+- `petBite.mp3`: "Cartoon Chomp with Splat and Swallow Sound Effect", supplied by the game's
+  owner. The silence before and after it cut off, faded at its end and saved in mono.
+
 ## Removed: expressive face model (`assets/face.glb`) — licence unknown
 
 An earlier version of this repository (root commit `43e1b65`, still in git history) contained
