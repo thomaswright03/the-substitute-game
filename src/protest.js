@@ -499,6 +499,21 @@ export function protesterDown(index) {
   return !!everyone[index] && everyone[index].down !== undefined;
 }
 
+/** How many of them there are, and how many are still on their feet (crowd.js: the fewer, the quieter). */
+export function protesterCount() {
+  return { all: everyone.length, standing: everyone.length - fallen.length };
+}
+
+/**
+ * Whether there is a man with a sign still standing near a point along the wall, to read it out
+ * (one who is down reads nothing to anybody).
+ * @param {number} z
+ * @param {number} reach how far along the wall counts as near, in metres
+ */
+export function signHolderNear(z, reach) {
+  return everyone.some((m) => m.sign && m.down === undefined && Math.abs(m.z - z) <= reach);
+}
+
 /** A new period: every one of them is back on his feet, sign in hand. */
 export function resetProtesters() {
   for (const m of fallen) {

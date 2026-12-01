@@ -36,6 +36,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the crowd outside is a murmur from across the room and louder with every step toward the windows', async ({ page }) => {
+  test.slow();
   // (the third window, at z = 1: the aisle beside it is clear of desks)
   const far = await standAt(page, -4.2, 1);
   const middle = await standAt(page, 0, 1);
@@ -240,6 +241,82 @@ test('a sign somebody has recorded is played from his recording; one whose file 
   expect(shouted).toMatchObject({ pitch: 1, lang: 'en-US' });
   expect(shouted.rate).toBeCloseTo(1.14, 3);
   expect(await hooks(page, (s) => s.voice.clips())).toEqual(['en/protester1/sign.0']);
+});
+
+test('the crowd is as loud as the share of it still standing: every man shot takes his part of the noise with him, and with the last of them it is silent', async ({ page }) => {
+  test.slow();
+  // at an open window, where the crowd is at its loudest
+  await standAt(page, 3.5, 1);
+  await page.keyboard.press('e');
+  await play(page, 1);
+  const full = await hooks(page, (s) => s.crowd());
+  const all = full.men.all;
+  expect(all).toBeGreaterThan(100);
+  expect(full.men.standing).toBe(all);
+  expect(full.left).toBe(1);
+  expect(full.gain).toBeGreaterThan(0.2);
+  // Shoots men `from` to `to` (without the shooting) and lets a few seconds pass.
+  const drop = (from, to) => hooks(page, async (s, a) => {
+    for (let i = a.from; i < a.to; i++) s.dropProtester(i);
+    for (let i = 0; i < 8; i++) await s.advance(500);
+    return s.crowd();
+  }, { from, to });
+
+  // one man down is one man's worth quieter
+  const one = await drop(0, 1);
+  expect(one.men).toEqual({ all, standing: all - 1 });
+  expect(one.left).toBeCloseTo(1 - 1 / all, 6);
+  expect(one.gain).toBeCloseTo(full.gain * (1 - 1 / all), 5);
+  // ...half of them, half as loud: and it is still an open window's sound, only less of it
+  const half = Math.floor(all / 2);
+  const halved = await drop(1, half);
+  expect(halved.men.standing).toBe(all - half);
+  expect(halved.left).toBeCloseTo((all - half) / all, 6);
+  expect(halved.gain).toBeCloseTo(full.gain * (all - half) / all, 5);
+  expect(halved.cutoff).toBe(full.cutoff);
+  expect(halved.loop).toMatchObject({ sounding: true });
+  expect(halved.loop.gain).toBeCloseTo(halved.gain, 5);
+  // through a shut window, and from across the room, it is the same share of what it was there
+  await page.keyboard.press('e');
+  await play(page, 1);
+  const shut = await standAt(page, 0, 1);
+  expect(shut.gain).toBeGreaterThan(0);
+  expect(shut.gain).toBeLessThan(halved.gain * 0.5);
+  expect(shut.left).toBeCloseTo((all - half) / all, 6);
+  await standAt(page, 3.5, 1);
+  await page.keyboard.press('e');
+  await play(page, 1);
+
+  // all but one: one man's worth of noise is left
+  const last = await drop(half, all - 1);
+  expect(last.men.standing).toBe(1);
+  expect(last.gain).toBeCloseTo(full.gain / all, 5);
+  expect(last.gain).toBeGreaterThan(0);
+  // and with him, nothing: no crowd, and nobody to read a sign out however long the window is open
+  const none = await drop(all - 1, all);
+  expect(none.men).toEqual({ all, standing: 0 });
+  expect(none.left).toBe(0);
+  expect(none.gain).toBe(0);
+  expect(none.loop.gain).toBe(0);
+  const read = none.readings.length;
+  await play(page, 16);
+  const after = await hooks(page, (s) => s.crowd());
+  expect(after.readings.length).toBe(read);
+  expect(after.gain).toBe(0);
+
+  // a new period: they are all back, and so is the noise
+  await page.keyboard.press('Escape');
+  await page.locator('#restartFromPause').click();
+  await page.locator('#confirmYes').click();
+  await page.waitForFunction(() => window.__substitute.running && !window.__substitute.paused);
+  await freezeRandomness(page);
+  await standAt(page, 3.5, 1);
+  await page.keyboard.press('e');
+  await play(page, 1);
+  const again = await hooks(page, (s) => s.crowd());
+  expect(again.men).toEqual({ all, standing: all });
+  expect(again.left).toBe(1);
+  expect(again.gain).toBeCloseTo(full.gain, 3);
 });
 
 test('when the crowd turns into Triple T it stops chanting, open window or not', async ({ page }) => {

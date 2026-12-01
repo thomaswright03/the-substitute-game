@@ -112,7 +112,9 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      quiet, and the report card takes 25 points for each. Empty, it clicks. The men
      outside can be shot too, but only through an open window (the gap under a raised sash, or a
      window with no glass left in it): the one the shot meets drops and lies there for the rest
-     of the period. Glass stops a bullet once: the round is spent on it and the window shatters,
+     of the period. Every man down is that much less of a crowd to hear: the protest is as loud
+     as the share of it still standing, half of them half as loud, and with the last of them
+     down there is silence out there and nobody to read a sign out. Glass stops a bullet once: the round is spent on it and the window shatters,
      as it does when a student goes through one, and stays that way for the period. A window with
      no glass lets the crowd in like an open one, cannot be opened or shut, and will do for asking
      the man for his pistol if it is his. None of it costs anything on the report.
@@ -294,6 +296,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/call.js`, `src/listen.js`, `src/hearing.js` | The teacher's voice: the always-open microphone, the mute key and what each sentence is taken for; the browser's speech recognition; working out which student a phrase names |
 | `src/deskside.js` | The teacher's desk: the chair, what is on the desk for the taking, calling a student up and sending them back |
 | `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
+| `src/turnout.js` | How loud the protest is for the men still standing: the share of the crowd on its feet, and how the loudness follows it over a moment |
 | `src/gun.js`, `src/asking.js`, `src/volley.js`, `src/sightline.js` | The protester's pistol: asking for it through his window, the hand-over, asking him to reload it, firing it along a real line of fire (students, desks, the window wall, the men outside); what counts as asking; when he fires it into the air himself; and the geometry of a shot that leaves the room |
 | `src/hands.js`, `src/register.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the page on that clipboard (ticks, the highlighted Mikes, anyone shot crossed out); the lightning (below) |
 | `src/hud.js`, `src/dialogs.js`, `src/sheets.js`, `src/rollcall.js` | HUD, log, prompts and buttons; modal dialogs and focus; the sheets that open over the start and pause screens (how to play, settings, Voice studio); roll-call bubble and arrow |
