@@ -354,6 +354,7 @@ const EN = {
     buttonShoutAt: 'Say {name}’s name',
     buttonCallUp: 'Call someone up',
     buttonAskGun: 'Ask for his gun',
+    buttonAskBullets: 'Ask for more bullets',
     lines: [
       'Present and accounted for!',
       'Alive and unfortunately awake.',
@@ -376,6 +377,8 @@ const EN = {
     windowBroken: 'The glass is gone',
     askGun: 'Ask for his gun',
     askGunVoice: 'Say “Can I have that?”',
+    askBullets: 'Ask for more bullets',
+    askBulletsVoice: 'Say “More bullets”',
     fire: 'Shoot {name}',
     sit: 'Sit at your desk',
     standUp: 'Stand up',
@@ -522,6 +525,9 @@ const EN = {
   // the pistol (gun.js): what the man at the window says as he hands it over
   gun: {
     sure: ['Sure. I wasn’t using it.', 'Knock yourself out.', 'It’s for the cramps. But okay.'],
+    // ...as he takes it back to reload it, and when there is nothing to put in it
+    reload: ['Hand it here.', 'Sure. Pass it out.', 'Give it here. I’ve got plenty.'],
+    full: ['It’s full.', 'That one’s full, pal.'],
   },
   solo: {
     offerVoice: 'Next on the lesson plan: Steve’s flute solo. Say “Steve, come on up”.',
@@ -633,6 +639,9 @@ const EN = {
     gunOutside: 'Outside, the man with the pistol fires it into the air.',
     gunAsked: 'You ask the man at the window for his pistol. “{line}”',
     gunTaken: 'He hands it in through the window. You have a pistol: {count} rounds.',
+    gunHandedOut: 'You ask for more bullets and hand the pistol out of the window. “{line}”',
+    gunReloaded: 'He hands it back loaded: {count} rounds.',
+    gunFull: 'You ask for more bullets. “{line}”',
     gunHit: 'BANG. {name} goes down, and is out for the period.',
     gunMissed: 'BANG. A miss: nobody is hit.',
     gunTripleT: 'BANG. Triple T rocks back on his heels. Now it is you he wants.',

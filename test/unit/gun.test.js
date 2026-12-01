@@ -3,7 +3,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  atTheDesk, breakdown, callName, canMisbehave, collectItem, discipline, disciplineEligibility, fire, freeHands, hands, interventions, landItem, nextThrown, pelt, removedStudents, report, shotStudents, slap, summon, takeGun, throwItem,
+  atTheDesk, breakdown, callName, canMisbehave, collectItem, discipline, disciplineEligibility, fire, freeHands, handOutGun, hands, interventions, landItem, nextThrown, pelt, reloadGun, removedStudents, report, shotStudents, slap, summon, takeGun, throwItem,
 } from '../../src/rules.js';
 import { TUNING } from '../../src/data.js';
 import { eventsOf, finishAttendance, newGame, run } from './helpers.js';
@@ -269,5 +269,81 @@ describe('throwing the pistol', () => {
     assert.equal(nextThrown(over), null);
     assert.equal(throwItem(over), null);
     assert.equal(over.gun.held, true);
+  });
+});
+
+describe('reloading the pistol', () => {
+  test('handed out of the window with rounds missing, it comes back full', () => {
+    const game = quietGame();
+    takeGun(game);
+    for (let i = 0; i < 4; i++) fire(game, null);
+    assert.equal(game.gun.rounds, 2);
+    assert.equal(handOutGun(game), true);
+    assert.equal(game.gunAway, true);
+    // it is out of the hand: not fired, not thrown, and no second one goes out after it
+    assert.equal(fire(game, 'steve'), null);
+    assert.equal(game.students.steve.removed, false);
+    assert.equal(nextThrown(game), null);
+    assert.equal(throwItem(game), null);
+    assert.equal(handOutGun(game), false);
+    assert.equal(game.gun.rounds, 2, 'nothing has gone into it yet');
+    // (that hand is kept for it: nothing else is picked up into it)
+    assert.equal(freeHands(game), 1);
+    assert.equal(reloadGun(game), true);
+    assert.equal(game.gunAway, false);
+    assert.deepEqual(game.gun, { held: true, rounds: 6 });
+    assert.deepEqual(eventsOf(game, 'gunReloaded').map((e) => e.rounds), [6]);
+    assert.equal(fire(game, null), 'missed');
+    assert.equal(game.gun.rounds, 5);
+    assert.equal(game.tally.gunshots, 5, 'the shots fired are still the shots fired');
+  });
+
+  test('an empty one is reloaded like any other, and as often as it is asked', () => {
+    const game = quietGame();
+    game.tuning.gunRounds = 8;
+    takeGun(game);
+    for (let round = 0; round < 3; round++) {
+      for (let i = 0; i < 8; i++) fire(game, null);
+      assert.equal(fire(game, null), 'empty');
+      assert.equal(handOutGun(game), true);
+      assert.equal(reloadGun(game), true);
+      assert.equal(game.gun.rounds, 8);
+    }
+    assert.equal(eventsOf(game, 'gunReloaded').length, 3);
+  });
+
+  test('only a pistol that is in the hand, with room in it', () => {
+    const none = quietGame();
+    assert.equal(handOutGun(none), false, 'no pistol');
+    assert.equal(reloadGun(none), false);
+    assert.deepEqual(none.gun, { held: false, rounds: 0 });
+
+    const full = quietGame();
+    takeGun(full);
+    assert.equal(handOutGun(full), false, 'a full one');
+    assert.equal(full.gunAway, false);
+    assert.equal(reloadGun(full), false, 'nothing went out, so nothing comes back');
+    assert.equal(eventsOf(full, 'gunReloaded').length, 0);
+
+    const thrown = quietGame();
+    takeGun(thrown);
+    fire(thrown, null);
+    throwItem(thrown);
+    assert.equal(handOutGun(thrown), false, 'in the air');
+    landItem(thrown, 'gun');
+    assert.equal(handOutGun(thrown), false, 'lying on the floor');
+    assert.equal(thrown.gun.rounds, 5);
+    assert.equal(collectItem(thrown, 'gun'), true);
+    assert.equal(handOutGun(thrown), true, 'picked up again');
+
+    const over = quietGame();
+    takeGun(over);
+    fire(over, null);
+    over.phase = 'over';
+    assert.equal(handOutGun(over), false, 'the period is over');
+  });
+
+  test('a new period starts with no pistol out of anybody’s hand', () => {
+    assert.equal(quietGame().gunAway, false);
   });
 });
