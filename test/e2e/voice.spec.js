@@ -277,6 +277,9 @@ test('the lightning gathers, strikes and leaves its target scorched for a while'
   const landed = await hooks(page, (s) => s.lightning());
   expect(landed.bolts[0].shown).toBe(landed.bolts[0].pieces);
   expect(landed.bolts[0].thunder).toBe(true);
+  // (the recording was set going just early enough for its crack to fall on this moment)
+  expect(landed.crackAt).toBe(0.05);
+  expect(await hooks(page, (s) => s.audio.cues())).toContain('thunder');
   expect(landed.hopping).toBeGreaterThanOrEqual(1);
   expect(await hooks(page, (s) => s.world.students.gabeIches.userData.struck.bones.some((b) => b.visible))).toBe(true);
   // the return stroke, then two dimmer ones down the same channel: three flashes, and no more

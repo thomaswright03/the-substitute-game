@@ -803,7 +803,7 @@ const CUES = {
     }
   },
   // the lightning: a crack that splits the air, the boom under it, thunder rolling away, and a sizzle
-  // (a stand-in until assets/sfx has a recording: see THUNDER_CRACK_AT in lightning.js)
+  // (what is heard if the recording in assets/sfx can't be: see THUNDER_CRACK_AT in lightning.js)
   thunder(a, dest, at) {
     noise(a, dest, at, { dur: 0.14, peak: 0.95, filter: 'highpass', freq: 1800, q: 0.5 });
     tone(a, dest, at, { type: 'square', freq: 2400, to: 90, dur: 0.22, peak: 0.22 });

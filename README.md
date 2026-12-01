@@ -394,9 +394,9 @@ and two dimmer re-strikes follow before the clouds thin away. The bolt is geomet
 sleeve of glow), a new shape every time: `src/bolt.js` makes the shape and holds the timing,
 and is unit-tested (it reaches, it forks, it never repeats, and nothing flashes more than three
 times in a second). The rules are untouched: the leader sets out early enough to connect at
-the rules' own `zapStrike`. The sound is the `thunder` cue; `THUNDER_CRACK_AT` in
-`src/lightning.js` is how many seconds into the recording the crack falls, and the return
-stroke is put on it. With **Flashing lights** off in Settings (`src/flashes.js`), or a device
+the rules' own `zapStrike`. The sound is the `thunder` cue, a recording of a close strike
+(`assets/sfx/thunder.mp3`); `THUNDER_CRACK_AT` in `src/lightning.js` is how many seconds into
+the recording the crack falls, and the return stroke is put on it. With **Flashing lights** off in Settings (`src/flashes.js`), or a device
 that asks for less motion, nothing flickers: the light swells once and fades, and the lights
 failing before Triple T fade instead of stuttering.
 
