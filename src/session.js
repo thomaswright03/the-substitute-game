@@ -61,6 +61,7 @@ export const S = {
   /** @type {Map<string, Lift>} students in the saucer's beam, or already aboard */
   lifted: new Map(),
   keypadOpen: false, // the emergency panel's keypad is up
+  phoneOpen: false, // the phone on the teacher's desk is in their hand: its six lines are up (phone.js)
   sheetOpen: false, // the regular teacher's instructions are being read, held up close
   instructionsRead: false, // ...and have been, this period (the first thing to do: see hud.js)
   sheetInHand: false, // the attendance sheet has been picked up off the desk (the second: nobody is marked without it)
@@ -86,9 +87,9 @@ export const S = {
 
 export const TEST_MODE = new URLSearchParams(window.location.search).has('test');
 
-// The class is frozen while a menu, the keypad or the principal's visit is on screen.
+// The class is frozen while a menu, the keypad, the phone's lines or the principal's visit is on screen.
 export function frozen() {
-  return S.paused || S.disciplineTarget !== null || S.principalSeq !== null || S.cutscene !== null || S.keypadOpen || S.show || S.sheetOpen;
+  return S.paused || S.disciplineTarget !== null || S.principalSeq !== null || S.cutscene !== null || S.keypadOpen || S.phoneOpen || S.show || S.sheetOpen;
 }
 
 // Whether the teacher can walk and look about. They can whenever the class isn't frozen, and
@@ -97,11 +98,11 @@ export function frozen() {
 export function teacherFree() {
   if (!frozen()) return true;
   // (a show holds the class, and keeps the teacher in their chair, but not their eyes)
-  if (S.show && !S.paused && S.disciplineTarget === null && S.principalSeq === null && S.cutscene === null && !S.keypadOpen) return true;
+  if (S.show && !S.paused && S.disciplineTarget === null && S.principalSeq === null && S.cutscene === null && !S.keypadOpen && !S.phoneOpen) return true;
   // (the principal's visit holds the class too, but the teacher can walk about and watch it from
   // wherever they like: principal.js stops them if they come too near the pit)
-  if (S.principalSeq !== null && !S.paused && S.disciplineTarget === null && S.cutscene === null && !S.keypadOpen && !S.show && !S.sheetOpen) return true;
-  return S.cutscene === 'tripleT' && !S.pinned && !S.paused && S.disciplineTarget === null && S.principalSeq === null && !S.keypadOpen;
+  if (S.principalSeq !== null && !S.paused && S.disciplineTarget === null && S.cutscene === null && !S.keypadOpen && !S.phoneOpen && !S.show && !S.sheetOpen) return true;
+  return S.cutscene === 'tripleT' && !S.pinned && !S.paused && S.disciplineTarget === null && S.principalSeq === null && !S.keypadOpen && !S.phoneOpen;
 }
 
 /**

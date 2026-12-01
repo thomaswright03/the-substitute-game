@@ -120,7 +120,7 @@ export default {
       ['{fireKey}', 'tirer au pistolet (quand on vous en aura donné un)'],
       ['{seatsKey}', 'plan de classe'],
       ['{rollCallKey}', 'maintenir pour couper le micro (sans micro : appuyer pour appeler)'],
-      ['1–5', 'choisir dans les menus'],
+      ['1–6', 'choisir dans les menus'],
       ['Échap / {pauseKey}', 'pause'],
       ['{muteKey}', 'son activé / coupé'],
     ],
@@ -183,7 +183,7 @@ export default {
         fire: 'Tirer au pistolet',
         seats: 'Plan de classe / lire une feuille',
         rollCall: 'Couper le micro / appeler',
-        skip: 'Ranger un mot sans le lire',
+        skip: 'Ranger un mot sans le lire / écourter une visite',
         pause: 'Pause',
         mute: 'Son activé / coupé',
       },
@@ -346,6 +346,7 @@ export default {
     ],
   },
   prompt: {
+    usePhone: 'Utiliser le téléphone',
     take: 'Prendre {item}',
     handsFull: 'Vous avez les mains pleines',
     windowOpen: 'Ouvrir la fenêtre',
@@ -388,6 +389,7 @@ export default {
     friendNear: 'avec {name} qui l’encourage',
   },
   actions: {
+    phone: 'Téléphone',
     take: 'Prendre',
     read: 'Lire',
     windowOpen: 'Ouvrir la fenêtre',
@@ -426,6 +428,22 @@ export default {
     cancelTouch: 'Laisser tomber',
   },
   // the emergency panel on the back wall, and the note with its code
+  phone: {
+    kicker: 'Ligne extérieure',
+    title: 'Qui appelez-vous ?',
+    hangUp: 'Raccrocher (Échap)',
+    hangUpTouch: 'Raccrocher',
+    outOfOrder: 'Hors service',
+    ready: 'Un appel par cours.',
+    used: 'Déjà appelé pendant ce cours.',
+    engaged: 'Un appel à la fois.',
+    notNow: 'Personne ne viendra pour ça.',
+    lines: {
+      speaker: 'Conférencier motivateur',
+      food: 'Commander à manger',
+      chief: 'Chef Sunfire',
+    },
+  },
   alarm: {
     kicker: 'En cas d’urgence seulement',
     title: 'Entrez le code de sécurité',
@@ -586,6 +604,11 @@ export default {
     },
   },
   log: {
+    phoneCalled: 'Vous appelez « {line} ». Ça sonne…',
+    phoneNoAnswer: 'Vous appelez « {line} ». Ça sonne, ça sonne. Personne ne décroche.',
+    visitTurnedBack: 'La personne que vous avez appelée jette un œil par la porte et se ravise.',
+    visitSkipHint: 'Vous avez déjà vu celle-ci : {skipKey} les renvoie d’où ils viennent.',
+    visitSkipped: 'Vous leur faites signe que ça ira. Ils le prennent bien.',
     noteReadOut: 'Vous lisez chaque mot à voix haute. La classe est ravie.',
     noteMumbled: 'Vous marmonnez. Lisez-le avec conviction !',
     noteSkipped: 'Vous vous ravisez et rangez le mot sans le lire.',

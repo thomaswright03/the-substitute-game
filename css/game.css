@@ -1100,6 +1100,9 @@ body.touch .pausePanel .hint { display: none; }
 .discOpt[disabled] { cursor: not-allowed; opacity: 0.55; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--chalk) 14%, transparent); }
 .discOpt[disabled] .key { background: var(--chalk-faint); }
 .discCancel { margin-top: var(--space-4); }
+/* the phone's six lines (phone.js): the same options, closer together */
+.phonePanel .discOptions { gap: var(--space-3); }
+.phonePanel .discOpt { padding: var(--space-4) var(--space-6); font-size: var(--fs-2); }
 .confirmPanel { max-width: calc(440 * var(--px)); }
 .confirmPanel h2 { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-5); margin: 0 0 var(--space-4); }
 .confirmPanel p { font-size: var(--fs-2); line-height: 1.55; color: var(--chalk-dim); margin: 0 auto var(--space-8); max-width: 36ch; }

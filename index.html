@@ -416,6 +416,16 @@
         <button class="linkBtn discCancel" id="keypadCancel" type="button" data-i18n="discipline.cancel">Never mind (Esc)</button>
       </div>
     </div>
+
+    <!-- the phone on the teacher's desk: its six lines (phone.js fills them in) -->
+    <div class="overlay" id="phoneOverlay" role="dialog" aria-modal="true" aria-labelledby="phoneTitle" hidden>
+      <div class="discPanel phonePanel">
+        <div class="kicker" data-i18n="phone.kicker">Outside Line</div>
+        <h2 id="phoneTitle" data-i18n="phone.title">Who are you calling?</h2>
+        <div class="discOptions" id="phoneLines"></div>
+        <button class="linkBtn discCancel" id="phoneCancel" type="button" data-i18n="phone.hangUp">Hang up (Esc)</button>
+      </div>
+    </div>
   </div>
 </main>
 

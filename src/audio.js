@@ -540,6 +540,13 @@ const CUES = {
     lfo.start(at);
     lfo.stop(at + dur + 0.05);
   },
+  // PLACEHOLDER (synthesized: no recording yet). The teacher's desk phone, calling out: two bursts
+  // of the ringing tone heard in the earpiece.
+  phoneRing(a, dest, at) {
+    for (const start of [0, 1.5]) {
+      for (const freq of [440, 480]) tone(a, dest, at + start, { freq, dur: 1.0, peak: 0.09, attack: 0.02, hold: 0.9 });
+    }
+  },
   // a student winding up to throw: a rising whoosh and a creak of the chair
   windup(a, dest, at) {
     noise(a, dest, at, { dur: 0.75, peak: 0.35, freq: 300, to: 1800, q: 2.5, attack: 0.35, hold: 0.15 });

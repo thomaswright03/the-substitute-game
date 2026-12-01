@@ -81,6 +81,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  *   | {type: 'shot', id: string, left: number}
  *   | {type: 'gunFired', left: number}
  *   | {type: 'gunEmpty'}
+ *   | {type: 'phoneCalled' | 'visitArrived', line: number}
  *   | {type: 'bell'}
  *   | {type: 'over', outcome: Outcome}} RuleEvent
  */
@@ -113,6 +114,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {boolean} sheetHeld the attendance sheet has been picked up: it is in the teacher's left hand for as long as attendance lasts
  * @property {(import('./data.js').ItemId | null)[]} desk what is still on the teacher's own desk, place by place (null: taken)
  * @property {number} slapReadyAt
+ * @property {{called: number[], ringing: {line: number, left: number} | null, visit: number | null}} phone the phone on the teacher's desk: the lines called this period, the call that is ringing now (and the seconds until it is answered in person), and the line whose visitor is in the room
  * @property {number} maxChaos the highest chaos this period
  * @property {GameEvent[]} events
  */
@@ -160,6 +162,7 @@ export function createGame(options = {}) {
     sheetHeld: false,
     desk: [...DESK_ITEMS],
     slapReadyAt: 0,
+    phone: { called: [], ringing: null, visit: null },
     maxChaos: 0,
     events: [],
   };
@@ -530,6 +533,14 @@ export function tick(game, dt, view = {}) {
   }
 
   updateThrow(game, dt, view);
+
+  // the phone has rung for long enough: whoever was called is here
+  const phone = game.phone;
+  if (phone.ringing && (phone.ringing.left -= dt) <= 0) {
+    phone.visit = phone.ringing.line;
+    phone.ringing = null;
+    emit(game, { type: 'visitArrived', line: phone.visit });
+  }
 
   game.maxChaos = Math.max(game.maxChaos, chaos(game));
 
@@ -1199,6 +1210,46 @@ export function pelt(game, id, item) {
  */
 export function endSpecial(game, reason) {
   finish(game, { won: false, reason });
+}
+
+/* ---------------- the phone on the teacher's desk ---------------- */
+
+/**
+ * Whether a line of the phone can be called now. Each line can be called once a period, and one
+ * call at a time: not while another is ringing, nor while whoever the last one brought is still
+ * in the room.
+ * @param {Game} game
+ * @param {number} line 1 to tuning.phoneLines
+ * @returns {{ok: true} | {ok: false, reason: 'over' | 'noLine' | 'used' | 'engaged'}}
+ */
+export function phoneLine(game, line) {
+  if (game.phase === 'over') return { ok: false, reason: 'over' };
+  if (!Number.isInteger(line) || line < 1 || line > game.tuning.phoneLines) return { ok: false, reason: 'noLine' };
+  if (game.phone.called.includes(line)) return { ok: false, reason: 'used' };
+  if (game.phone.ringing || game.phone.visit !== null) return { ok: false, reason: 'engaged' };
+  return { ok: true };
+}
+
+/**
+ * The teacher calls a line: it rings, and tuning.phoneArrives seconds of play later whoever
+ * answers it is in the room ('visitArrived').
+ * @param {Game} game
+ * @param {number} line
+ */
+export function phoneCall(game, line) {
+  if (!phoneLine(game, line).ok) return false;
+  game.phone.called.push(line);
+  game.phone.ringing = { line, left: game.tuning.phoneArrives };
+  emit(game, { type: 'phoneCalled', line });
+  return true;
+}
+
+/**
+ * Whoever the phone brought has gone again (or never came): the phone is free for another call.
+ * @param {Game} game
+ */
+export function visitOver(game) {
+  game.phone.visit = null;
 }
 
 /* ---------------- end of period ---------------- */

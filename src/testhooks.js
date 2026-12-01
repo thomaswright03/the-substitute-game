@@ -38,6 +38,8 @@ import { handsShown } from './hands.js';
 import { thrownNow } from './effects.js';
 import { yellNow } from './yell.js';
 import { culpritNow } from './culprit.js';
+import { phoneNow } from './phone.js';
+import { setVisit } from './visits.js';
 
 /** @type {{position: THREE.Vector3, target: THREE.Vector3} | null} look at the scene from anywhere */
 let cameraOverride = null;
@@ -135,6 +137,8 @@ export function exposeTestHooks() {
     thrown: thrownNow,
     yell: yellNow,
     culprit: culpritNow,
+    phone: phoneNow,
+    setVisit,
     hangmanLuck,
     calling: () => ({ ...calling, byVoice: callsByVoice() }),
     // Run the rules forward as if `seconds` of unpaused play had passed. A period that reaches its

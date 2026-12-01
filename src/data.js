@@ -272,6 +272,11 @@ export const TUNING = {
   hitClassBump: 8,
   caughtWindow: 6,
 
+  // The phone on the teacher's desk (phone.js): how many lines it has, and how many seconds a
+  // call rings before whoever was called turns up. Each line can be called once a period.
+  phoneLines: 6,
+  phoneArrives: 4,
+
   // End-of-period report card for a round that reaches the bell: points off 100 for each of
   // these, and the lowest score that earns each grade (below C is a D).
   report: {

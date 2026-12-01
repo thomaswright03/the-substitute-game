@@ -13,6 +13,7 @@ import { alarmState, alarmThings, openInstructions, openKeypad, pressAlarm } fro
 import { deskAction, deskContext, deskThings } from './deskside.js';
 import { toggleWindow, windowThings } from './crowd.js';
 import { boardThings, callOn, drawItUp, handUp } from './hangman.js';
+import { openPhone, phoneThings } from './phone.js';
 
 const INTERACT_RANGE = 3.3;
 const INTERACT_COS = 0.82;
@@ -45,7 +46,7 @@ function nearestThing() {
   // looked at squarely counts, or the desk would never stop offering)
   let best = null, bestScore = player.seated ? SEATED_COS : THING_COS;
   aimedWindow = -1;
-  for (const thing of [...alarmThings(), ...deskThings(), ...windowThings(), ...boardThings()]) {
+  for (const thing of [...alarmThings(), ...deskThings(), ...phoneThings(), ...windowThings(), ...boardThings()]) {
     const d = tmpV.copy(thing.position).sub(camera.position);
     if (d.length() > THING_RANGE) continue;
     const dot = d.normalize().dot(camForward);
@@ -97,7 +98,7 @@ export function updateAim() {
 
 // What E / F would act on right now, or null. The same object is reused on every call (this
 // runs every frame), so read it straight away.
-/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'window' | 'board' | 'guess' | 'seated' | 'coming' | 'visitor' | 'take' | 'show' | 'clipboard'} ContextKind */
+/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'window' | 'board' | 'guess' | 'seated' | 'coming' | 'visitor' | 'take' | 'show' | 'clipboard' | 'phone'} ContextKind */
 /** @type {{kind: ContextKind, id: string}} */
 const context = { kind: 'calm', id: '' };
 /**
@@ -122,6 +123,8 @@ export function currentContext() {
   if (thing && thing.startsWith('take')) return ctx('take', thing.slice(4));
   // (the attendance sheet, until it has been picked up)
   if (thing === 'clipboard') return ctx('clipboard', '');
+  // (the phone on the desk, from the chair or standing by it)
+  if (thing === 'phone') return ctx('phone', '');
   // (except to read the sheet lying on it)
   if (desk && !S.seatChartOpen && thing !== 'note') return ctx(desk.kind, desk.id);
   // (a window's id is which one it is, counting from the board)
@@ -152,6 +155,7 @@ export function primaryAction() {
     case 'chair': case 'seated': case 'coming': case 'visitor': case 'take': case 'show': case 'clipboard': deskAction(ctx.kind, ctx.id); break;
     case 'window': toggleWindow(Number(ctx.id)); break;
     case 'board': drawItUp(); break;
+    case 'phone': openPhone(); break;
     case 'guess': callOn(ctx.id); break;
     default: break;
   }

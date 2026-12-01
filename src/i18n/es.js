@@ -120,7 +120,7 @@ export default {
       ['{fireKey}', 'disparar la pistola (cuando alguien te haya dado una)'],
       ['{seatsKey}', 'plano de asientos'],
       ['{rollCallKey}', 'mantener para silenciar el micrófono (sin micrófono: pulsar para llamar)'],
-      ['1–5', 'elegir en los menús'],
+      ['1–6', 'elegir en los menús'],
       ['Esc / {pauseKey}', 'pausa'],
       ['{muteKey}', 'sonido sí / no'],
     ],
@@ -183,7 +183,7 @@ export default {
         fire: 'Disparar la pistola',
         seats: 'Plano de asientos / leer una hoja',
         rollCall: 'Silenciar el micrófono / llamar',
-        skip: 'Guardar una nota sin leerla',
+        skip: 'Guardar una nota sin leerla / acortar una visita',
         pause: 'Pausa',
         mute: 'Sonido sí / no',
       },
@@ -346,6 +346,7 @@ export default {
     ],
   },
   prompt: {
+    usePhone: 'Usar el teléfono',
     take: 'Coger {item}',
     handsFull: 'Tienes las manos llenas',
     windowOpen: 'Abrir la ventana',
@@ -388,6 +389,7 @@ export default {
     friendNear: 'con {name} dándole cuerda',
   },
   actions: {
+    phone: 'Teléfono',
     take: 'Coger',
     read: 'Leer',
     windowOpen: 'Abrir ventana',
@@ -426,6 +428,22 @@ export default {
     cancelTouch: 'Da igual',
   },
   // the emergency panel on the back wall, and the note with its code
+  phone: {
+    kicker: 'Línea exterior',
+    title: '¿A quién llamas?',
+    hangUp: 'Colgar (Esc)',
+    hangUpTouch: 'Colgar',
+    outOfOrder: 'Fuera de servicio',
+    ready: 'Una llamada por clase.',
+    used: 'Ya has llamado en esta clase.',
+    engaged: 'Las llamadas, de una en una.',
+    notNow: 'A esto no viene nadie.',
+    lines: {
+      speaker: 'Orador motivacional',
+      food: 'Pedir comida',
+      chief: 'Jefe Sunfire',
+    },
+  },
   alarm: {
     kicker: 'Solo para emergencias',
     title: 'Introduce el código de seguridad',
@@ -586,6 +604,11 @@ export default {
     },
   },
   log: {
+    phoneCalled: 'Llamas a «{line}». Da tono…',
+    phoneNoAnswer: 'Llamas a «{line}». Suena y suena. No lo coge nadie.',
+    visitTurnedBack: 'Quienquiera que fuese se asoma a la puerta y se lo piensa mejor.',
+    visitSkipHint: 'Esta ya la has visto: {skipKey} los manda por donde han venido.',
+    visitSkipped: 'Les dices que ya está bien. Se lo toman bien.',
     noteReadOut: 'Lees cada palabra en voz alta. La clase está encantada.',
     noteMumbled: 'Farfullas. ¡Léela con ganas!',
     noteSkipped: 'Te lo piensas mejor y guardas la nota sin leerla.',

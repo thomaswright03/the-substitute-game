@@ -134,7 +134,7 @@ const EN = {
       ['{fireKey}', 'fire the pistol (once somebody has given you one)'],
       ['{seatsKey}', 'seating chart'],
       ['{rollCallKey}', 'hold to mute your microphone (without one: press to call a name)'],
-      ['1–5', 'choose in menus'],
+      ['1–6', 'choose in menus'],
       ['Esc / {pauseKey}', 'pause'],
       ['{muteKey}', 'sound on / off'],
     ],
@@ -198,7 +198,7 @@ const EN = {
         fire: 'Fire the pistol',
         seats: 'Seating chart / read a sheet',
         rollCall: 'Mute the microphone / call a name',
-        skip: 'Put a note away unread',
+        skip: 'Put a note away unread / cut a visit short',
         pause: 'Pause',
         mute: 'Sound on / off',
       },
@@ -367,6 +367,7 @@ const EN = {
     ],
   },
   prompt: {
+    usePhone: 'Use the phone',
     take: 'Pick up {item}',
     handsFull: 'Your hands are full',
     windowOpen: 'Open the window',
@@ -409,6 +410,7 @@ const EN = {
     friendNear: 'egged on by {name}',
   },
   actions: {
+    phone: 'Phone',
     take: 'Pick up',
     read: 'Read',
     windowOpen: 'Open window',
@@ -447,6 +449,23 @@ const EN = {
     cancelTouch: 'Never mind',
   },
   // the emergency panel on the back wall, and the note with its code
+  // the phone on the teacher's desk (phone.js): its six lines, and what is said under each
+  phone: {
+    kicker: 'Outside Line',
+    title: 'Who are you calling?',
+    hangUp: 'Hang up (Esc)',
+    hangUpTouch: 'Hang up',
+    outOfOrder: 'Out of order',
+    ready: 'One call a period.',
+    used: 'Already called this period.',
+    engaged: 'One call at a time.',
+    notNow: 'Nobody will come out to this.',
+    lines: {
+      speaker: 'Motivational speaker',
+      food: 'Order food',
+      chief: 'Chief Sunfire',
+    },
+  },
   alarm: {
     kicker: 'Emergency Use Only',
     title: 'Enter the security code',
@@ -615,6 +634,11 @@ const EN = {
     },
   },
   log: {
+    phoneCalled: 'You call “{line}”. It rings…',
+    phoneNoAnswer: 'You call “{line}”. It rings and rings. Nobody picks up.',
+    visitTurnedBack: 'Whoever you called takes one look in at the door and thinks better of it.',
+    visitSkipHint: 'You have seen this one before: {skipKey} sends them on their way.',
+    visitSkipped: 'You wave them off. They take it well.',
     noteReadOut: 'You read every word out loud. The class is delighted.',
     noteMumbled: 'You mumble. Read it like you mean it!',
     noteSkipped: 'You think better of it, and put the note away unread.',
