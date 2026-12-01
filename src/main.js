@@ -5,7 +5,8 @@ import * as R from './rules.js';
 import { applyStaticStrings, onLanguageChange, t } from './strings.js';
 import { el } from './dom.js';
 import { S, TEST_MODE, frozen, handsFree, teacherFree } from './session.js';
-import { buildWorld, camera, createRenderer, ensurePrincipal, render, resizeRenderer, updateAir, updateStudents } from './world.js';
+import { QUALITY_LEVELS, buildWorld, camera, createRenderer, ensurePrincipal, render, resizeRenderer, updateAir, updateStudents } from './world.js';
+import { pushLog } from './log.js';
 import { releaseKeys, stepPlayer, syncCamera } from './player.js';
 import { setupDialogs, openDialog } from './dialogs.js';
 import { renderControlsLists, setTouch, setupInput } from './input.js';
@@ -43,6 +44,7 @@ import { buildChair, buildDeskItems, setupDeskside, updateDeskside } from './des
 import { buildPhone, setupPhone, updatePhone } from './phone.js';
 import { updateFiesta } from './fiesta.js';
 import { updateTrance } from './hypno.js';
+import { updateGas } from './gas.js';
 import { setupSolo, updateSolo } from './solo.js';
 import { aliensCamera, updateAliens } from './aliens.js';
 import { updatePrincipal } from './principal.js';
@@ -50,7 +52,10 @@ import { refreshButtonLabels, setupRound, showBest, updateCountdown } from './ro
 import { setEars, setupAudio } from './audio.js';
 import { setupMusic } from './music.js';
 import { difficulty, setupGraphicsSettings, setupLanguage, setupSettings } from './settings.js';
-import { noteFrame, setupQuality } from './quality.js';
+import { noteFrame, qualityLevel, setupQuality, slowDownNews } from './quality.js';
+import { setupLook } from './looking.js';
+import { setupSpellings } from './spellings.js';
+import { STUDENTS } from './data.js';
 import { applyCameraOverride, exposeTestHooks, testFault, testFrameTime } from './testhooks.js';
 import { registerServiceWorker } from './offline.js';
 import { onKeyLabelsChange, setupBindings, setupKeyLabels } from './keys.js';
@@ -107,6 +112,8 @@ function step(now) {
   const realDt = lastT === null ? 0 : Math.min(MAX_FRAME_DT, nowS - lastT);
   lastT = nowS;
   noteFrame(realDt);
+  // (a machine that is struggling has had its graphics turned down for it: said once, where a period's news is read)
+  if (S.running && !S.paused && slowDownNews()) pushLog(t('log.graphicsLowered', { level: t('settings.quality.' + QUALITY_LEVELS[qualityLevel()].name) }));
 
   if (S.running && teacherFree()) stepPlayer(realDt);
   syncCamera(camera);
@@ -144,6 +151,7 @@ function step(now) {
   updatePhone(S.paused || S.disciplineTarget !== null || S.keypadOpen || S.phoneOpen || S.sheetOpen ? 0 : Math.min(realDt, CUTSCENE_MAX_DT));
   updateFiesta(S.paused ? 0 : realDt);
   updateTrance(S.paused || frozen() ? 0 : realDt);
+  updateGas(S.paused || S.disciplineTarget !== null ? 0 : realDt);
   updateProjectile();
   // (what the teacher has thrown goes on flying, and what is on the floor can be picked up, for as long as their hands are their own)
   if (S.running && handsFree()) updateHandsOn(realDt);
@@ -195,6 +203,8 @@ async function init() {
   });
   // (the player's own keys, before anything is written that names one)
   setupBindings();
+  setupLook();
+  setupSpellings(STUDENTS.map((s) => s.id));
   setupKeyLabels();
   setupLanguage();
   setTouch(window.matchMedia('(pointer: coarse)').matches);

@@ -57,7 +57,7 @@ const DELIVERY = {
   spoken: { stability: 0.45, similarity_boost: 0.75, style: 0.3, speed: 1.0 },
   read: { stability: 0.6, similarity_boost: 0.75, style: 0.15, speed: 0.95 },
 };
-const SHOUTED = new Set(['active', 'detention', 'zap', 'zapFear', 'hit', 'nearlyLost', 'read', 'slap', 'pelt', 'wrongStudent']);
+const SHOUTED = new Set(['active', 'detention', 'zap', 'zapFear', 'hit', 'nearlyLost', 'read', 'slap', 'pelt', 'wrongStudent', 'gasNear']);
 // the models that act a direction in square brackets (the older ones would read it out)
 const DIRECTABLE = /^eleven_v[3-9]/;
 
@@ -98,6 +98,12 @@ const MOOD = {
   call: 'questioning',
   shout: 'stern',
   verdict: 'contemptuous',
+};
+// What the buffet does (gas.js): each of these lines has its own mood, not the situation's.
+/** @type {Record<string, string>} */
+const LINE_MOOD = {
+  'gas.0': 'queasy', 'gas.1': 'groaning', 'gas.2': 'embarrassed', 'gas.3': 'queasy', 'gas.4': 'groaning', 'gas.5': 'groaning', 'gas.6': 'embarrassed',
+  'gasNear.0': 'disgusted', 'gasNear.1': 'disgusted', 'gasNear.2': 'disgusted',
 };
 // The men outside. A sign is shouted or chanted, each in its own way (in the order of
 // protest.signs in the string tables, the same in every language); the man with the pistol is
@@ -172,7 +178,7 @@ function directed(who, slot, text) {
   const [kind, index] = slot.split('.');
   const tag = PROTESTER_VOICES.includes(who) ? SIGN_MOOD[Number(index)] || 'shouting'
     : who === GUNMAN_VOICE ? GUNMAN_MOOD[/** @type {keyof typeof GUNMAN_MOOD} */ (kind)] || 'gruff'
-      : MOOD[/** @type {keyof typeof MOOD} */ (kind)] || CHARACTER[who];
+      : LINE_MOOD[slot] || MOOD[/** @type {keyof typeof MOOD} */ (kind)] || CHARACTER[who];
   return tag ? `[${tag}] ${text}` : text;
 }
 

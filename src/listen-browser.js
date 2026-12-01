@@ -27,6 +27,7 @@ const QUICK_ENDS_ALLOWED = 4;
 /**
  * One stretch of listening, from startListening() to stopListening().
  * @typedef {object} Session
+ * @property {string} who whose listening it is: 'class' while a period runs (call.js), or the settings' own (micsettings.js)
  * @property {string} locale
  * @property {(readings: string[], final: boolean) => void} onHeard
  * @property {(reason: 'denied' | 'unavailable') => void} onFail
@@ -136,21 +137,28 @@ function open(s) {
  * sentence is made out (final = false), and once when the sentence is finished (final = true).
  * `onFail(reason)` is called if the microphone can't be used ('denied': the player or the browser
  * said no; 'unavailable': anything else); listening has stopped by then.
+ * There is one microphone and one listener at a time: whoever starts takes it from whoever had
+ * it (`who` says whose listening this is, so that each can tell its own from the other's).
  * @param {string} locale e.g. 'en-US'
  * @param {(readings: string[], final: boolean) => void} onHeard
  * @param {(reason: 'denied' | 'unavailable') => void} onFail
+ * @param {string} [who]
  */
-export function startListening(locale, onHeard, onFail) {
+export function startListening(locale, onHeard, onFail, who = 'class') {
   stopListening();
-  session = { locale, onHeard, onFail, recogniser: null, openedAt: 0, quickEnds: 0, pending: null, again: null };
+  session = { who, locale, onHeard, onFail, recogniser: null, openedAt: 0, quickEnds: 0, pending: null, again: null };
   open(session);
 }
 
-/** Stops listening. What was being said at that moment is dropped. */
-export function stopListening() {
+/**
+ * Stops listening (with `who`: only if the listening is theirs). What was being said at that
+ * moment is dropped.
+ * @param {string} [who]
+ */
+export function stopListening(who) {
   const s = session;
+  if (!s || (who !== undefined && s.who !== who)) return;
   session = null;
-  if (!s) return;
   if (s.again) clearTimeout(s.again);
   const recogniser = s.recogniser;
   s.recogniser = null;
@@ -158,7 +166,7 @@ export function stopListening() {
   try { if (recogniser) recogniser.abort(); } catch { /* it had already stopped */ }
 }
 
-/** Whether the microphone is open. */
-export function isListening() {
-  return !!session;
+/** Whether the microphone is open (with `who`: and the listening is theirs). @param {string} [who] */
+export function isListening(who) {
+  return !!session && (who === undefined || session.who === who);
 }

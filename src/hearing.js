@@ -1,7 +1,8 @@
 // Working out which student the teacher called, from what the microphone made of it. Speech
 // recognisers don't know the class register: they hear ordinary words that sound like the names
 // ("bend over" for Ben Dover), and some of them star out the rude ones. So each name is compared
-// with what was heard by sound, loosely, and the names' known mishearings count as the name.
+// with what was heard by sound, loosely, and the names' known mishearings count as the name; and
+// so do the ones a player has added for their own voice ("when I say Dixie, it hears ...").
 
 /** What the recogniser tends to hear for each name, besides the name itself. @type {Record<string, string[]>} */
 const HEARD_AS = {
@@ -16,11 +17,23 @@ const HEARD_AS = {
 };
 
 /**
- * Every way a name is known to be heard, for a recogniser that has to be told what to listen for
- * (vocabulary.js).
+ * What this player's microphone hears for each name, besides all that: the spellings they have
+ * taught the game in Settings (spellings.js keeps them, and hands them over here).
+ * @type {Record<string, string[]>}
+ */
+let taught = {};
+
+/** @param {Record<string, string[]>} spellings by student id */
+export function setTaughtSpellings(spellings) {
+  taught = spellings || {};
+}
+
+/**
+ * Every way a name is known to be heard, the player's own spellings among them, for a recogniser
+ * that has to be told what to listen for (vocabulary.js).
  */
 export function heardAs() {
-  return Object.values(HEARD_AS).flat();
+  return [...Object.values(HEARD_AS).flat(), ...Object.values(taught).flat()];
 }
 
 /**
@@ -121,7 +134,7 @@ export function whoWasCalled(heard, roster, { strict = false } = {}) {
   const written = plainOf(heard).split(' ').filter(Boolean);
   const fits = roster.map((s) => {
     let best = { score: 0, at: 0 };
-    for (const name of [s.name, ...(HEARD_AS[s.id] || [])]) {
+    for (const name of [s.name, ...(HEARD_AS[s.id] || []), ...(taught[s.id] || [])]) {
       const sound = soundOf(name);
       /** @type {{score: number, at: number}} */
       let run;

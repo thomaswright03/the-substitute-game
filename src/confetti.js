@@ -6,8 +6,10 @@ import './three-setup.js';
 import { ROOM } from './data.js';
 import { scene } from './world.js';
 import { confettiAt, confettiBurst } from './reactions.js';
+import { leanGraphics } from './lean.js';
 
 const PIECES = 170;
+const PIECES_LEAN = 60; // ...with the graphics turned right down
 const FADE = 1.2; // seconds it takes to fade away at the end
 const COLOURS = [0xff8f6b, 0x6bc5ff, 0xf6d065, 0x8be28f, 0xc79bff, 0xff7fb0, 0x5fe0d0, 0xffb55e, 0xf6f1e4];
 /** The face of the chalkboard (scene.js), a little in from its frame. @type {import('./reactions.js').Board} */
@@ -42,7 +44,8 @@ function build() {
 export function burstConfetti(seconds) {
   if (!mesh) mesh = build();
   bursts++;
-  pieces = confettiBurst(PIECES, BOARD, COLOURS.length, bursts);
+  mesh.count = leanGraphics() ? PIECES_LEAN : PIECES;
+  pieces = confettiBurst(mesh.count, BOARD, COLOURS.length, bursts);
   pieces.forEach((piece, i) => /** @type {THREE.InstancedMesh} */ (mesh).setColorAt(i, colour.setHex(COLOURS[piece.colour])));
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   age = 0;

@@ -103,7 +103,9 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      that?" or "Give me that"; without a microphone, Q at that window) and he hands it in: six
      rounds. NOT A GUN is stencilled along its slide in pale paint, on both sides and
      the top, wherever it is (in his fist, in your hand, thrown): lettering on the thing
-     itself, the same in every language. No other window will do. He will load it again as often as he is asked: at that
+     itself, the same in every language. Its muzzle is blaze orange, the way a toy's is
+     marked: a matte orange tip over the end of the slide and standing out past it, on every
+     copy too. No other window will do. He will load it again as often as he is asked: at that
      window, open or with no glass in it, with the pistol in your hand and a round or more gone
      from it, ask for more bullets ("More bullets", "Reload", "I'm out"; without a microphone, Q
      at the window). You hand it out, he puts the rounds in, and it comes back full, two or three
@@ -191,7 +193,16 @@ with N. Four lines are labelled so far (*Motivational speaker*, *Order food*, *C
   quarter of a minute they are done, and gone. The band takes 15% off everybody who is acting
   up and the food another 25%. The buffet and the sombreros stay for the period, and from then
   on the class is up at the buffet a few at a time (three at most, about eleven seconds each):
-  happy, and out of their seats, which Steve's solo will not start with.
+  happy, and out of their seats, which Steve's solo will not start with. And the food does not
+  agree with them. A few seconds after a student eats, it starts, and it goes on for the rest
+  of the period: a puff of green gas from their seat, again and again (often at first, then
+  less), while they double over and clutch their stomach, and now and then say so ("I don't
+  feel so good.", "What was in that food?"); whoever sits beside them leans away with a hand
+  over their nose. A student in the middle of a bout is not getting any worse, but everybody
+  else who is acting up gets 2% rowdier for the laugh. With several of them at it a green haze
+  gathers low in the room; open a window and it clears in a few seconds, leave them shut and it
+  lingers. (A hypnotised student still goes off, and nobody so much as blinks; nobody does
+  while Chief Sunfire is speaking, or while the class pet is loose.)
 - *Chief Sunfire* (3): he rides into the classroom on a paint horse: in at the door, bowing
   under the frame, or through the hole in the back wall if the supercar has left one. At the
   front he turns his horse to face the class and delivers a land acknowledgement on behalf of
@@ -247,6 +258,12 @@ new key. A key another action has swaps with it; Esc, Enter, Tab, the menu digit
 up and down arrows and Page Up / Page Down are kept by the game and cannot be given away. "Reset
 to defaults" puts them back. The choice is kept in the browser, and everything on screen that
 names a key follows it.
+
+Above the keys, **Looking around** has two sliders for how fast the view turns: *Mouse
+sensitivity* (the mouse, or a finger dragged across a touch screen) and *Turning with the keys*.
+The middle of each is the speed the game always had; the ends are a quarter of it and four
+times it, written beside the slider ("0.5×", "2×"). They take effect at once and are kept in
+the browser (`src/looking.js`).
 
 The whole game can be played with the keyboard alone. Menus take focus when they open and
 give it back when they close. While the mouse is captured for looking, the Seats and Call
@@ -336,6 +353,12 @@ somewhere else).
   microphone the first time (the question's wording is in `scripts/desktop-build.mjs`, in
   English only); Windows has no such question for desktop applications, only the system
   setting *Privacy > Microphone > Let desktop apps access your microphone*.
+- *The microphone chosen in Settings is the one it listens to* (the browser's recogniser cannot
+  be told which to use; this one can), and a spelling taught there for a name is added to what
+  it listens for. Where the page's text talks about the browser ("allow it in the browser's
+  site settings"), the application has its own wording: a key in `src/strings.js` with a
+  sibling named `<key>Desktop` uses that text in the application, as `<key>Touch` does on a
+  touch screen.
 - *Settings and best grades* are kept as on the page (`localStorage`), which for the application
   is a folder of the player's own: `%APPDATA%\The Substitute` on Windows,
   `~/Library/Application Support/The Substitute` on macOS, `~/.config/The Substitute` on Linux.
@@ -482,12 +505,15 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/main.js` | Start-up and the frame loop |
 | `src/world.js`, `src/quality.js`, `src/player.js` | The three.js renderer and classroom, the students' poses each frame; the graphics levels and the automatic step-down; the teacher's movement |
 | `src/input.js`, `src/keys.js`, `src/aim.js` | Keyboard, mouse, touch and stick input; the key bindings and the names of the player's keys; what the teacher is aiming at and what E / F do |
+| `src/looking.js`, `src/lean.js` | How fast the view turns with the mouse and with the keys (the two sliders in Settings: what a slider's value means, and where it is kept); whether the game is being drawn the cheap way, for anything with particles or glow of its own to ask |
 | `src/call.js`, `src/listen.js`, `src/hearing.js` | The teacher's voice: the always-open microphone, the mute key and what each sentence is taken for; the microphone itself, by whichever way of listening this build has; working out which student a phrase names |
 | `src/listen-browser.js`, `src/listen-local.js`, `src/mic-worklet.js`, `src/vocabulary.js` | The two ways of listening: the browser's speech recognition (the web page), and a recogniser on the player's own machine (the desktop application) with its tap on the microphone and the list of what it is told to listen for |
+| `src/micsettings.js`, `src/miccheck.js`, `src/spellings.js` | The Microphone part of Settings (which microphone, the level meter, what was recognised, teaching a name); the sums behind the meter and the watch for a microphone that has gone dead; the spellings a player has taught for each student's name, and where they are kept |
 | `src/platform.js` | What the game asks of whatever it runs on: achievements, a score, the overlay, full screen. Nothing on the web page; Steam in the desktop application |
 | `desktop/`, `scripts/desktop-*.mjs` | The desktop application: Electron's main process, the bridge to the page, Steam, icons; fetching the speech model, packaging, and the check that tries it all |
 | `src/deskside.js` | The teacher's desk: the chair, what is on the desk for the taking, calling a student up and sending them back |
 | `src/phone.js`, `src/visits.js` | The phone on the teacher's desk: the model, its six lines, the call and the wait; and the list of who each line brings (one module to a visit: `start`, `update`, `finished`, `skip`, `reset`), which is all the phone knows of them |
+| `src/gas.js`, `src/haze.js` | What the buffet does to whoever eats from it: the puffs of green gas, who doubles over and who leans away, what they say; and how thick the haze in the room is for the number of them and the windows (the timing of the bouts is `eat` and `updateGas` in the rules) |
 | `src/fiesta.js` | Line 2, "Order food": the mariachi band, the caterers and their buffet, the man with the sombreros, and what they leave behind (the tables, the piñata, a sombrero on every head and the brim of the teacher's own) |
 | `src/chief.js` | Line 3, Chief Sunfire: the horse, the man on it, the ride in and out, his land acknowledgement, and what the horse does meanwhile |
 | `src/hypno.js` | Line 4, the hypnotist: the man, his watch and his patter; and the sound of a class that thinks it is chickens (what the spell does is `hypnotise` in the rules) |
@@ -535,6 +561,13 @@ kept in the browser like the other settings. Automatic (the default) starts with
 taking longer than 50 ms (under 20 frames a second) for three seconds, steps down one level
 at a time: a pixel ratio of 1, then no glow (and with it no ambient occlusion and no shafts of
 sunlight), then no shadows (and no finishing passes), then drawing at 60% of the resolution. The setting then reads, for example, "Automatic · Low". Choosing a level fixes it.
+The first time Automatic steps down in a visit, the play log says so once ("The game was
+running slowly, so the graphics have been turned down…"). **Low graphics mode**, the tick box
+under it, is the cheapest level by a plain name: ticking it chooses Minimum, and unticking it
+gives the choice back to Automatic. At the two lowest levels (no shadows) whatever has extras
+of its own draws less as well: the lightning bolt loses its sleeves of glow and the hangman
+confetti is 60 pieces, not 170. Anything new that draws particles or see-through layers
+should ask `leanGraphics()` (`src/lean.js`) and do the same.
 Since the period runs on real time, this keeps a slow device playable rather than letting the
 bell ring while the teacher can barely move.
 
@@ -553,8 +586,33 @@ the recording the crack falls, and the return stroke is put on it. With **Flashi
 that asks for less motion, nothing flickers: the light swells once and fades, and the lights
 failing before Triple T fade instead of stuttering.
 
+**The microphone in Settings.** A game played by voice has to show that it can hear you, so
+Settings has a **Microphone** section (`src/micsettings.js`):
+
+- *Which microphone*: the inputs the browser offers, remembered. The browser's speech
+  recognition cannot be told which microphone to use (it listens to the browser's or the
+  system's default input, and the Web Speech API has no way to say otherwise), so this choice
+  is for the level meter, and the section says so in as many words.
+- *Test the microphone*: a live level meter (the microphone is opened with `getUserMedia` and
+  read through an analyser; nothing is played or kept), and under it what the recogniser made
+  of what was said ("It heard: …"). A microphone with nothing at all coming from it for four
+  seconds is said to be muted, unplugged or the wrong one; one the browser refuses is said to
+  be refused, with where to allow it. Closing Settings stops the test and lets the microphone go.
+- *Names it gets wrong*: for each student, the spellings this player's voice comes out as.
+  Type one and press Add, or press "Teach it" and say the name once: it listens for one
+  sentence and adds what it heard. They are kept in the browser (`src/spellings.js`, up to
+  eight a student) and given to the matcher in `src/hearing.js` beside the built-in
+  mishearings, so a taught spelling calls that student wherever a name would.
+
+In play, a watch is kept on the microphone (`src/miccheck.js`, run from `src/call.js`). If it
+has been open for 45 seconds in all and has never made out a single word, or the recogniser has
+stopped and will not start again, a note goes up over the classroom saying so and how to carry
+on with the keyboard. It is said once in a visit, stays about a quarter of a minute (or goes
+the moment something is heard), and a microphone that has heard anything at all is never
+called dead for being quiet.
+
 **Rude words on screen.** The microphone is open for the whole period and what it hears is
-shown (the pill at the bottom, the attendance hint, a log line), so `src/mask.js` masks swear
+shown (the pill at the bottom, the attendance hint, a log line, and in Settings the test's "It heard" line and the spellings taught for a name), so `src/mask.js` masks swear
 words and slurs at the point of display: each is replaced, letter for letter, by a block
 character in a span drawn as a soft blurred bar, and the word itself is not in the page.
 Matching (names, the solo, the pistol, a note read out) still works from exactly what was
@@ -765,7 +823,7 @@ gzip-compressed. If you host the game somewhere else, turn on gzip or Brotli com
   microphone, and you play with the keyboard instead. The **desktop application** is different:
   it turns speech into text itself, on your computer, and makes no network requests at all.
 - **Settings are stored on your device only**, in the browser's `localStorage`: language,
-  difficulty, graphics quality, sound on/off and volume, whether you talk to the class by voice, which of the phone's visitors you have already seen, and your best report-card grade per
+  difficulty, graphics quality, how fast the view turns, your keys, sound on/off and volume, whether you talk to the class by voice, which microphone the level meter uses and the spellings you have taught it for the students' names, which of the phone's visitors you have already seen, and your best report-card grade per
   difficulty. None of it leaves your browser; clear this site's data in your browser to remove it.
 - **Offline cache:** on the published site a service worker (`sw.js`) keeps the game's own files
   in your browser's cache so repeat visits load faster. It never caches other sites.

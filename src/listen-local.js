@@ -60,6 +60,8 @@ function loadLibrary(src) {
 /**
  * A language's recogniser, and what is going on with it.
  * @typedef {object} Ear
+ * @property {VoskModel} model
+ * @property {string} list what the recogniser was told to listen for
  * @property {VoskRecogniser} recogniser
  * @property {number} stale how many times it has been told to forget what it was in the middle of, and hasn't answered yet
  * @property {boolean} fed whether it has been given anything to listen to since it was last told to forget
@@ -85,11 +87,9 @@ function earFor(language) {
     const loaded = await window.Vosk.createModel(model, -1);
     // (it would otherwise warn, once each, about the words on the list it doesn't know)
     loaded.setLogLevel(-2);
-    const recogniser = new loaded.KaldiRecognizer(RATE, JSON.stringify([...vocabulary(language), '[unk]']));
     /** @type {Ear} */
-    const ear = { recogniser, stale: 0, fed: false };
-    recogniser.on('partialresult', (message) => heard(ear, message.result.partial, false));
-    recogniser.on('result', (message) => heard(ear, message.result.text, true));
+    const ear = { model: loaded, list: '', recogniser: /** @type {any} */ (null), stale: 0, fed: false };
+    tell(ear, language);
     return ear;
   })();
   ears.set(language, made);
@@ -98,11 +98,28 @@ function earFor(language) {
   return made;
 }
 
+/**
+ * Tells a recogniser what to listen for (again, if the list has changed since it was last told:
+ * the player has taught the game another spelling of a name, in Settings).
+ * @param {Ear} ear
+ * @param {string} language
+ */
+function tell(ear, language) {
+  const list = JSON.stringify([...vocabulary(language), '[unk]']);
+  if (list === ear.list) return;
+  if (ear.recogniser) ear.recogniser.remove();
+  const recogniser = new ear.model.KaldiRecognizer(RATE, list);
+  recogniser.on('partialresult', (message) => { if (ear.recogniser === recogniser) heard(ear, message.result.partial, false); });
+  recogniser.on('result', (message) => { if (ear.recogniser === recogniser) heard(ear, message.result.text, true); });
+  Object.assign(ear, { recogniser, list, stale: 0, fed: false });
+}
+
 /* ---------------- one stretch of listening ---------------- */
 
 /**
  * From startListening() to stopListening().
  * @typedef {object} Session
+ * @property {string} who whose listening it is (listen.js): 'class' while a period runs, or the settings' own
  * @property {string} language
  * @property {(readings: string[], final: boolean) => void} onHeard
  * @property {(reason: 'denied' | 'unavailable') => void} onFail
@@ -186,14 +203,34 @@ function dropped(s) {
   }, 300 + 400 * s.quickEnds);
 }
 
+// The microphone the player chose in Settings (micsettings.js keeps the choice under this name).
+// The browser's recogniser cannot be told which one to use; this one can.
+const DEVICE_KEY = 'substitute.micDevice';
+
+/** Opens the chosen microphone, or the system's own if there is no choice or it has gone. */
+async function microphone() {
+  // (the browser takes the game's own sound back out of what the microphone picks up, and evens
+  // out how loud the player is)
+  const how = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
+  let chosen = '';
+  try { chosen = localStorage.getItem(DEVICE_KEY) || ''; } catch { /* storage blocked: the default */ }
+  if (chosen) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({ audio: { ...how, deviceId: { exact: chosen } } });
+    } catch (err) {
+      // (unplugged since it was chosen: the default will do. Refused is refused)
+      if (!(err instanceof Error) || err.name !== 'OverconstrainedError') throw err;
+    }
+  }
+  return navigator.mediaDevices.getUserMedia({ audio: how });
+}
+
 /** @param {Session} s */
 async function open(s) {
   /** @type {MediaStream} */
   let stream;
   try {
-    // (the browser takes the game's own sound back out of what the microphone picks up, and
-    // evens out how loud the player is)
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    stream = await microphone();
   } catch (err) {
     const name = err instanceof Error ? err.name : '';
     fail(s, name === 'NotAllowedError' || name === 'SecurityError' ? 'denied' : 'unavailable');
@@ -206,6 +243,7 @@ async function open(s) {
   s.stream = stream;
   try {
     const ear = await earFor(s.language);
+    tell(ear, s.language);
     const context = new AudioContext({ sampleRate: RATE });
     await context.audioWorklet.addModule(new URL('./mic-worklet.js', import.meta.url).href);
     if (session !== s || s.stream !== stream) {
@@ -234,11 +272,12 @@ async function open(s) {
  * @param {string} locale e.g. 'en-US'
  * @param {(readings: string[], final: boolean) => void} onHeard
  * @param {(reason: 'denied' | 'unavailable') => void} onFail
+ * @param {string} [who]
  */
-export function startListening(locale, onHeard, onFail) {
+export function startListening(locale, onHeard, onFail, who = 'class') {
   stopListening();
   const s = session = {
-    language: locale.slice(0, 2).toLowerCase(), onHeard, onFail,
+    who, language: locale.slice(0, 2).toLowerCase(), onHeard, onFail,
     ear: null, stream: null, context: null, openedAt: 0, quickEnds: 0, partial: '', again: null,
   };
   if (!canListen() || !desktop()?.speech?.models[s.language]) {
@@ -249,16 +288,21 @@ export function startListening(locale, onHeard, onFail) {
   open(s);
 }
 
-/** Stops listening. What was being said at that moment is dropped. */
-export function stopListening() {
+/**
+ * Stops listening (with `who`: only if the listening is theirs). What was being said at that
+ * moment is dropped.
+ * @param {string} [who]
+ */
+export function stopListening(who) {
   const s = session;
+  if (!s || (who !== undefined && s.who !== who)) return;
   session = null;
-  if (s) release(s);
+  release(s);
 }
 
-/** Whether the microphone is open (or being opened). */
-export function isListening() {
-  return !!session;
+/** Whether the microphone is open or being opened (with `who`: and the listening is theirs). @param {string} [who] */
+export function isListening(who) {
+  return !!session && (who === undefined || session.who === who);
 }
 
 /**

@@ -15,10 +15,14 @@ class BrowserRecognition {
   stop() {}
 }
 
-const mic = { opened: 0, stopped: 0, refuse: null, taps: [] };
+const mic = { opened: 0, stopped: 0, refuse: null, taps: [], asked: [], gone: null };
+const stored = new Map();
+globalThis.localStorage = { getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, String(v)) };
 const mediaDevices = {
-  async getUserMedia() {
+  async getUserMedia(constraints) {
+    mic.asked.push(constraints.audio.deviceId?.exact ?? 'default');
     if (mic.refuse) throw Object.assign(new Error('no'), { name: mic.refuse });
+    if (mic.gone && constraints.audio.deviceId?.exact === mic.gone) throw Object.assign(new Error('gone'), { name: 'OverconstrainedError' });
     mic.opened++;
     const track = { stop() { mic.stopped++; }, addEventListener() {} };
     return { getTracks: () => [track], getAudioTracks: () => [track] };
@@ -46,6 +50,7 @@ const Vosk = {
       KaldiRecognizer: class {
         constructor(rate, grammar) { vosk.rate = rate; vosk.grammar = JSON.parse(grammar); }
         on(event, fn) { vosk.listeners[event] = fn; }
+        remove() { vosk.removed = (vosk.removed || 0) + 1; }
         acceptWaveformFloat() { vosk.fed++; }
         // (told to finish, it answers with whatever it was in the middle of, a moment later)
         retrieveFinalResult() {
@@ -72,6 +77,7 @@ function page(desktop) {
 const speech = { script: 'speech/vosk.js', models: { en: 'speech/vosk-model-small-en-us-0.15.tar.gz' } };
 
 const { canListen, isListening, startListening, stopListening } = await import('../../src/listen.js');
+const { setTaughtSpellings } = await import('../../src/hearing.js');
 
 describe('on the web page', () => {
   beforeEach(() => { page(null); stopListening(); });
@@ -161,5 +167,54 @@ describe('in the desktop application', () => {
     final('steve');
     assert.deepEqual(heard, [[['ben'], false], [['steve'], true]]);
     assert.equal(vosk.made.length, 1);
+  });
+
+  test('the settings’ listening and the class’s are told apart, and one takes the microphone from the other', async () => {
+    page({ speech });
+    startListening('en-US', () => {}, () => {}, 'settings');
+    await tick(20);
+    assert.equal(isListening('settings'), true);
+    assert.equal(isListening('class'), false);
+    stopListening('class');
+    assert.equal(isListening(), true);
+    startListening('en-US', () => {}, () => {});
+    assert.equal(isListening('settings'), false);
+    assert.equal(isListening('class'), true);
+    stopListening('class');
+    assert.equal(isListening(), false);
+  });
+
+  test('the microphone chosen in Settings is the one it listens to; one that has gone, the default', async () => {
+    page({ speech });
+    stored.set('substitute.micDevice', 'usb-headset');
+    mic.asked.length = 0;
+    startListening('en-US', () => {}, () => assert.fail('the microphone failed'));
+    await tick(20);
+    assert.deepEqual(mic.asked, ['usb-headset']);
+    stopListening();
+    mic.gone = 'usb-headset';
+    mic.asked.length = 0;
+    startListening('en-US', () => {}, () => assert.fail('the microphone failed'));
+    await tick(20);
+    assert.deepEqual(mic.asked, ['usb-headset', 'default']);
+    assert.equal(isListening(), true);
+    stored.delete('substitute.micDevice');
+    mic.gone = null;
+  });
+
+  test('a spelling the player teaches for a name is listened for from the next time the microphone opens', async () => {
+    page({ speech });
+    startListening('en-US', () => {}, () => {});
+    await tick(20);
+    assert.ok(!vosk.grammar.includes('stevie wonder'));
+    stopListening();
+    setTaughtSpellings({ steve: ['stevie wonder'] });
+    const removed = vosk.removed || 0;
+    startListening('en-US', () => {}, () => {});
+    await tick(20);
+    assert.ok(vosk.grammar.includes('stevie wonder'));
+    assert.equal(vosk.removed, removed + 1);
+    assert.equal(vosk.made.length, 1); // (the model is not loaded again)
+    setTaughtSpellings({});
   });
 });

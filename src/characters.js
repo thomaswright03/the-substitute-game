@@ -626,8 +626,9 @@ function blinkAt(t, seed) {
  * 'deflated' the class groaning at a wrong guess (for `span` seconds, `age` of them gone); and
  * the rest of the class's reactions at hangman (reactions.js) last `span` seconds too, with
  * `side` the way they step out of the seat or reach (1 toward the room's +x, -1 the other way)
- * and `beat` their own time in it. 'tranced' and 'chicken' are what a hypnotist makes of them.
- * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'throwing' | 'smacked' | 'dread' | 'fried' | 'tranced' | 'chicken' | import('./reactions.js').Reaction, type: Behaviour | null, argueReady: boolean, age: number, span?: number, side?: number, beat?: number, standing?: boolean, moving?: boolean, lean?: number}} PoseState
+ * and `beat` their own time in it. 'tranced' and 'chicken' are what a hypnotist makes of them;
+ * 'queasy' is what the buffet does, and 'recoil' what that does to whoever is `side` of them.
+ * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'throwing' | 'smacked' | 'dread' | 'fried' | 'tranced' | 'chicken' | 'queasy' | 'recoil' | import('./reactions.js').Reaction, type: Behaviour | null, argueReady: boolean, age: number, span?: number, side?: number, beat?: number, standing?: boolean, moving?: boolean, lean?: number}} PoseState
  */
 
 /**
@@ -790,6 +791,7 @@ function raiseRightArm(p, lift, bend) {
 const SPIN_SPEED = 4.8; // radians a second
 const FOLD = 0.4; // radians each arm is swung in from where it rests, to bring the hands together
 const _fold = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
+const _qa = new THREE.Quaternion(), _qb2 = new THREE.Quaternion(); // an arm as it was, and as a pose would have it
 const STEP_ASIDE = 0.45; // metres from the middle of a seat to where its owner stands beside it
 /**
  * @param {THREE.Object3D} group
@@ -835,6 +837,7 @@ export function poseCharacter(group, state, t, dt) {
   // everyone breathes
   p.joints.Spine.scale.y = 1 + Math.sin(t * 1.6 + group.id) * 0.012;
   p.joints.Spine.rotation.x = 0;
+  p.joints.Spine.rotation.z = 0;
 
   switch (state.kind) {
     case 'shake':
@@ -884,6 +887,43 @@ export function poseCharacter(group, state, t, dt) {
       p.armBones.forEach((b, i) => { if (i % 2 === 0) b.rotation.set(-0.9, 0, i ? 0.9 : -0.9); else b.rotation.set(-0.3, 0, 0); });
       const cough = Math.max(0, Math.sin(age * 7));
       applyExpression(face, { jawOpen: 0.25 + cough * 0.5, browInnerUp: 0.7, eyeWide_L: 0.6, eyeWide_R: 0.6 });
+      return;
+    }
+    case 'queasy': {
+      // the buffet has caught up with them: doubled over a little, both hands to the stomach,
+      // shifting in the seat, and very much alarmed by it
+      const k = deflation(state.age || 0, state.span || 2);
+      p.joints.Spine.rotation.x = 0.26 * k + Math.sin(t * 6.5 + group.id) * 0.04 * k;
+      group.rotation.z = Math.sin(t * 8.3 + group.id) * 0.045 * k;
+      p.head.rotation.x = p.headRest.x + 0.12 * k;
+      p.head.rotation.y = p.headRest.y + Math.sin(t * 3.1 + group.id) * 0.3 * k;
+      for (const [side, way] of /** @type {[string, number][]} */ ([['L', 1], ['R', -1]])) {
+        const upper = p.joints['UpperArm' + side], lower = p.joints['LowerArm' + side];
+        _qa.copy(upper.quaternion);
+        upper.rotation.set(-0.3, 0, way * -0.3);
+        upper.quaternion.slerpQuaternions(_qa, _qb2.copy(upper.quaternion), k);
+        _qa.copy(lower.quaternion);
+        lower.rotation.set(-1.7, 0, 0);
+        lower.quaternion.slerpQuaternions(_qa, _qb2.copy(lower.quaternion), k);
+      }
+      applyExpression(face, { eyeWide_L: 0.9 * k, eyeWide_R: 0.9 * k, browInnerUp: k, mouthFrown_L: 0.7 * k, mouthFrown_R: 0.7 * k, jawOpen: 0.2 * k });
+      return;
+    }
+    case 'recoil': {
+      // the student beside them has gone off: leaning well away from it, the head turned, and a
+      // hand over the nose
+      const k = deflation(state.age || 0, state.span || 1.6), away = state.side || 1;
+      p.joints.Spine.rotation.z = -away * 0.3 * k;
+      p.head.rotation.y = p.headRest.y - away * 0.55 * k;
+      p.head.rotation.x = p.headRest.x - 0.08 * k;
+      const upper = p.joints.UpperArmR, lower = p.joints.LowerArmR;
+      _qa.copy(upper.quaternion);
+      upper.rotation.set(-1.25, 0, 0.4);
+      upper.quaternion.slerpQuaternions(_qa, _qb2.copy(upper.quaternion), k);
+      _qa.copy(lower.quaternion);
+      lower.rotation.set(-2.15, 0, 0);
+      lower.quaternion.slerpQuaternions(_qa, _qb2.copy(lower.quaternion), k);
+      applyExpression(face, { browDown_L: 0.9 * k, browDown_R: 0.9 * k, eyeSquint_L: 0.8 * k, eyeSquint_R: 0.8 * k, mouthFrown_L: k, mouthFrown_R: k });
       return;
     }
     case 'tranced':

@@ -40,20 +40,28 @@ export function canListen() {
  * sentence is made out (final = false), and once when the sentence is finished (final = true).
  * `onFail(reason)` is called if the microphone can't be used ('denied': the player or the system
  * said no; 'unavailable': anything else); listening has stopped by then.
+ * There is one microphone and one listener at a time: whoever starts takes it from whoever had
+ * it (`who` says whose listening this is, so that each can tell its own from the other's: the
+ * class's while a period runs, call.js; the settings' own, micsettings.js).
  * @param {string} locale e.g. 'en-US'
  * @param {(readings: string[], final: boolean) => void} onHeard
  * @param {(reason: 'denied' | 'unavailable') => void} onFail
+ * @param {string} [who]
  */
-export function startListening(locale, onHeard, onFail) {
-  ears().startListening(locale, onHeard, onFail);
+export function startListening(locale, onHeard, onFail, who = 'class') {
+  ears().startListening(locale, onHeard, onFail, who);
 }
 
-/** Stops listening. What was being said at that moment is dropped. */
-export function stopListening() {
-  ears().stopListening();
+/**
+ * Stops listening (with `who`: only if the listening is theirs). What was being said at that
+ * moment is dropped.
+ * @param {string} [who]
+ */
+export function stopListening(who) {
+  ears().stopListening(who);
 }
 
-/** Whether the microphone is open. */
-export function isListening() {
-  return ears().isListening();
+/** Whether the microphone is open (with `who`: and the listening is theirs). @param {string} [who] */
+export function isListening(who) {
+  return ears().isListening(who);
 }

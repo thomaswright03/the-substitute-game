@@ -34,6 +34,13 @@
     "throw4": ["throw-4.mp3"],
     "petBite": ["petBite.mp3"],
     "mariachi": ["mariachi.mp3"],
-    "guruTheme": ["guruTheme.mp3"]
+    "guruTheme": ["guruTheme.mp3"],
+    "phoneRing": ["phoneRing.mp3"],
+    "engine": ["engine.mp3"],
+    "hoof": ["hoof.mp3"],
+    "spell": ["spell.mp3"],
+    "sizzle": ["sizzle.mp3"],
+    "portalOpen": ["portalOpen.mp3"],
+    "portalShut": ["portalShut.mp3"]
   }
 }

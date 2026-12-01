@@ -46,6 +46,9 @@ const REACTIONS = {
   nearlyLost: { sounds: ['groan'], gap: 0.7, priority: 2, yell: true },
   // in the dark, with something at the door (triplet.js): the one thing anybody says, and nothing talks over it
   tripleT: { priority: 4 },
+  // what the buffet has done to them (gas.js), and to whoever sits beside them
+  gas: { priority: 2 },
+  gasNear: { priority: 1, yell: true },
 };
 
 /**

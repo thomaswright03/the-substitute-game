@@ -173,6 +173,36 @@ export function fakeMicrophone(page, { refuses = false } = {}) {
   }, refuses);
 }
 
+// Stand-ins for the microphones themselves (the level meter in Settings opens one with
+// getUserMedia, apart from the speech recognition): the browser offers `devices`, and whichever
+// is opened is as loud as `__input.level` says (the peak of a steady tone, 0 to 1; 0 is a dead
+// microphone). `__input.asked` is every request made to open one; with `refuses`, the browser
+// says no.
+export function fakeMicInputs(page, { devices = [{ id: 'desk', label: 'Desk microphone' }, { id: 'headset', label: 'Headset' }], level = 0.2, refuses = false } = {}) {
+  return page.addInitScript(({ devices, level, refuses }) => {
+    window.__input = { level, asked: [], open: 0, allowed: false };
+    const media = navigator.mediaDevices;
+    // (a browser keeps the names of the microphones to itself until the page has been let listen)
+    media.enumerateDevices = async () => devices.map((d) => ({ kind: 'audioinput', deviceId: d.id, groupId: 'g', label: window.__input.allowed ? d.label : '' }));
+    media.getUserMedia = async (constraints) => {
+      window.__input.asked.push(constraints);
+      if (refuses) throw new DOMException('Permission denied', 'NotAllowedError');
+      window.__input.allowed = true;
+      window.__input.open++;
+      const stream = new AudioContext().createMediaStreamDestination().stream;
+      for (const track of stream.getTracks()) {
+        const stop = track.stop.bind(track);
+        track.stop = () => { window.__input.open--; stop(); };
+      }
+      return stream;
+    };
+    // what the meter reads: a steady tone, as loud as the test says
+    AnalyserNode.prototype.getFloatTimeDomainData = function (samples) {
+      for (let i = 0; i < samples.length; i++) samples[i] = window.__input.level * Math.sin(i * 0.3);
+    };
+  }, { devices, level, refuses });
+}
+
 // The game as it is before anybody has recorded a line: none of the recordings that ship in
 // assets/voices are found, so every line is the placeholder voice's (the tests of the Voice
 // studio, and of the speech voices, start from there).

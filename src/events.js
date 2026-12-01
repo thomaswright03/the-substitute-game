@@ -21,6 +21,7 @@ import { STUDENTS } from './data.js';
 import { offerSolo, soloLeaving } from './solo.js';
 import { phoneRings, visitArrives } from './phone.js';
 import { tranceNote } from './hypno.js';
+import { gasFrom } from './gas.js';
 import { petFedNow } from './monster.js';
 
 // how often a student who starts acting up says so out loud
@@ -224,6 +225,8 @@ function handleEvent(e) {
     // the phone on the teacher's desk (phone.js): a call made, and answered in person
     case 'phoneCalled': phoneRings(e.line); break;
     case 'visitArrived': visitArrives(e.line); break;
+    // what the buffet does to whoever ate from it (gas.js)
+    case 'gas': gasFrom(e.id, e.quiet); break;
     // what the hypnotist leaves behind (hypno.js): the class under, then chickens, then itself again
     case 'tranced': case 'chickens': case 'tranceOver': tranceNote(e.type); renderSeatChart(); break;
     // the period's time is up: the bell, and the question of whether the teacher is staying

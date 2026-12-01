@@ -184,17 +184,48 @@ The shot itself and the sounds of things being thrown were supplied by the game'
 - `throw-1.mp3` to `throw-4.mp3`: the four sounds of "Throw (Fast Passing Object) - Sound Effect
   for editing", supplied by the game's owner. Cut apart, faded at their ends and saved in mono.
 
+Seven more effects, added on 2026-11-30, are from Freesound: each was checked on its own page as
+Creative Commons 0 and cut from the page's high-quality MP3 preview, and each was chosen by the
+repository owner, who listened to it there.
+
+- `engine.mp3`: "Big Block V8 Rev.mp3" (freesound.org/s/127980), uploader Henaway. The first 3.4
+  seconds, faded at the end, made quieter and saved in mono.
+- `sizzle.mp3`: "Sizzle.wav" (freesound.org/s/234124), uploader CHEATSman115. Made quieter, faded
+  at the end.
+- `spell.mp3`: "Magic Spell 09.wav" (freesound.org/s/523204), uploader LilMati. Played at half
+  speed (an octave lower and twice as long), made quieter and saved in mono.
+- `portalOpen.mp3` and `portalShut.mp3`: "Retro, Portal Opens Up or Closes.wav"
+  (freesound.org/s/659369), uploader LilMati. Played at a quarter of its speed (two octaves lower)
+  and made quieter; the closing is the same thing backwards, its last 1.8 seconds.
+- `phoneRing.mp3`: "Ringtone: GVC desk phone" (freesound.org/s/345808), uploader knufds. The ends
+  of two of its rings, a short gap between them, played at 0.8 of their speed (about four
+  semitones lower): four seconds in all, which is how long a call rings before somebody comes.
+- `hoof.mp3`: "Horse Clip Clopping Downhill (stereo)" (freesound.org/s/182504), uploader swiftoid.
+  Seconds 8 to 11 of it, cut from just before one hoof-fall to just before another so that it
+  goes round without a join, and saved in mono.
+
 The class pet's bite was supplied by the game's owner on 2026-11-30 (its source and licence are
 not recorded here).
 
 - `petBite.mp3`: "Cartoon Chomp with Splat and Swallow Sound Effect", supplied by the game's
   owner. The silence before and after it cut off, faded at its end and saved in mono.
 
-The band that comes with the food order, supplied by the game's owner on 2026-11-30.
+The band that comes with the food order, replaced on 2026-11-30 (the recording the game's
+owner first supplied, "Classic Mariachi", came by way of a "No Copyright Music" re-upload whose
+licence could not be shown to cover a game that is sold; the game no longer has it, though
+the file is still in the repository's history).
 
-- `mariachi.mp3`: "Classic Mariachi" by Jimena Contreras, from a file labelled "No Copyright Music"
-  (its source page and licence are not recorded here; to be confirmed before the game is sold).
-  The first 82 seconds, made quieter, faded at the end and saved in mono.
+- `mariachi.mp3`: "Jarabe Tapatío / Mariachi" (https://freesound.org/people/Lenguaverde/sounds/177304/),
+  recorded and uploaded by Lenguaverde: a mariachi group playing in the street in Oakland,
+  California, on 2011-08-20. Checked on its own page on 2026-11-30 as released into the public
+  domain (Creative Commons 0, https://creativecommons.org/publicdomain/zero/1.0/), and cut from
+  that page's high-quality MP3 preview. The tune is the Jarabe Tapatío (the "Mexican Hat
+  Dance"), by Jesús González Rubio, who died in 1874: it is in the public domain. No credit is
+  required; the uploader is named here anyway.
+  Its last eighty seconds, from a full entrance of the band (66.3 seconds in) to the chord it
+  ends on. The rumble under 45 Hz taken off, its loud and quiet passages brought a little
+  closer together, made quieter, faded at the end and saved in mono; the game fades its end
+  into its beginning so that it loops.
 
 ## Removed: expressive face model (`assets/face.glb`) — licence unknown
 
