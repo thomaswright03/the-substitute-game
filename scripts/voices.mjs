@@ -12,20 +12,23 @@
 //   assets/voices/en/teacher/call.steve.mp3     the teacher calling Steve's name off the sheet
 //   assets/voices/en/protester3/sign.6.mp3      one of the men outside reading the seventh sign out
 //   assets/voices/en/gunman/reload.0.mp3        the man with the pistol, taking it back to reload it
+//   assets/voices/en/guru/pool.4.mp3            the motivational speaker, one of the lines he draws from
+//   assets/voices/en/chief/lines.0.mp3          Chief Sunfire's first line
 // The Voice studio lists every line with its exact name, and a line's name is its situation and
 // number, so "talk.1" is the second line the game has for being told off.
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  CLIP_EXTENSIONS, GUNMAN_VOICE, PRINCIPAL_VOICE, PROTESTER_VOICES, TEACHER_VOICE, WHOLE_CLASS, gunmanLines, lineCatalogue, principalLines, protesterLines, teacherLines,
+  CLIP_EXTENSIONS, GUNMAN_VOICE, PRINCIPAL_VOICE, PROTESTER_VOICES, TEACHER_VOICE, VISITOR_VOICES, WHOLE_CLASS, gunmanLines, lineCatalogue, principalLines, protesterLines,
+  teacherLines, visitorLines,
 } from '../src/clips.js';
 import { LANGUAGES } from '../src/strings.js';
 import { STUDENTS } from '../src/data.js';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 export const VOICES_DIR = join(ROOT, 'assets', 'voices');
-export { GUNMAN_VOICE, PRINCIPAL_VOICE, PROTESTER_VOICES, TEACHER_VOICE };
+export { GUNMAN_VOICE, PRINCIPAL_VOICE, PROTESTER_VOICES, TEACHER_VOICE, VISITOR_VOICES };
 
 /** Everybody at the protest who has a voice: the men who read their signs out, and the one with the pistol. */
 export const PROTEST_VOICES = [...PROTESTER_VOICES, GUNMAN_VOICE];
@@ -40,6 +43,7 @@ export function extraLines(who) {
   if (who === PRINCIPAL_VOICE) return principalLines();
   if (PROTESTER_VOICES.includes(who)) return protesterLines();
   if (who === GUNMAN_VOICE) return gunmanLines();
+  if (VISITOR_VOICES.includes(who)) return visitorLines(who);
   return null;
 }
 
@@ -74,11 +78,21 @@ export function castProblems(cast, { complete = true } = {}) {
   return problems;
 }
 
-/** Everyone who speaks: the students, the teacher who reads the note out, the principal, and the men outside. */
+/**
+ * Everyone who speaks: the students, the teacher who reads the note out, the principal, the men
+ * outside, and whoever the phone brings. (`stock`: with no voice named for them in the cast, they
+ * are given one of ElevenLabs' own, not one the account has added.)
+ * @type {{id: string, name: string, gender: string, stock?: boolean}[]}
+ */
 export const SPEAKERS = [
   ...STUDENTS.map((s) => ({ id: s.id, name: s.name, gender: s.pronoun === 'she' ? 'female' : 'male' })),
   { id: TEACHER_VOICE, name: 'The teacher', gender: 'male' },
   { id: PRINCIPAL_VOICE, name: 'The principal', gender: 'male' },
+  // (whoever the phone brings: the first two have voices the owner chose, named in the cast)
+  { id: 'guru', name: 'The motivational speaker', gender: 'male' },
+  { id: 'chief', name: 'Chief Sunfire', gender: 'male' },
+  { id: 'caterer', name: 'The caterer', gender: 'male', stock: true },
+  { id: 'hatMan', name: 'The sombrero man', gender: 'male', stock: true },
   ...PROTESTER_VOICES.map((id, i) => ({ id, name: 'Protester ' + (i + 1), gender: 'male' })),
   { id: GUNMAN_VOICE, name: 'The man with the pistol', gender: 'male' },
 ];
@@ -89,7 +103,8 @@ export const SPEAKERS = [
  * not, this throws, before anything is recorded. Then it chooses a voice for everyone who has
  * none in the cast yet: the right gender where there is one, young before middle-aged before
  * old, and nobody sharing a voice while there are enough.
- * @param {Record<string, {id?: string, name?: string}>} cast
+ * A speaker's `speed` in the cast (how fast they talk, 1 being as the voice comes) is kept.
+ * @param {Record<string, {id?: string, name?: string, speed?: number}>} cast
  * @param {{id: string, name: string, category: string, labels: Record<string, string>}[]} voices
  */
 export function fillCast(cast, voices) {
@@ -103,14 +118,16 @@ export function fillCast(cast, voices) {
     const found = voices.find((v) => v.id === entry.id) || voices.find((v) => !!named && v.name.toLowerCase() === named)
       || voices.find((v) => !!named && v.name.toLowerCase().startsWith(named) && !/[\p{L}\p{N}]/u.test(v.name.charAt(named.length)));
     if (!found) throw new Error(`cast.json gives ${speaker.id} the voice "${entry.name || entry.id}", which your account doesn't have. Run with --list-voices to see the ones it has.`);
-    cast[speaker.id] = { name: found.name, id: found.id };
+    cast[speaker.id] = { name: found.name, id: found.id, ...(entry.speed ? { speed: entry.speed } : {}) };
     taken.add(found.id);
   }
   for (const speaker of SPEAKERS) {
     if (cast[speaker.id]) continue;
     // the teacher is the grown-up in the room; the students are as young as the voices go
     const want = speaker.id === TEACHER_VOICE ? [1, 2, 0] : speaker.id === PRINCIPAL_VOICE ? [2, 1, 0] : [0, 1, 2];
-    const ranked = voices
+    // (one of ElevenLabs' own for whoever is marked for it, while there is one to be had)
+    const pool = speaker.stock && voices.some((v) => v.category === 'premade' && !taken.has(v.id)) ? voices.filter((v) => v.category === 'premade') : voices;
+    const ranked = pool
       .filter((v) => !v.labels.gender || v.labels.gender === speaker.gender)
       .sort((a, b) => want.indexOf(age[a.labels.age] ?? 1) - want.indexOf(age[b.labels.age] ?? 1) || a.name.localeCompare(b.name));
     const pick = ranked.find((v) => !taken.has(v.id)) || ranked[0] || voices[0];
@@ -141,7 +158,7 @@ export async function scanVoices(dir) {
   const clips = {};
   /** @type {string[]} */
   const problems = [];
-  const students = new Set([WHOLE_CLASS, TEACHER_VOICE, PRINCIPAL_VOICE, ...PROTEST_VOICES, ...STUDENTS.map((s) => s.id)]);
+  const students = new Set([WHOLE_CLASS, TEACHER_VOICE, PRINCIPAL_VOICE, ...PROTEST_VOICES, ...VISITOR_VOICES, ...STUDENTS.map((s) => s.id)]);
   for (const language of await subdirs(dir)) {
     if (!Object.hasOwn(LANGUAGES, language)) {
       problems.push(`${language}/: not a language the game has (${Object.keys(LANGUAGES).join(', ')})`);
@@ -149,7 +166,7 @@ export async function scanVoices(dir) {
     }
     for (const who of await subdirs(join(dir, language))) {
       if (!students.has(who)) {
-        problems.push(`${language}/${who}/: not a student id (or "${WHOLE_CLASS}", "${TEACHER_VOICE}", "${PRINCIPAL_VOICE}", "${GUNMAN_VOICE}" or one of ${PROTESTER_VOICES.join(', ')})`);
+        problems.push(`${language}/${who}/: not a student id (or "${WHOLE_CLASS}", "${TEACHER_VOICE}", "${PRINCIPAL_VOICE}", "${GUNMAN_VOICE}" or one of ${[...PROTESTER_VOICES, ...VISITOR_VOICES].join(', ')})`);
         continue;
       }
       // the lines this student can say (the whole class: every line of every kind of student)

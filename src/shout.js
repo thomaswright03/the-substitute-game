@@ -10,7 +10,7 @@ import { characterData } from './characters.js';
 import { freeArea, placeBubble } from './rollcall.js';
 import { play } from './audio.js';
 import { speak, voicePitch } from './voice.js';
-import { slotOf } from './clips.js';
+import { slotOf, visitorSlot } from './clips.js';
 
 const SHOUT_SECONDS = 3.5; // of play
 // a newer, less important line doesn't replace one this young
@@ -167,7 +167,8 @@ export function studentSaysText(id, text, { silent = false } = {}) {
 }
 
 /**
- * A visitor says one of their lines, with a bubble over their head, in the placeholder voice.
+ * A visitor says one of their lines, with a bubble over their head: in their own recording of it
+ * if there is one, and in the placeholder voice if not.
  * @param {Speaker} who
  * @param {string} key the string-table key of the list the line is in
  * @param {number} line
@@ -178,7 +179,7 @@ export function visitorSays(who, key, line, hold) {
   if (!text) return;
   shout = { id: who.id, who, key, line, at: S.game.elapsed, priority: 3, hold };
   writeShout(shout);
-  speak(who.id, text, { priority: 3, from: who.head() });
+  speak(who.id, text, { priority: 3, from: who.head(), slot: visitorSlot(key, line) });
 }
 
 export function clearShout() {

@@ -65,6 +65,14 @@
     "gunman": {
       "name": "Callum",
       "id": "N2lVS1w4EtoT3dr4eOWO"
+    },
+    "guru": {
+      "id": "5OSluWlAJntR1KG2pWaB",
+      "speed": 1.1
+    },
+    "chief": {
+      "id": "iRc49NKOKzEg1DVxmcRs",
+      "speed": 0.9
     }
   }
 }

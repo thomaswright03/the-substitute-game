@@ -8,8 +8,8 @@ import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import {
-  CLIP_EXTENSIONS, GUNMAN_VOICE, MAX_CLIP_BYTES, PRINCIPAL_VOICE, PROTESTER_VOICES, SITUATIONS, TEACHER_VOICE, WHOLE_CLASS, clipKey, findClip, gunmanLines,
-  lineCatalogue, loadManifest, ownClip, protesterLines, recordedCount, removeAllClips, removeClip, saveClip, signAloud, slotOf,
+  CLIP_EXTENSIONS, GUNMAN_VOICE, MAX_CLIP_BYTES, PRINCIPAL_VOICE, PROTESTER_VOICES, SITUATIONS, TEACHER_VOICE, VISITOR_VOICES, WHOLE_CLASS, clipKey, findClip, gunmanLines,
+  lineCatalogue, loadManifest, ownClip, protesterLines, recordedCount, removeAllClips, removeClip, saveClip, signAloud, slotOf, visitorLines, visitorSlot,
 } from '../../src/clips.js';
 import { STUDENTS } from '../../src/data.js';
 import { ENGLISH, setLanguage } from '../../src/strings.js';
@@ -288,8 +288,16 @@ describe('the cast (assets/voices/cast.json)', () => {
     assert.deepEqual(castProblems(missing, { complete: false }), []);
   });
 
-  // an account as ElevenLabs lists it: every voice the cast names, under its full name
-  const account = () => Object.values(cast).map((entry) => ({ id: entry.id, name: entry.name.includes(' - ') ? entry.name : entry.name + ' - Some, Description', category: 'premade', labels: { gender: 'male', age: 'young' } }));
+  // an account as ElevenLabs lists it: every voice the cast names, under its full name (one the
+  // cast knows only by its id is the owner's own addition), and two of ElevenLabs' own that
+  // nobody has yet (the caterer and the sombrero man are given those)
+  const account = () => [
+    ...Object.values(cast).map((entry) => (entry.name
+      ? { id: entry.id, name: entry.name.includes(' - ') ? entry.name : entry.name + ' - Some, Description', category: 'premade', labels: { gender: 'male', age: 'young' } }
+      : { id: entry.id, name: 'Added ' + entry.id.slice(0, 4) + ' - The Owner’s Choice', category: 'professional', labels: { gender: 'male', age: 'middle_aged' } })),
+    { id: 'stock-one', name: 'Aaron - Stock, Friendly', category: 'premade', labels: { gender: 'male', age: 'young' } },
+    { id: 'stock-two', name: 'Abel - Stock, Bright', category: 'premade', labels: { gender: 'male', age: 'young' } },
+  ];
 
   test('everyone the cast names is looked up on the account, by id or else by name', () => {
     const settled = fillCast(structuredClone(cast), account());
@@ -347,5 +355,102 @@ describe('the cast (assets/voices/cast.json)', () => {
     const bad = spawnSync(process.execPath, [script, '--dry-run', '--who', 'protesters,nobody'], { encoding: 'utf8', env });
     assert.equal(bad.status, 1);
     assert.match(bad.stderr, /Nobody called nobody/);
+  });
+});
+
+describe('whoever the phone brings', () => {
+  const cast = JSON.parse(readFileSync(new URL('../../assets/voices/cast.json', import.meta.url), 'utf8')).voices;
+
+  test('each of the four who speak has their lines in the catalogue, named after where they come from', () => {
+    setLanguage('en');
+    assert.deepEqual(VISITOR_VOICES, ['guru', 'chief', 'caterer', 'hatMan']);
+    assert.equal(visitorSlot('guru.pool', 3), 'pool.3');
+    assert.equal(visitorSlot('chief.lines', 0), 'lines.0');
+    // the speaker: the opener, the pool he draws from, "So fix your lives" and the closer
+    const guru = visitorLines('guru');
+    assert.deepEqual(guru.map((l) => l.slot), ['open.0', ...Array.from({ length: 11 }, (_, i) => 'pool.' + i), 'fix.0', 'close.0']);
+    assert.equal(guru[0].text, ENGLISH.guru.open[0]);
+    assert.equal(guru[13].text, ENGLISH.guru.close[0]);
+    assert.deepEqual(visitorLines('chief').map((l) => l.slot), ['lines.0', 'lines.1', 'lines.2', 'lines.3', 'lines.4', 'lines.5']);
+    assert.deepEqual(visitorLines('caterer'), [{ slot: 'enjoy.0', text: 'All yours. Enjoy!' }]);
+    assert.deepEqual(visitorLines('hatMan'), [{ slot: 'forTeacher.0', text: 'And one for the teacher!' }]);
+    assert.deepEqual(visitorLines('nobody'), []);
+    for (const who of VISITOR_VOICES) {
+      assert.deepEqual(extraLines(who), visitorLines(who));
+      assert.ok(SPEAKERS.some((s) => s.id === who), who);
+    }
+    // (nothing they say is shown, or said by the fallback voice, with a direction in it)
+    for (const who of VISITOR_VOICES) for (const line of visitorLines(who)) assert.doesNotMatch(line.text, /[[\]]/);
+  });
+
+  test('a recording of one of their lines is picked up from the folder, and one of somebody else’s line is not', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'visitors-'));
+    try {
+      for (const [who, name] of [['guru', 'pool.4.mp3'], ['guru', 'close.0.mp3'], ['chief', 'lines.5.mp3'], ['caterer', 'enjoy.0.mp3'], ['hatMan', 'forTeacher.0.mp3'], ['chief', 'pool.4.mp3'], ['guru', 'pool.11.mp3']]) {
+        await mkdir(join(dir, 'en', who), { recursive: true });
+        await writeFile(join(dir, 'en', who, name), 'x');
+      }
+      const { clips, problems } = await scanVoices(dir);
+      assert.deepEqual(Object.keys(clips).sort(), ['en/caterer/enjoy.0', 'en/chief/lines.5', 'en/guru/close.0', 'en/guru/pool.4', 'en/hatMan/forTeacher.0']);
+      assert.equal(problems.length, 2);
+      assert.match(problems.join('\n'), /en\/chief\/pool\.4\.mp3/);
+      assert.match(problems.join('\n'), /en\/guru\/pool\.11\.mp3/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('the cast: the speaker and the chief have the voices the owner chose, each at a pace of their own; the other two get one of ElevenLabs’ own that nobody has', () => {
+    assert.deepEqual(cast.guru, { id: '5OSluWlAJntR1KG2pWaB', speed: 1.1 });
+    assert.deepEqual(cast.chief, { id: 'iRc49NKOKzEg1DVxmcRs', speed: 0.9 });
+    const voices = [
+      ...Object.values(cast).map((entry) => ({ id: entry.id, name: entry.name || 'Added ' + entry.id.slice(0, 4), category: entry.name ? 'premade' : 'professional', labels: { gender: 'male', age: 'young' } })),
+      // (one the owner has added himself comes first by name, and is not what these two get)
+      { id: 'own-one', name: 'Aaa - My Own Clone', category: 'cloned', labels: { gender: 'male', age: 'young' } },
+      { id: 'stock-one', name: 'Liam - Stock', category: 'premade', labels: { gender: 'male', age: 'young' } },
+      { id: 'stock-two', name: 'River - Stock', category: 'premade', labels: { gender: 'male', age: 'young' } },
+    ];
+    const settled = fillCast(structuredClone(cast), voices);
+    assert.deepEqual(settled.guru, { name: 'Added 5OSl', id: '5OSluWlAJntR1KG2pWaB', speed: 1.1 });
+    assert.deepEqual(settled.chief, { name: 'Added iRc4', id: 'iRc49NKOKzEg1DVxmcRs', speed: 0.9 });
+    assert.deepEqual([settled.caterer.id, settled.hatMan.id], ['stock-one', 'stock-two']);
+    assert.deepEqual(castProblems(settled), []);
+    const taken = Object.entries(settled).filter(([who]) => who !== 'caterer' && who !== 'hatMan').map(([, v]) => v.id);
+    assert.equal(taken.includes(settled.caterer.id) || taken.includes(settled.hatMan.id), false);
+    // a voice of the owner's that the account does not have stops everything, as a protester's does
+    assert.throws(() => fillCast(structuredClone(cast), voices.filter((v) => v.id !== cast.guru.id)), /cast\.json gives guru the voice "5OSluWlAJntR1KG2pWaB", which your account doesn't have/);
+  });
+
+  test('the recording script directs them a sentence at a time, counts their lines without sending anything, and knows them as a group', () => {
+    const script = new URL('../../scripts/elevenlabs.mjs', import.meta.url).pathname;
+    const env = { ...process.env, ELEVENLABS_API_KEY: '' };
+    setLanguage('en');
+    const lines = VISITOR_VOICES.reduce((sum, who) => sum + visitorLines(who).length, 0);
+    assert.equal(lines, 22);
+    const dry = spawnSync(process.execPath, [script, '--dry-run', '--force', '--directed', '--model', 'eleven_v4', '--who', 'visitors'], { encoding: 'utf8', env });
+    assert.equal(dry.status, 0, dry.stderr);
+    assert.match(dry.stdout, /^22 of 22 lines to record/);
+    // the speaker: several directions to a line, each where the turn comes
+    assert.ok(dry.stdout.includes('en/guru/pool.4: [arrogant] You have 17 missing assignments. [smug] I have 17 businesses. [pause] [condescending] We are not the same.'));
+    assert.ok(dry.stdout.includes('en/guru/close.0: [condescending] Because if you don’t, you’ll end up exactly like that man over there. [mocking] A substitute teacher.'));
+    assert.ok(dry.stdout.includes('[arrogant] And worst of all... [pause] [laughs] [mocking] hourly wages.'));
+    // the chief: mood and pace, and nothing else
+    assert.ok(dry.stdout.includes('en/chief/lines.2: [solemn] It was taken from them. [pause] [slow] This valley. [pause] This town. [pause] [measured] This school.'));
+    const chiefTags = new Set([...dry.stdout.matchAll(/en\/chief\/[^\n]*/g)].flatMap((m) => [...m[0].matchAll(/\[([a-z]+)\]/g)].map((t) => t[1])));
+    for (const tag of chiefTags) assert.ok(['solemn', 'calm', 'slow', 'reverent', 'measured', 'pause'].includes(tag), tag);
+    assert.ok(dry.stdout.includes('en/caterer/enjoy.0: [cheerful] All yours. [warm] Enjoy!'));
+    assert.ok(dry.stdout.includes('en/hatMan/forTeacher.0: [playful] And one for the teacher!'));
+    assert.match(dry.stdout, /Nothing was sent \(dry run\)\./);
+    // every line of theirs has a direction, in every language (a number written 400.000 is not the end of a sentence)
+    const all = spawnSync(process.execPath, [script, '--dry-run', '--force', '--directed', '--model', 'eleven_v4', '--who', 'guru,chief', '--lang', 'es,fr'], { encoding: 'utf8', env });
+    assert.equal(all.status, 0, all.stderr);
+    const sent = all.stdout.split('\n').filter((l) => /^ {2}(es|fr)\//.test(l));
+    assert.equal(sent.length, 40);
+    for (const l of sent) assert.match(l, /: \[[a-z]+\]/, l);
+    assert.ok(all.stdout.includes('de 400.000 dólares. [pause] [mocking] Vosotros'));
+    // without --directed nothing is put in
+    const plain = spawnSync(process.execPath, [script, '--dry-run', '--force', '--who', 'chief'], { encoding: 'utf8', env });
+    assert.match(plain.stdout, /^6 of 6 lines/);
+    assert.doesNotMatch(plain.stdout, /\[/);
   });
 });

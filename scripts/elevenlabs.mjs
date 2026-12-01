@@ -10,11 +10,16 @@
 //   npm run voices:generate -- --who protesters ...for the men outside: the five who read their
 //                                               signs out (protester1 to protester5) and the
 //                                               one with the pistol (gunman)
+//   npm run voices:generate -- --who visitors   ...for whoever the phone brings: the motivational
+//                                               speaker (guru), Chief Sunfire (chief), the
+//                                               caterer and the sombrero man (hatMan)
 //   npm run voices:generate -- --force          record again what is already there
 //   npm run voices:generate -- --directed       ...acted: each line is sent with a direction in
 //                                               square brackets in front of it ("[annoyed] Ugh.
 //                                               Fine."), which the newer models (eleven_v3,
-//                                               eleven_v4) perform and do not read out
+//                                               eleven_v4) perform and do not read out. The
+//                                               phone's visitors carry several, inside the
+//                                               line, where the turn comes
 //   npm run voices:generate -- --model eleven_v4   the model to record with (kept in cast.json)
 //
 // The API key is read from the ELEVENLABS_API_KEY environment variable and from nowhere else (in
@@ -27,6 +32,8 @@
 // with --force --who <student>. The men outside are not cast from whatever the account has: each
 // is named in cast.json, with a voice nobody in the class has, and the script stops before it
 // records anything if one of them is missing from the account or is somebody else's voice too.
+// A speaker's entry in cast.json may carry a "speed" (1 is as the voice comes, 1.1 a little fast,
+// 0.9 a little slow): it is sent with every line of theirs.
 // Nothing here runs when the game is played: the recordings are ordinary files that ship with it.
 import { mkdir, readFile, writeFile, access } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
@@ -35,7 +42,7 @@ import { spawnSync } from 'node:child_process';
 import { lineCatalogue } from '../src/clips.js';
 import { LANGUAGES, setLanguage } from '../src/strings.js';
 import { STUDENTS } from '../src/data.js';
-import { GUNMAN_VOICE, PRINCIPAL_VOICE, PROTESTER_VOICES, PROTEST_VOICES, SPEAKERS, TEACHER_VOICE, VOICES_DIR, castProblems, extraLines, fillCast } from './voices.mjs';
+import { GUNMAN_VOICE, PRINCIPAL_VOICE, PROTESTER_VOICES, PROTEST_VOICES, SPEAKERS, TEACHER_VOICE, VISITOR_VOICES, VOICES_DIR, castProblems, extraLines, fillCast } from './voices.mjs';
 
 const API = 'https://api.elevenlabs.io';
 const CAST_FILE = join(VOICES_DIR, 'cast.json');
@@ -97,6 +104,54 @@ const MOOD = {
 const SIGN_MOOD = ['shouting', 'chanting', 'defiant', 'chanting', 'shouting', 'angry', 'sheepish', 'furious', 'shouting', 'chanting', 'chanting', 'cheerful'];
 const GUNMAN_MOOD = { sure: 'nonchalant', reload: 'gruff', full: 'amused' };
 
+// Whoever the phone brings (visits.js). These are acted sentence by sentence: each entry is one
+// line, and each string in it the directions for one sentence of that line, in order (a line
+// that has more sentences in another language says the rest as it was already saying them).
+// The speaker is arrogance itself, and enjoying it. The chief is solemn, calm and slow: his
+// directions are of mood and pace only, and his voice is played straight.
+/** @type {Record<string, Record<string, string[]>>} */
+const VISITOR_DIRECTION = {
+  guru: {
+    'open.0': ['arrogant', 'condescending', 'pause mocking'],
+    'pool.0': ['arrogant smug', 'pause mocking'],
+    'pool.1': ['arrogant', 'condescending', 'mocking', 'pause scoffs'],
+    'pool.2': ['arrogant', 'smug', 'pause condescending'],
+    'pool.3': ['arrogant', 'condescending', 'pause mocking'],
+    'pool.4': ['arrogant', 'smug', 'pause condescending'],
+    'pool.5': ['condescending', 'pause smug'],
+    'pool.6': ['arrogant mocking'],
+    'pool.7': ['scoffs mocking', 'arrogant'],
+    'pool.8': ['condescending', 'pause smug'],
+    'pool.9': ['arrogant', 'pause smug'],
+    'pool.10': ['arrogant', 'laughs condescending'],
+    'fix.0': ['arrogant', 'condescending', 'smug', 'smug', 'pause arrogant'],
+    'close.0': ['condescending', 'mocking', 'scoffs', 'smug', 'smug', 'arrogant', 'pause laughs mocking'],
+  },
+  chief: {
+    'lines.0': ['solemn calm', 'pause measured'],
+    'lines.1': ['reverent slow'],
+    'lines.2': ['solemn', 'pause slow', 'pause', 'pause measured'],
+    'lines.3': ['solemn', 'pause calm', 'pause reverent'],
+    'lines.4': ['solemn slow'],
+    'lines.5': ['calm measured', 'pause reverent', 'pause calm'],
+  },
+  caterer: { 'enjoy.0': ['cheerful', 'warm'] },
+  hatMan: { 'forTeacher.0': ['playful'] },
+};
+
+/**
+ * A line with its directions put in, a sentence at a time: "[arrogant] You have 17 missing
+ * assignments. [smug] I have 17 businesses. [pause] [condescending] We are not the same."
+ * @param {string} text
+ * @param {string[]} directions for each sentence in turn: the tags, with a space between them
+ */
+function directSentences(text, directions) {
+  return text.split(/(?<=[.!?…])\s+/).map((sentence, i) => {
+    const tags = (directions[i] || '').split(' ').filter(Boolean).map((tag) => `[${tag}]`).join(' ');
+    return tags ? tags + ' ' + sentence : sentence;
+  }).join(' ');
+}
+
 /**
  * The line as it is sent when it is directed.
  * @param {string} who
@@ -104,6 +159,7 @@ const GUNMAN_MOOD = { sure: 'nonchalant', reload: 'gruff', full: 'amused' };
  * @param {string} text
  */
 function directed(who, slot, text) {
+  if (VISITOR_VOICES.includes(who)) return directSentences(text, (VISITOR_DIRECTION[who] || {})[slot] || []);
   const [kind, index] = slot.split('.');
   const tag = PROTESTER_VOICES.includes(who) ? SIGN_MOOD[Number(index)] || 'shouting'
     : who === GUNMAN_VOICE ? GUNMAN_MOOD[/** @type {keyof typeof GUNMAN_MOOD} */ (kind)] || 'gruff'
@@ -114,7 +170,7 @@ function directed(who, slot, text) {
 /* ---------------- arguments and the key ---------------- */
 
 /** Names that stand for several speakers at once. @type {Record<string, string[]>} */
-const GROUPS = { protesters: PROTEST_VOICES };
+const GROUPS = { protesters: PROTEST_VOICES, visitors: VISITOR_VOICES };
 
 function parseArgs(argv) {
   const opts = { languages: ['en'], who: null, model: null, force: false, dryRun: false, listVoices: false, directed: false };
@@ -212,6 +268,12 @@ function linesFor(language, only) {
     if (only && !only.includes(who)) continue;
     for (const line of extraLines(who) || []) lines.push({ who, slot: line.slot, text: line.text, delivery: who === GUNMAN_VOICE ? DELIVERY.spoken : DELIVERY.shouted });
   }
+  // whoever the phone brings: the speaker with some life in it, the chief steadily, the other two as they come
+  for (const who of VISITOR_VOICES) {
+    if (only && !only.includes(who)) continue;
+    const delivery = who === 'guru' ? DELIVERY.shouted : who === 'chief' ? DELIVERY.read : DELIVERY.spoken;
+    for (const line of extraLines(who) || []) lines.push({ who, slot: line.slot, text: line.text, delivery });
+  }
   return lines.map((l) => ({ ...l, language, sent: l.text, file: join(VOICES_DIR, language, l.who, l.slot + '.mp3') }));
 }
 
@@ -228,7 +290,7 @@ const format = config.format || DEFAULT_FORMAT;
 let todo = [];
 for (const language of opts.languages) todo.push(...linesFor(language, opts.who));
 const unknown = (opts.who || []).filter((w) => !SPEAKERS.some((s) => s.id === w));
-if (unknown.length) throw new Error(`Nobody called ${unknown.join(', ')}. The speakers are: ${SPEAKERS.map((s) => s.id).join(', ')} (or "protesters" for all the men outside).`);
+if (unknown.length) throw new Error(`Nobody called ${unknown.join(', ')}. The speakers are: ${SPEAKERS.map((s) => s.id).join(', ')} (or "protesters" for all the men outside, or "visitors" for whoever the phone brings).`);
 // the men outside may not sound like anybody in the class: checked as the cast is written down...
 /** @param {Record<string, {id?: string, name?: string}>} cast @param {boolean} complete */
 function checkCast(cast, complete) {
@@ -244,18 +306,22 @@ if (!opts.force) {
 if (opts.directed && !DIRECTABLE.test(model)) {
   throw new Error(`${model} would read the directions out loud. Use --directed with a model that acts them: --model eleven_v3 (or eleven_v4).`);
 }
-// (the newer models go by stability and likeness alone)
-const settingsFor = (/** @type {typeof DELIVERY.spoken} */ delivery) => (DIRECTABLE.test(model)
-  ? { stability: delivery.stability, similarity_boost: delivery.similarity_boost }
-  : { ...delivery, use_speaker_boost: true });
+// (the newer models go by stability and likeness alone; a speaker whose entry in the cast has a
+// speed of their own is sent at it, whatever the model)
+/** @param {typeof DELIVERY.spoken} delivery @param {number} [speed] the speaker's own, from the cast */
+const settingsFor = (delivery, speed) => (DIRECTABLE.test(model)
+  ? { stability: delivery.stability, similarity_boost: delivery.similarity_boost, ...(speed ? { speed } : {}) }
+  : { ...delivery, ...(speed ? { speed } : {}), use_speaker_boost: true });
 for (const l of todo) l.sent = opts.directed ? directed(l.who, l.slot, l.text) : l.text;
 const characters = todo.reduce((sum, l) => sum + l.text.length, 0);
 const sent = todo.reduce((sum, l) => sum + l.sent.length, 0);
 console.log(`${todo.length} of ${all} lines to record (${characters.toLocaleString('en')} characters of speech${opts.directed ? `, ${sent.toLocaleString('en')} with their directions` : ''}), with ${model}.`);
 
 if (opts.dryRun) {
-  for (const l of todo.slice(0, 12)) console.log(`  ${l.language}/${l.who}/${l.slot}: ${l.sent}`);
-  if (todo.length > 12) console.log(`  ...and ${todo.length - 12} more`);
+  // (the first dozen; all of them, when particular speakers were asked for)
+  const shown = opts.who ? 60 : 12;
+  for (const l of todo.slice(0, shown)) console.log(`  ${l.language}/${l.who}/${l.slot}: ${l.sent}`);
+  if (todo.length > shown) console.log(`  ...and ${todo.length - shown} more`);
   console.log('Nothing was sent (dry run).');
   process.exit(0);
 }
@@ -283,7 +349,7 @@ const queue = [...todo];
 async function worker() {
   for (let line = queue.shift(); line; line = queue.shift()) {
     try {
-      const body = { text: line.sent, model_id: model, voice_settings: settingsFor(line.delivery) };
+      const body = { text: line.sent, model_id: model, voice_settings: settingsFor(line.delivery, cast[line.who].speed) };
       const response = await call(key, `/v1/text-to-speech/${cast[line.who].id}?output_format=${format}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

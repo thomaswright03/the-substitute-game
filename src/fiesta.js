@@ -370,7 +370,7 @@ function theCast() {
 /** Who is talking, for the bubble over their head. @param {Actor} actor @returns {import('./shout.js').Speaker} */
 function speaker(actor) {
   return {
-    id: 'fiesta-' + actor.role,
+    id: actor.role === 'hats' ? 'hatMan' : 'caterer', // (as the recordings know them: clips.js)
     label: actor.role === 'hats' ? 'fiesta.hatMan' : 'fiesta.caterer',
     head: () => (actor.g.visible ? partsOf(actor.g).headMark.getWorldPosition(actor.headAt) : null),
   };

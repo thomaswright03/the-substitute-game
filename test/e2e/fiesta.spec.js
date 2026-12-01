@@ -64,7 +64,7 @@ test('line 2: a mariachi band, a whole buffet and a sombrero for every head turn
   const took = await hooks(page, (s) => s.runVisit());
   const end = await hooks(page, (s) => ({
     f: s.fiesta(), phone: s.game.phone, loop: s.loop('mariachi'), steve: s.game.students.steve.escalation, buffet: s.game.buffet.open,
-    said: s.voice.lines().filter((l) => l.id.startsWith('fiesta-')).map((l) => [l.id, l.text]),
+    said: s.voice.lines().filter((l) => l.id === 'hatMan' || l.id === 'caterer').map((l) => [l.id, l.text]),
     cheer: s.tuning.bandCheer + s.tuning.buffetCheer,
   }));
   expect(end.f.t).toBeLessThan(20);
@@ -106,7 +106,7 @@ test('line 2: a mariachi band, a whole buffet and a sombrero for every head turn
   expect(brim.y).toBeGreaterThan(0.2);
   expect(brim.y).toBeLessThan(0.3);
   // two of them had something to say
-  expect(end.said).toEqual(expect.arrayContaining([['fiesta-hats', 'And one for the teacher!'], ['fiesta-caterer', 'All yours. Enjoy!']]));
+  expect(end.said).toEqual(expect.arrayContaining([['hatMan', 'And one for the teacher!'], ['caterer', 'All yours. Enjoy!']]));
   expect(end.steve).toBeCloseTo(80 - end.cheer, 5);
   expect(await logLines(page)).toEqual(expect.arrayContaining([
     'Three caterers follow, each with a table over their head. They have done this before.',

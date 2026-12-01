@@ -20,6 +20,14 @@ export const PRINCIPAL_VOICE = 'principal';
 export const PROTESTER_VOICES = ['protester1', 'protester2', 'protester3', 'protester4', 'protester5'];
 /** ...and the one with the pistol, who has a few things of his own to say (gun.js). */
 export const GUNMAN_VOICE = 'gunman';
+/**
+ * Whoever the phone on the teacher's desk brings who has something to say (visits.js): the
+ * motivational speaker, Chief Sunfire, and the caterer and the man with the sombreros who come
+ * with the food.
+ */
+export const VISITOR_VOICES = ['guru', 'chief', 'caterer', 'hatMan'];
+/** The lists in the string tables that each of them speaks from. @type {Record<string, string[]>} */
+const VISITOR_LISTS = { guru: ['guru.open', 'guru.pool', 'guru.fix', 'guru.close'], chief: ['chief.lines'], caterer: ['fiesta.enjoy'], hatMan: ['fiesta.forTeacher'] };
 /** The biggest recording accepted, in bytes. */
 export const MAX_CLIP_BYTES = 6 * 1024 * 1024;
 /** The extensions scripts/voices.mjs picks up from the assets/voices folder. */
@@ -203,6 +211,28 @@ export function gunmanLines() {
   return ['sure', 'reload', 'full'].flatMap((kind) => {
     const list = lookup('gun.' + kind);
     return (Array.isArray(list) ? list : []).flatMap((text, i) => (typeof text === 'string' ? [{ slot: kind + '.' + i, text }] : []));
+  });
+}
+
+/**
+ * The slot name of a visitor's line from where it was drawn: 'guru.pool' line 3 is 'pool.3',
+ * 'chief.lines' line 0 is 'lines.0'.
+ * @param {string} key the string-table key of the list
+ * @param {number} line
+ */
+export function visitorSlot(key, line) {
+  return key.slice(key.indexOf('.') + 1) + '.' + line;
+}
+
+/**
+ * What one of the phone's visitors says: every line of every list they speak from.
+ * @param {string} who one of the VISITOR_VOICES
+ * @returns {{slot: string, text: string}[]}
+ */
+export function visitorLines(who) {
+  return (VISITOR_LISTS[who] || []).flatMap((key) => {
+    const list = lookup(key);
+    return (Array.isArray(list) ? list : []).flatMap((text, i) => (typeof text === 'string' ? [{ slot: visitorSlot(key, i), text }] : []));
   });
 }
 
