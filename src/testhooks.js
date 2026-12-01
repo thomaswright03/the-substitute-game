@@ -17,7 +17,7 @@ import { soloNow, updateSolo } from './solo.js';
 import { audioStarted, audioState, heard, playedCues } from './audio.js';
 import { playedClips, spokenLines } from './voice.js';
 import { currentShout } from './shout.js';
-import { stormsNow } from './lightning.js';
+import { lightningNow, stormsNow } from './lightning.js';
 import { tripleTNow } from './triplet.js';
 import { getawaysNow, updateGetaways } from './getaway.js';
 import { aliensNow } from './aliens.js';
@@ -105,6 +105,7 @@ export function exposeTestHooks() {
     voice: { lines: () => spokenLines.map((l) => ({ ...l })), clips: () => [...playedClips] },
     shout: currentShout,
     storms: stormsNow,
+    lightning: lightningNow,
     tripleT: tripleTNow,
     getaways: getawaysNow,
     desk: deskNow,

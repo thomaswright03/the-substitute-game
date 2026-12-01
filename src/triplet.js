@@ -19,6 +19,7 @@ import { hauntProtest } from './protest.js';
 import { onPhrase } from './call.js';
 import { closeInstructions } from './alarm.js';
 import { saidTripleT } from './hearing.js';
+import { gentleFlashes } from './flashes.js';
 import { pushLog } from './log.js';
 import { t } from './strings.js';
 import { play } from './audio.js';
@@ -52,7 +53,6 @@ const SAYS = [1.2, 3.5]; // seconds it takes them to get it out: at the least, a
 const FLINCH = 0.55; // seconds he takes to rock back from something that has hit him, and come upright again
 const GLANCE = 1.1; // seconds he takes to turn and look at whoever threw something at him, and turn back
 const HUSH = 4; // ...and after their last word, nothing at all for this long: not even a heartbeat. Then the door goes
-const reducedMotion = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
 /**
  * @typedef {object} Visit
@@ -180,9 +180,9 @@ function omen(v, dt) {
   /** @param {number} time */
   const reached = (time) => v.was < time && v.t >= time;
   const leaf = doorObject();
-  // the lights stutter (a slow fade for anyone who has asked their device for less motion)...
+  // the lights stutter (a slow fade for anyone who has switched flashing lights off, or asked their device for less motion)...
   if (v.t < LIGHTS_OUT) {
-    if (reducedMotion && reducedMotion.matches) darken(0.9 * (v.t / LIGHTS_OUT));
+    if (gentleFlashes()) darken(0.9 * (v.t / LIGHTS_OUT));
     else {
       darken(BLINKS.filter((at) => at <= v.t).length % 2 ? 0.88 : 0.25 * (v.t / LIGHTS_OUT));
       if (BLINKS.some(reached)) play('flicker');
