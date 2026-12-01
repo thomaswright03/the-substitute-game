@@ -278,7 +278,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/deskside.js` | The teacher's desk: the chair, what is on the desk for the taking, calling a student up and sending them back |
 | `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
 | `src/gun.js`, `src/asking.js`, `src/volley.js`, `src/sightline.js` | The protester's pistol: asking for it through his window, the hand-over, firing it along a real line of fire (students, desks, the window wall, the men outside); what counts as asking; when he fires it into the air himself; and the geometry of a shot that leaves the room |
-| `src/hands.js`, `src/register.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the page on that clipboard (ticks, the highlighted Mikes, anyone shot crossed out); the storm cloud, the bolt, the skeleton flash and the soot |
+| `src/hands.js`, `src/register.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the page on that clipboard (ticks, the highlighted Mikes, anyone shot crossed out); the lightning (below) |
 | `src/hud.js`, `src/dialogs.js`, `src/sheets.js`, `src/rollcall.js` | HUD, log, prompts and buttons; modal dialogs and focus; the sheets that open over the start and pause screens (how to play, settings, Voice studio); roll-call bubble and arrow |
 | `src/seating.js`, `src/discipline.js`, `src/principal.js`, `src/effects.js` | Seating chart, discipline menu, the principal's visit, hit / zap / throw effects |
 | `src/flight.js` | What the teacher throws: where the crosshair sends it, its flight under gravity, what it bounces off, where it stops and who it hits on the way |
@@ -318,6 +318,21 @@ at a time: a pixel ratio of 1, then no glow (and with it no ambient occlusion an
 sunlight), then no shadows (and no finishing passes), then drawing at 60% of the resolution. The setting then reads, for example, "Automatic · Low". Choosing a level fixes it.
 Since the period runs on real time, this keeps a slow device playable rather than letting the
 bell ring while the teacher can barely move.
+
+**The lightning.** `src/lightning.js` plays the zap as a storm indoors, slowed down enough to
+watch. Clouds roll in under the ceiling until they cover all of it and the daylight dims; a
+faint stepped leader works its way down over the student for about half a second, forking as
+it comes; the return stroke lights the whole channel at once (a light at the channel throws
+hard shadows, the windows flash, things on nearby desks jump, the student shows as a skeleton),
+and two dimmer re-strikes follow before the clouds thin away. The bolt is geometry (rods with a
+sleeve of glow), a new shape every time: `src/bolt.js` makes the shape and holds the timing,
+and is unit-tested (it reaches, it forks, it never repeats, and nothing flashes more than three
+times in a second). The rules are untouched: the leader sets out early enough to connect at
+the rules' own `zapStrike`. The sound is the `thunder` cue; `THUNDER_CRACK_AT` in
+`src/lightning.js` is how many seconds into the recording the crack falls, and the return
+stroke is put on it. With **Flashing lights** off in Settings (`src/flashes.js`), or a device
+that asks for less motion, nothing flickers: the light swells once and fades, and the lights
+failing before Triple T fade instead of stuttering.
 
 **Sound.** `src/audio.js` synthesises every cue with the Web Audio API, so there are no
 audio files: the school bell at the start and end of the period, a tick for each of the last

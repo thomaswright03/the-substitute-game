@@ -23,7 +23,7 @@ seconds of it), `generator` (about three seconds of something winding down), `he
 beat), `tungFar` and `tung` (three drum beats), `crash` (the door), `stinger` (the scare),
 `drone`, `flicker`, `powerDown`. Elsewhere: `bonk`, `hit`, `slap`, `laugh` (one student), `laughClass` (a couple of seconds of the class)
 and `laughBig` (all of them, up to nine seconds), `gasp`, `bell`,
-`alarm`, `rumble`, `ufo`, `beam`, `intercom`, `buzz`, `knock`, `zap`, `zapCharge`; `flute` (five seconds of it: the game loops it) and `splat` (Steve's solo), `spell` and `sizzle` (the principal's business in the corner); and for a
+`alarm`, `rumble`, `ufo`, `beam`, `intercom`, `buzz`, `knock`, `thunder` (the lightning: `THUNDER_CRACK_AT` in `src/lightning.js` says how many seconds into the recording the crack falls), `zapCharge`; `flute` (five seconds of it: the game loops it) and `splat` (Steve's solo), `spell` and `sizzle` (the principal's business in the corner); and for a
 student who loses it and leaves: `glass` (a window breaking), `slam` (a door), `portalOpen` and
 `portalShut` (under a second each).
 

@@ -368,7 +368,8 @@ function playRecorded(a, name, where, at, opts, cut) {
     gain.gain.linearRampToValueAtTime(0, at + length);
   }
   source.connect(gain).connect(cut).connect(output(a, where, at + length));
-  source.start(at);
+  // (`skip`: picked up this far into the recording, when its beginning has been missed)
+  source.start(at, Math.min(opts.skip || 0, Math.max(0, buffer.duration - 0.05)));
   if (clipped) source.stop(at + length);
   return true;
 }
@@ -518,7 +519,7 @@ function voiced(a, dest, at, { pitch, contour, dur, vowel = [640, 1190], peak = 
 
 /**
  * `ui`: a sound of the interface's own, not of the period in play: it is made even while the game is paused.
- * @typedef {{long?: boolean, pitch?: number, delay?: number, loud?: number, rate?: number, dur?: number, loop?: boolean, fadeIn?: number, fadeOut?: number, ui?: boolean}} CueOptions
+ * @typedef {{long?: boolean, pitch?: number, delay?: number, loud?: number, rate?: number, dur?: number, loop?: boolean, fadeIn?: number, fadeOut?: number, ui?: boolean, skip?: number}} CueOptions
  */
 /** @typedef {(a: Engine, dest: AudioNode, at: number, options: CueOptions) => void} Cue */
 /** @type {Record<string, Cue>} */
@@ -753,7 +754,8 @@ const CUES = {
     }
   },
   // the lightning: a crack that splits the air, the boom under it, thunder rolling away, and a sizzle
-  zap(a, dest, at) {
+  // (a stand-in until assets/sfx has a recording: see THUNDER_CRACK_AT in lightning.js)
+  thunder(a, dest, at) {
     noise(a, dest, at, { dur: 0.14, peak: 0.95, filter: 'highpass', freq: 1800, q: 0.5 });
     tone(a, dest, at, { type: 'square', freq: 2400, to: 90, dur: 0.22, peak: 0.22 });
     for (const again of [0.09, 0.2]) noise(a, dest, at + again, { dur: 0.08, peak: 0.6, filter: 'highpass', freq: 2200, q: 0.5 });
