@@ -362,9 +362,9 @@ describe('the cast (assets/voices/cast.json)', () => {
 describe('whoever the phone brings', () => {
   const cast = JSON.parse(readFileSync(new URL('../../assets/voices/cast.json', import.meta.url), 'utf8')).voices;
 
-  test('each of the four who speak has their lines in the catalogue, named after where they come from', () => {
+  test('each of the five who speak has their lines in the catalogue, named after where they come from', () => {
     setLanguage('en');
-    assert.deepEqual(VISITOR_VOICES, ['guru', 'chief', 'caterer', 'hatMan']);
+    assert.deepEqual(VISITOR_VOICES, ['guru', 'chief', 'caterer', 'hatMan', 'hypnotist']);
     assert.equal(visitorSlot('guru.pool', 3), 'pool.3');
     assert.equal(visitorSlot('chief.lines', 0), 'lines.0');
     // the speaker: the opener, the pool he draws from, "So fix your lives" and the closer
@@ -375,6 +375,10 @@ describe('whoever the phone brings', () => {
     assert.deepEqual(visitorLines('chief').map((l) => l.slot), ['lines.0', 'lines.1', 'lines.2', 'lines.3', 'lines.4', 'lines.5']);
     assert.deepEqual(visitorLines('caterer'), [{ slot: 'enjoy.0', text: 'All yours. Enjoy!' }]);
     assert.deepEqual(visitorLines('hatMan'), [{ slot: 'forTeacher.0', text: 'And one for the teacher!' }]);
+    // the hypnotist's four, the last of them the one that puts the class under
+    assert.deepEqual(visitorLines('hypnotist').map((l) => l.slot), ['lines.0', 'lines.1', 'lines.2', 'lines.3']);
+    assert.equal(visitorLines('hypnotist')[3].text, ENGLISH.hypno.lines[3]);
+    assert.ok(visitorLines('hypnotist')[3].text.endsWith('Sleep!'));
     assert.deepEqual(visitorLines('nobody'), []);
     for (const who of VISITOR_VOICES) {
       assert.deepEqual(extraLines(who), visitorLines(who));
@@ -405,6 +409,8 @@ describe('whoever the phone brings', () => {
     // (a recording run writes each voice's name on the account back into the file, beside the id)
     assert.deepEqual([cast.guru.id, cast.guru.speed], ['5OSluWlAJntR1KG2pWaB', 1.1]);
     assert.deepEqual([cast.chief.id, cast.chief.speed], ['iRc49NKOKzEg1DVxmcRs', 0.9]);
+    // ...and the hypnotist his, a little slow and deliberate
+    assert.deepEqual([cast.hypnotist.id, cast.hypnotist.speed], ['bwCXcoVxWNYMlC6Esa8u', 0.95]);
     const voices = [
       ...Object.values(cast).map((entry) => ({ id: entry.id, name: entry.name || 'Added ' + entry.id.slice(0, 4), category: entry.name ? 'premade' : 'professional', labels: { gender: 'male', age: 'young' } })),
       // (one the owner has added himself comes first by name, and is not what these two get)
@@ -415,6 +421,7 @@ describe('whoever the phone brings', () => {
     const settled = fillCast(structuredClone(cast), voices);
     assert.deepEqual(settled.guru, { name: cast.guru.name || 'Added 5OSl', id: '5OSluWlAJntR1KG2pWaB', speed: 1.1 });
     assert.deepEqual(settled.chief, { name: cast.chief.name || 'Added iRc4', id: 'iRc49NKOKzEg1DVxmcRs', speed: 0.9 });
+    assert.deepEqual(settled.hypnotist, { name: cast.hypnotist.name || 'Added bwCX', id: 'bwCXcoVxWNYMlC6Esa8u', speed: 0.95 });
     assert.deepEqual([settled.caterer.id, settled.hatMan.id], ['stock-one', 'stock-two']);
     assert.deepEqual(castProblems(settled), []);
     const taken = Object.entries(settled).filter(([who]) => who !== 'caterer' && who !== 'hatMan').map(([, v]) => v.id);
@@ -428,10 +435,10 @@ describe('whoever the phone brings', () => {
     const env = { ...process.env, ELEVENLABS_API_KEY: '' };
     setLanguage('en');
     const lines = VISITOR_VOICES.reduce((sum, who) => sum + visitorLines(who).length, 0);
-    assert.equal(lines, 22);
+    assert.equal(lines, 26);
     const dry = spawnSync(process.execPath, [script, '--dry-run', '--force', '--directed', '--model', 'eleven_v4', '--who', 'visitors'], { encoding: 'utf8', env });
     assert.equal(dry.status, 0, dry.stderr);
-    assert.match(dry.stdout, /^22 of 22 lines to record/);
+    assert.match(dry.stdout, /^26 of 26 lines to record/);
     // the speaker: several directions to a line, each where the turn comes
     assert.ok(dry.stdout.includes('en/guru/pool.4: [arrogant] You have 17 missing assignments. [smug] I have 17 businesses. [pause] [condescending] We are not the same.'));
     assert.ok(dry.stdout.includes('en/guru/close.0: [condescending] Because if you don’t, you’ll end up exactly like that man over there. [mocking] A substitute teacher.'));
@@ -440,6 +447,12 @@ describe('whoever the phone brings', () => {
     assert.ok(dry.stdout.includes('en/chief/lines.2: [solemn] It was taken from them. [pause] [slow] This valley. [pause] This town. [pause] [measured] This school.'));
     const chiefTags = new Set([...dry.stdout.matchAll(/en\/chief\/[^\n]*/g)].flatMap((m) => [...m[0].matchAll(/\[([a-z]+)\]/g)].map((t) => t[1])));
     for (const tag of chiefTags) assert.ok(['solemn', 'calm', 'slow', 'reverent', 'measured', 'pause'].includes(tag), tag);
+    // the hypnotist: soothing and slow, until the one word that is an order
+    assert.ok(dry.stdout.includes('en/hypnotist/lines.1: [hypnotic] [slow] Back, and forth. [soothing] [slow] Back, and forth. [pause] [whispers] Your eyelids are very heavy.'));
+    assert.ok(dry.stdout.includes('en/hypnotist/lines.3: [hypnotic] [slow] And when you wake... [pause] [theatrical] well. [whispers] You will see. [pause] [commanding] Sleep!'));
+    const hypnoTags = new Set([...dry.stdout.matchAll(/en\/hypnotist\/[^\n]*/g)].flatMap((m) => [...m[0].matchAll(/\[([a-z]+)\]/g)].map((t) => t[1])));
+    for (const tag of hypnoTags) assert.ok(['hypnotic', 'soothing', 'slow', 'theatrical', 'whispers', 'pause', 'commanding'].includes(tag), tag);
+    assert.equal([...dry.stdout.matchAll(/\[commanding\]/g)].length, 1, 'the snap comes once');
     assert.ok(dry.stdout.includes('en/caterer/enjoy.0: [cheerful] All yours. [warm] Enjoy!'));
     assert.ok(dry.stdout.includes('en/hatMan/forTeacher.0: [playful] And one for the teacher!'));
     assert.match(dry.stdout, /Nothing was sent \(dry run\)\./);

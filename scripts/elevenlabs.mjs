@@ -12,7 +12,8 @@
 //                                               one with the pistol (gunman)
 //   npm run voices:generate -- --who visitors   ...for whoever the phone brings: the motivational
 //                                               speaker (guru), Chief Sunfire (chief), the
-//                                               caterer and the sombrero man (hatMan)
+//                                               caterer, the sombrero man (hatMan) and the
+//                                               hypnotist
 //   npm run voices:generate -- --force          record again what is already there
 //   npm run voices:generate -- --directed       ...acted: each line is sent with a direction in
 //                                               square brackets in front of it ("[annoyed] Ugh.
@@ -108,7 +109,8 @@ const GUNMAN_MOOD = { sure: 'nonchalant', reload: 'gruff', full: 'amused' };
 // line, and each string in it the directions for one sentence of that line, in order (a line
 // that has more sentences in another language says the rest as it was already saying them).
 // The speaker is arrogance itself, and enjoying it. The chief is solemn, calm and slow: his
-// directions are of mood and pace only, and his voice is played straight.
+// directions are of mood and pace only, and his voice is played straight. The hypnotist is a
+// showman with a soft voice.
 /** @type {Record<string, Record<string, string[]>>} */
 const VISITOR_DIRECTION = {
   guru: {
@@ -137,6 +139,13 @@ const VISITOR_DIRECTION = {
   },
   caterer: { 'enjoy.0': ['cheerful', 'warm'] },
   hatMan: { 'forTeacher.0': ['playful'] },
+  // (a stage hypnotist: soothing and slow, and enjoying his own act, until the one word that is an order)
+  hypnotist: {
+    'lines.0': ['theatrical', 'soothing', 'pause hypnotic'],
+    'lines.1': ['hypnotic slow', 'soothing slow', 'pause whispers'],
+    'lines.2': ['soothing', 'hypnotic', 'pause slow'],
+    'lines.3': ['hypnotic slow', 'pause theatrical', 'whispers', 'pause commanding'],
+  },
 };
 
 /**
@@ -271,7 +280,7 @@ function linesFor(language, only) {
   // whoever the phone brings: the speaker with some life in it, the chief steadily, the other two as they come
   for (const who of VISITOR_VOICES) {
     if (only && !only.includes(who)) continue;
-    const delivery = who === 'guru' ? DELIVERY.shouted : who === 'chief' ? DELIVERY.read : DELIVERY.spoken;
+    const delivery = who === 'guru' ? DELIVERY.shouted : who === 'chief' || who === 'hypnotist' ? DELIVERY.read : DELIVERY.spoken;
     for (const line of extraLines(who) || []) lines.push({ who, slot: line.slot, text: line.text, delivery });
   }
   return lines.map((l) => ({ ...l, language, sent: l.text, file: join(VOICES_DIR, language, l.who, l.slot + '.mp3') }));
