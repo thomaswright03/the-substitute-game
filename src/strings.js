@@ -526,6 +526,13 @@ const EN = {
     enter: 'Enter',
   },
   // what students keep on their desks (and throw), with the article, for "On the floor: an apple"
+  aliens: {
+    remark: {
+      first: 'It appears this one shit its pants',
+      second: 'lmao',
+      third: 'gross',
+    },
+  },
   pet: {
     label: 'Class pet',
   },
@@ -746,6 +753,7 @@ const EN = {
     alienSky: 'The sky goes dark. Something is up there.',
     alienTaken: '{name} goes up into the light.',
     alienYou: 'The light swings over to you.',
+    alienSays: 'One of the crew: “{line}”',
     bell: 'The bell rings. Take attendance: the class is already restless.',
     overtime: 'The bell has gone and you carry on. The pause menu has the period summary when you want it.',
     calledBusy: '{name} is too busy acting up to hear their name. Settle them first.',

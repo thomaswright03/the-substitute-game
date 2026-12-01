@@ -70,8 +70,56 @@ test('the code on the desk opens the emergency panel, and the button ends the pe
     inSight: Object.values(s.world.students).filter((g) => g.visible).length,
   }))).toEqual({ roof: false, taken: 8, inSight: 0 });
 
-  // then the teacher
+  // then the teacher: up the beam, and awake aboard, with three of the crew looking down at them
+  await hooks(page, async (s) => {
+    for (let i = 0; i < 200 && s.aliens().act !== 'ship'; i++) await s.advance(250);
+  });
+  expect(await hooks(page, (s) => s.aliens().saying)).toEqual([]);
+  // each of the three has something to say, in turn, with the words over its own head
+  const aboard = [];
+  for (let i = 0; i < 80; i++) {
+    const now = await hooks(page, async (s) => {
+      await s.advance(250);
+      const a = s.aliens();
+      return { act: a.act, t: a.t, saying: a.saying, shown: [...document.querySelectorAll('.speechBubble.alien')].filter((n) => !n.hidden).map((n) => n.textContent) };
+    });
+    if (now.act !== 'ship') break;
+    aboard.push(now);
+  }
+  // (one at a time, and what is on the page is what the crew are saying)
+  for (const now of aboard) {
+    expect(now.saying.length).toBeLessThanOrEqual(1);
+    expect(now.shown).toEqual(now.saying.map((b) => b.text));
+  }
+  const spoken = aboard.flatMap((now) => now.saying.map((b) => ({ ...b, t: now.t })));
+  const turns = spoken.filter((b, i) => i === 0 || b.text !== spoken[i - 1].text);
+  expect(turns.map((b) => b.text)).toEqual(['It appears this one shit its pants', 'lmao', 'gross']);
+  // the one in the middle, who is leaning over the teacher, first; then the one on its left; then the one on its right
+  expect(turns.map((b) => b.alien)).toEqual([1, 0, 2]);
+  expect(turns[1].head.x).toBeLessThan(turns[0].head.x - 40);
+  expect(turns[2].head.x).toBeGreaterThan(turns[0].head.x + 40);
+  // every bubble sits on the head of the one who is speaking, for as long as it is up
+  for (const b of spoken) {
+    expect(Math.abs(b.x - b.head.x), `${b.text}: over its own head`).toBeLessThan(12);
+    // (at the top of its head: or, when it has leaned in so far that its head is up under the clock, as near to that as keeps the words clear of the top of the screen)
+    expect(b.y - b.head.y, `${b.text}: at the top of its head`).toBeGreaterThan(-12);
+    expect(b.y - b.head.y, `${b.text}: and no lower than its brow`).toBeLessThan(45);
+    expect(b.y).toBeGreaterThan(60);
+  }
+  // not before the teacher has come round, each up long enough to read, and a beat between them
+  expect(turns[0].t).toBeGreaterThan(2);
+  const upFor = (text) => spoken.filter((b) => b.text === text).length * 0.25;
+  expect(upFor(turns[0].text)).toBeGreaterThanOrEqual(2.5);
+  expect(upFor('lmao')).toBeGreaterThanOrEqual(1.5);
+  expect(upFor('gross')).toBeGreaterThanOrEqual(1.5);
+  expect(turns[1].t - turns[0].t).toBeGreaterThan(2.5);
+  expect(turns[2].t - turns[1].t).toBeGreaterThan(1.5);
+  // and each is heard, in a voice of its own, and written in the log
+  expect((await hooks(page, (s) => s.audio.cues())).filter((cue) => cue === 'alienVoice')).toHaveLength(3);
+  for (const line of ['It appears this one shit its pants', 'lmao', 'gross']) await expect(page.locator('#log')).toContainText(`One of the crew: “${line}”`);
+
   await playToTheEnd(page);
+  await expect(page.locator('.speechBubble.alien:visible')).toHaveCount(0);
   await expect(page.locator('#endTitle')).toHaveText('You Wake Up on an Alien Starship');
   expect(await hooks(page, (s) => s.game.outcome.reason)).toBe('abducted');
   await expect(page.locator('#reportCard')).toBeHidden();

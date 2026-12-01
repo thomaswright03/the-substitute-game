@@ -555,6 +555,9 @@ select:hover { border-color: color-mix(in srgb, var(--chalk) 45%, transparent); 
 .speechBubble[data-who]:not(.shout) .bubbleText { box-shadow: 0 0 0 calc(3 * var(--px)) var(--who), 0 6px 16px color-mix(in srgb, var(--shadow) 38%, transparent); }
 .speechBubble.shout .bubbleText { border: calc(3 * var(--px)) solid var(--who, var(--marker-red)); }
 .speechBubble.shout .bubbleText::after { border-top-color: var(--who, var(--marker-red)); }
+/* one of the saucer's crew: its words wrap, and the bubble is the colour of the light it came down in */
+.speechBubble.alien .bubbleText { white-space: normal; width: max-content; max-width: min(calc(250 * var(--px)), 62cqw); text-align: center; text-wrap: balance; border: calc(3 * var(--px)) solid var(--calm-green-bright); }
+.speechBubble.alien .bubbleText::after { border-top-color: var(--calm-green-bright); }
 .speechBubble .bubbleName {
   display: inline-block; margin-right: var(--space-2); padding: 0 var(--space-3); border-radius: 999px;
   font-size: var(--fs-1); font-weight: 700; color: var(--ink); background: var(--who, var(--marker-red-pale)); text-transform: uppercase; letter-spacing: 0.04em;

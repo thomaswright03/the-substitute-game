@@ -500,6 +500,13 @@ export default {
     clear: 'Borrar',
     enter: 'Entrar',
   },
+  aliens: {
+    remark: {
+      first: 'Parece que este se ha cagado encima',
+      second: 'jajaja',
+      third: 'qué asco',
+    },
+  },
   pet: {
     label: 'Mascota de la clase',
   },
@@ -712,6 +719,7 @@ export default {
     alienSky: 'El cielo se oscurece. Hay algo ahí arriba.',
     alienTaken: '{name} sube hacia la luz.',
     alienYou: 'La luz gira hacia ti.',
+    alienSays: 'Uno de la tripulación: «{line}»',
     bell: 'Suena el timbre. Pasa lista: la clase ya está inquieta.',
     overtime: 'Ha sonado el timbre y tú sigues. El resumen de la clase está en el menú de pausa cuando lo quieras.',
     calledBusy: '{name} está demasiado ocupado portándose mal para oír su nombre. Cálmalo primero.',
