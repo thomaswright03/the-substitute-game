@@ -959,7 +959,7 @@ body.touch .pausePanel .hint { display: none; }
 /* ...and, in play, the note that says the microphone looks dead (once) */
 .micNote { position: absolute; left: 50%; transform: translateX(-50%); z-index: 6; bottom: calc(150 * var(--px)); width: max-content; max-width: min(calc(560 * var(--px)), calc(100% - 2 * var(--gutter))); padding: var(--space-4) var(--space-6); border-radius: var(--radius-s); background: color-mix(in srgb, var(--board-deep) 88%, transparent); color: var(--chalk); font-size: var(--fs-2); line-height: 1.45; text-align: center; text-wrap: balance; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chalk) 18%, transparent); pointer-events: none; }
 /* a slider with what it is set to written beside it (how fast the view turns) */
-.lookControl { display: flex; align-items: center; gap: var(--space-3); width: min(60%, calc(270 * var(--px))); }
+.lookControl { display: flex; align-items: center; gap: var(--space-3); flex: none; width: min(50%, calc(270 * var(--px))); }
 .field .lookControl input[type="range"] { width: auto; flex: 1; min-width: 0; }
 .lookControl output { min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; color: var(--chalk-dim); font-size: var(--fs-2); }
 /* the list of keys: each action, and the key it has (a button: click it, then press the new key) */
