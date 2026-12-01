@@ -1,4 +1,5 @@
-// The students' voices. A line a student says is played from a recording when it has one
+// The students' voices (and, at the end, the voices of the men at the protest outside).
+// A line a student says is played from a recording when it has one
 // (clips.js: uploaded in the Voice studio, or shipped in assets/voices). Until it does, the
 // browser's own speech voice reads it as a placeholder, and each student sounds different
 // (their own voice where the device has several, and always their own pitch and speed). The mute
@@ -6,7 +7,7 @@
 // A pause stops a line where it is, and it carries on from there afterwards (holdVoices).
 import { STUDENTS } from './data.js';
 import { audioPrefs, audioStarted, decodeAudio, heard, onAudioPrefsChange, playBuffer } from './audio.js';
-import { clipData, findClip, onClipsChange } from './clips.js';
+import { GUNMAN_VOICE, PROTESTER_VOICES, clipData, findClip, onClipsChange } from './clips.js';
 import { currentLanguage } from './strings.js';
 
 /**
@@ -207,9 +208,11 @@ function speakAloud(id, text, priority, yell, from) {
  * @param {string} id
  * @param {string} text
  * @param {import('./clips.js').Clip} clip
- * @param {{priority: number, yell: boolean, from: import('./audio.js').Place | null, ui: boolean}} how
+ * @param {{priority: number, yell: boolean, from: import('./audio.js').Place | null, ui: boolean, gain?: number, instead?: (() => unknown) | null}} how
+ *   (`gain`: how much louder than it was recorded; `instead`: what says the line when the file
+ *   can't be read, if not the student's placeholder voice)
  */
-function playRecording(id, text, clip, { priority, yell, from, ui }) {
+function playRecording(id, text, clip, { priority, yell, from, ui, gain = 1, instead = null }) {
   let ended = false;
   /** @type {AudioBufferSourceNode | null} */
   let source = null;
@@ -235,12 +238,14 @@ function playRecording(id, text, clip, { priority, yell, from, ui }) {
     };
     if (!buffer) {
       forget();
-      if (!held || ui) speakAloud(id, text, priority, yell, from);
+      if (held && !ui) return;
+      if (instead) instead();
+      else speakAloud(id, text, priority, yell, from);
       return;
     }
     // (a pause came while the recording was still being read: the line is dropped, not said late)
     if (held && !ui) { ended = true; forget(); return; }
-    source = playBuffer(buffer, { from, who: id, ui, onEnd: () => { ended = true; forget(); } });
+    source = playBuffer(buffer, { from, who: id, ui, gain, onEnd: () => { ended = true; forget(); } });
     if (!source) { ended = true; forget(); return; }
     playedClips.push(clip.key);
     if (playedClips.length > 50) playedClips.shift();
@@ -316,30 +321,35 @@ export function setupVoices() {
 
 /* ---------------- the crowd outside ---------------- */
 
-// The men at the protest who read their signs out (crowd.js). There are no recordings of them
-// yet: the browser's speech voice stands in, as three men who sound nothing like each other.
-/** @type {{pitch: number, rate: number}[]} */
-const CROWD = [{ pitch: 0.55, rate: 0.92 }, { pitch: 1.0, rate: 1.14 }, { pitch: 1.5, rate: 1.02 }];
-export const CROWD_VOICES = CROWD.length;
+// The men at the protest: the ones who read their signs out (crowd.js) and the one with the
+// pistol (gun.js). Each line of theirs is played from a recording when it has one, like a
+// student's; until it does the browser's speech voice stands in, as men who sound nothing like
+// each other.
+/** @type {Record<string, {pitch: number, rate: number}>} */
+const CROWD = {
+  protester1: { pitch: 0.55, rate: 0.92 },
+  protester2: { pitch: 1.0, rate: 1.14 },
+  protester3: { pitch: 1.5, rate: 1.02 },
+  protester4: { pitch: 0.78, rate: 1.08 },
+  protester5: { pitch: 1.24, rate: 0.9 },
+  [GUNMAN_VOICE]: { pitch: 0.66, rate: 0.86 },
+};
+const MEN = [...PROTESTER_VOICES, GUNMAN_VOICE];
 
 /**
- * A man in the crowd shouts something through an open window. He never talks over a student:
- * if anybody in the room is speaking, he keeps it to himself.
+ * Shouts a line with the browser's speech voice, as one of the men outside.
+ * @param {string} who
  * @param {string} text
- * @param {number} which of the CROWD_VOICES
- * @param {import('./audio.js').Place} from where outside he is
- * @param {number} loud how much louder than talking
+ * @param {import('./audio.js').Place} from
+ * @param {number} loud
  */
-export function heckle(text, which, from, loud) {
-  spokenLines.push({ id: 'crowd', text, source: 'speech' });
-  if (spokenLines.length > 50) spokenLines.shift();
+function shoutAloud(who, text, from, loud) {
   const s = synth();
+  if (!s) return false;
   const prefs = audioPrefs();
-  if (!s || held || prefs.muted || !prefs.voices || prefs.volume <= 0) return false;
-  if ((current && current.playing()) || s.speaking || s.pending) return false;
-  noteSaid(text);
   const lang = currentLanguage();
-  const profile = CROWD[which % CROWD.length];
+  const which = Math.max(0, MEN.indexOf(who));
+  const profile = CROWD[who] || CROWD[MEN[0]];
   const utter = new SpeechSynthesisUtterance(text);
   utter.lang = LOCALES[lang] || lang;
   const all = s.getVoices().filter((v) => v.lang.toLowerCase().startsWith(lang));
@@ -358,4 +368,28 @@ export function heckle(text, which, from, loud) {
   current = line;
   s.speak(utter);
   return true;
+}
+
+/**
+ * A man in the crowd shouts something through an open window. He never talks over a student:
+ * if anybody in the room is speaking, he keeps it to himself (and the first student to speak
+ * cuts him off). With a `slot` (see clips.js) his recording of that line plays if there is one,
+ * from where he stands; otherwise the speech voice shouts it.
+ * @param {string} who which of the men: one of the PROTESTER_VOICES, or the GUNMAN_VOICE
+ * @param {string} text
+ * @param {{slot?: string | null, from: import('./audio.js').Place, loud: number}} how where
+ *   outside he is, and how much louder than talking
+ */
+export function heckle(who, text, { slot = null, from, loud }) {
+  const clip = slot && audioStarted() ? findClip(currentLanguage(), who, slot) : null;
+  spokenLines.push({ id: who, text, source: clip ? clip.source : 'speech' });
+  if (spokenLines.length > 50) spokenLines.shift();
+  const s = synth();
+  const prefs = audioPrefs();
+  if (held || prefs.muted || !prefs.voices || prefs.volume <= 0) return false;
+  if ((current && current.playing()) || (s && (s.speaking || s.pending))) return false;
+  if (!clip && !s) return false;
+  noteSaid(text);
+  if (clip) return playRecording(who, text, clip, { priority: 0, yell: false, from, ui: false, gain: loud, instead: () => shoutAloud(who, text, from, loud) });
+  return shoutAloud(who, text, from, loud);
 }

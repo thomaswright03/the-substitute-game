@@ -6,6 +6,9 @@
 // at the top of his voice. A window with no glass left in it (somebody went through it, or it was
 // shot out: getaway.js) lets as much in.
 // When the crowd turns into Triple T (triplet.js), it stops chanting.
+// And it is only as loud as there are men left to shout: each one who is shot (gun.js) takes
+// his share of the noise down with him, and with nobody left standing there is nothing to hear
+// (turnout.js).
 import * as THREE from 'three';
 import './three-setup.js';
 import { ROOM } from './data.js';
@@ -14,10 +17,12 @@ import { camera } from './world.js';
 import { WINDOWS, windowPane, windowSash } from './decor.js';
 import { windowBroken } from './getaway.js';
 import { partOfWall } from './sightline.js';
-import { chanting } from './protest.js';
+import { chanting, protesterCount, signHolderNear } from './protest.js';
+import { settle, turnout } from './turnout.js';
 import { heard, loopNow, play, setLoop, stopLoop } from './audio.js';
-import { CROWD_VOICES, heckle } from './voice.js';
-import { currentLanguage, lookup, t } from './strings.js';
+import { heckle } from './voice.js';
+import { PROTESTER_VOICES, protesterLines } from './clips.js';
+import { t } from './strings.js';
 import { pushLog } from './log.js';
 
 const LOOP = 'crowd';
@@ -32,6 +37,7 @@ const SLIDE = 0.55; // seconds it takes
 const FIRST_SIGN = [2.2, 3.6]; // seconds from a window opening to the first sign read out
 const NEXT_SIGN = [7, 12]; // ...and from one to the next
 const SIGN_LOUD = 1.5; // they are shouting
+const READER_REACH = 1.6; // metres along the wall from a window's middle that a man can be and still be read out through it
 
 const ALONG = { from: WINDOWS[0].z0, to: WINDOWS[WINDOWS.length - 1].z1 };
 /** @type {{open: boolean, lift: number, at: THREE.Vector3, mid: number}[]} each window: whether it is open, how far up its sash is (0 to 1), and where to look to use it */
@@ -42,6 +48,7 @@ const mix = { gain: 0, pan: 0, cutoff: SHUT.cutoff };
 const readings = [];
 let nextSign = Infinity; // seconds until somebody reads one
 let lastSign = -1, lastVoice = -1;
+let left = 1; // the share of the crowd still standing, as it is heard: it follows the count over a moment
 
 /** @param {number} index */
 function lets(index) {
@@ -128,32 +135,26 @@ function place(index) {
 
 /* ---------------- the signs ---------------- */
 
-/** @returns {string[]} */
-function signs() {
-  const list = lookup('protest.signs');
-  return Array.isArray(list) ? list.filter((line) => typeof line === 'string') : [];
-}
-
 // One of the men at an open window reads his sign out: a different sign and a different man
-// from the last time.
+// from the last time. (Any of them can read any sign: clips.js has his recording of it, if he
+// has made one.) It takes a man with a sign, on his feet, at that window: where they have all
+// been shot, nobody reads anything.
 function readSign() {
-  const list = signs();
-  const ways = windows.map((_, i) => i).filter((i) => lets(i) > 0.5);
+  const list = protesterLines();
+  const ways = windows.map((_, i) => i).filter((i) => lets(i) > 0.5 && signHolderNear(windows[i].mid, READER_REACH));
   if (!list.length || !ways.length) return;
   let which = Math.floor(Math.random() * list.length);
   if (which === lastSign) which = (which + 1) % list.length;
-  let voice = Math.floor(Math.random() * CROWD_VOICES);
-  if (voice === lastVoice) voice = (voice + 1) % CROWD_VOICES;
+  let voice = Math.floor(Math.random() * PROTESTER_VOICES.length);
+  if (voice === lastVoice) voice = (voice + 1) % PROTESTER_VOICES.length;
   lastSign = which;
   lastVoice = voice;
   const through = ways[Math.floor(Math.random() * ways.length)];
-  const text = list[which];
-  readings.push({ text, voice, window: through });
+  const line = list[which];
+  readings.push({ text: line.sign, voice, window: through });
   if (readings.length > 50) readings.shift();
-  pushLog(t('log.crowdReads', { sign: text }));
-  // (a sign is all capitals: read as written, a speech voice would spell half of it out)
-  const said = text.charAt(0) + text.slice(1).toLocaleLowerCase(currentLanguage());
-  heckle(said, voice, { x: OUTSIDE, z: windows[through].mid }, SIGN_LOUD);
+  pushLog(t('log.crowdReads', { sign: line.sign }));
+  heckle(PROTESTER_VOICES[voice], line.text, { slot: line.slot, from: { x: OUTSIDE, z: windows[through].mid }, loud: SIGN_LOUD });
 }
 
 /* ---------------- every frame ---------------- */
@@ -193,8 +194,11 @@ export function updateCrowd(dt) {
       pan = gap.pan;
     }
   });
+  // the fewer of them still standing, the less there is to hear: down to nothing at all
+  const count = protesterCount();
+  left = settle(left, turnout(count.standing, count.all), held ? 0 : dt);
   // (the men who have turned into him have stopped chanting; a pause stops everybody)
-  mix.gain = S.paused ? 0 : Math.min(1, gain) * chanting();
+  mix.gain = S.paused ? 0 : Math.min(1, gain) * chanting() * left;
   mix.pan = pan;
   mix.cutoff = SHUT.cutoff * (OPEN.cutoff / SHUT.cutoff) ** through;
   setLoop(LOOP, mix);
@@ -221,9 +225,10 @@ export function resetCrowd() {
   readings.length = 0;
   nextSign = Infinity;
   lastSign = lastVoice = -1;
+  left = 1;
 }
 
 /** What the crowd sounds like and which windows are open (for the tests). */
 export function crowdNow() {
-  return { ...mix, open: windows.map((w) => w.open), lift: windows.map((w) => w.lift), readings: readings.map((r) => ({ ...r })), loop: loopNow(LOOP) };
+  return { ...mix, open: windows.map((w) => w.open), lift: windows.map((w) => w.lift), readings: readings.map((r) => ({ ...r })), loop: loopNow(LOOP), left, men: protesterCount() };
 }

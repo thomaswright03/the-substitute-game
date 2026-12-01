@@ -1,11 +1,14 @@
 import { test, expect } from '@playwright/test';
-import { faceStudent, fakeMicrophone, fakeSpeech, freezeRandomness, hooks, lastLog, openGame, startRound } from './helpers.js';
+import { faceStudent, fakeMicrophone, fakeSpeech, freezeRandomness, hooks, lastLog, noShippedVoices, openGame, shippedVoices, startRound } from './helpers.js';
 
 // One of the men at the protest has a pistol. Open a window and ask for it ("Can I have that?")
 // and he hands it in; after that the fire key fires it. A student who is hit goes down and
 // stays down for the period: a cartoon, with nothing more to see than that.
 
 const gun = (page) => hooks(page, (s) => s.gun());
+
+// (nobody has recorded anything, unless a test says so: the placeholder voice says his lines)
+test.beforeEach(({ page }) => noShippedVoices(page));
 
 // Lets `seconds` of play pass, a quarter of a second to a frame.
 function play(page, seconds) {
@@ -427,6 +430,52 @@ test('asked for more bullets at his window, the man outside reloads the pistol: 
   await page.keyboard.press('q');
   await play(page, 1);
   expect(await state()).toMatchObject({ where: 'held', rounds: 4, away: false, reloads: 2 });
+});
+
+test('what the man with the pistol says is played from his own recordings where he has made them', async ({ page }) => {
+  test.slow();
+  // every line of his, recorded (the files are a student's: any sound will do)
+  const clips = {};
+  for (const [kind, count] of [['sure', 3], ['reload', 3], ['full', 2]]) for (let i = 0; i < count; i++) clips[`en/gunman/${kind}.${i}`] = 'en/steve/talk.0.mp3';
+  await shippedVoices(page, clips);
+  await fakeSpeech(page);
+  await openGame(page);
+  await startRound(page);
+  await quietClass(page);
+  const SURE = ['Sure. I wasn’t using it.', 'Knock yourself out.', 'It’s for the cramps. But okay.'];
+  const RELOAD = ['Hand it here.', 'Sure. Pass it out.', 'Give it here. I’ve got plenty.'];
+
+  // asked for his pistol, he says so in his own voice
+  await atTheWindow(page);
+  await page.keyboard.press('e');
+  await play(page, 1);
+  await page.keyboard.press('q');
+  expect((await gun(page)).where).toBe('asked');
+  const sure = await hooks(page, (s) => s.voice.lines().at(-1));
+  expect(sure).toMatchObject({ id: 'gunman', source: 'file' });
+  expect(SURE).toContain(sure.text);
+  await expect(lastLog(page)).toHaveText(`You ask the man at the window for his pistol. “${sure.text}”`);
+  await expect.poll(() => hooks(page, (s) => s.voice.clips())).toEqual([`en/gunman/sure.${SURE.indexOf(sure.text)}`]);
+  await play(page, 2.5);
+  expect(await gun(page)).toMatchObject({ where: 'held', rounds: 6 });
+
+  // ...and asked for more bullets, with a round gone
+  await hooks(page, async (s) => { s.lookAt(0, 2.6, 6, 3.4, 1); await s.advance(100); await s.advance(100); });
+  await page.keyboard.press('x');
+  await hooks(page, (s) => s.advance(30));
+  expect((await gun(page)).rounds).toBe(5);
+  await atTheWindow(page);
+  // (his first line has had its say)
+  await page.waitForTimeout(2000);
+  await page.keyboard.press('q');
+  expect((await gun(page)).where).toBe('handing');
+  const reload = await hooks(page, (s) => s.voice.lines().at(-1));
+  expect(reload).toMatchObject({ id: 'gunman', source: 'file' });
+  expect(RELOAD).toContain(reload.text);
+  await expect.poll(() => hooks(page, (s) => s.voice.clips().at(-1))).toBe(`en/gunman/reload.${RELOAD.indexOf(reload.text)}`);
+  // the browser's voice has said none of it
+  const aloud = await page.evaluate(() => window.__said.map((u) => u.text));
+  expect(aloud.filter((text) => [...SURE, ...RELOAD].includes(text))).toEqual([]);
 });
 
 test('a shot hits only a student the crosshairs are on: beside them, over them, or with their desk in the way, it is a miss', async ({ page }) => {

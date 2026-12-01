@@ -112,7 +112,9 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      quiet, and the report card takes 25 points for each. Empty, it clicks. The men
      outside can be shot too, but only through an open window (the gap under a raised sash, or a
      window with no glass left in it): the one the shot meets drops and lies there for the rest
-     of the period. Glass stops a bullet once: the round is spent on it and the window shatters,
+     of the period. Every man down is that much less of a crowd to hear: the protest is as loud
+     as the share of it still standing, half of them half as loud, and with the last of them
+     down there is silence out there and nobody to read a sign out. Glass stops a bullet once: the round is spent on it and the window shatters,
      as it does when a student goes through one, and stays that way for the period. A window with
      no glass lets the crowd in like an open one, cannot be opened or shut, and will do for asking
      the man for his pistol if it is his. None of it costs anything on the report.
@@ -344,6 +346,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/chief.js` | Line 3, Chief Sunfire: the horse, the man on it, the ride in and out, his land acknowledgement, and what the horse does meanwhile |
 | `src/guru.js`, `src/breach.js` | Line 1, the motivational speaker: his supercar, the man himself and his lecture; and the hole the car leaves in the back wall (the wall recut with a gap in it, the brick round its edge, the rubble, the corridor beyond) |
 | `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
+| `src/turnout.js` | How loud the protest is for the men still standing: the share of the crowd on its feet, and how the loudness follows it over a moment |
 | `src/gun.js`, `src/asking.js`, `src/volley.js`, `src/sightline.js` | The protester's pistol: asking for it through his window, the hand-over, asking him to reload it, firing it along a real line of fire (students, desks, the window wall, the men outside); what counts as asking; when he fires it into the air himself; and the geometry of a shot that leaves the room |
 | `src/hands.js`, `src/register.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the page on that clipboard (ticks, the highlighted Mikes, anyone shot crossed out); the lightning (below) |
 | `src/hud.js`, `src/dialogs.js`, `src/sheets.js`, `src/rollcall.js` | HUD, log, prompts and buttons; modal dialogs and focus; the sheets that open over the start and pause screens (how to play, settings, Voice studio); roll-call bubble and arrow |
@@ -496,7 +499,13 @@ student and line:
 
 Student ids are `dixieNormous`, `benDover`, `moeLester`, `steve`, `hughJass`, `mikeHunt`,
 `gabeIches` and `mikeOxlong`. The folder `teacher` holds the teacher reading each confiscated
-note out (`note.0`, `note.1`...).
+note out (`note.0`, `note.1`...). The men at the protest outside have folders too:
+`protester1` to `protester5` are the five who read their signs out through an open window
+(`sign.0`, `sign.1`... in the order of `protest.signs` in the string tables; any of the five
+can read any sign), and `gunman` is the one with the pistol (`sure.0`... as he hands it over,
+`reload.0`... as he takes it back to reload it, `full.0`... when it is full). Their
+recordings are played from where they stand outside, as loud as their placeholder voices
+were; a line with no recording is still shouted by the browser's voice.
 
 **Recording every line with ElevenLabs.** `npm run voices:generate` records every line with
 voices from your ElevenLabs account and files them in `assets/voices/`, so they ship with the
@@ -509,13 +518,17 @@ secret and the recording is run from the workflow described below.
 npm run voices:generate -- --dry-run
 ```
 
-shows what would be recorded and how many characters it comes to (about 7,000 for English,
-23,000 for all three languages) without sending anything. Without `--dry-run` it records what
-is missing; add `--lang en,es,fr` for more languages, `--who steve` for one speaker, `--force`
-to record lines again, and `--list-voices` to see the voices your account has. The first run
+shows what would be recorded and how many characters it comes to (about 9,700 for English,
+32,000 for all three languages) without sending anything. Without `--dry-run` it records what
+is missing; add `--lang en,es,fr` for more languages, `--who steve` for one speaker (`--who
+protesters` for all six men outside), `--force` to record lines again, and `--list-voices` to
+see the voices your account has. The first run
 casts the class (a different voice for each student, matched by gender, the younger the
 better) and writes the choice to `assets/voices/cast.json`; put another voice's name there and
-run again with `--force --who <student>` to recast someone. The model is
+run again with `--force --who <student>` to recast someone. The men outside are cast by name in
+`cast.json`, none of them with a voice anybody in the classroom has (nor each other's): the
+script stops before recording anything if one of those voices is not on the account, or turns
+out to be somebody else's. The model is
 `eleven_multilingual_v2` unless `cast.json` or `--model` says otherwise. With `--directed` each
 line is sent with a one-word direction in square brackets in front of it (`[annoyed] Ugh.
 Fine.`): what is happening when the line is said, or else how that student always sounds. That
