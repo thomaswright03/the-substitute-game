@@ -331,7 +331,8 @@ npm run desktop:build    # a packaged application under _desktop/ for this machi
 npm run desktop:build -- --platform win32 --arch x64      # ...for Windows
 ```
 
-`npm run desktop` takes `-- --windowed` (it otherwise opens the way it was last left, full
+The first run on a machine fetches Electron's runtime (about 115 MB, from Electron's releases
+on GitHub; `npm install` itself does not). `npm run desktop` takes `-- --windowed` (it otherwise opens the way it was last left, full
 screen the first time), `-- --test` (the game's test API), `-- --fake-microphone file.wav` (a
 recording played in as the microphone, over and over) and `-- --user-data dir` (settings kept
 somewhere else).
