@@ -45,9 +45,11 @@ to last as long).
 The pistol: `gunshot` (one shot, under a second) and `gunClick` (the trigger pulled on an empty
 chamber).
 
-The class pet: `petGulp` (one swallow, as it is fed), `glassCrack` (its tank cracking: one
-sharp tick), `petRoar` (about a second, as it breaks out; it is still small then) and `petChomp`
-(its jaws shutting on somebody and the swallow after, under a second). The tank bursting is
+The class pet: `petBite` (its bite, under a second: a chomp and the swallow after it), played
+every time it eats, whatever it eats, from where it is, and louder the bigger it has got (a
+quarter of full volume for the baby's first feed, full volume at its largest: `biteLoudness`
+in `src/pet.js`). Still synthesized: `glassCrack` (its tank cracking: one sharp tick) and
+`petRoar` (about a second, as it breaks out; it is still small then). The tank bursting is
 `glass`, and its feet on the floor are `footstep`, slowed down as it grows.
 
 Two names are loops, not single sounds. `cry` is a student in the timeout corner: a few

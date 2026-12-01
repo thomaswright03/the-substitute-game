@@ -14,7 +14,7 @@ import { drainEvents } from './events.js';
 import { renderControlsLists } from './input.js';
 import { deskNow, tellVisitor } from './deskside.js';
 import { soloNow, updateSolo } from './solo.js';
-import { audioStarted, audioState, heard, playedCues } from './audio.js';
+import { audioStarted, audioState, heard, loopNow, playedCues } from './audio.js';
 import { playedClips, spokenLines } from './voice.js';
 import { currentShout } from './shout.js';
 import { lightningNow, stormsNow } from './lightning.js';
@@ -38,6 +38,14 @@ import { handsShown } from './hands.js';
 import { thrownNow } from './effects.js';
 import { yellNow } from './yell.js';
 import { culpritNow } from './culprit.js';
+import { phoneNow } from './phone.js';
+import { VISITS, setVisit } from './visits.js';
+import { guruNow } from './guru.js';
+import { fiestaNow } from './fiesta.js';
+import { chiefNow } from './chief.js';
+import { atBuffet } from './roam.js';
+import { breachNow } from './breach.js';
+import { updatePhone } from './phone.js';
 import { petNow } from './monster.js';
 
 /** @type {{position: THREE.Vector3, target: THREE.Vector3} | null} look at the scene from anywhere */
@@ -137,6 +145,23 @@ export function exposeTestHooks() {
     thrown: thrownNow,
     yell: yellNow,
     culprit: culpritNow,
+    phone: phoneNow,
+    setVisit,
+    guru: guruNow,
+    fiesta: fiestaNow,
+    chief: chiefNow,
+    atBuffet,
+    loop: loopNow,
+    breach: breachNow,
+    // Plays whatever visit the phone has brought on, by its own clock and without waiting for
+    // frames, until `done` says so (it is given the seconds played so far) or the visit is over.
+    /** @param {(seconds: number) => boolean} [done] @param {number} [seconds] at most */
+    runVisit(done = () => false, seconds = 120) {
+      let played = 0;
+      for (; played < seconds && S.game.phone.visit !== null && !done(played); played += 0.05) updatePhone(0.05);
+      return played;
+    },
+    visits: () => VISITS.map((v) => (v ? v.id : null)),
     pet: petNow,
     hangmanLuck,
     calling: () => ({ ...calling, byVoice: callsByVoice() }),

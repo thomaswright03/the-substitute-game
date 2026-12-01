@@ -1,8 +1,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { PORTALS, beginExit, doorPushed, getaways, inTimeout, isDashing, isLeaving, isRoaming, keepApart, onTheirFeet, reachedDesk, reachedStage, resetRoam, shove, stepRoam, wayBetween } from '../../src/roam.js';
+import { PORTALS, atBuffet, beginExit, doorPushed, getaways, inTimeout, isDashing, isLeaving, isRoaming, keepApart, onTheirFeet, reachedDesk, reachedStage, resetRoam, shove, stepRoam, wayBetween } from '../../src/roam.js';
 import { callOff, charging, newHunt, stepHunt } from '../../src/hunt.js';
-import { DESK_SPOT, ROOM, STAGE, TEACHER_DESK, TIMEOUT } from '../../src/data.js';
+import { BUFFET, DESK_SPOT, ROOM, STAGE, TEACHER_DESK, TIMEOUT } from '../../src/data.js';
 import { DECOR_COLLIDERS } from '../../src/decor.js';
 
 const chair = { x: ROOM.colsX[1], z: ROOM.rowsZ[0] + 0.5 };
@@ -723,5 +723,33 @@ describe('what the teacher can’t walk through', () => {
     // nor is the door, or the holes students open in the left wall
     assert.ok(!inside(ROOM.doorX, ROOM.backZ - 0.5));
     for (const z of PORTALS) assert.ok(!inside(-ROOM.halfWidth + 0.6, z), `the wall at ${z}`);
+  });
+
+  test('with a buffet out, a student goes up to it by the aisles, stands facing the food clear of the tables, and goes back the same way', () => {
+    resetRoam();
+    const tables = BUFFET.tables.map((t) => ({ minX: t.x - BUFFET.wide / 2, maxX: t.x + BUFFET.wide / 2, minZ: t.z - BUFFET.long / 2, maxZ: t.z + BUFFET.long / 2 }));
+    const inside = (p, b, pad = 0.12) => p.x > b.minX - pad && p.x < b.maxX + pad && p.z > b.minZ - pad && p.z < b.maxZ + pad;
+    // (the tables stand along the window wall, behind the desks, and short of the principal's corner)
+    for (const t of tables) {
+      assert.ok(t.maxX < ROOM.halfWidth && t.minZ > ROOM.rowsZ[1] + 0.8 && t.maxZ < 4.05, JSON.stringify(t));
+    }
+    const out = walk('eater', 'buffet', 12);
+    assert.equal(atBuffet('eater'), true);
+    assert.ok(BUFFET.spots.some((spot) => Math.hypot(out.last.x - spot.x, out.last.z - spot.z) < 0.45), JSON.stringify(out.last));
+    assert.ok(Math.abs(out.last.yaw - Math.PI / 2) < 1e-9, 'facing the tables');
+    assert.equal(onTheirFeet().some((o) => o.id === 'eater'), true, 'out of their seat, as far as the solo is concerned');
+    const back = walk('eater', 'seat', 12);
+    assert.equal(back.last, null, 'sitting down again');
+    assert.equal(atBuffet('eater'), false);
+    // (their own desk aside: getting out from behind it, and back in, is a step sideways off the chair)
+    const others = DESKS.filter((box) => !inside(chair, box, 0));
+    for (const p of [...out.visited, ...back.visited]) {
+      for (const box of [...others, ...tables]) assert.ok(!inside(p, box, 0), 'walked through ' + JSON.stringify(box) + ' at ' + JSON.stringify(p));
+    }
+    // two of them do not take the same place
+    resetRoam();
+    const a = walk('one', 'buffet', 12).last, b = walk('two', 'buffet', 12).last;
+    assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 0.5);
+    resetRoam();
   });
 });

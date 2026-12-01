@@ -1,0 +1,432 @@
+// Line 1 of the phone: the motivational speaker. He does not use the door. A supercar comes
+// through the back wall (breach.js: the hole stays for the period), stops with its nose among
+// the rubble, and out of it gets a bald man in sunglasses and a shirt a size too small, with a
+// cigar and no doubts at all. He walks to the front and tells the class, in six short lines, how
+// broke they are and where they are headed; the last line he points at the teacher. The class
+// sinks lower with every one of them. Then he walks back, gets in, and reverses out the way he
+// came. He is a type, and nobody in particular: he has no name here.
+import * as THREE from 'three';
+import './three-setup.js';
+import * as R from './rules.js';
+import { BREACH, ROOM, STUDENTS } from './data.js';
+import { S } from './session.js';
+import { flashPose, scene, world } from './world.js';
+import { buildCharacter, characterData, partsOf, setWalking } from './characters.js';
+import { applyExpression } from './face.js';
+import { walkAlong } from './principal.js';
+import { player } from './player.js';
+import { onTheirFeet, shove } from './roam.js';
+import { openBreach, resetBreach, updateBreach } from './breach.js';
+import { visitorSays } from './shout.js';
+import { pushLog } from './log.js';
+import { t } from './strings.js';
+import { play } from './audio.js';
+
+const LINES = 6;
+const CAR = { long: 4.0, wide: 1.66, x: (BREACH.x0 + BREACH.x1) / 2 }; // (small, as supercars go: so is everybody in this room)
+const NOSE_AT = 2.9; // metres: where its nose stops, well short of the back row
+const PARKED = NOSE_AT + CAR.long / 2; // ...which puts its middle here, and its tail still out in the corridor
+const FAR = PARKED + 9; // where it comes from, and goes back to
+const DOOR_AT = { x: CAR.x - CAR.wide / 2 - 0.5, z: PARKED - 0.35 }; // where he stands, getting out
+const FRONT = { x: 0, z: -4.75 }; // where he lectures from
+const AISLE = (ROOM.colsX[0] + ROOM.colsX[1]) / 2;
+const SECONDS = { coming: 1.5, burst: 1.0, out: 0.9, line: 3.3, in: 0.7, away: 1.7 };
+const STRUT = 2.7; // metres a second
+const WHEEL = 0.31; // metres: the radius of one
+const JUMP_WITHIN = 3.7; // metres from where the car stops: whoever is this near jumps
+
+/** @typedef {'coming' | 'burst' | 'out' | 'walkIn' | 'lecture' | 'walkOut' | 'in' | 'away' | 'gone'} Phase */
+/** @type {{phase: Phase, t: number, said: number, path: {x: number, z: number}[]} | null} */
+let visit = null;
+/** @type {{car: THREE.Group, wheels: THREE.Object3D[], door: THREE.Object3D, man: THREE.Object3D, ember: THREE.MeshStandardMaterial} | null} */
+let cast = null;
+/** What the car takes up while it is in the room: nothing walks or flies through it. */
+const footprint = { minX: CAR.x - CAR.wide / 2 - 0.05, maxX: CAR.x + CAR.wide / 2 + 0.05, minZ: NOSE_AT - 0.05, maxZ: ROOM.backZ, top: 1.1 };
+const headAt = new THREE.Vector3();
+
+/* ---------------- the car and the man ---------------- */
+
+/** @param {number} colour @param {number} roughness @param {number} [metalness] */
+const paint = (colour, roughness, metalness = 0) => new THREE.MeshStandardMaterial({ color: colour, roughness, metalness });
+
+/**
+ * A slab cut to a side view (`outline`: points along the car and up) and `wide` across.
+ * @param {[number, number][]} outline
+ * @param {number} wide
+ */
+function slab(outline, wide) {
+  const shape = new THREE.Shape();
+  outline.forEach(([z, y], i) => (i ? shape.lineTo(z, y) : shape.moveTo(z, y)));
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: wide, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2 });
+  // (drawn along x and pushed out along z: lay it along the car, across its width)
+  geo.translate(0, 0, -wide / 2);
+  geo.rotateY(-Math.PI / 2);
+  return geo;
+}
+
+// A supercar of no make at all: long, low and wide, in two blues, with nothing written on it.
+// It is built nose toward +z.
+function buildCar() {
+  const g = new THREE.Group();
+  g.name = 'supercar';
+  const dark = paint(0x1d55c4, 0.24, 0.45), pale = paint(0x0d1a3a, 0.25, 0.5), glass = paint(0x0b0e12, 0.08, 0.7);
+  const black = paint(0x101114, 0.7), rim = paint(0xc9ccd1, 0.25, 0.9);
+  /** @param {THREE.Object3D} parent @param {THREE.BufferGeometry} geo @param {THREE.Material} material @param {number} x @param {number} y @param {number} z */
+  const add = (parent, geo, material, x, y, z) => {
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.raycast = () => {};
+    parent.add(mesh);
+    return mesh;
+  };
+  const L = CAR.long / 2, W = CAR.wide;
+  // the body: a wedge, nose down
+  add(g, slab([[-L + 0.1, 0.17], [L - 0.12, 0.17], [L, 0.3], [L - 0.5, 0.5], [0.7, 0.62], [-1.2, 0.72], [-L + 0.05, 0.72], [-L, 0.36]], W - 0.1), dark, 0, 0, 0);
+  // the cabin: all glass, set well back
+  add(g, slab([[0.85, 0.6], [0.25, 0.98], [-0.5, 1.03], [-1.35, 0.7]], W - 0.44), glass, 0, 0, 0);
+  add(g, new THREE.BoxGeometry(0.44, 0.03, 0.8), dark, 0, 1.04, -0.14);
+  // the paler flanks, and the scoop behind each door
+  for (const side of [-1, 1]) {
+    add(g, new THREE.BoxGeometry(0.03, 0.3, 2.0), pale, side * (W / 2 - 0.02), 0.46, -0.4);
+    add(g, new THREE.BoxGeometry(0.05, 0.2, 0.4), black, side * (W / 2 - 0.02), 0.52, -1.05);
+  }
+  // a mouth, lamps, a wing, and the pipes
+  add(g, new THREE.BoxGeometry(0.8, 0.12, 0.05), black, 0, 0.3, L - 0.05);
+  const lamps = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdfeaff, emissiveIntensity: 2.2, roughness: 0.3 });
+  const tails = new THREE.MeshStandardMaterial({ color: 0xff2a1a, emissive: 0xff2a1a, emissiveIntensity: 1.6, roughness: 0.4 });
+  for (const side of [-1, 1]) add(g, new THREE.BoxGeometry(0.34, 0.05, 0.05), lamps, side * 0.55, 0.42, L - 0.2).castShadow = false;
+  add(g, new THREE.BoxGeometry(W - 0.5, 0.045, 0.04), tails, 0, 0.62, -L - 0.03).castShadow = false;
+  add(g, new THREE.BoxGeometry(W - 0.3, 0.035, 0.34), dark, 0, 0.9, -L + 0.28);
+  for (const side of [-1, 1]) add(g, new THREE.BoxGeometry(0.05, 0.2, 0.2), dark, side * 0.55, 0.8, -L + 0.3);
+  for (const side of [-1, 1]) add(g, new THREE.CylinderGeometry(0.05, 0.05, 0.12, 12).rotateX(Math.PI / 2), rim, side * 0.16, 0.3, -L - 0.03);
+  // the wheels
+  const wheels = [];
+  for (const z of [1.25, -1.2]) {
+    for (const side of [-1, 1]) {
+      const wheel = new THREE.Group();
+      add(wheel, new THREE.CylinderGeometry(WHEEL, WHEEL, 0.27, 22).rotateZ(Math.PI / 2), black, 0, 0, 0);
+      add(wheel, new THREE.CylinderGeometry(0.2, 0.2, 0.28, 10).rotateZ(Math.PI / 2), rim, 0, 0, 0);
+      wheel.position.set(side * (W / 2 - 0.15), WHEEL, z);
+      g.add(wheel);
+      wheels.push(wheel);
+      // (and the arch of the wing over it)
+      add(g, new THREE.CylinderGeometry(WHEEL + 0.08, WHEEL + 0.08, 0.36, 18, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), dark, side * (W / 2 - 0.17), WHEEL - 0.02, z);
+    }
+  }
+  // the driver's door: on the left (the car's +x), hung from its front edge
+  const door = new THREE.Group();
+  add(door, new THREE.BoxGeometry(0.035, 0.34, 1.02), pale, 0, 0, -0.51);
+  add(door, new THREE.BoxGeometry(0.03, 0.3, 0.9), glass, -0.01, 0.3, -0.5);
+  door.position.set(W / 2 + 0.005, 0.47, 0.4);
+  g.add(door);
+  g.rotation.y = Math.PI; // nose toward the board
+  g.visible = false;
+  scene.add(g);
+  return { car: g, wheels, door };
+}
+
+// The man himself: bald, sunglasses, a tight black shirt, a cigar, and the build of somebody who
+// counts his press-ups out loud.
+function buildMan() {
+  const man = buildCharacter({
+    id: 'guru', type: null, seated: false,
+    look: { skin: 0xc79a72, hair: 0x1b1b1b, style: 'bald', shirt: 0x17181c, pants: 0x2a2d35, shoes: 0x0f0f11, headScale: 0.8 },
+  });
+  man.name = 'motivationalSpeaker';
+  man.scale.setScalar(1.22);
+  const J = partsOf(man).joints;
+  J.Spine.scale.set(1.2, 1, 1.12);
+  const { radius: r, centreY: cy } = partsOf(man).headBall;
+  /** @param {THREE.BufferGeometry} geo @param {THREE.Material} material @param {number} x @param {number} y @param {number} z */
+  const wear = (geo, material, x, y, z) => {
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.raycast = () => {};
+    J.Head.add(mesh);
+    return mesh;
+  };
+  // the sunglasses: two dark lenses, a bridge, and arms back to the ears
+  const shades = paint(0x08090b, 0.12, 0.7);
+  const eyeY = cy + r * 0.14;
+  for (const side of [-1, 1]) {
+    wear(new THREE.BoxGeometry(r * 0.7, r * 0.42, r * 0.16), shades, side * r * 0.42, eyeY, r * 1.1);
+    wear(new THREE.BoxGeometry(r * 0.05, r * 0.07, r * 1.15), shades, side * r * 0.92, eyeY + r * 0.08, r * 0.55);
+  }
+  wear(new THREE.BoxGeometry(r * 0.3, r * 0.09, r * 0.12), shades, 0, eyeY + r * 0.12, r * 1.1);
+  // the cigar, in the corner of his mouth, lit
+  const cigar = wear(new THREE.CylinderGeometry(r * 0.085, r * 0.095, r * 1.1, 10).rotateX(Math.PI / 2), paint(0x3d2413, 0.85), r * 0.42, cy - r * 0.5, r * 1.38);
+  cigar.rotation.set(0.18, 0.3, 0);
+  const ember = new THREE.MeshStandardMaterial({ color: 0xff5a1a, emissive: 0xff4a10, emissiveIntensity: 2, roughness: 0.6 });
+  const tip = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.08, r * 0.08, r * 0.08, 10).rotateX(Math.PI / 2), ember);
+  tip.position.set(0, 0, r * 0.56);
+  tip.raycast = () => {};
+  cigar.add(tip);
+  // (he is pleased with himself)
+  applyExpression(partsOf(man).face, { mouthSmile_L: 0.5, mouthSmile_R: 0.2, browDown_L: 0.4, browDown_R: 0.4 });
+  man.visible = false;
+  scene.add(man);
+  return { man, ember };
+}
+
+function theCast() {
+  if (!cast) cast = { ...buildCar(), ...buildMan() };
+  return cast;
+}
+
+/** Who is talking, for the bubble over his head. @type {import('./shout.js').Speaker} */
+const SPEAKER = {
+  id: 'guru',
+  label: 'phone.lines.speaker',
+  head() {
+    if (!cast || !cast.man.visible) return null;
+    return partsOf(cast.man).headMark.getWorldPosition(headAt);
+  },
+};
+
+/* ---------------- the room makes way ---------------- */
+
+/** @param {boolean} on the car is standing in the room */
+function takeUpRoom(on) {
+  for (const list of [world.boxColliders, world.solids]) {
+    const i = list.indexOf(footprint);
+    if (on && i < 0) list.push(footprint);
+    else if (!on && i >= 0) list.splice(i, 1);
+  }
+}
+
+// Nobody is under it when it stops: the teacher and anybody on their feet are put to one side.
+function clearTheWay() {
+  const inWay = (/** @type {number} */ x, /** @type {number} */ z) => z > NOSE_AT - 0.5 && Math.abs(x - CAR.x) < CAR.wide / 2 + 0.45;
+  if (!player.seated && inWay(player.x, player.z)) player.x = CAR.x + (player.x < CAR.x ? -1 : 1) * (CAR.wide / 2 + 0.5);
+  for (const s of onTheirFeet()) {
+    if (inWay(s.x, s.z)) shove(s.id, (s.x < CAR.x ? -1 : 1) * (CAR.wide / 2 + 0.5 - Math.abs(s.x - CAR.x)), 0);
+  }
+}
+
+/** @param {number} z where the middle of the car is @param {number} rolled metres its wheels have turned through */
+function placeCar(z, rolled) {
+  const c = theCast();
+  c.car.position.set(CAR.x, 0, z);
+  for (const wheel of c.wheels) wheel.rotation.x = rolled / WHEEL;
+}
+
+/** @param {THREE.Object3D} man @param {number} x @param {number} z */
+function face(man, x, z) {
+  man.rotation.y = Math.atan2(x - man.position.x, z - man.position.z);
+}
+
+/** The students who are in the room to hear it. */
+function listeners() {
+  return STUDENTS.filter((s) => !S.game.students[s.id].removed).map((s) => s.id);
+}
+
+/* ---------------- the visit ---------------- */
+
+function start() {
+  const c = theCast();
+  visit = { phase: 'coming', t: 0, said: 0, path: [] };
+  c.car.visible = true;
+  c.man.visible = false;
+  c.door.rotation.y = 0;
+  placeCar(FAR, 0);
+  play('engine', { from: { x: CAR.x, z: ROOM.backZ + 2 } });
+  pushLog(t('log.guruComing'));
+}
+
+/** @param {Phase} phase */
+function next(phase) {
+  if (!visit) return;
+  visit.phase = phase;
+  visit.t = 0;
+}
+
+function crash() {
+  openBreach();
+  const at = { x: CAR.x, z: ROOM.backZ - 0.5 };
+  play('crash', { from: at });
+  play('glass', { from: at });
+  pushLog(t('log.guruCrash'));
+  // whoever is near where it stops jumps
+  let i = 0;
+  for (const id of listeners()) {
+    const g = world.students[id];
+    if (Math.hypot(g.position.x - CAR.x, g.position.z - NOSE_AT) > JUMP_WITHIN) continue;
+    flashPose(id, 'shake', 0.8);
+    play('gasp', { from: g.position, who: id, delay: 0.05 + i++ * 0.08 });
+  }
+}
+
+/** One line of the lecture: he says it, and the class takes it. @param {number} line */
+function say(line) {
+  if (!visit) return;
+  visit.said = line + 1;
+  visitorSays(SPEAKER, 'guru.lines', line);
+  R.shame(S.game, S.game.tuning.lectureShame);
+  // (they sink at his first word, and stay sunk until he has done: the slump the hangman's groan gives them)
+  if (line === 0) for (const id of listeners()) flashPose(id, 'deflated', SECONDS.line * LINES + 0.8);
+}
+
+/** @param {number} dt */
+function update(dt) {
+  const v = visit;
+  if (!v || v.phase === 'gone') return;
+  const c = theCast();
+  const J = partsOf(c.man).joints;
+  v.t += dt;
+  updateBreach(dt);
+  partsOf(c.man).mixer.update(dt);
+  // (the walk swings his arms; what else they do is put back to rest here, and done again below)
+  J.UpperArmR.rotation.set(J.UpperArmR.rotation.x, 0, -0.14);
+  J.UpperArmL.rotation.set(J.UpperArmL.rotation.x, 0, 0.14);
+  c.ember.emissiveIntensity = 1.6 + Math.sin(v.t * 9) * 0.6;
+
+  if (v.phase === 'coming') {
+    // heard, and not seen: it is on the far side of the wall until it is not
+    const k = Math.min(1, v.t / SECONDS.coming);
+    placeCar(FAR + (ROOM.backZ + CAR.long / 2 - FAR) * k * k, v.t * 14);
+    if (k >= 1) {
+      crash();
+      next('burst');
+    }
+  } else if (v.phase === 'burst') {
+    // through the wall and hard on the brakes
+    const k = Math.min(1, v.t / SECONDS.burst), e = 1 - (1 - k) * (1 - k);
+    const from = ROOM.backZ + CAR.long / 2;
+    placeCar(from + (PARKED - from) * e, 21 + e * 4);
+    c.car.rotation.x = -Math.sin(k * Math.PI) * 0.035; // (it dips on its nose)
+    clearTheWay();
+    if (k >= 1) {
+      c.car.rotation.x = 0;
+      takeUpRoom(true);
+      play('slam', { from: DOOR_AT, delay: 0.35 });
+      next('out');
+    }
+  } else if (v.phase === 'out') {
+    // the door swings up and out, and there he is
+    const k = Math.min(1, v.t / SECONDS.out);
+    c.door.rotation.y = -Math.min(1, k * 2.2) * 1.15;
+    if (k > 0.45 && !c.man.visible) {
+      c.man.visible = true;
+      c.man.position.set(DOOR_AT.x, 0, DOOR_AT.z);
+      face(c.man, AISLE, 0);
+      pushLog(t('log.guruOut'));
+    }
+    if (k >= 1) {
+      c.door.rotation.y = 0;
+      setWalking(c.man, true);
+      v.path = [{ x: AISLE, z: 3.3 }, { x: AISLE, z: -4.2 }, { ...FRONT }];
+      next('walkIn');
+    }
+  } else if (v.phase === 'walkIn') {
+    if (walkAlong(c.man, v.path, STRUT, dt)) {
+      setWalking(c.man, false);
+      c.man.rotation.y = 0; // facing the class
+      next('lecture');
+    }
+  } else if (v.phase === 'lecture') {
+    const line = Math.min(LINES - 1, Math.floor(v.t / SECONDS.line));
+    if (line >= v.said) say(line);
+    const last = line === LINES - 1;
+    if (last) {
+      // the last of it is for the class, about the teacher: he turns, and points
+      face(c.man, player.x, player.z);
+      J.UpperArmR.rotation.set(-1.5, 0, -0.05);
+      J.LowerArmR.rotation.set(-0.05, 0, 0);
+    } else {
+      // counting it off on the air, one hand and then the other
+      const beat = Math.sin(v.t * 5.2);
+      J.UpperArmR.rotation.set(-0.9 - Math.max(0, beat) * 0.5, 0, -0.25);
+      J.LowerArmR.rotation.set(-1.1 + Math.max(0, beat) * 0.6, 0, 0);
+      J.UpperArmL.rotation.set(-0.5 - Math.max(0, -beat) * 0.4, 0, 0.3);
+      J.LowerArmL.rotation.set(-1.2 + Math.max(0, -beat) * 0.5, 0, 0);
+    }
+    if (v.t >= SECONDS.line * LINES) {
+      pushLog(t('log.guruDone'));
+      setWalking(c.man, true);
+      v.path = [{ x: AISLE, z: -4.2 }, { x: AISLE, z: 3.3 }, { ...DOOR_AT }];
+      next('walkOut');
+    }
+  } else if (v.phase === 'walkOut') {
+    if (walkAlong(c.man, v.path, STRUT, dt)) {
+      setWalking(c.man, false);
+      face(c.man, CAR.x, DOOR_AT.z);
+      next('in');
+    }
+  } else if (v.phase === 'in') {
+    const k = Math.min(1, v.t / SECONDS.in);
+    c.door.rotation.y = -Math.sin(k * Math.PI) * 1.15;
+    if (k > 0.5) c.man.visible = false;
+    if (k >= 1) {
+      c.door.rotation.y = 0;
+      takeUpRoom(false);
+      play('slam', { from: DOOR_AT });
+      play('engine', { from: { x: CAR.x, z: ROOM.backZ } });
+      next('away');
+    }
+  } else if (v.phase === 'away') {
+    // backwards, out through the hole it made
+    const k = Math.min(1, v.t / SECONDS.away);
+    placeCar(PARKED + (FAR - PARKED) * k * k, 25 - k * k * 9 * 3);
+    if (k >= 1) leave();
+  }
+}
+
+// Gone: the car and the man with it. The hole stays.
+function leave() {
+  if (!visit) return;
+  const c = theCast();
+  c.car.visible = false;
+  c.man.visible = false;
+  setWalking(c.man, false);
+  takeUpRoom(false);
+  visit.phase = 'gone';
+  pushLog(t('log.guruGone'));
+}
+
+// Sent on his way before he has done: the wall is broken all the same, and the class has had
+// the rest of the lecture taken as read.
+function skip() {
+  if (!visit || visit.phase === 'gone') return;
+  openBreach(true);
+  for (let line = visit.said; line < LINES; line++) R.shame(S.game, S.game.tuning.lectureShame);
+  visit.said = LINES;
+  leave();
+}
+
+function reset() {
+  visit = null;
+  takeUpRoom(false);
+  resetBreach();
+  if (!cast) return;
+  cast.car.visible = false;
+  cast.man.visible = false;
+  setWalking(cast.man, false);
+}
+
+/** @type {import('./visits.js').Visit} */
+export const guru = {
+  id: 'speaker',
+  label: 'phone.lines.speaker',
+  start,
+  update,
+  finished: () => !visit || visit.phase === 'gone',
+  skip,
+  reset,
+};
+
+/** For tests and diagnostics. */
+export function guruNow() {
+  const c = cast;
+  return {
+    phase: visit ? visit.phase : null,
+    said: visit ? visit.said : 0,
+    car: c ? { visible: c.car.visible, x: c.car.position.x, z: c.car.position.z, door: c.door.rotation.y } : null,
+    man: c ? { visible: c.man.visible, x: c.man.position.x, z: c.man.position.z, yaw: c.man.rotation.y, walking: !!characterData(c.man).walking, arm: partsOf(c.man).joints.UpperArmR.rotation.x } : null,
+    footprint: world.boxColliders.includes(footprint) ? { ...footprint } : null,
+    spots: { front: FRONT, door: DOOR_AT, nose: NOSE_AT },
+  };
+}

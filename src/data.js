@@ -124,6 +124,21 @@ export const STAGE = { x: 0.4, z: ROOM.rowsZ[0] - 1.55 };
 // What is under the floorboards in the back corner by the windows (the principal knows: see
 // principal.js): a square of floor that opens, clear of the rug, the bookshelf and the wall, and
 // how far down it goes.
+// The stretch of the back wall that something can come through (breach.js): between the
+// emergency panel and the bookshelf, behind the desks, with the length of the room in front of
+// it. `top`: how high the hole it leaves reaches.
+export const BREACH = { x0: -0.98, x1: 0.92, top: 2.0 };
+
+// Where "Order food" puts its buffet (fiesta.js): three tables end to end along the window wall,
+// behind the desks and short of the principal's corner, each `wide` out from the wall and `long`
+// along it; and where the class stands to help itself, on the room side of them.
+export const BUFFET = {
+  tables: [1.3, 2.4, 3.5].map((z) => ({ x: 3.9, z })),
+  wide: 0.66,
+  long: 1.04,
+  spots: [1.15, 1.95, 2.75, 3.55].map((z) => ({ x: 2.9, z })),
+};
+
 export const PIT = { x0: 2.92, x1: 4.52, z0: 4.05, z1: 5.65, depth: 1.7 };
 
 // The class pet's tank: on a stand against the front wall, in the corner by the windows (clear of
@@ -279,6 +294,24 @@ export const TUNING = {
   hitThrowerBump: 20,
   hitClassBump: 8,
   caughtWindow: 6,
+
+  // The phone on the teacher's desk (phone.js): how many lines it has, and how many seconds a
+  // call rings before whoever was called turns up. Each line can be called once a period.
+  phoneLines: 6,
+  phoneArrives: 4,
+  // The motivational speaker (guru.js): every line of his lecture takes this much off everybody
+  // who is acting up. (There are six lines.)
+  lectureShame: 14,
+  // "Order food" (fiesta.js): how much the band striking up, and then the food being out, takes
+  // off everybody who is acting up. Once it is out, one of the class who is behaving goes up to
+  // the buffet every `buffetEvery` seconds and stays `buffetStay`, `buffetAtOnce` of them at most.
+  // "Chief Sunfire" (chief.js): for how long after his last word the class is still silent.
+  hushAfter: 5,
+  bandCheer: 15,
+  buffetCheer: 25,
+  buffetEvery: 5,
+  buffetStay: 11,
+  buffetAtOnce: 3,
 
   // End-of-period report card for a round that reaches the bell: points off 100 for each of
   // these, and the lowest score that earns each grade (below C is a D).

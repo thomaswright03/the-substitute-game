@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import './three-setup.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ROOM, TIMEOUT } from './data.js';
+import { BREACH, ROOM, TIMEOUT } from './data.js';
 import { canvasTexture, corkTexture, outsideTexture, posterTexture, rugTexture, seeded } from './textures.js';
 
 const W = ROOM.halfWidth, FRONT = ROOM.frontZ, BACK = ROOM.backZ, H = ROOM.height;
@@ -136,11 +136,18 @@ function addTrim(g) {
   const doorL = ROOM.doorX - 0.68, doorR = ROOM.doorX + 0.68;
   // skirting boards (the back wall's breaks for the door)
   g.add(strip('front', -W, W, 0.06, 0.12, 0.03), strip('left', FRONT, BACK, 0.06, 0.12, 0.03), strip('right', FRONT, BACK, 0.06, 0.12, 0.03));
-  g.add(strip('back', -W, doorL, 0.06, 0.12, 0.03), strip('back', doorR, W, 0.06, 0.12, 0.03));
+  g.add(strip('back', -W, doorL, 0.06, 0.12, 0.03), strip('back', doorR, BREACH.x0, 0.06, 0.12, 0.03), strip('back', BREACH.x1, W, 0.06, 0.12, 0.03));
   // the chair rail, where the panelling ends (the chalkboard and the door interrupt it)
   g.add(strip('front', -W, -2.5, RAIL_Y, 0.07, 0.035), strip('front', 2.5, W, RAIL_Y, 0.07, 0.035));
   g.add(strip('left', FRONT, BACK, RAIL_Y, 0.07, 0.035));
-  g.add(strip('back', -W, doorL, RAIL_Y, 0.07, 0.035), strip('back', doorR, W, RAIL_Y, 0.07, 0.035));
+  g.add(strip('back', -W, doorL, RAIL_Y, 0.07, 0.035), strip('back', doorR, BREACH.x0, RAIL_Y, 0.07, 0.035), strip('back', BREACH.x1, W, RAIL_Y, 0.07, 0.035));
+  // (the skirting and the rail across the stretch of the back wall that can be broken through
+  // are a piece of their own: they go when the wall does)
+  const loose = new THREE.Group();
+  loose.name = 'breachTrim';
+  loose.userData.keep = true;
+  loose.add(shadows(strip('back', BREACH.x0, BREACH.x1, 0.06, 0.12, 0.03)), shadows(strip('back', BREACH.x0, BREACH.x1, RAIL_Y, 0.07, 0.035)));
+  g.add(loose);
   // the cornice
   for (const wall of /** @type {const} */ (['front', 'back'])) g.add(strip(wall, -W, W, H - 0.05, 0.1, 0.05));
   for (const wall of /** @type {const} */ (['left', 'right'])) g.add(strip(wall, FRONT, BACK, H - 0.05, 0.1, 0.05));

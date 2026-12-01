@@ -541,6 +541,24 @@ const CUES = {
     lfo.start(at);
     lfo.stop(at + dur + 0.05);
   },
+  // PLACEHOLDER (synthesized: no recording yet). The teacher's desk phone, calling out: two bursts
+  // of the ringing tone heard in the earpiece.
+  phoneRing(a, dest, at) {
+    for (const start of [0, 1.5]) {
+      for (const freq of [440, 480]) tone(a, dest, at + start, { freq, dur: 1.0, peak: 0.09, attack: 0.02, hold: 0.9 });
+    }
+  },
+  // PLACEHOLDER (synthesized: no recording yet). A hoof coming down on a wooden floor.
+  hoof(a, dest, at) {
+    noise(a, dest, at, { dur: 0.05, peak: 0.4, filter: 'bandpass', freq: 900, q: 3, attack: 0.002 });
+    tone(a, dest, at, { type: 'triangle', freq: 420, to: 250, dur: 0.07, peak: 0.16 });
+  },
+  // PLACEHOLDER (synthesized: no recording yet). A very large engine being revved, close by.
+  engine(a, dest, at) {
+    tone(a, dest, at, { type: 'sawtooth', freq: 55, to: 190, dur: 1.5, peak: 0.16, attack: 0.25, hold: 0.9 });
+    tone(a, dest, at, { type: 'square', freq: 82, to: 285, dur: 1.5, peak: 0.05, attack: 0.25, hold: 0.9 });
+    noise(a, dest, at, { dur: 1.5, peak: 0.16, filter: 'lowpass', freq: 260, to: 900, attack: 0.3, hold: 0.9 });
+  },
   // a student winding up to throw: a rising whoosh and a creak of the chair
   windup(a, dest, at) {
     noise(a, dest, at, { dur: 0.75, peak: 0.35, freq: 300, to: 1800, q: 2.5, attack: 0.35, hold: 0.15 });
@@ -720,14 +738,18 @@ const CUES = {
       tone(a, dest, at + 0.06 + i * 0.05 + Math.random() * 0.03, { type: 'triangle', freq: 2200 + Math.random() * 3800, dur: 0.1 + Math.random() * 0.16, peak: 0.06 });
     }
   },
-  // The class pet (monster.js). These four are placeholders, synthesized until there are
-  // recordings: a swallow (one wet gulp, and the little squeak of something pleased with itself)
-  petGulp(a, dest, at) {
-    tone(a, dest, at, { type: 'sine', freq: 420, to: 110, dur: 0.16, peak: 0.45, attack: 0.01 });
-    noise(a, dest, at, { dur: 0.12, peak: 0.2, filter: 'lowpass', freq: 700, to: 250, attack: 0.01 });
-    tone(a, dest, at + 0.17, { type: 'sine', freq: 130, to: 300, dur: 0.1, peak: 0.3, attack: 0.01 });
-    voiced(a, dest, at + 0.34, { pitch: 520, contour: [1, 1.5], dur: 0.12, vowel: [900, 2200], peak: 0.12, attack: 0.01, breath: 0.1 });
+  // The class pet (monster.js). Its bite, every time it eats: something fed to it, a student, or
+  // the teacher. There is a recording of it (assets/sfx/petBite.mp3); this is what is heard
+  // without one. `loud` is how big the pet has got, 0 to 1: the bigger, the louder.
+  petBite(a, dest, at, { loud = 0.5 }) {
+    const k = 0.25 + 0.75 * loud;
+    noise(a, dest, at, { dur: 0.08, peak: 0.6 * k, filter: 'lowpass', freq: 1400, to: 300, attack: 0.003 });
+    tone(a, dest, at, { type: 'sine', freq: 180, to: 60, dur: 0.14, peak: 0.55 * k, attack: 0.004 });
+    tone(a, dest, at + 0.22, { type: 'sine', freq: 300, to: 70, dur: 0.3, peak: 0.5 * k, attack: 0.02 });
+    noise(a, dest, at + 0.22, { dur: 0.26, peak: 0.2 * k, filter: 'lowpass', freq: 500, to: 160, attack: 0.02 });
+    tone(a, dest, at + 0.6, { type: 'sine', freq: 90, to: 150, dur: 0.16, peak: 0.3 * k, attack: 0.02 });
   },
+  // (The next two are placeholders, synthesized until there are recordings.)
   // ...its tank cracking: one sharp tick, and the glass singing after it
   glassCrack(a, dest, at) {
     noise(a, dest, at, { dur: 0.05, peak: 0.6, filter: 'highpass', freq: 3000, q: 0.7, attack: 0.002 });
@@ -738,14 +760,6 @@ const CUES = {
     voiced(a, dest, at, { pitch: 150, contour: [0.8, 1.5, 1.3, 0.7], dur: 1.1, vowel: [760, 1250], peak: 0.5, attack: 0.05, breath: 0.5 });
     noise(a, dest, at, { dur: 1.1, peak: 0.22, filter: 'bandpass', freq: 500, to: 220, q: 0.8, attack: 0.08, hold: 0.5 });
     tone(a, dest, at, { type: 'sawtooth', freq: 70, to: 48, dur: 1.0, peak: 0.16, attack: 0.08, hold: 0.5 });
-  },
-  // ...and somebody going down it: the jaws shutting, and a swallow much too big for it
-  petChomp(a, dest, at) {
-    noise(a, dest, at, { dur: 0.08, peak: 0.6, filter: 'lowpass', freq: 1400, to: 300, attack: 0.003 });
-    tone(a, dest, at, { type: 'sine', freq: 180, to: 60, dur: 0.14, peak: 0.55, attack: 0.004 });
-    tone(a, dest, at + 0.22, { type: 'sine', freq: 300, to: 70, dur: 0.3, peak: 0.5, attack: 0.02 });
-    noise(a, dest, at + 0.22, { dur: 0.26, peak: 0.2, filter: 'lowpass', freq: 500, to: 160, attack: 0.02 });
-    tone(a, dest, at + 0.6, { type: 'sine', freq: 90, to: 150, dur: 0.16, peak: 0.3, attack: 0.02 });
   },
   // a door shut behind somebody who is not coming back
   slam(a, dest, at) {
@@ -1048,6 +1062,46 @@ const LOOPS = {
     });
     beat.start();
     return (at) => { for (const node of [beat, ...sources]) node.stop(at); };
+  },
+  // PLACEHOLDER (synthesized: no recording yet, and this is not a tune anybody chose). A mariachi
+  // band: eight bars of a waltz, with a bass on the one, a strum on the two and the three, and a
+  // trumpet over it in thirds. A recording listed as "mariachi" in assets/sfx/manifest.json
+  // takes its place.
+  mariachi(a, dest) {
+    const rate = a.ctx.sampleRate, beat = 60 / 178, bar = beat * 3, bars = 8;
+    const buffer = a.ctx.createBuffer(1, Math.round(rate * bar * bars), rate);
+    const out = buffer.getChannelData(0);
+    const hz = (/** @type {number} */ midi) => 440 * 2 ** ((midi - 69) / 12);
+    /** @param {number} at @param {number} dur @param {number} freq @param {number} peak @param {number} decay @param {number} bright */
+    const note = (at, dur, freq, peak, decay, bright) => {
+      const from = Math.round(at * rate), n = Math.min(out.length - from, Math.round(dur * rate));
+      for (let i = 0; i < n; i++) {
+        const t = i / rate, env = Math.min(1, t / 0.012) * Math.exp(-t * decay) * Math.min(1, (dur - t) / 0.03);
+        const p = 2 * Math.PI * freq * t;
+        out[from + i] += peak * env * (Math.sin(p) + bright * Math.sin(2 * p) / 2 + bright * Math.sin(3 * p) / 3);
+      }
+    };
+    // C for two bars, G7 for four, C for two
+    const chords = [[48, [60, 64, 67]], [43, [60, 64, 67]], [43, [59, 62, 65]], [50, [59, 62, 65]], [43, [59, 62, 65]], [50, [59, 62, 65]], [48, [60, 64, 67]], [43, [60, 64, 67]]];
+    /** @type {[number, number][][]} the tune, bar by bar: [note, beats] */
+    const tune = [[[76, 2], [79, 1]], [[84, 3]], [[83, 1], [81, 1], [79, 1]], [[77, 3]], [[74, 2], [77, 1]], [[83, 3]], [[81, 1], [79, 1], [76, 1]], [[72, 3]]];
+    chords.forEach(([bass, chord], b) => {
+      const at = b * bar;
+      note(at, beat * 0.9, hz(/** @type {number} */ (bass)), 0.3, 4, 0.5);
+      for (const k of [1, 2]) for (const n of /** @type {number[]} */ (chord)) note(at + k * beat, beat * 0.45, hz(n), 0.07, 9, 0.9);
+      let when = at;
+      for (const [n, beats] of tune[b]) {
+        note(when, beats * beat * 0.94, hz(n), 0.13, 0.9, 1);
+        note(when, beats * beat * 0.94, hz(n - (n % 12 === 0 || n % 12 === 5 || n % 12 === 7 ? 3 : 4)), 0.08, 0.9, 1);
+        when += beats * beat;
+      }
+    });
+    const src = a.ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    src.connect(dest);
+    src.start();
+    return (at) => src.stop(at);
   },
   // somebody crying to themselves: a thin voice that catches, two or three sobs to a breath
   cry(a, dest) {

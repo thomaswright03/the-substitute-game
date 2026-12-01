@@ -446,6 +446,8 @@ function roamWant(s, st) {
   if (st.atDesk && !st.removed) return S.onStage === s.id ? 'stage' : 'desk';
   // given a timeout: to the corner by the door, and there they stay
   if (st.detained && !st.removed) return 'timeout';
+  // helping themselves at the buffet (fiesta.js), if one has been laid on
+  if (R.grazing(S.game, s.id) && !st.active && !st.removed) return 'buffet';
   if (!st.active || st.detained || st.removed) return 'seat';
   if (s.fail === 'LEAVE' && st.warnedHigh) return 'escape';
   return st.up && st.escalation >= S.game.tuning.upAt - 15 ? 'wander' : 'seat';
@@ -495,7 +497,7 @@ export function updateStudents(dt) {
       }
       // (running: from whoever has taken the period over, or from something loose in the room)
       const floored = S.floored.has(s.id) || st.shot, panic = (S.cutscene !== null || S.threat !== null) && !S.dreading && !st.shot;
-      const up = stepRoam(s.id, panic ? 'wander' : roamWant(s, st), chair, floored || lift || S.dreading || S.game.elapsed < st.frozenUntil ? 0 : dt, leaving, Math.random, panic, panic ? S.threat : null);
+      const up = stepRoam(s.id, panic ? 'wander' : roamWant(s, st), chair, floored || lift || S.dreading || S.game.elapsed < st.frozenUntil || R.hushed(S.game) ? 0 : dt, leaving, Math.random, panic, panic ? S.threat : null);
       if (up && up.out) {
         // through it, and gone
         g.visible = false;

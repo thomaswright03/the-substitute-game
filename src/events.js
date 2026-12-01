@@ -19,6 +19,7 @@ import { studentReacts } from './shout.js';
 import { readNote } from './asides.js';
 import { STUDENTS } from './data.js';
 import { offerSolo, soloLeaving } from './solo.js';
+import { phoneRings, visitArrives } from './phone.js';
 import { petFedNow } from './monster.js';
 
 // how often a student who starts acting up says so out loud
@@ -219,6 +220,9 @@ function handleEvent(e) {
       petFedNow(e);
       break;
     case 'eaten': renderSeatChart(); break;
+    // the phone on the teacher's desk (phone.js): a call made, and answered in person
+    case 'phoneCalled': phoneRings(e.line); break;
+    case 'visitArrived': visitArrives(e.line); break;
     // the period's time is up: the bell, and the question of whether the teacher is staying
     case 'bell': classFinished(); break;
     case 'over': endRound(e.outcome); break;

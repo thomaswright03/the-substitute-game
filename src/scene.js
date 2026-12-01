@@ -418,14 +418,15 @@ export function buildRoom(scene) {
   const railShare = RAIL_Y / ROOM.height;
   /** @param {number} length */
   const wallMat = (length) => new THREE.MeshStandardMaterial({ map: wallTexture(length, PAINT, PANEL, railShare), roughness: 0.9, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
-  /** @type {[number, number, number, number][]} */
+  /** @type {[number, number, number, number, string][]} */
   const walls = [
-    [width, 0, ROOM.frontZ, 0],
-    [width, 0, ROOM.backZ, Math.PI],
-    [depth, -ROOM.halfWidth, midZ, Math.PI / 2],
+    [width, 0, ROOM.frontZ, 0, 'wallFront'],
+    [width, 0, ROOM.backZ, Math.PI, 'wallBack'], // (something can come through this one: breach.js)
+    [depth, -ROOM.halfWidth, midZ, Math.PI / 2, 'wallLeft'],
   ];
-  for (const [w, x, z, ry] of walls) {
+  for (const [w, x, z, ry, name] of walls) {
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(w, ROOM.height), wallMat(w));
+    wall.name = name;
     wall.position.set(x, ROOM.height / 2, z);
     wall.rotation.y = ry;
     wall.receiveShadow = true;

@@ -354,6 +354,10 @@ export function updatePromptAndActions() {
         if (!full) primary = t('actions.take');
         break;
       }
+      case 'phone':
+        parts.push({ key: keyLabel('help'), text: t('prompt.usePhone') });
+        primary = t('actions.phone');
+        break;
       case 'chair':
         parts.push({ key: keyLabel('help'), text: t('prompt.sit') });
         primary = t('actions.sit');
