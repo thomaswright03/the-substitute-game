@@ -536,13 +536,13 @@ were; a line with no recording is still shouted by the browser's voice.
 
 **Whoever the phone brings** has recordings too, under their own names: the motivational
 speaker (`assets/voices/en/guru/`: `open.0`, `pool.0` to `pool.10`, `fix.0`, `close.0`), Chief
-Sunfire (`chief/lines.0` to `lines.5`), the caterer (`caterer/enjoy.0`) and the sombrero man
-(`hatMan/forTeacher.0`). The speaker's and the chief's voices are named in `cast.json` by their
-ElevenLabs ids, each with a `speed` of his own (1.1 and 0.9), which is sent with every line of
-theirs; the other two are given one of ElevenLabs' own voices that nobody else has. Directed,
+Sunfire (`chief/lines.0` to `lines.5`), the caterer (`caterer/enjoy.0`), the sombrero man
+(`hatMan/forTeacher.0`) and the hypnotist (`hypnotist/lines.0` to `lines.3`). The speaker's, the
+chief's and the hypnotist's voices are named in `cast.json` by their ElevenLabs ids, each with a
+`speed` of his own (1.1, 0.9 and 0.95), which is sent with every line of theirs; the other two are given one of ElevenLabs' own voices that nobody else has. Directed,
 their lines carry several directions each, a sentence at a time (`[arrogant] You have 17 missing
 assignments. [smug] I have 17 businesses. [pause] [condescending] We are not the same.`); the
-chief's are of mood and pace only. `--who visitors` is all four.
+chief's are of mood and pace only. `--who visitors` is all five.
 
 **Recording every line with ElevenLabs.** `npm run voices:generate` records every line with
 voices from your ElevenLabs account and files them in `assets/voices/`, so they ship with the
