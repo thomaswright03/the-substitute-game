@@ -402,8 +402,9 @@ describe('whoever the phone brings', () => {
   });
 
   test('the cast: the speaker and the chief have the voices the owner chose, each at a pace of their own; the other two get one of ElevenLabs’ own that nobody has', () => {
-    assert.deepEqual(cast.guru, { id: '5OSluWlAJntR1KG2pWaB', speed: 1.1 });
-    assert.deepEqual(cast.chief, { id: 'iRc49NKOKzEg1DVxmcRs', speed: 0.9 });
+    // (a recording run writes each voice's name on the account back into the file, beside the id)
+    assert.deepEqual([cast.guru.id, cast.guru.speed], ['5OSluWlAJntR1KG2pWaB', 1.1]);
+    assert.deepEqual([cast.chief.id, cast.chief.speed], ['iRc49NKOKzEg1DVxmcRs', 0.9]);
     const voices = [
       ...Object.values(cast).map((entry) => ({ id: entry.id, name: entry.name || 'Added ' + entry.id.slice(0, 4), category: entry.name ? 'premade' : 'professional', labels: { gender: 'male', age: 'young' } })),
       // (one the owner has added himself comes first by name, and is not what these two get)
@@ -412,14 +413,14 @@ describe('whoever the phone brings', () => {
       { id: 'stock-two', name: 'River - Stock', category: 'premade', labels: { gender: 'male', age: 'young' } },
     ];
     const settled = fillCast(structuredClone(cast), voices);
-    assert.deepEqual(settled.guru, { name: 'Added 5OSl', id: '5OSluWlAJntR1KG2pWaB', speed: 1.1 });
-    assert.deepEqual(settled.chief, { name: 'Added iRc4', id: 'iRc49NKOKzEg1DVxmcRs', speed: 0.9 });
+    assert.deepEqual(settled.guru, { name: cast.guru.name || 'Added 5OSl', id: '5OSluWlAJntR1KG2pWaB', speed: 1.1 });
+    assert.deepEqual(settled.chief, { name: cast.chief.name || 'Added iRc4', id: 'iRc49NKOKzEg1DVxmcRs', speed: 0.9 });
     assert.deepEqual([settled.caterer.id, settled.hatMan.id], ['stock-one', 'stock-two']);
     assert.deepEqual(castProblems(settled), []);
     const taken = Object.entries(settled).filter(([who]) => who !== 'caterer' && who !== 'hatMan').map(([, v]) => v.id);
     assert.equal(taken.includes(settled.caterer.id) || taken.includes(settled.hatMan.id), false);
     // a voice of the owner's that the account does not have stops everything, as a protester's does
-    assert.throws(() => fillCast(structuredClone(cast), voices.filter((v) => v.id !== cast.guru.id)), /cast\.json gives guru the voice "5OSluWlAJntR1KG2pWaB", which your account doesn't have/);
+    assert.throws(() => fillCast(structuredClone(cast), voices.filter((v) => v.id !== cast.guru.id)), /cast\.json gives guru the voice ".+", which your account doesn't have/);
   });
 
   test('the recording script directs them a sentence at a time, counts their lines without sending anything, and knows them as a group', () => {
