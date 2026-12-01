@@ -460,6 +460,16 @@ export default {
     enjoy: ['C’est à vous. Bon appétit !'],
     forTeacher: ['Et un pour le prof !'],
   },
+  chief: {
+    lines: [
+      'Je suis le chef Sunfire, de la Nation Sunfire. Je vous demande de m’écouter.',
+      'Nous reconnaissons que ces montagnes, et ces rivières, sont la terre de mes ancêtres.',
+      'Elle leur a été prise. Cette vallée. Cette ville. Cette école.',
+      'Cette salle de classe. La 204. Le parking, où se tenaient autrefois les cerfs.',
+      'Et le distributeur du couloir, qui nous a pris plus que nous ne saurions le dire.',
+      'Nous vous demandons seulement de vous en souvenir. Merci. Poursuivez.',
+    ],
+  },
   alarm: {
     kicker: 'En cas d’urgence seulement',
     title: 'Entrez le code de sécurité',
@@ -620,6 +630,13 @@ export default {
     },
   },
   log: {
+    chiefComing: 'Des sabots, dans le couloir. Sans hâte.',
+    chiefInByDoor: 'Le chef Sunfire entre à cheval par la porte, en s’inclinant sous le cadre avec une grande dignité.',
+    chiefInByHole: 'Le chef Sunfire entre à cheval par le trou du mur, comme s’il avait été fait pour lui.',
+    chiefHats: 'La classe ôte ses sombreros.',
+    chiefHorseEats: 'Son cheval n’écoute pas. Il mange {item} sur la table de {name}.',
+    chiefHorseNothing: 'Son cheval n’écoute pas. Il inspecte la table de {name} et n’y trouve rien qui vaille la peine.',
+    chiefGone: 'Il vous salue de la tête, une fois, et repart à cheval. Personne ne dit rien pendant un moment.',
     fiestaBand: 'Une trompette dans le couloir. Puis tout le reste : un orchestre de mariachis entre par la porte en jouant.',
     fiestaCaterers: 'Trois traiteurs suivent, chacun une table au-dessus de la tête. Ils ont l’habitude.',
     fiestaHats: 'Et un homme sous une tour de sombreros : un pour chaque tête de la salle.',

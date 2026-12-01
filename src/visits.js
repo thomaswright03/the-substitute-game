@@ -6,6 +6,7 @@
 // legs and their eyes.
 import { guru } from './guru.js';
 import { fiesta } from './fiesta.js';
+import { chief } from './chief.js';
 
 /**
  * What a line of the phone brings.
@@ -23,7 +24,7 @@ import { fiesta } from './fiesta.js';
 export const VISITS = [
   guru,
   fiesta,
-  { id: 'chief', label: 'phone.lines.chief' },
+  chief,
   null,
   null,
   null,

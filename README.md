@@ -153,7 +153,15 @@ the other three are out of order.
   up and the food another 25%. The buffet and the sombreros stay for the period, and from then
   on the class is up at the buffet a few at a time (three at most, about eleven seconds each):
   happy, and out of their seats, which Steve's solo will not start with.
-- *Chief Sunfire* rings out for now: nobody picks up.
+- *Chief Sunfire* (3): he rides into the classroom on a paint horse: in at the door, bowing
+  under the frame, or through the hole in the back wall if the supercar has left one. At the
+  front he turns his horse to face the class and delivers a land acknowledgement on behalf of
+  his people, the Sunfire Nation (an invented one), in six lines that narrow from the mountains
+  and the rivers down to Room 204, the parking lot and the vending machine in the hall. He is
+  entirely serious, and so, for once, is the class: for as long as he speaks and five seconds
+  after, nobody starts anything, gets any worse, throws anything or leaves their seat, and the
+  sombreros come off if there are any. His horse is not listening, and eats something off the
+  desk in front of it. Then he nods to you, and rides out.
 
 When the bell goes the game stops and asks, **Class finished!**: *Keep going* carries on with
 the same period and no time limit (the clock runs past 9:50, and the pause menu gains *See
@@ -304,6 +312,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/deskside.js` | The teacher's desk: the chair, what is on the desk for the taking, calling a student up and sending them back |
 | `src/phone.js`, `src/visits.js` | The phone on the teacher's desk: the model, its six lines, the call and the wait; and the list of who each line brings (one module to a visit: `start`, `update`, `finished`, `skip`, `reset`), which is all the phone knows of them |
 | `src/fiesta.js` | Line 2, "Order food": the mariachi band, the caterers and their buffet, the man with the sombreros, and what they leave behind (the tables, the piñata, a sombrero on every head and the brim of the teacher's own) |
+| `src/chief.js` | Line 3, Chief Sunfire: the horse, the man on it, the ride in and out, his land acknowledgement, and what the horse does meanwhile |
 | `src/guru.js`, `src/breach.js` | Line 1, the motivational speaker: his supercar, the man himself and his lecture; and the hole the car leaves in the back wall (the wall recut with a gap in it, the brick round its edge, the rubble, the corridor beyond) |
 | `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
 | `src/gun.js`, `src/asking.js`, `src/volley.js`, `src/sightline.js` | The protester's pistol: asking for it through his window, the hand-over, firing it along a real line of fire (students, desks, the window wall, the men outside); what counts as asking; when he fires it into the air himself; and the geometry of a shot that leaves the room |

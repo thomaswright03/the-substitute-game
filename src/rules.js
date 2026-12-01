@@ -117,6 +117,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {number} slapReadyAt
  * @property {{called: number[], ringing: {line: number, left: number} | null, visit: number | null}} phone the phone on the teacher's desk: the lines called this period, the call that is ringing now (and the seconds until it is answered in person), and the line whose visitor is in the room
  * @property {{open: boolean, next: number}} buffet whether there is food laid out at the back of the room, and the seconds until the next of the class goes up for some
+ * @property {number} hushUntil the class is silent and still until this game time: nobody starts anything, gets any worse, throws anything or leaves their seat for the buffet (-1: it is not)
  * @property {number} maxChaos the highest chaos this period
  * @property {GameEvent[]} events
  */
@@ -166,6 +167,7 @@ export function createGame(options = {}) {
     slapReadyAt: 0,
     phone: { called: [], ringing: null, visit: null },
     buffet: { open: false, next: 0 },
+    hushUntil: -1,
     maxChaos: 0,
     events: [],
   };
@@ -502,8 +504,12 @@ export function tick(game, dt, view = {}) {
   // the clock stops at the bell, unless the teacher has stayed on past it
   game.elapsed = game.bell ? game.elapsed + dt : Math.min(t.period, game.elapsed + dt);
 
+  // (somebody is speaking whom even this class listens to: for as long as that lasts nobody starts
+  // anything or gets any worse)
+  const quiet = hushed(game);
+
   // misbehaviour starts on its own timer, during attendance as well as the lesson
-  game.spawnTimer -= dt;
+  if (!quiet) game.spawnTimer -= dt;
   if (game.spawnTimer <= 0) {
     const pool = calmPool(game);
     if (pool.length) activate(game, pick(game, pool).id);
@@ -522,7 +528,7 @@ export function tick(game, dt, view = {}) {
       emit(game, { type: 'eggedOn', id: s.id, friendId: friend });
     }
     // stopped in their tracks by a shout: for a moment they get no worse
-    if (game.elapsed < st.frozenUntil) continue;
+    if (game.elapsed < st.frozenUntil || quiet) continue;
     st.escalation += escalationRate(game, s.id) * dt;
     checkFail(game, s.id);
   }
@@ -537,7 +543,8 @@ export function tick(game, dt, view = {}) {
     if (setOff) activate(game, setOff, t.zapCommotionEscalation);
   }
 
-  updateThrow(game, dt, view);
+  // (what is already in the air lands; nothing new is thrown)
+  if (!quiet || game.throw) updateThrow(game, dt, view);
 
   // the phone has rung for long enough: whoever was called is here
   const phone = game.phone;
@@ -547,7 +554,7 @@ export function tick(game, dt, view = {}) {
     emit(game, { type: 'visitArrived', line: phone.visit });
   }
 
-  updateBuffet(game, dt);
+  if (!quiet) updateBuffet(game, dt);
 
   game.maxChaos = Math.max(game.maxChaos, chaos(game));
 
@@ -1279,6 +1286,36 @@ export function shame(game, amount) {
  */
 export function cheer(game, amount) {
   shame(game, amount);
+}
+
+/**
+ * The class falls silent, and stays that way for `seconds` from now (or for as long as it was
+ * already going to, if that is longer).
+ * @param {Game} game
+ * @param {number} seconds
+ */
+export function hush(game, seconds) {
+  if (game.phase === 'over' || !(seconds > 0)) return;
+  game.hushUntil = Math.max(game.hushUntil, game.elapsed + seconds);
+}
+
+/** Whether the class is being silent and still. @param {Game} game */
+export function hushed(game) {
+  return game.elapsed < game.hushUntil;
+}
+
+/**
+ * Something is eaten off a student's desk (by a horse): the apple, if there is one on it, or
+ * whatever is first to hand. It is gone for the period, like a thing thrown.
+ * @param {Game} game
+ * @param {string} id whose desk
+ * @returns {import('./data.js').ItemId | null} what went
+ */
+export function eatFromDesk(game, id) {
+  const st = game.students[id];
+  if (!st || !st.items.length) return null;
+  const at = Math.max(0, st.items.indexOf('apple'));
+  return st.items.splice(at, 1)[0];
 }
 
 /**

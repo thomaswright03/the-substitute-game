@@ -484,6 +484,17 @@ const EN = {
     enjoy: ['All yours. Enjoy!'],
     forTeacher: ['And one for the teacher!'],
   },
+  // Chief Sunfire (chief.js): his land acknowledgement, line by line. (The Sunfire Nation is invented.)
+  chief: {
+    lines: [
+      'I am Chief Sunfire, of the Sunfire Nation. I ask you to hear me.',
+      'We acknowledge that these mountains, and these rivers, are the land of my ancestors.',
+      'It was taken from them. This valley. This town. This school.',
+      'This classroom. Room 204. The parking lot, where the elk once stood.',
+      'And the vending machine in the hall, which has taken more from us than we can say.',
+      'We ask only that you remember. Thank you. Carry on.',
+    ],
+  },
   alarm: {
     kicker: 'Emergency Use Only',
     title: 'Enter the security code',
@@ -652,6 +663,13 @@ const EN = {
     },
   },
   log: {
+    chiefComing: 'Hooves, in the corridor. Unhurried.',
+    chiefInByDoor: 'Chief Sunfire rides in at the door, bowing under the frame with great dignity.',
+    chiefInByHole: 'Chief Sunfire rides in through the hole in the wall, as if it had been made for him.',
+    chiefHats: 'The class takes its sombreros off.',
+    chiefHorseEats: 'His horse is not listening. It eats {item} off {name}’s desk.',
+    chiefHorseNothing: 'His horse is not listening. It looks over {name}’s desk and finds nothing worth eating.',
+    chiefGone: 'He nods to you, once, and rides out. Nobody says anything for a while.',
     fiestaBand: 'A trumpet in the corridor. Then all of it: a mariachi band comes in at the door, playing.',
     fiestaCaterers: 'Three caterers follow, each with a table over their head. They have done this before.',
     fiestaHats: 'And a man under a tower of sombreros: one for every head in the room.',

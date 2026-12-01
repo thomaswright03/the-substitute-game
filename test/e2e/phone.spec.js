@@ -145,6 +145,7 @@ test('the phone has six labelled lines; a number or a click calls one, it rings,
   expect(await hooks(page, (s) => s.game.phone)).toEqual({ called: [], ringing: null, visit: null });
 
   // a line nobody is at the other end of yet rings out, and is not used up by it
+  await hooks(page, (s) => s.setVisit(3, { id: 'notYet', label: 'phone.lines.chief' }));
   await page.keyboard.press('e');
   await page.keyboard.press('3');
   await expect(dialog).toBeHidden();

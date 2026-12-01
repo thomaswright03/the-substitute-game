@@ -547,6 +547,11 @@ const CUES = {
       for (const freq of [440, 480]) tone(a, dest, at + start, { freq, dur: 1.0, peak: 0.09, attack: 0.02, hold: 0.9 });
     }
   },
+  // PLACEHOLDER (synthesized: no recording yet). A hoof coming down on a wooden floor.
+  hoof(a, dest, at) {
+    noise(a, dest, at, { dur: 0.05, peak: 0.4, filter: 'bandpass', freq: 900, q: 3, attack: 0.002 });
+    tone(a, dest, at, { type: 'triangle', freq: 420, to: 250, dur: 0.07, peak: 0.16 });
+  },
   // PLACEHOLDER (synthesized: no recording yet). A very large engine being revved, close by.
   engine(a, dest, at) {
     tone(a, dest, at, { type: 'sawtooth', freq: 55, to: 190, dur: 1.5, peak: 0.16, attack: 0.25, hold: 0.9 });

@@ -2,7 +2,7 @@
 // for one call a period, one call at a time, and a few seconds between the call and the visit.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { cheer, discipline, endPeriod, grazing, openBuffet, phoneCall, phoneLine, shame, stayOn, summon, tick, visitOver } from '../../src/rules.js';
+import { cheer, discipline, eatFromDesk, endPeriod, grazing, hush, hushed, openBuffet, phoneCall, phoneLine, shame, stayOn, summon, tick, visitOver } from '../../src/rules.js';
 import { TUNING } from '../../src/data.js';
 import { eventsOf, newGame, run } from './helpers.js';
 
@@ -184,5 +184,60 @@ describe('what a visitor does to the class', () => {
       assert.equal(started.length, 1);
       assert.equal(eating.includes(started[0]), false, 'seed ' + seed);
     }
+  });
+
+  test('hushed, the class is silent and still: nobody starts anything, gets worse, throws or goes up for food, until it wears off', () => {
+    const game = newGame({ seed: 5 });
+    game.spawnTimer = 1;
+    openBuffet(game);
+    run(game, 3);
+    Object.assign(game.students.steve, { active: true, escalation: 40, activatedAt: game.elapsed });
+    const before = { steve: game.students.steve.escalation, active: game.roster.filter((s) => game.students[s.id].active).length, timer: game.spawnTimer, up: game.roster.filter((s) => grazing(game, s.id)).length };
+    assert.equal(hushed(game), false);
+    hush(game, 10);
+    assert.equal(hushed(game), true);
+    game.throw = null;
+    run(game, 9.5, { unseen: game.roster.map((s) => s.id) });
+    assert.equal(hushed(game), true);
+    assert.equal(game.students.steve.escalation, before.steve, 'nobody gets worse');
+    assert.equal(game.roster.filter((s) => game.students[s.id].active).length, before.active, 'nobody starts');
+    assert.equal(game.spawnTimer, before.timer);
+    assert.equal(game.throw, null, 'nothing is thrown');
+    assert.equal(eventsOf(game, 'throwWindup').filter((e) => e.t > 3).length, 0);
+    assert.ok(game.roster.filter((s) => grazing(game, s.id)).length <= before.up, 'nobody new goes up for food');
+    // (a shorter hush does not cut a longer one short; a longer one extends it)
+    hush(game, 0.1);
+    run(game, 0.3);
+    assert.equal(hushed(game), true);
+    run(game, 0.5);
+    assert.equal(hushed(game), false);
+    run(game, 2);
+    assert.ok(game.students.steve.escalation > before.steve || !game.students.steve.active, 'and then it is a class again');
+    // (nothing to hush once the period is over, and no negative hush)
+    hush(game, -5);
+    assert.equal(hushed(game), false);
+    game.phase = 'over';
+    hush(game, 10);
+    assert.equal(hushed(game), false);
+  });
+
+  test('something already thrown when the hush falls still lands', () => {
+    const game = quietGame();
+    game.throw = { id: 'steve', phase: 'flight', t: 0, item: 'eraser', brazen: false };
+    hush(game, 30);
+    run(game, TUNING.throwFlight + 0.5, { unseen: ['steve'] });
+    assert.equal(game.throw, null);
+    assert.equal(eventsOf(game, 'hit').length + eventsOf(game, 'caught').length, 1);
+  });
+
+  test('a horse eats the apple off a desk if there is one, or else the first thing on it, and it is gone', () => {
+    const game = quietGame();
+    game.students.steve.items = ['eraser', 'apple', 'ruler'];
+    assert.equal(eatFromDesk(game, 'steve'), 'apple');
+    assert.deepEqual(game.students.steve.items, ['eraser', 'ruler']);
+    assert.equal(eatFromDesk(game, 'steve'), 'eraser');
+    assert.equal(eatFromDesk(game, 'steve'), 'ruler');
+    assert.equal(eatFromDesk(game, 'steve'), null);
+    assert.equal(eatFromDesk(game, 'nobody'), null);
   });
 });

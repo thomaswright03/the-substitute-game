@@ -182,6 +182,11 @@ export function openBreach(settled = false) {
   throwRubble(Math.min(1, age / FLIGHT));
 }
 
+/** Whether there is a hole in the back wall this period. */
+export function breachOpen() {
+  return open;
+}
+
 /** Every frame while the dust is still settling. @param {number} dt */
 export function updateBreach(dt) {
   if (!open || age >= FLIGHT) return;

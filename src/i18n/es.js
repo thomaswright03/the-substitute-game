@@ -460,6 +460,16 @@ export default {
     enjoy: ['Todo vuestro. ¡Buen provecho!'],
     forTeacher: ['¡Y uno para el profe!'],
   },
+  chief: {
+    lines: [
+      'Soy el jefe Sunfire, de la Nación Sunfire. Os pido que me escuchéis.',
+      'Reconocemos que estas montañas, y estos ríos, son la tierra de mis antepasados.',
+      'Les fue arrebatada. Este valle. Este pueblo. Esta escuela.',
+      'Esta aula. La 204. El aparcamiento, donde antes pastaban los ciervos.',
+      'Y la máquina expendedora del pasillo, que nos ha quitado más de lo que podemos decir.',
+      'Solo pedimos que lo recordéis. Gracias. Podéis continuar.',
+    ],
+  },
   alarm: {
     kicker: 'Solo para emergencias',
     title: 'Introduce el código de seguridad',
@@ -620,6 +630,13 @@ export default {
     },
   },
   log: {
+    chiefComing: 'Cascos, en el pasillo. Sin prisa.',
+    chiefInByDoor: 'El jefe Sunfire entra a caballo por la puerta, inclinándose bajo el marco con gran dignidad.',
+    chiefInByHole: 'El jefe Sunfire entra a caballo por el agujero de la pared, como si lo hubieran hecho para él.',
+    chiefHats: 'La clase se quita los sombreros.',
+    chiefHorseEats: 'Su caballo no está escuchando. Se come {item} del pupitre de {name}.',
+    chiefHorseNothing: 'Su caballo no está escuchando. Repasa el pupitre de {name} y no encuentra nada que merezca la pena.',
+    chiefGone: 'Te saluda con la cabeza, una vez, y se marcha a caballo. Nadie dice nada durante un rato.',
     fiestaBand: 'Una trompeta en el pasillo. Y luego todo lo demás: entra por la puerta un mariachi, tocando.',
     fiestaCaterers: 'Detrás, tres camareros, cada uno con una mesa sobre la cabeza. No es la primera vez que lo hacen.',
     fiestaHats: 'Y un hombre bajo una torre de sombreros: uno para cada cabeza de la clase.',

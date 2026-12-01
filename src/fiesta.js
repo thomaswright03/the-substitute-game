@@ -62,7 +62,7 @@ let visit = null;
 const worn = new Map();
 let teacherHat = 0; // seconds since the teacher got theirs (0: they have none)
 let found = false; // the class has been seen at the buffet, and it has been said
-const off = false; // (the class has its sombreros on)
+let off = false; // the class has its sombreros off, out of respect (chief.js)
 
 /* ---------------- things ---------------- */
 
@@ -411,6 +411,20 @@ function crownTeacher() {
   pushLog(t('log.fiestaTeacher'));
 }
 
+/**
+ * The class takes its sombreros off (and puts them on again): somebody is speaking who is owed it.
+ * @param {boolean} on off
+ */
+export function doffSombreros(on) {
+  off = on;
+  for (const hat of worn.values()) hat.visible = !on;
+}
+
+/** Whether anybody in the class has a sombrero to take off. */
+export function sombrerosWorn() {
+  return worn.size > 0;
+}
+
 /* ---------------- the visit ---------------- */
 
 function start() {
@@ -729,6 +743,7 @@ function skip() {
 
 function reset() {
   visit = null;
+  off = false;
   stopLoop(LOOP);
   for (const hat of worn.values()) hat.removeFromParent();
   worn.clear();

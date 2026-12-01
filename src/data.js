@@ -297,6 +297,8 @@ export const TUNING = {
   // "Order food" (fiesta.js): how much the band striking up, and then the food being out, takes
   // off everybody who is acting up. Once it is out, one of the class who is behaving goes up to
   // the buffet every `buffetEvery` seconds and stays `buffetStay`, `buffetAtOnce` of them at most.
+  // "Chief Sunfire" (chief.js): for how long after his last word the class is still silent.
+  hushAfter: 5,
   bandCheer: 15,
   buffetCheer: 25,
   buffetEvery: 5,
