@@ -1,10 +1,16 @@
 // Line 1 of the phone: the motivational speaker. He does not use the door. A supercar comes
 // through the back wall (breach.js: the hole stays for the period), stops with its nose among
 // the rubble, and out of it gets a bald man in sunglasses and a shirt a size too small, with a
-// cigar and no doubts at all. He walks to the front and tells the class, in six short lines, how
-// broke they are and where they are headed; the last line he points at the teacher. The class
-// sinks lower with every one of them. Then he walks back, gets in, and reverses out the way he
-// came. He is a type, and nobody in particular: he has no name here.
+// cigar and no doubts at all. He walks to the front and tells the class, in six lines, how
+// broke they are and where they are headed (lecture.js: the first and the last two are always
+// the same, the three between are drawn afresh each time); the last line he says pointing at
+// the teacher. The class sinks at his first word and stays sunk. Then he walks back, gets in,
+// and reverses out the way he came. He is a type, and nobody in particular: he has no name here.
+//
+// His car has music on. It is heard from the corridor before the car is seen, quiet and
+// muffled like the crowd through shut windows; it is at its loudest, and at one particular bar,
+// the instant the wall goes; it drops to a fifth of that under his voice, comes back up when he
+// has done, and fades with the car as it backs out of sight.
 import * as THREE from 'three';
 import './three-setup.js';
 import * as R from './rules.js';
@@ -19,10 +25,15 @@ import { onTheirFeet, shove } from './roam.js';
 import { openBreach, resetBreach, updateBreach } from './breach.js';
 import { visitorSays } from './shout.js';
 import { pushLog } from './log.js';
-import { t } from './strings.js';
-import { play } from './audio.js';
+import { lookup, t } from './strings.js';
+import { heard, play, seekLoop, setLoop, stopLoop } from './audio.js';
+import { lectureScript, lineSeconds, themeStart } from './lecture.js';
 
-const LINES = 6;
+const THEME = 'guruTheme'; // the music in his car: a recording listed under that name, or a placeholder
+const BURST_AT = 50; // seconds into that recording: the bar that has to land on the wall going
+// how it is heard: from the corridor (as the crowd is through shut windows: crowd.js), at its
+// top, and under his voice
+const MUSIC = { outside: 0.11, muffled: 520, top: 0.85, under: 0.17, clear: 20000 };
 const CAR = { long: 4.0, wide: 1.66, x: (BREACH.x0 + BREACH.x1) / 2 }; // (small, as supercars go: so is everybody in this room)
 const NOSE_AT = 2.9; // metres: where its nose stops, well short of the back row
 const PARKED = NOSE_AT + CAR.long / 2; // ...which puts its middle here, and its tail still out in the corridor
@@ -30,13 +41,13 @@ const FAR = PARKED + 9; // where it comes from, and goes back to
 const DOOR_AT = { x: CAR.x - CAR.wide / 2 - 0.5, z: PARKED - 0.35 }; // where he stands, getting out
 const FRONT = { x: 0, z: -4.75 }; // where he lectures from
 const AISLE = (ROOM.colsX[0] + ROOM.colsX[1]) / 2;
-const SECONDS = { coming: 1.5, burst: 1.0, out: 0.9, line: 3.3, in: 0.7, away: 1.7 };
+const SECONDS = { coming: 6, revs: 1.4, burst: 1.0, out: 0.9, in: 0.7, away: 2.2 }; // (`coming`: long enough for the music to be heard on its way; `revs`: how long before the wall the engine is given some)
 const STRUT = 2.7; // metres a second
 const WHEEL = 0.31; // metres: the radius of one
 const JUMP_WITHIN = 3.7; // metres from where the car stops: whoever is this near jumps
 
 /** @typedef {'coming' | 'burst' | 'out' | 'walkIn' | 'lecture' | 'walkOut' | 'in' | 'away' | 'gone'} Phase */
-/** @type {{phase: Phase, t: number, said: number, path: {x: number, z: number}[]} | null} */
+/** @type {{phase: Phase, t: number, clock: number, said: number, path: {x: number, z: number}[], script: import('./lecture.js').Line[], starts: number[], long: number, revved: boolean} | null} */
 let visit = null;
 /** @type {{car: THREE.Group, wheels: THREE.Object3D[], door: THREE.Object3D, man: THREE.Object3D, ember: THREE.MeshStandardMaterial} | null} */
 let cast = null;
@@ -226,15 +237,56 @@ function listeners() {
 
 /* ---------------- the visit ---------------- */
 
+/** @param {string} key */
+function lines(key) {
+  const list = lookup(key);
+  return Array.isArray(list) ? list.filter((line) => typeof line === 'string') : [];
+}
+
 function start() {
   const c = theCast();
-  visit = { phase: 'coming', t: 0, said: 0, path: [] };
+  // what he will say this time, and when in the lecture each line starts
+  const script = lectureScript(lines('guru.pool').length);
+  const starts = [0];
+  for (const line of script) starts.push(starts[starts.length - 1] + lineSeconds(lines(line.key)[line.line] || ''));
+  visit = { phase: 'coming', t: 0, clock: 0, said: 0, path: [], script, starts, long: /** @type {number} */ (starts.pop()), revved: false };
   c.car.visible = true;
   c.man.visible = false;
   c.door.rotation.y = 0;
   placeCar(FAR, 0);
-  play('engine', { from: { x: CAR.x, z: ROOM.backZ + 2 } });
+  music();
   pushLog(t('log.guruComing'));
+}
+
+// What is heard of the music in his car, for where the visit has got to.
+function music() {
+  const v = visit;
+  if (!v || v.phase === 'gone' || !S.running) {
+    stopLoop(THEME);
+    return;
+  }
+  const car = theCast().car.position;
+  let gain = MUSIC.top, cutoff = MUSIC.clear;
+  if (v.phase === 'coming') {
+    // out in the corridor, and getting nearer
+    gain = MUSIC.outside * (0.5 + 0.5 * Math.min(1, v.t / SECONDS.coming));
+    cutoff = MUSIC.muffled;
+  } else if (v.phase === 'lecture') gain = MUSIC.under;
+  else if (v.phase === 'away') {
+    // going with the car: quieter as it backs away, and through the wall again once it is out
+    const k = Math.min(1, v.t / SECONDS.away);
+    gain = MUSIC.top * (1 - k) ** 1.5;
+    cutoff = MUSIC.clear * (MUSIC.muffled / MUSIC.clear) ** Math.min(1, k * 2.5);
+  }
+  // (it starts far enough into itself for the bar that matters to arrive with the car)
+  setLoop(THEME, { gain: S.paused ? 0 : gain, pan: heard(car, null).pan * 0.5, cutoff, at: themeStart(BURST_AT, SECONDS.coming) });
+}
+
+/** Where in its recording the music is meant to be now (for the tests): the same clock the car keeps. */
+function themeAt() {
+  const v = visit;
+  if (!v || v.phase === 'gone') return null;
+  return v.phase === 'coming' ? themeStart(BURST_AT, SECONDS.coming) + v.clock : BURST_AT + v.clock - SECONDS.coming;
 }
 
 /** @param {Phase} phase */
@@ -246,6 +298,8 @@ function next(phase) {
 
 function crash() {
   openBreach();
+  // (the bar that was chosen for this, on the dot, whatever the frames have been doing meanwhile)
+  seekLoop(THEME, BURST_AT);
   const at = { x: CAR.x, z: ROOM.backZ - 0.5 };
   play('crash', { from: at });
   play('glass', { from: at });
@@ -262,21 +316,30 @@ function crash() {
 
 /** One line of the lecture: he says it, and the class takes it. @param {number} line */
 function say(line) {
-  if (!visit) return;
-  visit.said = line + 1;
-  visitorSays(SPEAKER, 'guru.lines', line);
+  const v = visit;
+  if (!v) return;
+  v.said = line + 1;
+  const { key, line: which } = v.script[line];
+  // (the bubble stays up for as long as the line takes him)
+  visitorSays(SPEAKER, key, which, v.starts[line + 1] === undefined ? v.long - v.starts[line] : v.starts[line + 1] - v.starts[line]);
   R.shame(S.game, S.game.tuning.lectureShame);
   // (they sink at his first word, and stay sunk until he has done: the slump the hangman's groan gives them)
-  if (line === 0) for (const id of listeners()) flashPose(id, 'deflated', SECONDS.line * LINES + 0.8);
+  if (line === 0) for (const id of listeners()) flashPose(id, 'deflated', v.long + 0.8);
 }
 
 /** @param {number} dt */
 function update(dt) {
   const v = visit;
   if (!v || v.phase === 'gone') return;
+  // (no period is being played: he holds still, and the music stops)
+  if (!S.running) {
+    music();
+    return;
+  }
   const c = theCast();
   const J = partsOf(c.man).joints;
   v.t += dt;
+  v.clock += dt;
   updateBreach(dt);
   partsOf(c.man).mixer.update(dt);
   // (the walk swings his arms; what else they do is put back to rest here, and done again below)
@@ -288,6 +351,10 @@ function update(dt) {
     // heard, and not seen: it is on the far side of the wall until it is not
     const k = Math.min(1, v.t / SECONDS.coming);
     placeCar(FAR + (ROOM.backZ + CAR.long / 2 - FAR) * k * k, v.t * 14);
+    if (!v.revved && v.t >= SECONDS.coming - SECONDS.revs) {
+      v.revved = true;
+      play('engine', { from: { x: CAR.x, z: ROOM.backZ + 2 } });
+    }
     if (k >= 1) {
       crash();
       next('burst');
@@ -328,9 +395,10 @@ function update(dt) {
       next('lecture');
     }
   } else if (v.phase === 'lecture') {
-    const line = Math.min(LINES - 1, Math.floor(v.t / SECONDS.line));
+    let line = 0;
+    while (line < v.script.length - 1 && v.t >= v.starts[line + 1]) line++;
     if (line >= v.said) say(line);
-    const last = line === LINES - 1;
+    const last = line === v.script.length - 1;
     if (last) {
       // the last of it is for the class, about the teacher: he turns, and points
       face(c.man, player.x, player.z);
@@ -344,7 +412,7 @@ function update(dt) {
       J.UpperArmL.rotation.set(-0.5 - Math.max(0, -beat) * 0.4, 0, 0.3);
       J.LowerArmL.rotation.set(-1.2 + Math.max(0, -beat) * 0.5, 0, 0);
     }
-    if (v.t >= SECONDS.line * LINES) {
+    if (v.t >= v.long) {
       pushLog(t('log.guruDone'));
       setWalking(c.man, true);
       v.path = [{ x: AISLE, z: -4.2 }, { x: AISLE, z: 3.3 }, { ...DOOR_AT }];
@@ -373,6 +441,7 @@ function update(dt) {
     placeCar(PARKED + (FAR - PARKED) * k * k, 25 - k * k * 9 * 3);
     if (k >= 1) leave();
   }
+  music();
 }
 
 // Gone: the car and the man with it. The hole stays.
@@ -384,6 +453,8 @@ function leave() {
   setWalking(c.man, false);
   takeUpRoom(false);
   visit.phase = 'gone';
+  // (what is left of the music dies away in a moment)
+  stopLoop(THEME);
   pushLog(t('log.guruGone'));
 }
 
@@ -392,13 +463,14 @@ function leave() {
 function skip() {
   if (!visit || visit.phase === 'gone') return;
   openBreach(true);
-  for (let line = visit.said; line < LINES; line++) R.shame(S.game, S.game.tuning.lectureShame);
-  visit.said = LINES;
+  for (let line = visit.said; line < visit.script.length; line++) R.shame(S.game, S.game.tuning.lectureShame);
+  visit.said = visit.script.length;
   leave();
 }
 
 function reset() {
   visit = null;
+  stopLoop(THEME);
   takeUpRoom(false);
   resetBreach();
   if (!cast) return;
@@ -424,6 +496,10 @@ export function guruNow() {
   return {
     phase: visit ? visit.phase : null,
     said: visit ? visit.said : 0,
+    script: visit ? visit.script.map((line) => lines(line.key)[line.line]) : [],
+    lecture: visit ? { starts: [...visit.starts], long: visit.long } : null,
+    // the music in the car: where in its recording it is meant to be, and the bar that lands on the wall
+    theme: { at: themeAt(), burst: BURST_AT, start: themeStart(BURST_AT, SECONDS.coming), coming: SECONDS.coming },
     car: c ? { visible: c.car.visible, x: c.car.position.x, z: c.car.position.z, door: c.door.rotation.y } : null,
     man: c ? { visible: c.man.visible, x: c.man.position.x, z: c.man.position.z, yaw: c.man.rotation.y, walking: !!characterData(c.man).walking, arm: partsOf(c.man).joints.UpperArmR.rotation.x } : null,
     footprint: world.boxColliders.includes(footprint) ? { ...footprint } : null,

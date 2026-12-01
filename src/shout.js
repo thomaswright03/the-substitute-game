@@ -58,6 +58,7 @@ const REACTIONS = {
  * @property {number} priority
  * @property {number} [age] seconds it has been up
  * @property {string} [text] the words themselves, for a line that isn't one of the game's own (a reply at the teacher's desk)
+ * @property {number} [hold] seconds it stays up, when that is not the usual (a long line, from somebody who talks slowly)
  * @property {Speaker} [who] the speaker, when it isn't one of the class (a visitor: the phone brought them)
  * @property {number} [bw] the bubble's size, measured the first frame it shows
  * @property {number} [bh]
@@ -170,11 +171,12 @@ export function studentSaysText(id, text, { silent = false } = {}) {
  * @param {Speaker} who
  * @param {string} key the string-table key of the list the line is in
  * @param {number} line
+ * @param {number} [hold] seconds the bubble stays up, if longer than the usual
  */
-export function visitorSays(who, key, line) {
+export function visitorSays(who, key, line, hold) {
   const text = lines(key)[line];
   if (!text) return;
-  shout = { id: who.id, who, key, line, at: S.game.elapsed, priority: 3 };
+  shout = { id: who.id, who, key, line, at: S.game.elapsed, priority: 3, hold };
   writeShout(shout);
   speak(who.id, text, { priority: 3, from: who.head() });
 }
@@ -209,7 +211,7 @@ const anchor = new THREE.Vector3();
 export function updateShout(dt) {
   if (!shout) return;
   shout.age = (shout.age || 0) + dt;
-  if (!S.running || shout.age > SHOUT_SECONDS) {
+  if (!S.running || shout.age > Math.max(SHOUT_SECONDS, shout.hold || 0)) {
     clearShout();
     return;
   }

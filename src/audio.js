@@ -1004,12 +1004,15 @@ export function play(name, { pan = 0, from = null, who = null, ...opts } = {}) {
 
 /**
  * How a loop is heard: how loud (0 is silent), from which side (-1 left to 1 right), and how
- * muffled (everything above `cutoff` Hz is taken off it: a sound heard through a wall).
- * @typedef {{gain: number, pan: number, cutoff: number}} LoopMix
+ * muffled (everything above `cutoff` Hz is taken off it: a sound heard through a wall). With
+ * `at`, a recording is started that many seconds into itself (a piece of music that has to be
+ * at a certain bar at a certain moment), and not just anywhere in it.
+ * @typedef {{gain: number, pan: number, cutoff: number, at?: number}} LoopMix
  */
 /** @typedef {{stop: (at: number) => void, level: GainNode, side: StereoPannerNode | null, muffle: BiquadFilterNode}} LoopNodes */
-/** @type {Map<string, LoopMix & {nodes: LoopNodes | null}>} */
+/** @type {Map<string, LoopMix & {nodes: LoopNodes | null, since?: number}>} (`since`: the audio clock's time at which the loop was at `at`) */
 const loops = new Map();
+const SEEK_SLACK = 0.08; // seconds a loop may be out of place before it is worth moving
 /** @type {Map<AudioBuffer, AudioBuffer>} recordings, made to join up with themselves */
 const joined = new Map();
 const LOOP_SETTLE = 0.12; // seconds for a loop to follow a change
@@ -1070,6 +1073,38 @@ const LOOPS = {
     });
     beat.start();
     return (at) => { for (const node of [beat, ...sources]) node.stop(at); };
+  },
+  // PLACEHOLDER (synthesized: no recording is listed, and this is not the music anybody chose).
+  // What is playing in the motivational speaker's car: a slow minor figure over a held bass, the
+  // same four bars round and round. A recording listed as "guruTheme" in
+  // assets/sfx/manifest.json takes its place.
+  guruTheme(a, dest) {
+    const rate = a.ctx.sampleRate, beat = 60 / 96, bars = 4;
+    const buffer = a.ctx.createBuffer(1, Math.round(rate * beat * 4 * bars), rate);
+    const out = buffer.getChannelData(0);
+    const hz = (/** @type {number} */ midi) => 440 * 2 ** ((midi - 69) / 12);
+    /** @param {number} at @param {number} dur @param {number} freq @param {number} peak @param {number} decay */
+    const note = (at, dur, freq, peak, decay) => {
+      const from = Math.round(at * rate), n = Math.min(out.length - from, Math.round(dur * rate));
+      for (let i = 0; i < n; i++) {
+        const t = i / rate, env = Math.min(1, t / 0.01) * Math.exp(-t * decay) * Math.min(1, (dur - t) / 0.04);
+        const p = 2 * Math.PI * freq * t;
+        out[from + i] += peak * env * (Math.sin(p) + Math.sin(2 * p) / 3 + Math.sin(3 * p) / 5);
+      }
+    };
+    // A minor, F, C, G: the bass held through each bar, and broken chords over it in quavers
+    const figure = [[45, [57, 60, 64]], [41, [57, 60, 65]], [48, [55, 60, 64]], [43, [55, 59, 62]]];
+    figure.forEach(([bass, chord], b) => {
+      const at = b * beat * 4;
+      note(at, beat * 3.9, hz(/** @type {number} */ (bass)), 0.26, 0.5);
+      for (let q = 0; q < 8; q++) note(at + q * beat / 2, beat * 0.48, hz(/** @type {number[]} */ (chord)[[0, 1, 2, 1][q % 4]] + (q >= 4 ? 12 : 0)), 0.1, 5);
+    });
+    const src = a.ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    src.connect(dest);
+    src.start();
+    return (at) => src.stop(at);
   },
   // PLACEHOLDER (synthesized: no recording yet, and this is not a tune anybody chose). A mariachi
   // band: eight bars of a waltz, with a bass on the one, a strum on the two and the three, and a
@@ -1153,7 +1188,7 @@ const LOOPS = {
  * Sets a loop going, if it can be yet. A loop with a recording listed waits for it to be read.
  * @param {Engine} a
  * @param {string} name
- * @param {LoopMix} mix
+ * @param {LoopMix & {since?: number}} mix
  * @returns {LoopNodes | null}
  */
 function startLoop(a, name, mix) {
@@ -1174,11 +1209,25 @@ function startLoop(a, name, mix) {
   } else muffle.connect(level).connect(a.bus);
   if (!buffer) return { stop: LOOPS[sound](a, muffle), level, side, muffle };
   const src = a.ctx.createBufferSource();
-  src.buffer = seamless(a, buffer);
+  // (a piece that is started at a place of its own is played as it was recorded: it is long, and
+  // is not there to go round)
+  src.buffer = mix.at === undefined ? seamless(a, buffer) : buffer;
   src.loop = true;
   src.connect(muffle);
-  src.start(0, Math.random() * src.buffer.duration);
+  // anywhere in it, or where it was asked to be (and has got to since it was asked)
+  const length = src.buffer.duration;
+  const from = mix.at === undefined ? Math.random() * length : loopPlace(a, mix);
+  src.start(0, ((from % length) + length) % length);
   return { stop: (at) => src.stop(at), level, side, muffle };
+}
+
+/**
+ * How far into its recording a loop that was given a place to start from has got.
+ * @param {Engine} a
+ * @param {{at?: number, since?: number}} loop
+ */
+function loopPlace(a, loop) {
+  return (loop.at || 0) + (loop.since === undefined ? 0 : a.ctx.currentTime - loop.since);
 }
 
 /**
@@ -1188,10 +1237,18 @@ function startLoop(a, name, mix) {
  * @param {LoopMix} mix
  */
 export function setLoop(name, mix) {
-  const loop = loops.get(name) || { gain: 0, pan: 0, cutoff: 20000, nodes: null };
-  loops.set(name, Object.assign(loop, mix));
+  const known = loops.get(name);
+  const loop = known || { gain: 0, pan: 0, cutoff: 20000, nodes: null };
+  // (where it starts from is said once, when it is first asked for: after that it plays on)
+  const { at, ...rest } = mix;
+  loops.set(name, Object.assign(loop, rest));
   const a = engine;
+  if (!known && at !== undefined) {
+    loop.at = at;
+    if (a) loop.since = a.ctx.currentTime;
+  }
   if (!a || !sounding(a)) return;
+  if (loop.at !== undefined && loop.since === undefined) loop.since = a.ctx.currentTime;
   if (!loop.nodes && loop.gain > 0) loop.nodes = startLoop(a, name, loop);
   if (!loop.nodes) return;
   const now = a.ctx.currentTime;
@@ -1211,10 +1268,32 @@ export function stopLoop(name) {
   loop.nodes.stop(now + LOOP_SETTLE * 6);
 }
 
+/**
+ * Moves a loop that is a recording to a point in it, now: a piece of music that must be at a
+ * certain bar at this moment. It is left alone if it is there already, near enough.
+ * @param {string} name
+ * @param {number} seconds into the recording
+ */
+export function seekLoop(name, seconds) {
+  const loop = loops.get(name);
+  if (!loop) return;
+  const a = engine;
+  const out = a && loop.since !== undefined ? Math.abs(loopPlace(a, loop) - seconds) : Infinity;
+  loop.at = seconds;
+  loop.since = a ? a.ctx.currentTime : undefined;
+  // (a synthesized loop has no place in it to move to)
+  if (!a || !loop.nodes || out < SEEK_SLACK || !(recorded.get(name.split('#')[0]) || []).some((take) => take.buffer)) return;
+  const now = a.ctx.currentTime;
+  loop.nodes.level.gain.setTargetAtTime(0, now, 0.01);
+  loop.nodes.stop(now + 0.06);
+  loop.nodes = sounding(a) && loop.gain > 0 ? startLoop(a, name, loop) : null;
+  if (loop.nodes) loop.nodes.level.gain.setTargetAtTime(loop.gain, now, 0.02);
+}
+
 /** What a loop is doing (for tests and diagnostics): null when nobody has asked for it. @param {string} name */
 export function loopNow(name) {
   const loop = loops.get(name);
-  return loop ? { gain: loop.gain, pan: loop.pan, cutoff: loop.cutoff, sounding: !!loop.nodes } : null;
+  return loop ? { gain: loop.gain, pan: loop.pan, cutoff: loop.cutoff, sounding: !!loop.nodes, at: loop.at ?? null } : null;
 }
 
 /* ---------------- recorded lines ---------------- */

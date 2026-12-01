@@ -4,14 +4,27 @@ import { activate, fakeSpeech, freezeRandomness, hooks, lastLog, openGame, start
 // Line 1 of the phone (src/guru.js): the motivational speaker, his supercar, and the hole it
 // leaves in the back wall (src/breach.js).
 
-const LINES = [
-  'Listen up. Look around you. Every single one of you is broke.',
-  'I came here in a supercar. You came here on a bus.',
-  'You are in third period. Where is your second income?',
-  'Winners are up at four. You people are asleep at your desks.',
-  'So clean up your act. Starting now.',
-  'Or you will end up like that: a lazy-ass substitute with no money and no women.',
+// His script (the owner's): always the opener; then three from the pool, drawn afresh each visit;
+// then "So fix your lives"; then the closer, said pointing at the teacher.
+const OPEN = 'Listen up. Look around you. Every single one of you is financially pathetic.';
+const POOL = [
+  'I arrived here in a $400,000 supercar. You arrived here in a vehicle that stops every 200 feet to pick up strangers.',
+  'It’s third period. Three hours into the day. And not one of you has closed a business deal. Disgusting.',
+  'Winners wake up at 4 AM. Champions take ice baths. You lot can’t even stay awake through algebra.',
+  'Your father has a job. Your grandfather had a job. And somehow you’ve managed to inherit absolutely none of their ambition.',
+  'You have 17 missing assignments. I have 17 businesses. We are not the same.',
+  'You ask your mother for money. I ask my accountant why there is only 8 million in my account.',
+  'The only thing you’re grinding is your pencil against that worksheet.',
+  'You think you’re tired? I’ve been awake for 38 hours negotiating with billionaires.',
+  'Your teacher says you have potential. Potential is what poor people call excuses.',
+  'I don’t believe in homework. I believe in home ownership.',
+  'Look at this classroom. Not one person here looks like they’ve ever had a tax attorney.',
 ];
+const FIX = 'So fix your lives. Starting now. Delete TikTok. Fire your parents. Buy a Lamborghini.';
+const CLOSE = 'Because if you don’t, you’ll end up exactly like that man over there. A substitute teacher. No Bugatti. No business empire. No women. And worst of all... hourly wages.';
+// the music in his car: how it is heard from the corridor, at its top, and under his voice
+const MUSIC = { outside: 0.11, muffled: 520, top: 0.85, under: 0.17, clear: 20000 };
+const theme = (page) => hooks(page, (s) => ({ loop: s.loop('guruTheme'), at: s.guru().theme.at, phase: s.guru().phase }));
 
 async function begin(page) {
   await fakeSpeech(page);
@@ -60,8 +73,22 @@ test('line 1: a supercar comes through the back wall, the motivational speaker l
   await actingUp(page, 'steve', 90);
   await actingUp(page, 'hughJass', 50);
   await actingUp(page, 'benDover', 20);
-  expect(await hooks(page, (s) => ({ phase: s.guru().phase, open: s.breach().open, visit: s.game.phone.visit, engine: s.audio.cues().includes('engine') })))
-    .toEqual({ phase: 'coming', open: false, visit: 1, engine: true });
+  expect(await hooks(page, (s) => ({ phase: s.guru().phase, open: s.breach().open, visit: s.game.phone.visit })))
+    .toEqual({ phase: 'coming', open: false, visit: 1 });
+  // his music is heard before he is seen: quiet and muffled, as the crowd is through shut windows,
+  // and started far enough into the recording for its fiftieth second to arrive with the car
+  const far = await theme(page);
+  expect(far.loop).toMatchObject({ cutoff: MUSIC.muffled, at: 44 });
+  expect(far.loop.gain).toBeCloseTo(MUSIC.outside / 2, 5);
+  expect(far.at).toBe(44);
+  expect(await hooks(page, (s) => s.guru().theme)).toMatchObject({ burst: 50, start: 44, coming: 6 });
+  await hooks(page, (s) => s.runVisit((t) => t >= 3));
+  const nearer = await theme(page);
+  expect(nearer.phase).toBe('coming');
+  expect(nearer.loop.cutoff).toBe(MUSIC.muffled);
+  expect(nearer.loop.gain).toBeGreaterThan(far.loop.gain);
+  expect(nearer.loop.gain).toBeLessThanOrEqual(MUSIC.outside);
+  expect(nearer.at).toBeCloseTo(47, 1);
 
   // through the wall
   await until(page, { phase: 'burst' });
@@ -71,7 +98,11 @@ test('line 1: a supercar comes through the back wall, the motivational speaker l
     rubble: s.scene.getObjectByName('breach').visible, car: s.guru().car,
   }));
   expect(burst.breach.open).toBe(true);
-  expect(burst.cues).toEqual(expect.arrayContaining(['crash', 'glass']));
+  expect(burst.cues).toEqual(expect.arrayContaining(['engine', 'crash', 'glass']));
+  // the wall goes, and the music with it: unmuffled, at its top, at the fiftieth second of the recording
+  const hit = await theme(page);
+  expect(hit.loop).toMatchObject({ gain: MUSIC.top, cutoff: MUSIC.clear, at: 50 });
+  expect(Math.abs(hit.at - 50)).toBeLessThan(0.051);
   expect(burst).toMatchObject({ wall: 'ShapeGeometry', trim: false, rubble: true });
   expect(burst.car.visible).toBe(true);
 
@@ -86,6 +117,8 @@ test('line 1: a supercar comes through the back wall, the motivational speaker l
 
   // he gets out, and walks to the front of the class
   await until(page, { phase: 'walkIn' });
+  // (the music is still at its top while he walks up the room)
+  expect((await theme(page)).loop).toMatchObject({ gain: MUSIC.top, cutoff: MUSIC.clear });
   await expect(lastLog(page)).toHaveText('The motivational speaker gets out, and takes the room in. He is not impressed.');
   expect(await hooks(page, (s) => s.guru().man)).toMatchObject({ visible: true, walking: true });
   await until(page, { phase: 'lecture' });
@@ -95,6 +128,12 @@ test('line 1: a supercar comes through the back wall, the motivational speaker l
 
   // six lines, each one said aloud in a bubble over his head, each one taking the class down a peg
   const shame = await hooks(page, (s) => s.tuning.lectureShame);
+  const script = await hooks(page, (s) => s.guru().script);
+  expect(script).toHaveLength(6);
+  expect([script[0], script[4], script[5]]).toEqual([OPEN, FIX, CLOSE]);
+  for (const line of script.slice(1, 4)) expect(POOL).toContain(line);
+  expect(new Set(script.slice(1, 4)).size).toBe(3);
+  const LINES = script;
   for (let i = 0; i < LINES.length; i++) {
     await until(page, { said: i + 1 });
     const now = await hooks(page, (s) => ({
@@ -106,7 +145,11 @@ test('line 1: a supercar comes through the back wall, the motivational speaker l
     expect(now.said).toEqual(LINES.slice(0, i + 1));
     expect(now.steve).toBeCloseTo(90 - shame * (i + 1), 5);
     expect(now.g.phase).toBe('lecture');
+    // under his voice the music is much quieter, and still there
+    const under = await theme(page);
+    expect(under.loop).toMatchObject({ gain: MUSIC.under, cutoff: MUSIC.clear });
   }
+  expect(MUSIC.under / MUSIC.top).toBeCloseTo(0.2, 5);
   expect(await page.evaluate(() => window.__said.map((u) => u.text))).toEqual(expect.arrayContaining(LINES));
   expect(await hooks(page, (s) => ['hughJass', 'benDover'].map((id) => s.game.students[id].active))).toEqual([false, false]);
   // the class has sunk: heads down
@@ -121,9 +164,23 @@ test('line 1: a supercar comes through the back wall, the motivational speaker l
   // then back to the car, and out backwards through the hole
   await until(page, { phase: 'walkOut' });
   await expect(lastLog(page)).toHaveText('He has said his piece. The class has gone very quiet.');
+  // he has done talking: the music is back at its top
+  expect((await theme(page)).loop).toMatchObject({ gain: MUSIC.top, cutoff: MUSIC.clear });
   await until(page, { phase: 'away' });
   expect(await hooks(page, (s) => s.guru())).toMatchObject({ man: { visible: false }, footprint: null });
+  // ...and it goes with the car: fainter as it backs away, through the wall again, and then gone
+  await hooks(page, (s) => s.runVisit((t) => t >= 0.6));
+  const going = await theme(page);
+  expect(going.phase).toBe('away');
+  expect(going.loop.gain).toBeLessThan(MUSIC.top * 0.8);
+  expect(going.loop.gain).toBeGreaterThan(0);
+  expect(going.loop.cutoff).toBeLessThan(MUSIC.clear / 2);
+  await hooks(page, (s) => s.runVisit((t) => t >= 1.2));
+  const fainter = await theme(page);
+  expect(fainter.loop.gain).toBeLessThan(going.loop.gain / 2);
+  expect(fainter.loop.cutoff).toBe(MUSIC.muffled);
   await hooks(page, (s) => s.runVisit());
+  expect((await theme(page)).loop).toBe(null);
   await expect(lastLog(page)).toHaveText('The motivational speaker reverses out the way he came in. The hole stays.');
   const after = await hooks(page, (s) => ({ g: s.guru(), breach: s.breach(), phone: s.game.phone, wall: s.scene.getObjectByName('wallBack').geometry.type, rubble: s.scene.getObjectByName('breach').visible }));
   expect(after.g).toMatchObject({ phase: 'gone', said: 6, car: { visible: false }, man: { visible: false }, footprint: null });
@@ -155,6 +212,7 @@ test('nobody is under the car when it stops, and a lecture cut short still count
 
   // two lines in, the teacher has heard enough
   await until(page, { said: 2 });
+  expect(await hooks(page, (s) => s.loop('guruTheme').gain)).toBe(MUSIC.under);
   const shame = await hooks(page, (s) => s.tuning.lectureShame);
   expect(await hooks(page, (s) => s.game.students.steve.escalation)).toBeCloseTo(95 - 2 * shame, 5);
   await page.keyboard.press('n');
@@ -164,4 +222,6 @@ test('nobody is under the car when it stops, and a lecture cut short still count
   expect(cut.breach).toMatchObject({ open: true, settled: true });
   expect(cut.phone).toEqual({ called: [1], ringing: null, visit: null });
   expect(cut.steve).toBeCloseTo(95 - 6 * shame, 5);
+  // (and what was left of his music is on its way out with him)
+  expect(await hooks(page, (s) => s.loop('guruTheme'))).toBe(null);
 });

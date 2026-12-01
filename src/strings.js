@@ -484,14 +484,24 @@ const EN = {
   },
   // the motivational speaker (guru.js): his lecture, line by line
   guru: {
-    lines: [
-      'Listen up. Look around you. Every single one of you is broke.',
-      'I came here in a supercar. You came here on a bus.',
-      'You are in third period. Where is your second income?',
-      'Winners are up at four. You people are asleep at your desks.',
-      'So clean up your act. Starting now.',
-      'Or you will end up like that: a lazy-ass substitute with no money and no women.',
+    // (the owner's script, word for word: always `open` first; then three of `pool`, drawn afresh
+    // each visit; then `fix`; then `close`, said pointing at the teacher)
+    open: ['Listen up. Look around you. Every single one of you is financially pathetic.'],
+    pool: [
+      'I arrived here in a $400,000 supercar. You arrived here in a vehicle that stops every 200 feet to pick up strangers.',
+      'It’s third period. Three hours into the day. And not one of you has closed a business deal. Disgusting.',
+      'Winners wake up at 4 AM. Champions take ice baths. You lot can’t even stay awake through algebra.',
+      'Your father has a job. Your grandfather had a job. And somehow you’ve managed to inherit absolutely none of their ambition.',
+      'You have 17 missing assignments. I have 17 businesses. We are not the same.',
+      'You ask your mother for money. I ask my accountant why there is only 8 million in my account.',
+      'The only thing you’re grinding is your pencil against that worksheet.',
+      'You think you’re tired? I’ve been awake for 38 hours negotiating with billionaires.',
+      'Your teacher says you have potential. Potential is what poor people call excuses.',
+      'I don’t believe in homework. I believe in home ownership.',
+      'Look at this classroom. Not one person here looks like they’ve ever had a tax attorney.',
     ],
+    fix: ['So fix your lives. Starting now. Delete TikTok. Fire your parents. Buy a Lamborghini.'],
+    close: ['Because if you don’t, you’ll end up exactly like that man over there. A substitute teacher. No Bugatti. No business empire. No women. And worst of all... hourly wages.'],
   },
   // "Order food" (fiesta.js): who speaks, and the little they say
   fiesta: {

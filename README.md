@@ -157,10 +157,14 @@ with N. Four lines are labelled so far (*Motivational speaker*, *Order food*, *C
 *Hypnotist*); the other two are out of order.
 - *Motivational speaker* (1): a supercar comes through the back wall, between the emergency
   panel and the bookshelf, and stops among the rubble. A bald man in sunglasses, with a cigar,
-  gets out, walks to the front and tells the class in six short lines how broke they are and
-  where they are headed; the last one he says pointing at you. Every line takes 14% off
-  everybody who is acting up, and the class slumps in its seats for as long as he talks. Then
-  he reverses out. The hole in the wall, and the rubble, stay for the rest of the period.
+  gets out, walks to the front and tells the class in six lines how financially pathetic they
+  are: always the same opener, then three lines drawn afresh each visit from a pool of eleven,
+  then "So fix your lives...", and last "Because if you don't...", said pointing at you. Every
+  line takes 14% off everybody who is acting up, and the class slumps in its seats for as long
+  as he talks. Then he reverses out. The hole in the wall, and the rubble, stay for the rest of
+  the period. His car has music on: heard from the corridor first, quiet and muffled; at its top
+  the instant the wall goes; a fifth of that under his voice; back up when he has done; and
+  fading with the car as it backs out of sight.
 - *Order food* (2): what turns up for one phone call. At once a mariachi band (trumpet, violin,
   guitar, guitarrón) comes in at the door, playing, and lines up along the wall by the cubbies;
   three caterers carry tables in over their heads and lay a whole Mexican buffet along the
