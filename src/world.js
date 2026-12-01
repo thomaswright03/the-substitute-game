@@ -330,15 +330,16 @@ function placeInSeat(group, seat) {
 // plays at the same speed at any frame rate, and it stands still while the game is paused.
 let animT = 0;
 
-/** @type {Record<string, {kind: PoseState['kind'], from: number, until: number}>} a short pose, by student id */
+/** @type {Record<string, {kind: PoseState['kind'], from: number, until: number, side: number, beat: number}>} a short pose, by student id */
 const flashPoses = {};
 /**
  * @param {string} id
  * @param {PoseState['kind']} kind
  * @param {number} seconds
+ * @param {{side?: number, beat?: number}} [how] for the class's reactions at hangman (reactions.js): which way, and on what beat
  */
-export function flashPose(id, kind, seconds) {
-  flashPoses[id] = { kind, from: animT, until: animT + seconds };
+export function flashPose(id, kind, seconds, how = {}) {
+  flashPoses[id] = { kind, from: animT, until: animT + seconds, side: how.side || 0, beat: how.beat || 0 };
 }
 
 export function resetStudentVisuals() {
@@ -386,6 +387,7 @@ function pose(kind, type = null, argueReady = false, age = 0, span = 0) {
   poseState.argueReady = argueReady;
   poseState.age = age;
   poseState.span = span;
+  poseState.side = poseState.beat = 0;
   return poseState;
 }
 
@@ -400,7 +402,12 @@ const THROW_THROUGH = 0.5; // seconds the throwing arm takes to come through and
 function poseStateFor(s, st, now) {
   const game = S.game;
   const f = flashPoses[s.id];
-  if (f && now < f.until) return pose(f.kind, null, false, now - f.from, f.until - f.from);
+  if (f && now < f.until) {
+    const flash = pose(f.kind, null, false, now - f.from, f.until - f.from);
+    flash.side = f.side;
+    flash.beat = f.beat;
+    return flash;
+  }
   if (game.throw && game.throw.id === s.id) {
     // leaning back and winding up (0 to 1), then the arm coming through as it leaves the hand
     const th = game.throw;

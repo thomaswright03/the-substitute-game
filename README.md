@@ -141,6 +141,18 @@ say out loud: the sheet on your desk has a name on it that should never be menti
 is wanted for it: it will not start while anybody still in the room is acting up or out of their
 seat. Settle them, say "Steve, come on up", and sit down at your desk to watch.
 
+**Hangman with the class** comes after the solo (or straight after attendance, when there is no
+Steve to give one): type a word, draw it up at the chalkboard, and call on the hands that go up.
+The class takes every turn of it to heart. A right letter gets a quick cheer and a little
+celebration each (a fist pump, a bounce in the seat, a clap). When they get the word they are
+out of their seats, arms up and jumping, a few of them high-fiving the neighbour beside them,
+and the board throws confetti for as long as the cheer lasts. A wrong letter gets a groan and a
+slump (a head down on the desk, a face in a hand, arms thrown up at the ceiling), and when the
+man is hanged they go down for a good deal longer, somebody throws their pencil at the desk,
+and a trombone has the last word. Students who are not playing (gone, acting up, in the timeout
+corner) take no part. On a device that asks for less motion, nobody leaves their seat and
+there is no confetti: hands go up instead.
+
 **A word at your desk.** Look at the chair behind the teacher's desk and press E to sit down.
 From the chair, say a student's name (or, without a microphone, look at a student and press Q)
 and they walk up to the front and stand at your desk. "Go sit down" (without a microphone, Q
@@ -337,6 +349,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/hud.js`, `src/dialogs.js`, `src/sheets.js`, `src/rollcall.js` | HUD, log, prompts and buttons; modal dialogs and focus; the sheets that open over the start and pause screens (how to play, settings, Voice studio); roll-call bubble and arrow |
 | `src/seating.js`, `src/discipline.js`, `src/principal.js`, `src/effects.js` | Seating chart, discipline menu, the principal's visit, hit / zap / throw effects |
 | `src/monster.js`, `src/pet.js` | The class pet: its tank, what it looks like, feeding it, the glass going and what it does loose; and the sums of it (how big it is, how fast, who it goes for), which run without a room to draw |
+| `src/hangman.js`, `src/gallows.js`, `src/reactions.js`, `src/confetti.js` | Hangman with the class: the word, the board and the hands that go up; the rules of the game itself; how the class takes each turn (who does which pose and when, how a jump goes, where each piece of confetti is: no drawing, so it can be tested alone); and the confetti off the board |
 | `src/flight.js` | What the teacher throws: where the crosshair sends it, its flight under gravity, what it bounces off, where it stops and who it hits on the way |
 | `src/events.js`, `src/round.js`, `src/session.js`, `src/dom.js` | Rule events to log lines and effects; starting, pausing and ending a round; shared UI state; the page elements the game drives |
 | `src/bus.js`, `src/pointer.js`, `src/log.js` | The small event bus that keeps the UI modules free of import cycles (`npm run lint` checks for cycles); pointer lock; the play log |
