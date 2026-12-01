@@ -3,6 +3,8 @@
   "entry": [
     "src/main.js",
     "src/boot.js",
+    "desktop/main.mjs",
+    "desktop/preload.cjs",
     "scripts/*.mjs",
     "scripts/service-worker.js",
     "test/unit/**/*.test.js",
@@ -10,6 +12,7 @@
   ],
   "project": [
     "src/**/*.js",
+    "desktop/**/*.{mjs,cjs}",
     "scripts/**/*.{js,mjs}",
     "test/**/*.js",
     "types/**/*.d.ts",

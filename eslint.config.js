@@ -23,12 +23,17 @@ export default [
     languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.serviceworker } },
   },
   {
-    files: ['scripts/**/*.mjs', 'test/**/*.js', 'playwright.config.js', 'eslint.config.js'],
+    files: ['scripts/**/*.mjs', 'desktop/**/*.mjs', 'test/**/*.js', 'playwright.config.js', 'eslint.config.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',
       globals: { ...globals.node },
     },
+  },
+  {
+    // the desktop application's preload script: Electron runs it as CommonJS
+    files: ['desktop/**/*.cjs'],
+    languageOptions: { ecmaVersion: 2022, sourceType: 'commonjs', globals: { ...globals.node, ...globals.browser } },
   },
   {
     files: ['test/e2e/**/*.js'],
