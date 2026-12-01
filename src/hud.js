@@ -10,6 +10,7 @@ import { project, world } from './world.js';
 import { characterData } from './characters.js';
 import { canThrow, currentContext, disciplineAction, inSlapRange, peltAction, primaryAction, slapAction } from './aim.js';
 import { thrownAt } from './effects.js';
+import { tripleTAbout } from './triplet.js';
 import { calling, callsByVoice, startCalling, stopCalling } from './call.js';
 import { toggleSeatChart } from './seating.js';
 import { alarmState } from './alarm.js';
@@ -299,6 +300,8 @@ export function updatePromptAndActions() {
   // what is carried can be thrown wherever the teacher is looking: at the student the crosshair is on, if it is on one
   const thrown = canThrow() ? R.nextThrown(game) : null;
   const thrownTo = thrown ? thrownAt() : null;
+  // (with a certain visitor in the room the crosshair is back for as long as there is something to throw at him)
+  el.stage.classList.toggle('throwBack', !!thrown && tripleTAbout());
   if (samePromptInputs(ctx, game, canAsk, thrown ? thrown + '>' + thrownTo : '')) return;
   /** @type {{key: string | null, text: string}[]} */
   const parts = [];

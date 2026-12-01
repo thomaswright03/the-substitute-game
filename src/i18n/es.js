@@ -679,6 +679,7 @@ export default {
     slapFumes: '{name} ni siquiera estaba haciendo nada y está furioso.',
     pelt: 'Le lanzas {item} a {name}. ¡Toc!',
     thrownMissed: 'Lanzas {item}. No le da a nadie y se queda donde cae.',
+    peltTripleT: 'Le das a Triple T con {item}. Rebota en él. Se tambalea, se gira y te mira.',
     peltFumes: '{name} ni siquiera estaba haciendo nada y no está contento.',
     pickedUp: 'Recoges {item}. Guárdalo para devolverlo.',
     sheetPicked: 'Coges la hoja de asistencia. Hora de pasar lista.',

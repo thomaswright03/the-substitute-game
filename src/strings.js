@@ -708,6 +708,7 @@ const EN = {
     slapFumes: '{name} wasn’t even doing anything and is furious.',
     pelt: 'You pelt {name} with {item}. Bonk!',
     thrownMissed: 'You throw {item}. It hits nobody, and lies where it lands.',
+    peltTripleT: 'You hit Triple T with {item}. It bounces off him. He rocks back, turns, and looks at you.',
     peltFumes: '{name} wasn’t even doing anything and is not happy.',
     pickedUp: 'You pick up {item}. Keep it to throw back.',
     sheetPicked: 'You pick up the attendance sheet. Time to call the names.',
