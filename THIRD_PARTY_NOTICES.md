@@ -167,6 +167,12 @@ not recorded here).
 - `petBite.mp3`: "Cartoon Chomp with Splat and Swallow Sound Effect", supplied by the game's
   owner. The silence before and after it cut off, faded at its end and saved in mono.
 
+The band that comes with the food order, supplied by the game's owner on 2026-11-30.
+
+- `mariachi.mp3`: "Classic Mariachi" by Jimena Contreras, from a file labelled "No Copyright Music"
+  (its source page and licence are not recorded here; to be confirmed before the game is sold).
+  The first 82 seconds, made quieter, faded at the end and saved in mono.
+
 ## Removed: expressive face model (`assets/face.glb`) — licence unknown
 
 An earlier version of this repository (root commit `43e1b65`, still in git history) contained
