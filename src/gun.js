@@ -34,6 +34,7 @@ import { GUNMAN_VOICE, gunmanLines } from './clips.js';
 import { characterData } from './characters.js';
 import { play } from './audio.js';
 import { $ } from './dom.js';
+import { canvasTexture } from './textures.js';
 import { pushLog } from './log.js';
 import { t } from './strings.js';
 import { emit } from './bus.js';
@@ -95,6 +96,85 @@ let made = null;
 let volleys = newVolleys();
 const tmp = new THREE.Vector3(), sill = new THREE.Vector3();
 
+/* ---------------- what is written on it ---------------- */
+
+// NOT A GUN, stencilled along the slide in pale paint: on both sides, each the right way round
+// for whoever is looking at that side, and along the top, where the teacher holding it looks
+// down on it. One small drawing, shared by every pistol there is (his, the teacher's, and the
+// one that is thrown). It is lettering on the thing itself, like a maker's mark, and so it is
+// the same words in every language.
+const WORDS = 'NOT A GUN';
+const LABEL = 'gunLabel';
+const PAINT = '#ece5cf';
+/** @type {THREE.MeshStandardMaterial | null} */
+let lettering = null;
+
+/** The paint, drawn once. */
+function letteringPaint() {
+  if (lettering) return lettering;
+  const map = canvasTexture((ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = PAINT;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    // (as big as fits: the words fill the slide from end to end)
+    let size = Math.round(h * 0.92);
+    const font = () => `900 ${size}px "Arial Narrow", "Helvetica Neue", Arial, sans-serif`;
+    ctx.font = font();
+    const margin = w * 0.03;
+    while (size > 8 && ctx.measureText(WORDS).width > w - margin * 2) {
+      size -= 2;
+      ctx.font = font();
+    }
+    let x = (w - ctx.measureText(WORDS).width) / 2;
+    const y = h * 0.54;
+    /** @type {{letter: string, x: number, wide: number, top: number, tall: number}[]} where each letter is, for the stencil's bridges */
+    const drawn = [];
+    for (const letter of WORDS) {
+      const box = ctx.measureText(letter);
+      ctx.fillText(letter, x, y);
+      if (letter !== ' ') drawn.push({ letter, x, wide: box.width, top: y - box.actualBoundingBoxAscent, tall: box.actualBoundingBoxAscent + box.actualBoundingBoxDescent });
+      x += box.width;
+    }
+    // a stencil holds its letters together with bridges: a thin gap down the middle of each
+    // (a T's is across its stem, under the bar: down the middle there would be no stem left)
+    ctx.globalCompositeOperation = 'destination-out';
+    for (const d of drawn) {
+      if (d.letter === 'T') ctx.fillRect(d.x, d.top + d.tall * 0.24, d.wide, d.tall * 0.08);
+      else ctx.fillRect(d.x + d.wide / 2 - size * 0.03, 0, size * 0.06, h);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }, 512, 96);
+  map.userData.words = WORDS;
+  lettering = new THREE.MeshStandardMaterial({ map, transparent: true, alphaTest: 0.35, roughness: 0.85, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  return lettering;
+}
+
+/**
+ * Letters a pistol's slide (a box `wide` by `high` by `long`, its middle at y, z).
+ * @param {THREE.Group} g the pistol
+ * @param {number} wide @param {number} high @param {number} long @param {number} y @param {number} z
+ */
+function letter(g, wide, high, long, y, z) {
+  const paint = letteringPaint();
+  const clear = 0.0006; // metres off the steel
+  /** @param {number} tall @param {number} px @param {number} py @param {number} turn @param {number} tip */
+  const face = (tall, px, py, turn, tip) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(long * 0.94, tall), paint);
+    m.name = LABEL;
+    m.rotation.order = 'YXZ';
+    m.rotation.set(tip, turn, 0);
+    m.position.set(px, py, z);
+    g.add(m);
+  };
+  // the side on the left of whoever holds it: read from in front of that side, muzzle on the left
+  face(high * 0.8, -wide / 2 - clear, y, -Math.PI / 2, 0);
+  // the other side: turned to face the other way, so it reads left to right from there too
+  face(high * 0.8, wide / 2 + clear, y, Math.PI / 2, 0);
+  // the top, read from the left: where the eyes of whoever holds it in their right hand are
+  face(wide * 0.86, 0, y + high / 2 + clear, -Math.PI / 2, -Math.PI / 2);
+}
+
 /** A pistol, life size: its grip at the origin going down, its barrel pointing down -z. */
 function pistol() {
   const steel = new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: 0.35, metalness: 0.75 });
@@ -108,6 +188,7 @@ function pistol() {
     return m;
   };
   part(0.03, 0.042, 0.2, steel, 0, 0.045, -0.055); // the slide
+  letter(g, 0.03, 0.042, 0.2, 0.045, -0.055);
   part(0.026, 0.02, 0.15, steel, 0, 0.015, -0.07); // the frame under it
   part(0.03, 0.115, 0.045, grip, 0, -0.045, 0.02).rotation.x = -0.22; // the grip
   part(0.008, 0.035, 0.05, steel, 0, -0.012, -0.03); // the trigger guard
