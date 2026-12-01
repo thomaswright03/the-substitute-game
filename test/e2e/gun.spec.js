@@ -313,7 +313,8 @@ test('with a microphone the words do it: “Can I have that?” or “Give me th
   await expect(page.locator('#log')).not.toContainText('nobody’s name');
   await play(page, 4);
   expect(await gun(page)).toMatchObject({ where: 'held', held: true, inHand: true, rounds: 6, reloads: 1 });
-  await expect(lastLog(page)).toHaveText('He hands it back loaded: 6 rounds.');
+  // (in the log, if not its last line: with his window open a man may have read his sign out since)
+  await expect(page.locator('#log')).toContainText('He hands it back loaded: 6 rounds.');
   expect((await hooks(page, (s) => s.audio.cues())).filter((cue) => cue === 'gunClick')).toHaveLength(2);
 });
 
@@ -400,7 +401,8 @@ test('asked for more bullets at his window, the man outside reloads the pistol: 
   await play(page, 2.5);
   expect(await state()).toMatchObject({ where: 'held', held: true, inHand: true, away: false, rounds: 6, reloads: 1, outside: false, canReload: false });
   expect(await clicks()).toBe(quiet + 4);
-  await expect(lastLog(page)).toHaveText('He hands it back loaded: 6 rounds.');
+  // (in the log, if not its last line: with his window open a man may have read his sign out since)
+  await expect(page.locator('#log')).toContainText('He hands it back loaded: 6 rounds.');
   await expect(page.locator('#handRight')).toContainText('Pistol 6/6');
   expect(await pips(page)).toMatchObject({ count: '6/6', spent: 0 });
   await expect(page.locator('#actFire')).toHaveText('XFire');
@@ -476,6 +478,93 @@ test('what the man with the pistol says is played from his own recordings where 
   // the browser's voice has said none of it
   const aloud = await page.evaluate(() => window.__said.map((u) => u.text));
   expect(aloud.filter((text) => [...SURE, ...RELOAD].includes(text))).toEqual([]);
+});
+
+test('NOT A GUN is lettered on the pistol: on his, on the one in the teacher’s hand and on the one that is thrown, all from the one drawing', async ({ page }) => {
+  test.slow();
+  await openGame(page);
+  await startRound(page);
+  await quietClass(page);
+  // Every lettered face there is to be found, with the pistol it is on and which way it faces and reads (in that pistol's own terms).
+  const labels = () => hooks(page, (s) => {
+    const found = [], seen = new Set();
+    const round = (v) => v.toArray().map((n) => Math.round(n * 1000) / 1000 + 0);
+    for (const root of [s.scene, s.camera]) {
+      root.traverse((o) => {
+        if (o.name !== 'gunLabel' || seen.has(o.uuid)) return;
+        seen.add(o.uuid);
+        let shown = true;
+        for (let p = o; p; p = p.parent) shown = shown && p.visible;
+        const out = o.position.clone().set(0, 0, 1).applyQuaternion(o.quaternion);
+        const along = o.position.clone().set(1, 0, 0).applyQuaternion(o.quaternion);
+        const image = o.material.map.image;
+        const pixels = image.getContext('2d').getImageData(0, 0, image.width, image.height).data;
+        let painted = 0;
+        for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 128) painted++;
+        found.push({
+          pistol: o.parent.uuid, map: o.material.map.uuid, material: o.material.uuid, words: o.material.map.userData.words, shown,
+          faces: round(out), reads: round(along), mirrored: o.scale.x < 0 || o.scale.y < 0 || o.material.side !== 0,
+          at: round(o.position), long: o.geometry.parameters.width, painted: painted / (image.width * image.height),
+        });
+      });
+    }
+    return found;
+  });
+  // A pistol's three faces: each side reading left to right for whoever looks at that side
+  // (the muzzle is down -z), and the top, read from the left of whoever holds it.
+  const lettered = (faces) => {
+    expect(faces).toHaveLength(3);
+    const byFace = Object.fromEntries(faces.map((f) => [f.faces.join(','), f]));
+    expect(byFace['-1,0,0'].reads).toEqual([0, 0, 1]);
+    expect(byFace['1,0,0'].reads).toEqual([0, 0, -1]);
+    expect(byFace['0,1,0'].reads).toEqual([0, 0, 1]);
+    for (const face of faces) {
+      expect(face.words).toBe('NOT A GUN');
+      expect(face.mirrored).toBe(false);
+      // along the slide (0.2 m long, its middle 0.055 m ahead of the grip), and nearly all of its length
+      expect(face.long).toBeGreaterThan(0.18);
+      expect(face.long).toBeLessThanOrEqual(0.2);
+      expect(face.at[2]).toBeCloseTo(-0.055, 3);
+      // ...and there is paint on it, with the steel showing through between the letters
+      expect(face.painted).toBeGreaterThan(0.12);
+      expect(face.painted).toBeLessThan(0.7);
+    }
+  };
+
+  // before anybody asks: the one in his fist outside
+  const outside = await labels();
+  lettered(outside);
+  expect(outside.every((f) => f.shown)).toBe(true);
+  const his = outside[0].pistol;
+  expect(new Set(outside.map((f) => f.pistol)).size).toBe(1);
+
+  // handed in: the one in the teacher's hand has it too
+  await atTheWindow(page);
+  await page.keyboard.press('e');
+  await play(page, 1);
+  await page.keyboard.press('q');
+  await play(page, 2.5);
+  expect(await gun(page)).toMatchObject({ where: 'held', inHand: true, rounds: 6 });
+  const held = (await labels()).filter((f) => f.pistol !== his);
+  lettered(held);
+  expect(held.every((f) => f.shown)).toBe(true);
+  const mine = held[0].pistol;
+  await expect(page.locator('#handRight')).toContainText('Pistol 6/6');
+
+  // thrown: what flies and lies on the floor is lettered as well
+  await hooks(page, async (s) => { s.lookAt(0, 0.4, 3, 0, -3); await s.advance(100); });
+  await page.keyboard.press('t');
+  await play(page, 2);
+  expect((await gun(page)).where).toBe('thrown');
+  const thrown = (await labels()).filter((f) => f.pistol !== his && f.pistol !== mine);
+  lettered(thrown);
+  expect(thrown.every((f) => f.shown)).toBe(true);
+
+  // every one of them is the one drawing and the one paint
+  const every = [...outside, ...held, ...thrown];
+  expect(new Set(every.map((f) => f.map)).size).toBe(1);
+  expect(new Set(every.map((f) => f.material)).size).toBe(1);
+  expect(new Set(every.map((f) => f.pistol)).size).toBe(3);
 });
 
 test('a shot hits only a student the crosshairs are on: beside them, over them, or with their desk in the way, it is a miss', async ({ page }) => {
