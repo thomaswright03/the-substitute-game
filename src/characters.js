@@ -11,6 +11,8 @@ import * as THREE from 'three';
 import './three-setup.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DESK_ITEMS_AT, PROP_BUILDERS, TELL_POSES } from './props.js';
+import { CHAIR } from './scene.js';
+import { ON_THEIR_FEET, leap } from './reactions.js';
 import { animateEyes, applyExpression, buildFace } from './face.js';
 
 /** @typedef {import('./face.js').Face} Face */
@@ -31,6 +33,8 @@ import { animateEyes, applyExpression, buildFace } from './face.js';
  * @property {THREE.Object3D[]} armBones upper and lower arm, right then left
  * @property {THREE.Quaternion[]} armRestQ their rest pose
  * @property {THREE.Quaternion[] | null} tellPose their pose while acting up, if the behaviour has one
+ * @property {Record<'clapApart' | 'clapTogether' | 'headDesk' | 'facepalm', THREE.Quaternion[]> | null} reactionArms arm poses for the class's reactions at hangman (a seated student's)
+ * @property {THREE.Vector3} hipsRest where the hips are, in the character's own space, when no pose has moved them
  * @property {THREE.Vector3} headForwardLocal where the face points, in the head joint's space
  * @property {THREE.Euler} headRest
  * @property {Record<string, THREE.Object3D>} joints every joint, by name
@@ -47,6 +51,7 @@ import { animateEyes, applyExpression, buildFace } from './face.js';
  * @property {number} [spinYaw] how far a spinning student has turned
  * @property {boolean} [walking] the walk is playing
  * @property {number} [stride] how far through its stride the walk is
+ * @property {{held: THREE.Object3D, loose: THREE.Object3D}} [pencil] a pencil to throw down (made the first time they do)
  */
 
 /**
@@ -430,6 +435,35 @@ export function buildCharacter(opts) {
     armBones.forEach((b, i) => b.quaternion.copy(armRestQ[i]));
     g.updateMatrixWorld(true);
   }
+  // ...and for the class's reactions at hangman (reactions.js): clapping (the hands apart, and
+  // together), a head down on the desk, and a face in a hand.
+  /** @type {CharacterParts['reactionArms']} */
+  let reactionArms = null;
+  if (seated) {
+    /** @param {THREE.Vector3} right @param {THREE.Vector3} left @param {number} [bend] how far forward they are bent @param {number} [nod] ...and the head */
+    const solved = (right, left, bend = 0, nod = 0) => {
+      J.Spine.rotation.x = bend;
+      J.Head.rotation.x = nod;
+      g.updateMatrixWorld(true);
+      // (a point on the face: where the head has got to, bent like this)
+      const face = J.Head.localToWorld(new THREE.Vector3(0, cy - r * 0.3, r * 0.92));
+      reach(J.UpperArmR, J.LowerArmR, J.WristR, nod ? face : right);
+      reach(J.UpperArmL, J.LowerArmL, J.WristL, left);
+      const pose = armBones.map((b) => b.quaternion.clone());
+      armBones.forEach((b, i) => b.quaternion.copy(armRestQ[i]));
+      J.Spine.rotation.x = J.Head.rotation.x = 0;
+      g.updateMatrixWorld(true);
+      return pose;
+    };
+    const [, deskY, deskZ] = DESK_ITEMS_AT;
+    reactionArms = {
+      clapApart: solved(seatSpace([0.16, deskY + 0.12, deskZ - 0.02]), seatSpace([-0.16, deskY + 0.12, deskZ - 0.02])),
+      clapTogether: solved(seatSpace([0.035, deskY + 0.14, deskZ - 0.03]), seatSpace([-0.035, deskY + 0.14, deskZ - 0.03])),
+      headDesk: solved(seatSpace([0.1, deskY + 0.035, deskZ - 0.1]), seatSpace([-0.1, deskY + 0.035, deskZ - 0.1]), HEAD_DOWN.bend),
+      facepalm: solved(seatSpace(REST_HANDS.R), seatSpace(REST_HANDS.L), FACEPALM.bend, FACEPALM.nod),
+    };
+  }
+
   const buildProp = opts.type ? PROP_BUILDERS[opts.type] : undefined;
   if (tell && buildProp) {
     const built = buildProp();
@@ -458,7 +492,8 @@ export function buildCharacter(opts) {
   const data = {
     seatOffset,
     parts: {
-      head, headMark, headBall: { radius: r, centreY: cy }, arm, hand, prop, deskItems, face, armBones, armRestQ, tellPose, joints: J,
+      head, headMark, headBall: { radius: r, centreY: cy }, arm, hand, prop, deskItems, face, armBones, armRestQ, tellPose, reactionArms, joints: J,
+      hipsRest: J.Hips.position.clone(),
       mixer: { update: (dt) => stride(g, dt) },
       headForwardLocal: new THREE.Vector3(0, 0, 1),
       headRest: head.rotation.clone(),
@@ -467,6 +502,10 @@ export function buildCharacter(opts) {
   Object.assign(g.userData, data);
   return g;
 }
+
+/** How far a student bends to put their head down on the desk, and to put their face in a hand: the spine, and the head on it (radians). */
+const HEAD_DOWN = { bend: 0.55, nod: 0.85 };
+const FACEPALM = { bend: 0.15, nod: 0.5 };
 
 /** Where a seated student's hands lie at rest, from the top-centre of the chair seat (see props.js). */
 const REST_HANDS = {
@@ -578,8 +617,11 @@ function blinkAt(t, seed) {
 
 /**
  * How a student is posed this frame. kind 'shake' is a wrong card, 'hand' is marked present,
- * 'deflated' the class groaning at a wrong guess (for `span` seconds, `age` of them gone).
- * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'deflated' | 'throwing' | 'smacked' | 'dread' | 'fried', type: Behaviour | null, argueReady: boolean, age: number, span?: number, standing?: boolean, moving?: boolean, lean?: number}} PoseState
+ * 'deflated' the class groaning at a wrong guess (for `span` seconds, `age` of them gone); and
+ * the rest of the class's reactions at hangman (reactions.js) last `span` seconds too, with
+ * `side` the way they step out of the seat or reach (1 toward the room's +x, -1 the other way)
+ * and `beat` their own time in it.
+ * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'throwing' | 'smacked' | 'dread' | 'fried' | import('./reactions.js').Reaction, type: Behaviour | null, argueReady: boolean, age: number, span?: number, side?: number, beat?: number, standing?: boolean, moving?: boolean, lean?: number}} PoseState
  */
 
 /**
@@ -591,6 +633,140 @@ function blinkAt(t, seed) {
 function deflation(age, span) {
   const smooth = (/** @type {number} */ k) => { const c = Math.max(0, Math.min(1, k)); return c * c * (3 - 2 * c); };
   return Math.min(smooth(age / 0.32), smooth((span - age) / 0.5));
+}
+
+/** @param {number} k */
+function smooth(k) {
+  const c = Math.max(0, Math.min(1, k));
+  return c * c * (3 - 2 * c);
+}
+
+/**
+ * How far into a short pose a student is, 0 to 1: into it over `into` seconds, and out of it
+ * again over the last `out` seconds of the `span`.
+ * @param {number} age @param {number} span @param {number} into @param {number} out
+ */
+function inAndOut(age, span, into, out) {
+  return Math.min(smooth(age / into), smooth((span - age) / out));
+}
+
+const _e = new THREE.Euler();
+const _qt = new THREE.Quaternion();
+const _qu = new THREE.Quaternion();
+
+// Turns one arm bone `k` of the way from where it rests to an angle of its own: 0 is the right
+// upper arm, 1 the right forearm, 2 and 3 the left.
+/**
+ * @param {CharacterParts} p @param {number} i
+ * @param {number} x @param {number} y @param {number} z
+ * @param {number} k
+ * @param {boolean} [fromRest] false to turn it from wherever the pose has it already
+ */
+function swingArm(p, i, x, y, z, k, fromRest = true) {
+  if (fromRest) p.armBones[i].quaternion.copy(p.armRestQ[i]);
+  p.armBones[i].quaternion.slerp(_qt.setFromEuler(_e.set(x, y, z)), k);
+}
+
+// Both arms up over the head (`k` of the way there), a little apart.
+/** @param {CharacterParts} p @param {number} k @param {number} [lift] @param {number} [apart] */
+function armsUp(p, k, lift = 2.75, apart = 0.32) {
+  swingArm(p, 0, -lift, 0, -apart, k);
+  swingArm(p, 1, -0.12, 0, 0, k);
+  swingArm(p, 2, -lift, 0, apart, k);
+  swingArm(p, 3, -0.12, 0, 0, k);
+}
+
+// The arms `k` of the way from rest to a pose solved when the character was built (or to
+// somewhere between two of them: `mix` of the way from the first to the second).
+/** @param {CharacterParts} p @param {THREE.Quaternion[] | undefined} pose @param {number} k @param {THREE.Quaternion[]} [other] @param {number} [mix] */
+function armsTo(p, pose, k, other, mix = 0) {
+  if (!pose) return;
+  p.armBones.forEach((b, i) => {
+    _qu.copy(pose[i]);
+    if (other) _qu.slerp(other[i], mix);
+    b.quaternion.copy(p.armRestQ[i]).slerp(_qu, k);
+  });
+}
+
+// Down onto the desk: bent forward over it, the head on the arms, eyes shut.
+/** @param {CharacterParts} p @param {number} k @param {number} turned which cheek, a little */
+function headOnDesk(p, k, turned) {
+  p.joints.Spine.rotation.x = HEAD_DOWN.bend * k;
+  p.head.rotation.x = p.headRest.x + HEAD_DOWN.nod * k;
+  p.head.rotation.y = p.headRest.y + turned * 0.35 * k;
+  armsTo(p, p.reactionArms?.headDesk, k);
+  applyExpression(p.face, { eyeBlink_L: k, eyeBlink_R: k, mouthFrown_L: 0.8 * k, mouthFrown_R: 0.8 * k, browInnerUp: 0.7 * k });
+}
+
+/* ---------------- a pencil, thrown down ---------------- */
+
+const PENCIL = { long: 0.2, thick: 0.011 };
+const pencilMats = [new THREE.MeshStandardMaterial({ color: 0xf2b93b, roughness: 0.6 }), new THREE.MeshStandardMaterial({ color: 0xe9c9a0, roughness: 0.8 }), new THREE.MeshStandardMaterial({ color: 0xe5798f, roughness: 0.8 })];
+
+function buildPencil() {
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(PENCIL.thick, PENCIL.thick, PENCIL.long, 6), pencilMats[0]);
+  const point = new THREE.Mesh(new THREE.ConeGeometry(PENCIL.thick, 0.03, 6), pencilMats[1]);
+  point.position.y = PENCIL.long / 2 + 0.015;
+  const rubber = new THREE.Mesh(new THREE.CylinderGeometry(PENCIL.thick * 1.05, PENCIL.thick * 1.05, 0.018, 6), pencilMats[2]);
+  rubber.position.y = -PENCIL.long / 2 - 0.009;
+  g.add(shaft, point, rubber);
+  g.traverse((o) => { o.castShadow = true; });
+  g.visible = false;
+  return g;
+}
+
+// One in the fist and one loose: the first is seen until it is let go of, the second after.
+/** @param {THREE.Object3D} group */
+function pencilOf(group) {
+  const data = characterData(group);
+  if (!data.pencil) {
+    const held = buildPencil(), loose = buildPencil();
+    held.name = 'pencil-held';
+    loose.name = 'pencil-thrown';
+    held.position.set(0, -0.04, 0);
+    held.rotation.x = Math.PI / 2;
+    data.parts.joints.WristR.add(held);
+    group.add(loose);
+    data.pencil = { held, loose };
+  }
+  return data.pencil;
+}
+
+const PENCIL_UP = 0.3; // seconds the arm takes to go up with it
+const PENCIL_GONE = 0.4; // ...when it leaves the hand
+const PENCIL_HITS = 0.52; // ...and when it hits the desk, to skip across it and lie there
+const PENCIL_LIES = 0.95;
+
+/**
+ * Where the thrown pencil is, in the character's own space: from the hand down onto the desk,
+ * one skip, and still.
+ * @param {THREE.Object3D} group
+ * @param {THREE.Object3D} pencil
+ * @param {number} age seconds since the pose began
+ */
+function throwPencilDown(group, pencil, age) {
+  const o = characterData(group).seatOffset, [, deskY, deskZ] = DESK_ITEMS_AT;
+  const top = deskY + PENCIL.thick;
+  // (from the top-centre of the seat: +x the student's right, -z toward the board)
+  const from = [0.2, deskY + 0.42, deskZ + 0.1], hit = [0.15, top, deskZ - 0.1], lies = [0.03, top, deskZ - 0.24];
+  /** @type {number[]} */
+  let at;
+  let roll = 0;
+  if (age < PENCIL_HITS) {
+    const k = (age - PENCIL_GONE) / (PENCIL_HITS - PENCIL_GONE);
+    at = from.map((v, i) => v + (hit[i] - v) * (i === 1 ? k * k : k));
+    roll = 1.2 - k * 1.2;
+  } else {
+    const k = Math.min(1, (age - PENCIL_HITS) / (PENCIL_LIES - PENCIL_HITS));
+    at = hit.map((v, i) => v + (lies[i] - v) * k);
+    at[1] += 0.12 * Math.sin(Math.PI * k);
+    roll = Math.sin(Math.PI * k) * 2.5;
+  }
+  // (the character faces the other way from the room's own +x and +z)
+  pencil.position.set(-(at[0] - o.x), at[1] - o.y, -(at[2] - o.z));
+  pencil.rotation.set(roll, 0.5, Math.PI / 2);
+  pencil.visible = true;
 }
 
 // An arm held up: the upper arm swung forward and up by `lift` radians, the forearm bent by `bend`.
@@ -606,6 +782,7 @@ function raiseRightArm(p, lift, bend) {
 
 // t is the animation clock and dt the time since the last pose, both in seconds.
 const SPIN_SPEED = 4.8; // radians a second
+const STEP_ASIDE = 0.45; // metres from the middle of a seat to where its owner stands beside it
 /**
  * @param {THREE.Object3D} group
  * @param {PoseState} state
@@ -622,12 +799,24 @@ export function poseCharacter(group, state, t, dt) {
   const standing = !!state.standing;
   group.rotation.x = standing ? state.lean || 0 : 0;
   group.rotation.z = 0;
+  // (celebrating on their feet: up out of the seat to stand beside it, and jumping there. It is
+  // the hips that move, not the character: what is on their desk stays on it)
+  const up = !standing && ON_THEIR_FEET.includes(/** @type {import('./reactions.js').Reaction} */ (state.kind)) ? leap(state.age || 0, state.span || 1, state.beat || 0) : null;
+  const rise = up ? up.rise : 0;
+  p.joints.Hips.position.copy(p.hipsRest);
+  p.joints.Hips.rotation.y = 0;
+  if (up) {
+    // (the character faces the other way from the room's own +x)
+    p.joints.Hips.position.x -= (state.side || 0) * STEP_ASIDE * rise;
+    p.joints.Hips.position.y += (up.hop - (data.seatOffset.y + CHAIR.seatTop)) * rise;
+  }
+  if (data.pencil) data.pencil.held.visible = data.pencil.loose.visible = false;
   // legs: under the desk when seated; straight, and striding when on the move, when up
   data.stride = standing && state.moving ? (data.stride || 0) + dt * 10 : 0;
-  const swing = Math.sin(data.stride);
+  const pace = Math.sin(data.stride);
   for (const [side, way] of /** @type {[string, number][]} */ ([['L', 1], ['R', -1]])) {
-    p.joints['UpperLeg' + side].rotation.x = standing ? -swing * way * 0.6 : -Math.PI / 2;
-    p.joints['LowerLeg' + side].rotation.x = standing ? Math.max(0, -swing * way) * 0.8 : Math.PI / 2;
+    p.joints['UpperLeg' + side].rotation.x = standing ? -pace * way * 0.6 : (-Math.PI / 2) * (1 - rise);
+    p.joints['LowerLeg' + side].rotation.x = standing ? Math.max(0, -pace * way) * 0.8 : (Math.PI / 2) * (1 - rise);
   }
   p.head.rotation.copy(p.headRest);
   p.armBones.forEach((b, i) => b.quaternion.copy(p.armRestQ[i]));
@@ -711,6 +900,115 @@ export function poseCharacter(group, state, t, dt) {
       p.joints.Spine.rotation.x = -0.14 * k;
       p.joints.Spine.scale.y *= 1 - 0.08 * k;
       applyExpression(face, { mouthFrown_L: 0.9 * k, mouthFrown_R: 0.9 * k, browInnerUp: 0.9 * k, eyeLookDown_L: 0.7 * k, eyeLookDown_R: 0.7 * k, jawOpen: 0.35 * k * Math.max(0, 1 - (state.age || 0) / 0.9) });
+      return;
+    }
+    case 'headDesk':
+      // ...or right down onto the desk with it
+      headOnDesk(p, deflation(state.age || 0, state.span || 1.5), Math.sin(group.id * 2.1) > 0 ? 1 : -1);
+      return;
+    case 'facepalm': {
+      // ...or a face in a hand, and a slow shake of the head inside it
+      const k = deflation(state.age || 0, state.span || 1.5);
+      p.joints.Spine.rotation.x = FACEPALM.bend * k;
+      p.head.rotation.x = p.headRest.x + FACEPALM.nod * k;
+      armsTo(p, p.reactionArms?.facepalm, k);
+      applyExpression(face, { eyeBlink_L: k, eyeBlink_R: k, mouthFrown_L: 0.9 * k, mouthFrown_R: 0.9 * k, browDown_L: 0.5 * k, browDown_R: 0.5 * k });
+      return;
+    }
+    case 'despair': {
+      // ...or both arms thrown up at the ceiling, and the head back to ask it why; then (when
+      // the game is lost, and it goes on) they drop, and the head with them
+      const age = state.age || 0, span = state.span || 1.5;
+      const held = span > 3 ? 1.9 : span;
+      const sunk = smooth((age - held) / 0.5) * smooth((span - age) / 0.5);
+      const k = inAndOut(age, span, 0.22, 0.4) * (1 - smooth((age - held) / 0.5));
+      armsUp(p, k, 2.45 + Math.sin(t * 17 + group.id) * 0.05, 0.75);
+      p.head.rotation.x = p.headRest.x - 0.5 * k + 0.6 * sunk;
+      p.joints.Spine.rotation.x = -0.12 * k - 0.12 * sunk;
+      applyExpression(face, { jawOpen: 0.65 * k, browInnerUp: Math.max(k, sunk), mouthFrown_L: 0.8 * Math.max(k, sunk), mouthFrown_R: 0.8 * Math.max(k, sunk), eyeSquint_L: 0.5 * k, eyeSquint_R: 0.5 * k, eyeLookDown_L: 0.7 * sunk, eyeLookDown_R: 0.7 * sunk });
+      return;
+    }
+    case 'pencilDown': {
+      // the game is lost: the pencil goes up in a fist, is thrown down onto the desk, and the head follows it
+      const age = state.age || 0, pencil = pencilOf(group);
+      const raised = smooth(age / PENCIL_UP), down = smooth((age - PENCIL_UP) / (PENCIL_HITS - PENCIL_UP - 0.04));
+      const lying = deflation(Math.max(0, age - 0.6), Math.max(0.9, (state.span || 1.5) - 0.6));
+      headOnDesk(p, lying, -1);
+      if (lying < 1) {
+        // (the arm: up by the ear, and whipped down at the desk)
+        swingArm(p, 0, -(2.5 * raised - 1.6 * down), 0, -0.2, 1 - lying, false);
+        swingArm(p, 1, -(1.2 * raised - 0.9 * down), 0, 0, 1 - lying, false);
+        applyExpression(face, { browDown_L: 0.9, browDown_R: 0.9, mouthFrown_L: 0.9, mouthFrown_R: 0.9, jawOpen: 0.4 * (1 - lying), eyeBlink_L: lying, eyeBlink_R: lying });
+      }
+      if (age < PENCIL_GONE) pencil.held.visible = true;
+      else throwPencilDown(group, pencil.loose, age);
+      return;
+    }
+    case 'pump': {
+      // a right letter: "yes!" (a fist up by the ear, pulled down hard, and again)
+      const age = state.age || 0, k = inAndOut(age, state.span || 1, 0.14, 0.25);
+      const pull = 0.5 - 0.5 * Math.cos(age * 13);
+      swingArm(p, 0, -(2.3 - 0.95 * pull), 0, -0.25, k);
+      swingArm(p, 1, -(1.6 + 0.6 * pull), 0, 0, k);
+      p.head.rotation.x = p.headRest.x - 0.1 * k;
+      p.joints.Spine.rotation.x = -0.06 * k;
+      applyExpression(face, { mouthSmile_L: 0.9 * k, mouthSmile_R: 0.9 * k, eyeSquint_L: 0.5 * k, eyeSquint_R: 0.5 * k, jawOpen: 0.45 * k, browDown_L: 0.2 * k, browDown_R: 0.2 * k });
+      return;
+    }
+    case 'bounce': {
+      // ...or a bounce in the seat, both fists going
+      const age = state.age || 0, k = inAndOut(age, state.span || 1, 0.12, 0.22);
+      const air = Math.abs(Math.sin(age * 9.5));
+      p.joints.Hips.position.y += 0.055 * air * k;
+      for (const [i, way] of [[0, -1], [2, 1]]) {
+        swingArm(p, i, -(1.45 + 0.3 * air), 0, way * 0.45, k);
+        swingArm(p, i + 1, -1.95, 0, 0, k);
+      }
+      p.head.rotation.z = p.headRest.z + Math.sin(age * 9.5) * 0.09 * k;
+      applyExpression(face, { mouthSmile_L: k, mouthSmile_R: k, jawOpen: 0.5 * k, eyeWide_L: 0.3 * k, eyeWide_R: 0.3 * k, browInnerUp: 0.3 * k });
+      return;
+    }
+    case 'clap': {
+      // ...or clapping, quick and small, in front of the chest
+      const age = state.age || 0, k = inAndOut(age, state.span || 1, 0.14, 0.22);
+      armsTo(p, p.reactionArms?.clapApart, k, p.reactionArms?.clapTogether, 0.5 + 0.5 * Math.sin(age * 24));
+      p.head.rotation.x = p.headRest.x - 0.06 * k;
+      applyExpression(face, { mouthSmile_L: 0.9 * k, mouthSmile_R: 0.9 * k, jawOpen: 0.3 * k, browInnerUp: 0.3 * k });
+      return;
+    }
+    case 'handsUp': {
+      // both hands up where they sit, and held there (what a jump is when less motion is wanted)
+      const k = inAndOut(state.age || 0, state.span || 1, 0.3, 0.4);
+      armsUp(p, k);
+      p.head.rotation.x = p.headRest.x - 0.08 * k;
+      applyExpression(face, { mouthSmile_L: 0.9 * k, mouthSmile_R: 0.9 * k, jawOpen: 0.35 * k, browInnerUp: 0.4 * k });
+      return;
+    }
+    case 'jump': {
+      // the word is solved: out of the seat, arms up, jumping
+      const age = state.age || 0;
+      armsUp(p, rise, 2.75 + Math.sin(age * 11 + group.id) * 0.14, 0.34 + Math.sin(age * 7 + group.id) * 0.1);
+      p.head.rotation.x = p.headRest.x - 0.16 * rise;
+      p.joints.Spine.rotation.x = -0.05 * rise;
+      p.joints.Hips.rotation.y = Math.sin(age * 5 + group.id) * 0.22 * rise;
+      applyExpression(face, { mouthSmile_L: rise, mouthSmile_R: rise, jawOpen: 0.7 * rise, eyeWide_L: 0.3 * rise, eyeWide_R: 0.3 * rise, browInnerUp: 0.4 * rise });
+      return;
+    }
+    case 'highFive': {
+      // ...and for two neighbours, a high five across the aisle between them: half turned to each
+      // other, the near arm swung out and up to meet the other's (at `beat` seconds, and again later)
+      const age = state.age || 0, side = state.side || 1, beat = state.beat || 1;
+      const slap = (/** @type {number} */ at) => Math.min(smooth((age - (at - 0.2)) / 0.2), 1 - smooth((age - at - 0.1) / 0.3));
+      const again = beat + 1.5 < (state.span || 0) - 1 ? slap(beat + 1.5) : 0;
+      const meet = Math.max(0, slap(beat), again) * rise;
+      armsUp(p, rise, 2.75, 0.34);
+      // (the room's +x is the character's own right: the arm on that side, or the other)
+      const near = side > 0 ? 0 : 2, way = side > 0 ? -1 : 1;
+      p.armBones[near].quaternion.slerp(_qt.setFromEuler(_e.set(0.8, 0, way * (Math.PI / 2 + 0.45))), meet);
+      p.joints.Hips.rotation.y = -side * 0.5 * rise;
+      p.head.rotation.y = p.headRest.y - side * 0.35 * rise;
+      p.head.rotation.x = p.headRest.x - 0.1 * rise;
+      applyExpression(face, { mouthSmile_L: rise, mouthSmile_R: rise, jawOpen: 0.6 * rise, eyeSquint_L: 0.3 * rise, eyeSquint_R: 0.3 * rise });
       return;
     }
     case 'active':
