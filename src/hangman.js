@@ -4,13 +4,16 @@
 // letter. Then the class guesses. A student who has a guess puts a hand up; the teacher calls on
 // them (looking at them, or by name) and they say it. Mostly it is a letter. A right one is
 // chalked into the word, a wrong one goes in a row underneath and the man gets another piece.
+// The class takes every turn of it to heart: a little celebration each at a right letter, out of
+// their seats and jumping (with confetti off the board) when they get the word, a slump at a wrong
+// letter, and a longer, deeper one when the man is hanged.
 // The period carries on underneath all of it: nobody stops misbehaving for a game.
-// (The rules of the game itself are in gallows.js.)
+// (The rules of the game itself are in gallows.js, and who does what in a reaction in reactions.js.)
 import * as THREE from 'three';
 import { ROOM, STUDENTS } from './data.js';
 import { S, frozen, name } from './session.js';
 import { camera, flashPose } from './world.js';
-import { chalkOnBoard } from './scene.js';
+import { chalkOnBoard, seatPosition } from './scene.js';
 import { isLeaving, isRoaming } from './roam.js';
 import { onName } from './call.js';
 import { setPlanLine, soloNow } from './solo.js';
@@ -21,7 +24,10 @@ import { keyLabel } from './keys.js';
 import { pushLog } from './log.js';
 import { currentLanguage, lookup, t } from './strings.js';
 import { emit } from './bus.js';
+import { maskRude } from './mask.js';
 import { PARTS, checkWord, guess, newHangman, pickLetter, shown } from './gallows.js';
+import { HIT_SPAN, classReaction } from './reactions.js';
+import { burstConfetti, confettiNow, resetConfetti, updateConfetti } from './confetti.js';
 
 const SOLOIST = 'steve';
 const SETTLE = 2.5; // seconds from the end of the solo to the next thing on the plan
@@ -34,11 +40,22 @@ const THINKS = 0.9; // seconds between a student saying a letter and the chalk
 const USELESS = 0.22; // how often what a student has to say is no use at all
 const HINT = 10; // seconds the pill says how to take a guess
 const AFTER = 7; // seconds the finished game stays on the board
+const AFTER_LOST = 10; // ...when it was lost: the class takes that harder, and for longer
 const WIPED = 5; // ...and the pill says it has been wiped
 // a wrong letter is chalked up, and the man's next piece after it, before anybody groans at it:
 // the class reacts to what it sees on the board
 const SINKS_IN = STROKE * 1.5 + 0.3;
 const GROAN = 1.55; // seconds the class's groan at a wrong guess lasts (the recording: assets/sfx/aww.mp3), and the class stays slumped
+// a right letter is chalked into the word before anybody celebrates it
+const SEEN = STROKE + 0.1;
+const YAY = 1.2; // seconds of cheering a right letter gets: a piece of the cheer, and quieter
+const CHEER = 4.6; // seconds the cheer for the whole word lasts (the recording: assets/sfx/cheer.mp3), and the class is on its feet
+// the man hanged: the groan, then (once whoever had something to say has said it) what a trombone
+// thinks of it (the recording: assets/sfx/sadTrombone.mp3), and the class is down for all of it
+const TROMBONE_IN = GROAN + 0.8;
+const TROMBONE = 4.8;
+const BESIDE = 0.45; // metres from the middle of a seat to where its owner stands to jump (characters.js)
+const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const BOARD = { x: 0, z: ROOM.frontZ };
 const DESKS = { x: 0, z: (ROOM.rowsZ[0] + ROOM.rowsZ[1]) / 2 };
@@ -76,6 +93,16 @@ const state = {
   groanIn: 0, // seconds until the class groans at the wrong guess that is being chalked up
   groan: 0, // seconds of the class's groan at a wrong guess still to go
   groans: 0, // how many times they have groaned this period
+  cheerIn: 0, // seconds until the class celebrates the right letter that is being chalked in
+  tromboneIn: 0, // seconds until the trombone, when the man has been hanged
+  /** @type {import('./reactions.js').Part[]} the parts of the class's reaction that have not begun yet */
+  parts: [],
+  /** @type {Map<string, number>} who is in the middle of their part, and the seconds of it left */
+  reacting: new Map(),
+  /** @type {{moment: import('./reactions.js').Moment, poses: Record<string, import('./reactions.js').Reaction>} | null} the class's last reaction */
+  reaction: null,
+  /** @type {Record<import('./reactions.js').Moment, number>} how many of each there have been this period */
+  reactions: { hit: 0, won: 0, miss: 0, lost: 0 },
 };
 /** @type {() => number} the dice (the tests load them) */
 let luck = Math.random;
@@ -214,8 +241,10 @@ function field() {
 function offerWord(text) {
   if (state.stage !== 'ask') return false;
   const checked = checkWord(text);
-  if (!checked.ok) {
-    state.refused = checked.reason;
+  // (the word goes up on the board and into the log: a rude one is turned down, as mask.js would hide it)
+  const refused = !checked.ok ? checked.reason : maskRude(checked.word) !== checked.word ? 'rude' : null;
+  if (!checked.ok || refused) {
+    state.refused = refused;
     emit('rulesChanged');
     return false;
   }
@@ -282,16 +311,74 @@ export function callOn(id) {
   return true;
 }
 
+/** Whether the floor beside a seat is in use: the teacher is standing there. @param {import('./reactions.js').Player} p @param {number} side */
+function besideTaken(p, side) {
+  const seat = seatPosition(p);
+  return Math.hypot(camera.position.x - (seat.x + side * BESIDE), camera.position.z - seat.z) < 0.7;
+}
+
+/**
+ * The class reacts to what is on the board: everybody who is playing gets a part in it
+ * (reactions.js), which begins when its moment comes (see playParts).
+ * @param {import('./reactions.js').Moment} moment
+ * @param {number} span seconds it lasts
+ * @param {string | null} [speaker] who is about to say something about it
+ */
+function classReacts(moment, span, speaker = null) {
+  const players = STUDENTS.filter((s) => playing(s.id)).map((s) => ({ id: s.id, ...S.game.seats[s.id] }));
+  state.parts = classReaction(moment, players, luck, { span, still: lessMotion.matches, speaker, taken: besideTaken });
+  state.reaction = { moment, poses: Object.fromEntries(state.parts.map((part) => [part.id, part.pose])) };
+  state.reactions[moment]++;
+}
+
+/** Each student's part in the class's reaction begins when its moment comes, and is over when they find something else to do. @param {number} dt */
+function playParts(dt) {
+  for (const [id, left] of state.reacting) {
+    if (!playing(id)) flashPose(id, 'calm', 0);
+    if (left <= dt || !playing(id)) state.reacting.delete(id);
+    else state.reacting.set(id, left - dt);
+  }
+  for (const part of state.parts) {
+    part.at -= dt;
+    if (part.at > 0 || !playing(part.id)) continue;
+    flashPose(part.id, part.pose, part.span, part);
+    state.reacting.set(part.id, part.span);
+  }
+  state.parts = state.parts.filter((part) => part.at > 0);
+}
+
 /**
  * A wrong guess: the whole class is disappointed, out loud, and the air goes out of every one of
  * them who is playing for as long as the groan lasts (hands that were up come down with it, and
- * go back up afterwards).
+ * go back up afterwards). Each takes it their own way: a head on the desk, a face in a hand, arms
+ * thrown up.
+ * If it was the last piece of the man, they take it harder and for longer, and a trombone has
+ * the last word.
  */
 function groan() {
+  const lost = state.stage === 'lost';
   play('aww', { from: DESKS });
   state.groan = GROAN;
   state.groans++;
-  for (const s of STUDENTS) if (playing(s.id)) flashPose(s.id, 'deflated', GROAN);
+  if (lost) state.tromboneIn = TROMBONE_IN;
+  classReacts(lost ? 'lost' : 'miss', lost ? TROMBONE_IN + TROMBONE : GROAN, lost && state.thought ? state.thought.id : null);
+}
+
+/**
+ * A right letter, chalked in: a quick cheer, and a little celebration each. If it was the last
+ * one, the whole cheer: the class is out of its seats and jumping for as long as it lasts, and
+ * the board throws confetti (unless less motion is wanted: then every hand goes up, and stays in its seat).
+ */
+function cheer() {
+  if (state.stage === 'won') {
+    play('cheer', { from: DESKS });
+    classReacts('won', CHEER);
+    if (!lessMotion.matches) burstConfetti(CHEER + 1.5);
+  } else {
+    // (the recording swells for its first second: the little cheer is cut from just after that)
+    play('cheer', { from: DESKS, loud: 0.1, dur: YAY, skip: 0.6, fadeIn: 0.06 });
+    classReacts('hit', HIT_SPAN);
+  }
 }
 
 /** The guess that was said is chalked up: into the word, or into the row of misses with another piece of the man. */
@@ -309,6 +396,7 @@ function chalkUp() {
   if (places.length) {
     for (const i of places) state.marks.push(letterMark(game.word, i));
     pushLog(t('log.hangmanHit', { letter: said.letter }));
+    state.cheerIn = SEEN;
   } else {
     const n = game.misses.length;
     state.marks.push({ text: said.letter, x: 452 + (n - 1) * 64, y: 456, size: 52, at: state.clock, dur: STROKE, colour: MISS });
@@ -318,9 +406,6 @@ function chalkUp() {
   }
   if (game.status === 'won') {
     state.hands.clear();
-    play('cheer', { from: DESKS });
-    // every hand in the room goes up
-    for (const s of STUDENTS) if (playing(s.id)) flashPose(s.id, 'hand', 1.8);
     pushLog(t('log.hangmanWon', { word: game.word }));
     go('won');
   } else if (game.status === 'lost') {
@@ -386,8 +471,10 @@ export function updateHangman(dt) {
   if (box.hidden === asking) box.hidden = !asking;
   if (!asking && document.activeElement === input) input.blur();
   setPlanLine(live ? planLine() : null);
+  if (!live) resetConfetti();
   if (!live || frozen()) return;
   state.t += dt;
+  updateConfetti(dt);
 
   switch (state.stage) {
     case 'off':
@@ -414,7 +501,7 @@ export function updateHangman(dt) {
           state.thought = null;
         }
       }
-      if (state.t >= AFTER) {
+      if (state.t >= (state.stage === 'lost' ? AFTER_LOST : AFTER)) {
         // the board goes back to how the regular teacher left it
         state.marks = [];
         chalkOnBoard(null);
@@ -437,15 +524,30 @@ export function updateHangman(dt) {
     state.groanIn -= dt;
     if (state.groanIn <= 0) groan();
   }
-  // (...except while the class is groaning: nobody holds a hand up through that)
   state.groan = Math.max(0, state.groan - dt);
-  if (state.groan <= 0) for (const id of state.hands) flashPose(id, 'hand', 0.3);
+  // ...and a right one: they celebrate it (all the more if it was the last)
+  if (state.cheerIn > 0) {
+    state.cheerIn -= dt;
+    if (state.cheerIn <= 0) cheer();
+  }
+  if (state.tromboneIn > 0) {
+    state.tromboneIn -= dt;
+    if (state.tromboneIn <= 0 && state.stage === 'lost') play('sadTrombone');
+  }
+  playParts(dt);
+  // (...except while they are in the middle of all that: nobody holds a hand up through it)
+  for (const id of state.hands) if (!state.reacting.has(id)) flashPose(id, 'hand', 0.3);
 }
 
 /** A new period: nothing on the board, nothing on the plan yet. */
 export function resetHangman() {
   state.stage = 'off';
-  state.t = state.due = state.clock = state.groan = state.groanIn = state.groans = 0;
+  state.t = state.due = state.clock = state.groan = state.groanIn = state.groans = state.cheerIn = state.tromboneIn = 0;
+  state.parts = [];
+  state.reacting.clear();
+  state.reaction = null;
+  state.reactions = { hit: 0, won: 0, miss: 0, lost: 0 };
+  resetConfetti();
   state.drawnTo = -1;
   state.game = null;
   state.refused = null;
@@ -475,6 +577,10 @@ export function hangmanNow() {
     marks: state.marks.length,
     groan: state.groan,
     groans: state.groans,
+    reaction: state.reaction ? { moment: state.reaction.moment, poses: { ...state.reaction.poses } } : null,
+    reactions: { ...state.reactions },
+    reacting: [...state.reacting.keys()],
+    confetti: confettiNow(),
   };
 }
 

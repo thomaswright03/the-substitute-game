@@ -16,6 +16,7 @@ import { world } from './world.js';
 import { player } from './player.js';
 import { emit } from './bus.js';
 import { pushLog } from './log.js';
+import { maskRude } from './mask.js';
 import { currentLanguage, t } from './strings.js';
 import { keyLabel } from './keys.js';
 import { canListen, isListening, startListening, stopListening } from './listen.js';
@@ -285,7 +286,7 @@ function onHeard(all, final) {
     if (said.named.size) return;
     // something short that was nearly a name, and nobody's: the student it sounded most like objects
     if (!rough.ids.length && rough.nearly && wordsIn(heard) <= A_NAME_AT_MOST) {
-      pushLog(t('log.calledNobody', { heard }));
+      pushLog(t('log.calledNobody', { heard: maskRude(heard) }));
       studentReacts(rough.nearly, 'wrongStudent');
       return;
     }

@@ -651,6 +651,18 @@ const CUES = {
     tone(a, dest, at, { type: 'sine', freq: 214, to: 247, dur: 2.4, peak: 0.07, attack: 0.3, hold: 1.8 });
     tone(a, dest, at, { type: 'triangle', freq: 860, to: 990, dur: 2.4, peak: 0.02, attack: 0.5, hold: 1.4 });
   },
+  // one of its crew saying something: the same warble as the saucer's hum, in short notes, one to
+  // a syllable or so (`dur` is how long it has to say, `pitch` is whose voice it is). A placeholder:
+  // nobody has recorded an alien
+  alienVoice(a, dest, at, { pitch = 220, dur = 0.5 }) {
+    const notes = Math.max(1, Math.round(dur / 0.19));
+    for (let i = 0; i < notes; i++) {
+      // (up and down about its pitch, like the hum, and falling away on the last)
+      const from = pitch * (i % 2 ? 1.19 : 1) * (1 + ((i * 7) % 5) * 0.03), to = i === notes - 1 ? from * 0.8 : from * (i % 2 ? 0.92 : 1.12);
+      tone(a, dest, at + i * 0.19, { type: 'sine', freq: from, to, dur: 0.17, peak: 0.22, attack: 0.02, hold: 0.08 });
+      tone(a, dest, at + i * 0.19, { type: 'triangle', freq: from * 4, to: to * 4, dur: 0.17, peak: 0.05, attack: 0.03, hold: 0.06 });
+    }
+  },
   // the beam taking somebody: a rising shimmer
   beam(a, dest, at) {
     tone(a, dest, at, { type: 'sine', freq: 320, to: 1500, dur: 1.5, peak: 0.14, attack: 0.2, hold: 0.9 });

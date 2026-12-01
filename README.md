@@ -112,7 +112,9 @@ A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real 
      quiet, and the report card takes 25 points for each. Empty, it clicks. The men
      outside can be shot too, but only through an open window (the gap under a raised sash, or a
      window with no glass left in it): the one the shot meets drops and lies there for the rest
-     of the period. Glass stops a bullet once: the round is spent on it and the window shatters,
+     of the period. Every man down is that much less of a crowd to hear: the protest is as loud
+     as the share of it still standing, half of them half as loud, and with the last of them
+     down there is silence out there and nobody to read a sign out. Glass stops a bullet once: the round is spent on it and the window shatters,
      as it does when a student goes through one, and stays that way for the period. A window with
      no glass lets the crowd in like an open one, cannot be opened or shut, and will do for asking
      the man for his pistol if it is his. None of it costs anything on the report.
@@ -140,6 +142,18 @@ say out loud: the sheet on your desk has a name on it that should never be menti
 **Steve's flute solo** is next on the instructions once attendance is done, and the whole class
 is wanted for it: it will not start while anybody still in the room is acting up or out of their
 seat. Settle them, say "Steve, come on up", and sit down at your desk to watch.
+
+**Hangman with the class** comes after the solo (or straight after attendance, when there is no
+Steve to give one): type a word, draw it up at the chalkboard, and call on the hands that go up.
+The class takes every turn of it to heart. A right letter gets a quick cheer and a little
+celebration each (a fist pump, a bounce in the seat, a clap). When they get the word they are
+out of their seats, arms up and jumping, a few of them high-fiving the neighbour beside them,
+and the board throws confetti for as long as the cheer lasts. A wrong letter gets a groan and a
+slump (a head down on the desk, a face in a hand, arms thrown up at the ceiling), and when the
+man is hanged they go down for a good deal longer, somebody throws their pencil at the desk,
+and a trombone has the last word. Students who are not playing (gone, acting up, in the timeout
+corner) take no part. On a device that asks for less motion, nobody leaves their seat and
+there is no confetti: hands go up instead.
 
 **A word at your desk.** Look at the chair behind the teacher's desk and press E to sit down.
 From the chair, say a student's name (or, without a microphone, look at a student and press Q)
@@ -346,11 +360,13 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/hypno.js` | Line 4, the hypnotist: the man, his watch and his patter; and the sound of a class that thinks it is chickens (what the spell does is `hypnotise` in the rules) |
 | `src/guru.js`, `src/breach.js` | Line 1, the motivational speaker: his supercar, the man himself and his lecture; and the hole the car leaves in the back wall (the wall recut with a gap in it, the brick round its edge, the rubble, the corridor beyond) |
 | `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
+| `src/turnout.js` | How loud the protest is for the men still standing: the share of the crowd on its feet, and how the loudness follows it over a moment |
 | `src/gun.js`, `src/asking.js`, `src/volley.js`, `src/sightline.js` | The protester's pistol: asking for it through his window, the hand-over, asking him to reload it, firing it along a real line of fire (students, desks, the window wall, the men outside); what counts as asking; when he fires it into the air himself; and the geometry of a shot that leaves the room |
 | `src/hands.js`, `src/register.js`, `src/lightning.js` | The teacher's hands (the attendance clipboard, the slap, the throw, the raised hand); the page on that clipboard (ticks, the highlighted Mikes, anyone shot crossed out); the lightning (below) |
 | `src/hud.js`, `src/dialogs.js`, `src/sheets.js`, `src/rollcall.js` | HUD, log, prompts and buttons; modal dialogs and focus; the sheets that open over the start and pause screens (how to play, settings, Voice studio); roll-call bubble and arrow |
 | `src/seating.js`, `src/discipline.js`, `src/principal.js`, `src/effects.js` | Seating chart, discipline menu, the principal's visit, hit / zap / throw effects |
 | `src/monster.js`, `src/pet.js` | The class pet: its tank, what it looks like, feeding it, the glass going and what it does loose; and the sums of it (how big it is, how fast, who it goes for), which run without a room to draw |
+| `src/hangman.js`, `src/gallows.js`, `src/reactions.js`, `src/confetti.js` | Hangman with the class: the word, the board and the hands that go up; the rules of the game itself; how the class takes each turn (who does which pose and when, how a jump goes, where each piece of confetti is: no drawing, so it can be tested alone); and the confetti off the board |
 | `src/flight.js` | What the teacher throws: where the crosshair sends it, its flight under gravity, what it bounces off, where it stops and who it hits on the way |
 | `src/events.js`, `src/round.js`, `src/session.js`, `src/dom.js` | Rule events to log lines and effects; starting, pausing and ending a round; shared UI state; the page elements the game drives |
 | `src/bus.js`, `src/pointer.js`, `src/log.js` | The small event bus that keeps the UI modules free of import cycles (`npm run lint` checks for cycles); pointer lock; the play log |
@@ -403,6 +419,18 @@ the rules' own `zapStrike`. The sound is the `thunder` cue, a recording of a clo
 the recording the crack falls, and the return stroke is put on it. With **Flashing lights** off in Settings (`src/flashes.js`), or a device
 that asks for less motion, nothing flickers: the light swells once and fades, and the lights
 failing before Triple T fade instead of stuttering.
+
+**Rude words on screen.** The microphone is open for the whole period and what it hears is
+shown (the pill at the bottom, the attendance hint, a log line), so `src/mask.js` masks swear
+words and slurs at the point of display: each is replaced, letter for letter, by a block
+character in a span drawn as a soft blurred bar, and the word itself is not in the page.
+Matching (names, the solo, the pistol, a note read out) still works from exactly what was
+heard. Whole words only, in English, Spanish and French; a word the browser has already
+starred out is masked as it stands; the class's joke names are left alone, but the rude phrase
+a name is heard as is masked like any other. The word list is not in the repository in clear:
+`src/rude.js` holds a hash of each word, made by `scripts/rude-hashes.mjs` from a list kept
+outside it (the script's comment says how). A rude word typed as the hangman word is turned
+down, since it would go up on the board.
 
 **Sound.** `src/audio.js` synthesises every cue with the Web Audio API, so there are no
 audio files: the school bell at the start and end of the period, a tick for each of the last
@@ -485,7 +513,13 @@ student and line:
 
 Student ids are `dixieNormous`, `benDover`, `moeLester`, `steve`, `hughJass`, `mikeHunt`,
 `gabeIches` and `mikeOxlong`. The folder `teacher` holds the teacher reading each confiscated
-note out (`note.0`, `note.1`...).
+note out (`note.0`, `note.1`...). The men at the protest outside have folders too:
+`protester1` to `protester5` are the five who read their signs out through an open window
+(`sign.0`, `sign.1`... in the order of `protest.signs` in the string tables; any of the five
+can read any sign), and `gunman` is the one with the pistol (`sure.0`... as he hands it over,
+`reload.0`... as he takes it back to reload it, `full.0`... when it is full). Their
+recordings are played from where they stand outside, as loud as their placeholder voices
+were; a line with no recording is still shouted by the browser's voice.
 
 **Recording every line with ElevenLabs.** `npm run voices:generate` records every line with
 voices from your ElevenLabs account and files them in `assets/voices/`, so they ship with the
@@ -498,13 +532,17 @@ secret and the recording is run from the workflow described below.
 npm run voices:generate -- --dry-run
 ```
 
-shows what would be recorded and how many characters it comes to (about 7,000 for English,
-23,000 for all three languages) without sending anything. Without `--dry-run` it records what
-is missing; add `--lang en,es,fr` for more languages, `--who steve` for one speaker, `--force`
-to record lines again, and `--list-voices` to see the voices your account has. The first run
+shows what would be recorded and how many characters it comes to (about 9,700 for English,
+32,000 for all three languages) without sending anything. Without `--dry-run` it records what
+is missing; add `--lang en,es,fr` for more languages, `--who steve` for one speaker (`--who
+protesters` for all six men outside), `--force` to record lines again, and `--list-voices` to
+see the voices your account has. The first run
 casts the class (a different voice for each student, matched by gender, the younger the
 better) and writes the choice to `assets/voices/cast.json`; put another voice's name there and
-run again with `--force --who <student>` to recast someone. The model is
+run again with `--force --who <student>` to recast someone. The men outside are cast by name in
+`cast.json`, none of them with a voice anybody in the classroom has (nor each other's): the
+script stops before recording anything if one of those voices is not on the account, or turns
+out to be somebody else's. The model is
 `eleven_multilingual_v2` unless `cast.json` or `--model` says otherwise. With `--directed` each
 line is sent with a one-word direction in square brackets in front of it (`[annoyed] Ugh.
 Fine.`): what is happening when the line is said, or else how that student always sounds. That

@@ -29,6 +29,7 @@ import { breakdownNow } from './breakdown.js';
 import { bellNow, seeSummary } from './round.js';
 import { musicNow } from './music.js';
 import { crowdNow } from './crowd.js';
+import { dropProtester } from './protest.js';
 import { hangmanLuck, hangmanNow } from './hangman.js';
 import { registerNow } from './register.js';
 import { rollCallLuck, twinNow } from './rollcall.js';
@@ -136,6 +137,8 @@ export function exposeTestHooks() {
     aside: asideNow,
     breakdown: breakdownNow,
     crowd: crowdNow,
+    // (a protester shot, without the shooting: which man, from 0)
+    dropProtester,
     hangman: hangmanNow,
     register: registerNow,
     twin: twinNow,

@@ -32,6 +32,7 @@
     "throw2": ["throw-2.mp3"],
     "throw3": ["throw-3.mp3"],
     "throw4": ["throw-4.mp3"],
-    "petBite": ["petBite.mp3"]
+    "petBite": ["petBite.mp3"],
+    "mariachi": ["mariachi.mp3"]
   }
 }

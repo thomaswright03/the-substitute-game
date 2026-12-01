@@ -8,7 +8,7 @@
 // Among the recordings that fit a line, the student's own beats the whole class's, and an upload
 // beats a file from the game's folder.
 import { STUDENTS } from './data.js';
-import { lookup } from './strings.js';
+import { currentLanguage, lookup } from './strings.js';
 
 /** The pseudo-student that stands for every student who has no recording of their own. */
 export const WHOLE_CLASS = 'all';
@@ -16,6 +16,10 @@ export const WHOLE_CLASS = 'all';
 export const TEACHER_VOICE = 'teacher';
 /** ...and the principal's, for the one thing he says (solo.js). */
 export const PRINCIPAL_VOICE = 'principal';
+/** The men at the protest who read their signs out (crowd.js): each a voice of his own. */
+export const PROTESTER_VOICES = ['protester1', 'protester2', 'protester3', 'protester4', 'protester5'];
+/** ...and the one with the pistol, who has a few things of his own to say (gun.js). */
+export const GUNMAN_VOICE = 'gunman';
 /** The biggest recording accepted, in bytes. */
 export const MAX_CLIP_BYTES = 6 * 1024 * 1024;
 /** The extensions scripts/voices.mjs picks up from the assets/voices folder. */
@@ -167,6 +171,39 @@ export function teacherLines() {
 export function principalLines() {
   const verdict = lookup('solo.verdict');
   return typeof verdict === 'string' ? [{ slot: 'verdict', text: verdict }] : [];
+}
+
+/**
+ * A sign as it is said. A sign is all capitals, and read as written a voice would spell half of
+ * it out: so it is put in a sentence's letters ('WHAT DO WE WANT? NO CRAMPS!' is said as "What do
+ * we want? No cramps!").
+ * @param {string} sign
+ */
+export function signAloud(sign) {
+  const language = currentLanguage();
+  return sign.toLocaleLowerCase(language).replace(/(^|[.?!]\s+|[¿¡])(\p{L})/gu, (_, before, letter) => before + letter.toLocaleUpperCase(language));
+}
+
+/**
+ * What a man at the protest says: each sign, read out ('sign.0', 'sign.1'...). Every one of the
+ * PROTESTER_VOICES can read every sign. `sign` is the sign as it is painted.
+ * @returns {{slot: string, text: string, sign: string}[]}
+ */
+export function protesterLines() {
+  const signs = lookup('protest.signs');
+  return (Array.isArray(signs) ? signs : []).flatMap((sign, i) => (typeof sign === 'string' ? [{ slot: 'sign.' + i, text: signAloud(sign), sign }] : []));
+}
+
+/**
+ * What the man with the pistol says: handing it over ('sure.0'...), taking it back to reload it
+ * ('reload.0'...), and asked for bullets when it is full ('full.0'...).
+ * @returns {{slot: string, text: string}[]}
+ */
+export function gunmanLines() {
+  return ['sure', 'reload', 'full'].flatMap((kind) => {
+    const list = lookup('gun.' + kind);
+    return (Array.isArray(list) ? list : []).flatMap((text, i) => (typeof text === 'string' ? [{ slot: kind + '.' + i, text }] : []));
+  });
 }
 
 /**

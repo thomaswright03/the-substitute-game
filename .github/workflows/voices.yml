@@ -1,6 +1,6 @@
 name: Record voices (ElevenLabs)
 
-# Records the students' lines with ElevenLabs and puts them on a new branch for you to listen to
+# Records the students' lines (and the teacher's, the principal's and the protesters') with ElevenLabs and puts them on a new branch for you to listen to
 # and merge. Run it by hand: Actions > Record voices (ElevenLabs) > Run workflow.
 #
 # The API key is the repository secret ELEVENLABS_API_KEY (Settings > Secrets and variables >
@@ -13,7 +13,7 @@ on:
         description: Languages to record, comma-separated (en, es, fr)
         default: en
       who:
-        description: Only these speakers, comma-separated (blank for everyone; "teacher" is the note-reader)
+        description: Only these speakers, comma-separated (blank for everyone; "teacher" is the note-reader, "protesters" the men outside)
         default: ''
       force:
         description: Record again the lines that already have a recording

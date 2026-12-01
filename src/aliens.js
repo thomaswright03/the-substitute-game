@@ -1,13 +1,15 @@
 // What the emergency button does. An alarm; the roof lifts off and tumbles away; the sky goes
 // black and fills with stars; a saucer comes down over the open classroom and takes the class
-// up its beam one at a time, the teacher last; and the teacher wakes up aboard, watched.
+// up its beam one at a time, the teacher last; and the teacher wakes up aboard, watched. Three
+// of the crew have something to say about the state the teacher is in, one after another, each
+// with the words over its own head.
 // Everything here is undone by clearAliens() before the next period.
 import * as THREE from 'three';
 import './three-setup.js';
 import * as R from './rules.js';
 import { ROOM, STUDENTS } from './data.js';
 import { S, name } from './session.js';
-import { camera, scene, setExposureScale, world } from './world.js';
+import { camera, project, scene, setExposureScale, world } from './world.js';
 import { player, EYE_HEIGHT } from './player.js';
 import { hideAtmosphere } from './atmosphere.js';
 import { setProtestLight } from './protest.js';
@@ -15,11 +17,22 @@ import { pushLog } from './log.js';
 import { t } from './strings.js';
 import { play } from './audio.js';
 import { emit } from './bus.js';
-import { el } from './dom.js';
+import { el, setText } from './dom.js';
+import { freeArea, placeBubble } from './rollcall.js';
 
 const SHIP_Y = 300; // the starship's deck is this far up, well out of sight of the school
 const HOVER = 8.5; // how high over the floor the saucer hangs
 const ARRIVES_FROM = 44; // ...and how high up it first shows
+// Aboard, once the teacher has come round enough to see who is looking down at them: what three
+// of the crew say, in turn. `alien` is which of them (counting from the teacher's left: the one
+// in the middle is the one leaning over them), `at` and `until` are when its words are up, in
+// seconds from waking, and `pitch` and `dur` are what its voice does meanwhile.
+const REMARKS = [
+  { alien: 1, at: 2.2, until: 4.9, pitch: 200, dur: 1.9 },
+  { alien: 0, at: 5.2, until: 6.8, pitch: 330, dur: 0.55 },
+  { alien: 2, at: 7.1, until: 8.8, pitch: 150, dur: 0.45 },
+];
+const SHIP_ENDS = 9; // seconds aboard before the period is called (every word has been up long enough to read)
 
 /**
  * @typedef {object} Show
@@ -46,6 +59,11 @@ let ship = null;
 /** @type {THREE.PointLight | null} */
 let alarmLight = null;
 let hum = 0;
+/** @type {THREE.Object3D[]} the three of the crew who stand over the teacher, from the teacher's left */
+const crew = [];
+/** What one of the crew is saying: its bubble, and where the bubble was last put. @typedef {{node: HTMLElement, text: HTMLElement, bw?: number, bh?: number, x?: number, y?: number, tail?: number, said: string}} Remark */
+/** @type {Remark[]} one for each of REMARKS */
+const remarks = [];
 
 /** @param {number} colour @param {number} [roughness] @param {number} [metalness] */
 const mat = (colour, roughness = 0.5, metalness = 0) => new THREE.MeshStandardMaterial({ color: colour, roughness, metalness });
@@ -181,6 +199,7 @@ function buildShip() {
     alien.rotation.y = turn;
     alien.name = 'alien';
     g.add(alien);
+    crew.push(alien);
   }
   for (const [x, y, z, colour, power] of [[0, 3.8, 0, 0x7dffe0, 30], [-4, 2, -3, 0x4f86ff, 16], [4, 2, -3, 0x9f6bff, 16], [0, 2, 3, 0xffffff, 8]]) {
     const light = new THREE.PointLight(colour, power, 16, 1.6);
@@ -200,6 +219,75 @@ function podPlace(i) {
   return { x: side * Math.sin(a) * 5.4, z: -Math.cos(a) * 5.4, yaw: side * -a };
 }
 
+// A bubble for each thing the crew have to say (the students' one bubble would not do: these
+// are three speakers, one after another, and none of them is a student).
+function buildRemarks() {
+  for (let i = 0; i < REMARKS.length; i++) {
+    const node = document.createElement('div');
+    node.className = 'speechBubble alien';
+    node.hidden = true;
+    const text = document.createElement('div');
+    text.className = 'bubbleText';
+    node.append(text);
+    el.shoutBubble.after(node);
+    remarks.push({ node, text, said: '' });
+  }
+}
+
+function hushCrew() {
+  for (const remark of remarks) {
+    remark.node.hidden = true;
+    remark.said = '';
+    remark.bw = remark.bh = remark.x = remark.y = remark.tail = undefined;
+  }
+  for (const alien of crew) alien.rotation.x = 0;
+}
+
+const overHead = new THREE.Vector3();
+
+/**
+ * Where on the stage the top of one of the crew's heads is.
+ * @param {number} which
+ */
+function headOnScreen(which) {
+  // (the top of its head, wherever it has leaned to)
+  crew[which].updateWorldMatrix(true, false);
+  return project(crew[which].localToWorld(overHead.set(0, 1.52, 0)));
+}
+
+// The crew's remarks, for this frame of the teacher's time aboard: each starts when its moment
+// comes (the words over its head, its voice, and a line in the log), and comes down again.
+/** @param {Show} s @param {number} dt */
+function crewTalk(s, dt) {
+  REMARKS.forEach((say, i) => {
+    const remark = remarks[i], alien = crew[say.alien];
+    if (!remark || !alien) return;
+    if (s.actT - dt < say.at && s.actT >= say.at) {
+      remark.said = t('aliens.remark.' + ['first', 'second', 'third'][i]);
+      setText(remark.text, remark.said);
+      remark.bw = remark.bh = undefined;
+      // (their voices are the saucer's hum, in short: nobody has heard one of them speak)
+      play('alienVoice', { pitch: say.pitch, dur: say.dur });
+      pushLog(t('log.alienSays', { line: remark.said }));
+    }
+    const talking = s.actT >= say.at && s.actT < say.until;
+    // (whoever is talking leans in over the teacher to do it)
+    // (a little: much further and its head is up under the clock, with no room over it for the words)
+    if (talking) alien.rotation.x = 0.07 + Math.sin(s.t * 13) * 0.025;
+    else if (s.actT >= say.until && s.actT - dt < say.until) alien.rotation.x = 0;
+    if (!talking) {
+      remark.node.hidden = true;
+      return;
+    }
+    const pos = headOnScreen(say.alien);
+    if (!pos.onScreen) {
+      remark.node.hidden = true;
+      return;
+    }
+    placeBubble(remark.node, remark, pos, freeArea());
+  });
+}
+
 function roofParts() {
   return /** @type {THREE.Object3D[]} */ (['ceiling', 'ceilingLights'].map((n) => scene.getObjectByName(n)).filter(Boolean));
 }
@@ -216,6 +304,7 @@ export function startAbduction() {
     alarmLight = new THREE.PointLight(0xff2a10, 0, 30, 1);
     alarmLight.position.set(0, ROOM.height - 0.4, 0);
     scene.add(saucer, beam, stars, ship, alarmLight);
+    buildRemarks();
   }
   /** @type {{light: THREE.Light, intensity: number}[]} */
   const lights = [];
@@ -383,7 +472,10 @@ export function updateAliens(dt) {
   } else if (s.act === 'ship') {
     // the crew lean in
     ship.traverse((o) => { if (o.name === 'alien') o.position.y = Math.sin(s.t * 2 + o.position.x) * 0.03; });
-    if (s.actT > 4.5) {
+    // ...and say what they think of what they have found
+    crewTalk(s, dt);
+    if (s.actT > SHIP_ENDS) {
+      hushCrew();
       next('over');
       R.endSpecial(S.game, 'abducted');
       emit('rulesChanged');
@@ -420,6 +512,7 @@ export function clearAliens() {
   el.stage.classList.remove('cutscene');
   S.lifted = new Map();
   if (S.cutscene === 'aliens') S.cutscene = null;
+  hushCrew();
   const s = show;
   show = null;
   if (!s) return;
@@ -448,7 +541,20 @@ export function teacherTaken() {
   return !!show && show.act !== 'alarm' && show.act !== 'roof' && show.act !== 'arrive' && show.act !== 'class';
 }
 
-/** What act the show is in (for the tests). */
+/**
+ * What act the show is in, and what the crew are saying (for the tests): for each bubble that is
+ * up, which of the crew it is over (0 to 2, from the teacher's left), its words, where its tail
+ * points on the stage, and where that one's head is.
+ */
 export function aliensNow() {
-  return show ? { act: show.act, taken: [...S.lifted.keys()] } : null;
+  if (!show) return null;
+  /** @type {{alien: number, text: string, x: number, y: number, head: {x: number, y: number}}[]} */
+  const saying = [];
+  REMARKS.forEach((say, i) => {
+    const remark = remarks[i];
+    if (!remark || remark.node.hidden) return;
+    const head = headOnScreen(say.alien);
+    saying.push({ alien: say.alien, text: remark.text.textContent || '', x: (remark.x || 0) + (remark.tail || 0), y: remark.y || 0, head: { x: head.x, y: head.y } });
+  });
+  return { act: show.act, t: show.actT, taken: [...S.lifted.keys()], saying };
 }

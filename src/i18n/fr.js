@@ -517,6 +517,13 @@ export default {
     clear: 'Effacer',
     enter: 'Valider',
   },
+  aliens: {
+    remark: {
+      first: 'On dirait que celui-ci a chié dans son froc',
+      second: 'ptdr',
+      third: 'dégueu',
+    },
+  },
   pet: {
     label: 'Mascotte de la classe',
   },
@@ -550,6 +557,7 @@ export default {
       spaces: 'Un seul mot, sans espace. Quel est le mot ?',
       short: 'Trop court : il faut au moins 3 lettres.',
       long: 'Trop long : 14 lettres au maximum.',
+      rude: 'Pas celui-là : il va être écrit au tableau. Choisissez un autre mot.',
     },
     toBoard: 'Allez maintenant au tableau et dessinez-le ({helpKey}).',
     toBoardTouch: 'Allez maintenant au tableau et touchez Dessiner.',
@@ -734,6 +742,7 @@ export default {
     alienSky: 'Le ciel s’assombrit. Il y a quelque chose là-haut.',
     alienTaken: '{name} monte dans la lumière.',
     alienYou: 'La lumière glisse vers vous.',
+    alienSays: 'L’un des membres d’équipage : « {line} »',
     bell: 'La sonnerie retentit. Faites l’appel : la classe s’agite déjà.',
     overtime: 'La sonnerie a retenti et vous continuez. Le bilan du cours est dans le menu de pause quand vous le voudrez.',
     calledBusy: '{name} est trop occupé à chahuter pour entendre son nom. Calmez-le d’abord.',

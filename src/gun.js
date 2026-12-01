@@ -30,11 +30,12 @@ import { breakWindow } from './getaway.js';
 import { currentContext } from './aim.js';
 import { onCallKey, onPhrase } from './call.js';
 import { heckle } from './voice.js';
+import { GUNMAN_VOICE, gunmanLines } from './clips.js';
 import { characterData } from './characters.js';
 import { play } from './audio.js';
 import { $ } from './dom.js';
 import { pushLog } from './log.js';
-import { lookup, t } from './strings.js';
+import { t } from './strings.js';
 import { emit } from './bus.js';
 import { asksForBullets, asksForIt, bulletsAnswer } from './asking.js';
 import { newVolleys, stepVolleys } from './volley.js';
@@ -51,6 +52,7 @@ const LOAD_ALL = 1.3; // ...and no longer than this for all of them (each a clic
 const LOAD_EACH = 0.22; // (a round, when there are few enough to take their time over)
 const LOAD_LAST = 0.25; // ...and a moment more before he hands it back
 const AT_WINDOW = 2.6; // metres from his window: as far off as the teacher can be and still hand it out to him
+const HIS_VOICE = 1.4; // how much louder than talking he says things, through the window
 const SAID_FULL = 4; // seconds before he will say again that it is full
 const FLASH = 0.07; // seconds the muzzle flash shows
 const HIS_FLASH = 0.11; // ...and his, which has to be seen from across a room and through a window
@@ -181,12 +183,6 @@ export function canAskForGun(at) {
   return his.open && (at === undefined || at === his.index);
 }
 
-/** @param {string} key */
-function lines(key) {
-  const list = lookup(key);
-  return Array.isArray(list) ? list.filter((line) => typeof line === 'string') : [];
-}
-
 /** "Can I have that?" Returns whether it is on its way. */
 function askForGun() {
   const hand = armedProtester();
@@ -194,10 +190,7 @@ function askForGun() {
   gun.where = 'asked';
   gun.t = 0;
   gun.by = windowNear(hand.at.z).z;
-  const says = lines('gun.sure');
-  const line = says[Math.floor(Math.random() * says.length)] || '';
-  pushLog(t('log.gunAsked', { line }));
-  heckle(line, 0, { x: ROOM.halfWidth + 0.9, z: hand.at.z }, 1.4);
+  pushLog(t('log.gunAsked', { line: heSays('sure') }));
   emit('rulesChanged');
   return true;
 }
@@ -238,13 +231,18 @@ export function canAskForBullets(at) {
   return bulletsNow(at) === 'reload';
 }
 
-/** What he says, and where it is said from. @param {string} key which of his lines */
-function heSays(key) {
+/**
+ * What he says, and where it is said from: in his own recorded voice where he has recorded the
+ * line (clips.js), or else in the placeholder one.
+ * @param {'sure' | 'reload' | 'full'} kind which of his lines
+ */
+function heSays(kind) {
   const hand = armedProtester();
-  const says = lines(key);
-  const line = says[Math.floor(Math.random() * says.length)] || '';
-  if (hand) heckle(line, 0, { x: ROOM.halfWidth + 0.9, z: hand.at.z }, 1.4);
-  return line;
+  const says = gunmanLines().filter((line) => line.slot.startsWith(kind + '.'));
+  const line = says[Math.floor(Math.random() * says.length)];
+  if (!line) return '';
+  if (hand) heckle(GUNMAN_VOICE, line.text, { slot: line.slot, from: { x: ROOM.halfWidth + 0.9, z: hand.at.z }, loud: HIS_VOICE });
+  return line.text;
 }
 
 /**
@@ -259,7 +257,7 @@ function askForBullets(at) {
   if (answer === 'full') {
     if (at !== undefined) return false;
     // (the microphone hands a sentence over more than once as it is said: he answers it once)
-    if (gun.hush <= 0) pushLog(t('log.gunFull', { line: heSays('gun.full') }));
+    if (gun.hush <= 0) pushLog(t('log.gunFull', { line: heSays('full') }));
     gun.hush = SAID_FULL;
     return true;
   }
@@ -279,7 +277,7 @@ function askForBullets(at) {
   made.his.rotation.set(0, Math.PI / 2, 0);
   made.his.scale.setScalar(1);
   made.his.visible = true;
-  pushLog(t('log.gunHandedOut', { line: heSays('gun.reload') }));
+  pushLog(t('log.gunHandedOut', { line: heSays('reload') }));
   emit('rulesChanged');
   return true;
 }
