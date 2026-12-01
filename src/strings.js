@@ -709,10 +709,14 @@ const EN = {
       zapFear: 'As the storm gathers over them',
       nearlyLost: 'About to lose it',
       tripleT: 'When Triple T is at the door',
+      gas: 'When the buffet disagrees with them',
+      gasNear: 'When it disagrees with the student next to them',
       rollcall: 'Roll-call answer',
     },
   },
   log: {
+    gasFirst: 'The buffet is not agreeing with {name}.',
+    gasHaze: 'There is a green haze gathering low in the room. A window would help.',
     hypnoComing: 'A tall man in a tailcoat and a cape lets himself in. He has a pocket watch on a chain.',
     hypnoUnder: 'The whole class goes under. Every one of them is sitting up straight, hands folded.',
     hypnoLeaves: 'The hypnotist bows to the room, and leaves. The class does not notice.',
@@ -896,6 +900,9 @@ const EN = {
     zapFear: ['Uh oh.', 'Is that… a cloud?', 'Wait, wait, wait!'],
     nearlyLost: ['I can’t take this anymore!', 'I’m about to lose it!', 'I’m so out of here!'],
     tripleT: ['What have you done?!'],
+    // what the buffet does to whoever eats from it (gas.js): the first two are the owner's own
+    gas: ['I don’t feel so good.', 'What was in that food?', 'It wasn’t me.', 'Can I go to the nurse?', 'Somebody open a window.', 'I regret the beans.', 'Excuse me.'],
+    gasNear: ['Ew!', 'Oh, come on!', 'Who was that?'],
   },
   students: {
     dixieNormous: {

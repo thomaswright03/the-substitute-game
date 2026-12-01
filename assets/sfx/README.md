@@ -54,6 +54,9 @@ MacLeod, cut to the 82 seconds a visit can use). `src/guru.js` starts it at a pl
 so that the second named there (`BURST_AT`) falls on the car coming through the wall: a
 different recording, or a different cut of this one, needs that number changed to match.
 
+The buffet's revenge: `fart` (under a second each; list several and one is picked each time, so a
+run of them is not one sound over and over).
+
 The class pet: `petBite` (its bite, under a second: a chomp and the swallow after it), played
 every time it eats, whatever it eats, from where it is, and louder the bigger it has got (a
 quarter of full volume for the baby's first feed, full volume at its largest: `biteLoudness`

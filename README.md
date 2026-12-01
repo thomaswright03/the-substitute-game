@@ -191,7 +191,16 @@ with N. Four lines are labelled so far (*Motivational speaker*, *Order food*, *C
   quarter of a minute they are done, and gone. The band takes 15% off everybody who is acting
   up and the food another 25%. The buffet and the sombreros stay for the period, and from then
   on the class is up at the buffet a few at a time (three at most, about eleven seconds each):
-  happy, and out of their seats, which Steve's solo will not start with.
+  happy, and out of their seats, which Steve's solo will not start with. And the food does not
+  agree with them. A few seconds after a student eats, it starts, and it goes on for the rest
+  of the period: a puff of green gas from their seat, again and again (often at first, then
+  less), while they double over and clutch their stomach, and now and then say so ("I don't
+  feel so good.", "What was in that food?"); whoever sits beside them leans away with a hand
+  over their nose. A student in the middle of a bout is not getting any worse, but everybody
+  else who is acting up gets 2% rowdier for the laugh. With several of them at it a green haze
+  gathers low in the room; open a window and it clears in a few seconds, leave them shut and it
+  lingers. (A hypnotised student still goes off, and nobody so much as blinks; nobody does
+  while Chief Sunfire is speaking, or while the class pet is loose.)
 - *Chief Sunfire* (3): he rides into the classroom on a paint horse: in at the door, bowing
   under the frame, or through the hole in the back wall if the supercar has left one. At the
   front he turns his horse to face the class and delivers a land acknowledgement on behalf of
@@ -359,6 +368,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/call.js`, `src/listen.js`, `src/hearing.js` | The teacher's voice: the always-open microphone, the mute key and what each sentence is taken for; the browser's speech recognition; working out which student a phrase names |
 | `src/deskside.js` | The teacher's desk: the chair, what is on the desk for the taking, calling a student up and sending them back |
 | `src/phone.js`, `src/visits.js` | The phone on the teacher's desk: the model, its six lines, the call and the wait; and the list of who each line brings (one module to a visit: `start`, `update`, `finished`, `skip`, `reset`), which is all the phone knows of them |
+| `src/gas.js`, `src/haze.js` | What the buffet does to whoever eats from it: the puffs of green gas, who doubles over and who leans away, what they say; and how thick the haze in the room is for the number of them and the windows (the timing of the bouts is `eat` and `updateGas` in the rules) |
 | `src/fiesta.js` | Line 2, "Order food": the mariachi band, the caterers and their buffet, the man with the sombreros, and what they leave behind (the tables, the piñata, a sombrero on every head and the brim of the teacher's own) |
 | `src/chief.js` | Line 3, Chief Sunfire: the horse, the man on it, the ride in and out, his land acknowledgement, and what the horse does meanwhile |
 | `src/hypno.js` | Line 4, the hypnotist: the man, his watch and his patter; and the sound of a class that thinks it is chickens (what the spell does is `hypnotise` in the rules) |

@@ -32,6 +32,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {number} frozenUntil stopped in their tracks by a shout until this game time
  * @property {number} shoutedAt when the teacher last shouted their name
  * @property {number} grazingUntil up at the buffet, helping themselves, until this game time (-1: not)
+ * @property {{next: number, until: number, count: number} | null} gas what the buffet has done to them, once they have eaten from it: the game time of their next bout, the time the bout that is on ends, and how many they have had (null: they have not eaten)
  * @property {boolean} up out of their seat (said once, when their escalation first passes upAt)
  * @property {number} caughtUntil caught throwing: can be disciplined until this game time
  * @property {number} lastHelpAt
@@ -86,6 +87,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  *   | {type: 'gunEmpty'}
  *   | {type: 'phoneCalled' | 'visitArrived', line: number}
  *   | {type: 'tranced' | 'chickens' | 'tranceOver'}
+ *   | {type: 'gas', id: string, quiet: boolean}
  *   | {type: 'petFed', item: import('./data.js').ItemId, by: 'hand' | 'throw', fed: number, state: PetState}
  *   | {type: 'eaten', id: string, count: number}
  *   | {type: 'bell'}
@@ -109,7 +111,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {Record<string, StudentState>} students
  * @property {{remaining: string[], delivered: number, callReadyAt: number, lastCalled: string | null}} attendance who is still to be marked present, and when the teacher can next call a name
  * @property {{helps: number, talks: number, detentions: number, principalCalls: number, zaps: number, hits: number, catches: number, slaps: number, pelts: number, escapes: number}} counters
- * @property {{tripleT: number, aliens: number, summons: number, gunshots: number, shot: number, eaten: number, trouble: Record<string, number>}} tally what the end-of-period breakdown counts: the visitors, the students called up to the desk, the shots fired and the students they hit, the students the class pet has eaten, and how many seconds each student has spent acting up
+ * @property {{tripleT: number, aliens: number, summons: number, gunshots: number, shot: number, eaten: number, gassed: number, trouble: Record<string, number>}} tally what the end-of-period breakdown counts: the visitors, the students called up to the desk, the shots fired and the students they hit, the students the class pet has eaten, and how many seconds each student has spent acting up
  * @property {{held: boolean, rounds: number}} gun the pistol: whether the teacher has it, and how many rounds are left in it
  * @property {{fed: number, state: PetState}} pet the class pet: how many times it has been fed this period, and where that has got it
  * @property {boolean} gunLoose the teacher has thrown the pistol: it is in the air or lying somewhere in the room, with the rounds it had
@@ -162,7 +164,7 @@ export function createGame(options = {}) {
     counters: {
       helps: 0, talks: 0, detentions: 0, principalCalls: 0, zaps: 0, hits: 0, catches: 0, slaps: 0, pelts: 0, escapes: 0,
     },
-    tally: { tripleT: 0, aliens: 0, summons: 0, gunshots: 0, shot: 0, eaten: 0, trouble: {} },
+    tally: { tripleT: 0, aliens: 0, summons: 0, gunshots: 0, shot: 0, eaten: 0, gassed: 0, trouble: {} },
     gun: { held: false, rounds: 0 },
     pet: { fed: 0, state: 'tank' },
     gunLoose: false,
@@ -202,6 +204,7 @@ export function createGame(options = {}) {
       frozenUntil: -1,
       shoutedAt: -Infinity,
       grazingUntil: -1,
+      gas: null,
       caughtUntil: -1,
       lastHelpAt: -Infinity,
       eggedOnNoted: false,
@@ -545,8 +548,9 @@ export function tick(game, dt, view = {}) {
       if (game.students[friend].active) game.students[friend].eggedOnNoted = true;
       emit(game, { type: 'eggedOn', id: s.id, friendId: friend });
     }
-    // stopped in their tracks by a shout: for a moment they get no worse
-    if (game.elapsed < st.frozenUntil || quiet) continue;
+    // stopped in their tracks by a shout: for a moment they get no worse (nor while their
+    // stomach has all of their attention)
+    if (game.elapsed < st.frozenUntil || quiet || (st.gas && game.elapsed < st.gas.until)) continue;
     st.escalation += escalationRate(game, s.id) * dt;
     checkFail(game, s.id);
   }
@@ -573,6 +577,7 @@ export function tick(game, dt, view = {}) {
   }
 
   if (!quiet) updateBuffet(game, dt);
+  if (!loose && !hushed(game)) updateGas(game);
 
   game.maxChaos = Math.max(game.maxChaos, chaos(game));
 
@@ -1430,6 +1435,46 @@ export function openBuffet(game) {
   if (game.buffet.open) return;
   game.buffet.open = true;
   game.buffet.next = 1;
+}
+
+/**
+ * A student eats from the buffet (they have got to the tables). It will not agree with them:
+ * tuning.gasDelay seconds from now, give or take, it starts, and it goes on for the rest of the
+ * period.
+ * @param {Game} game
+ * @param {string} id
+ * @returns {boolean} whether this was their first helping
+ */
+export function eat(game, id) {
+  const st = game.students[id];
+  if (game.phase === 'over' || !st || st.removed || st.gas) return false;
+  st.gas = { next: game.elapsed + game.tuning.gasDelay * (0.7 + game.rng() * 0.9), until: -1, count: 0 };
+  game.tally.gassed++;
+  return true;
+}
+
+/** Whether a student has eaten from the buffet, and is paying for it (or is about to). @param {Game} game @param {string} id */
+export function gassy(game, id) {
+  const st = game.students[id];
+  return !!st && !!st.gas && !st.removed;
+}
+
+// Whoever has eaten goes off, again and again: often at first, and less often as it goes on.
+// Everybody else who is acting up gets a little rowdier for it (they are laughing), unless the
+// one it happened to is hypnotised: then it happens, and nobody so much as blinks.
+/** @param {Game} game */
+function updateGas(game) {
+  const t = game.tuning;
+  for (const s of game.roster) {
+    const st = game.students[s.id];
+    if (!st.gas || st.removed || game.elapsed < st.gas.next) continue;
+    const quiet = entranced(game, s.id) !== null;
+    st.gas.count++;
+    st.gas.until = game.elapsed + t.gasBout;
+    st.gas.next = game.elapsed + Math.min(t.gasEveryMost, t.gasEvery + (st.gas.count - 1) * t.gasSlows) * (0.6 + game.rng() * 0.8);
+    emit(game, { type: 'gas', id: s.id, quiet });
+    if (!quiet) bumpOthers(game, s.id, t.gasClassBump);
+  }
 }
 
 /**

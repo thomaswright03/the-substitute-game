@@ -22,6 +22,7 @@ import { visitorSays } from './shout.js';
 import { pushLog } from './log.js';
 import { t } from './strings.js';
 import { heard, setLoop, stopLoop } from './audio.js';
+import { atBuffet } from './roam.js';
 
 const DOOR = { x: ROOM.doorX, z: ROOM.backZ - 0.5 };
 const OUTSIDE = { x: ROOM.doorX, z: ROOM.backZ + 1.4 };
@@ -788,6 +789,8 @@ export function updateFiesta(dt) {
     found = true;
     pushLog(t('log.fiestaGrazing'));
   }
+  // whoever has got to the tables eats (and will be sorry: gas.js)
+  if (S.running && S.game.buffet.open) for (const s of STUDENTS) if (R.grazing(S.game, s.id) && atBuffet(s.id)) R.eat(S.game, s.id);
   if (teacherHat > 0) teacherHat += dt;
   cast.brim.visible = teacherHat > 0 && S.running;
   // (it drops into place from above)

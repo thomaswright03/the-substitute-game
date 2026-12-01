@@ -672,10 +672,14 @@ export default {
       zapFear: 'Quand l’orage se forme au-dessus d’eux',
       nearlyLost: 'Sur le point d’exploser',
       tripleT: 'Quand Triple T est à la porte',
+      gas: 'Quand le buffet ne passe pas',
+      gasNear: 'Quand il ne passe pas chez le voisin',
       rollcall: 'Réponse à l’appel',
     },
   },
   log: {
+    gasFirst: 'Le buffet ne réussit pas à {name}.',
+    gasHaze: 'Une brume verte s’installe au ras du sol. Une fenêtre aiderait.',
     hypnoComing: 'Un grand homme en queue-de-pie et en cape entre sans frapper. Il tient une montre de gousset au bout de sa chaîne.',
     hypnoUnder: 'Toute la classe tombe en transe. Tous assis bien droits, les mains jointes.',
     hypnoLeaves: 'L’hypnotiseur salue la salle et s’en va. La classe ne remarque rien.',
@@ -858,6 +862,8 @@ export default {
     zapFear: ['Oh oh.', 'C’est… un nuage ?', 'Attendez, attendez, attendez !'],
     nearlyLost: ['J’en peux plus !', 'Je vais craquer !', 'Moi, je me casse !'],
     tripleT: ['Qu’est-ce que vous avez fait ?!'],
+    gas: ['Je ne me sens pas très bien.', 'Il y avait quoi, dans ce plat ?', 'C’est pas moi.', 'Je peux aller à l’infirmerie ?', 'Que quelqu’un ouvre une fenêtre.', 'Je regrette les haricots.', 'Pardon.'],
+    gasNear: ['Beurk !', 'Oh, non !', 'C’était qui ?'],
   },
   students: {
     dixieNormous: {

@@ -672,10 +672,14 @@ export default {
       zapFear: 'Cuando la tormenta se forma sobre ellos',
       nearlyLost: 'A punto de explotar',
       tripleT: 'Cuando Triple T está en la puerta',
+      gas: 'Cuando el bufé les sienta mal',
+      gasNear: 'Cuando le sienta mal al de al lado',
       rollcall: 'Respuesta al pasar lista',
     },
   },
   log: {
+    gasFirst: 'A {name} el bufé no le está sentando bien.',
+    gasHaze: 'Se está formando una neblina verde a ras de suelo. Una ventana ayudaría.',
     hypnoComing: 'Entra sin llamar un hombre alto, de frac y capa. Lleva un reloj de bolsillo con cadena.',
     hypnoUnder: 'La clase entera cae en trance. Todos sentados muy rectos, con las manos juntas.',
     hypnoLeaves: 'El hipnotizador hace una reverencia a la sala y se va. La clase no se entera.',
@@ -858,6 +862,8 @@ export default {
     zapFear: ['Ay, ay.', '¿Eso es… una nube?', '¡Espera, espera, espera!'],
     nearlyLost: ['¡No aguanto más!', '¡Estoy a punto de estallar!', '¡Yo me largo!'],
     tripleT: ['¡¿Qué has hecho?!'],
+    gas: ['No me encuentro muy bien.', '¿Qué llevaba esa comida?', 'Yo no he sido.', '¿Puedo ir a la enfermería?', 'Que alguien abra una ventana.', 'Me arrepiento de los frijoles.', 'Perdón.'],
+    gasNear: ['¡Puaj!', '¡Venga ya!', '¿Quién ha sido?'],
   },
   students: {
     dixieNormous: {

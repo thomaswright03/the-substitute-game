@@ -45,6 +45,7 @@ import { guruNow } from './guru.js';
 import { fiestaNow } from './fiesta.js';
 import { chiefNow } from './chief.js';
 import { hypnoNow } from './hypno.js';
+import { gasNow } from './gas.js';
 import { atBuffet } from './roam.js';
 import { breachNow } from './breach.js';
 import { updatePhone } from './phone.js';
@@ -155,6 +156,7 @@ export function exposeTestHooks() {
     fiesta: fiestaNow,
     chief: chiefNow,
     hypno: hypnoNow,
+    gas: gasNow,
     atBuffet,
     loop: loopNow,
     breach: breachNow,
