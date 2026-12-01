@@ -40,6 +40,7 @@ import { buildGun, setupGun, updateGun } from './gun.js';
 import { buildAlarm, setupAlarm } from './alarm.js';
 import { buildChair, buildDeskItems, setupDeskside, updateDeskside } from './deskside.js';
 import { buildPhone, setupPhone, updatePhone } from './phone.js';
+import { updateFiesta } from './fiesta.js';
 import { setupSolo, updateSolo } from './solo.js';
 import { aliensCamera, updateAliens } from './aliens.js';
 import { updatePrincipal } from './principal.js';
@@ -139,6 +140,7 @@ function step(now) {
   updateDeskside();
   // (whoever the phone has brought is here for as long as the period is being played: a menu holds them still)
   updatePhone(S.paused || S.disciplineTarget !== null || S.keypadOpen || S.phoneOpen || S.sheetOpen ? 0 : Math.min(realDt, CUTSCENE_MAX_DT));
+  updateFiesta(S.paused ? 0 : realDt);
   updateProjectile();
   if (S.running && !frozen()) {
     updateHandsOn(realDt);

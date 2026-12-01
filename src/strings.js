@@ -477,6 +477,13 @@ const EN = {
       'Or you will end up like that: a lazy-ass substitute with no money and no women.',
     ],
   },
+  // "Order food" (fiesta.js): who speaks, and the little they say
+  fiesta: {
+    caterer: 'Caterer',
+    hatMan: 'Sombrero man',
+    enjoy: ['All yours. Enjoy!'],
+    forTeacher: ['And one for the teacher!'],
+  },
   alarm: {
     kicker: 'Emergency Use Only',
     title: 'Enter the security code',
@@ -645,6 +652,13 @@ const EN = {
     },
   },
   log: {
+    fiestaBand: 'A trumpet in the corridor. Then all of it: a mariachi band comes in at the door, playing.',
+    fiestaCaterers: 'Three caterers follow, each with a table over their head. They have done this before.',
+    fiestaHats: 'And a man under a tower of sombreros: one for every head in the room.',
+    fiestaTeacher: 'You are wearing a sombrero now.',
+    fiestaBuffet: 'The buffet is laid: hot trays, tortillas, a salsa bar, a piñata. For one phone call.',
+    fiestaGrazing: 'The class has found the buffet. A few at a time, they are out of their seats.',
+    fiestaGone: 'All done. They wave, and they go. The buffet stays, and so do the sombreros.',
     guruComing: 'An engine, out in the corridor. Getting closer. A lot closer.',
     guruCrash: 'A supercar comes through the back wall. Nobody is hurt. The wall is.',
     guruOut: 'The motivational speaker gets out, and takes the room in. He is not impressed.',

@@ -14,7 +14,7 @@ import { drainEvents } from './events.js';
 import { renderControlsLists } from './input.js';
 import { deskNow, tellVisitor } from './deskside.js';
 import { soloNow, updateSolo } from './solo.js';
-import { audioStarted, audioState, heard, playedCues } from './audio.js';
+import { audioStarted, audioState, heard, loopNow, playedCues } from './audio.js';
 import { playedClips, spokenLines } from './voice.js';
 import { currentShout } from './shout.js';
 import { stormsNow } from './lightning.js';
@@ -41,6 +41,8 @@ import { culpritNow } from './culprit.js';
 import { phoneNow } from './phone.js';
 import { VISITS, setVisit } from './visits.js';
 import { guruNow } from './guru.js';
+import { fiestaNow } from './fiesta.js';
+import { atBuffet } from './roam.js';
 import { breachNow } from './breach.js';
 import { updatePhone } from './phone.js';
 
@@ -143,6 +145,9 @@ export function exposeTestHooks() {
     phone: phoneNow,
     setVisit,
     guru: guruNow,
+    fiesta: fiestaNow,
+    atBuffet,
+    loop: loopNow,
     breach: breachNow,
     // Plays whatever visit the phone has brought on, by its own clock and without waiting for
     // frames, until `done` says so (it is given the seconds played so far) or the visit is over.

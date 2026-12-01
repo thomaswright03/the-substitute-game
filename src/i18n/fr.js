@@ -454,6 +454,12 @@ export default {
       'Sinon vous finirez comme ça : remplaçant flemmard, sans argent et sans femmes.',
     ],
   },
+  fiesta: {
+    caterer: 'Traiteur',
+    hatMan: 'L’homme aux sombreros',
+    enjoy: ['C’est à vous. Bon appétit !'],
+    forTeacher: ['Et un pour le prof !'],
+  },
   alarm: {
     kicker: 'En cas d’urgence seulement',
     title: 'Entrez le code de sécurité',
@@ -614,6 +620,13 @@ export default {
     },
   },
   log: {
+    fiestaBand: 'Une trompette dans le couloir. Puis tout le reste : un orchestre de mariachis entre par la porte en jouant.',
+    fiestaCaterers: 'Trois traiteurs suivent, chacun une table au-dessus de la tête. Ils ont l’habitude.',
+    fiestaHats: 'Et un homme sous une tour de sombreros : un pour chaque tête de la salle.',
+    fiestaTeacher: 'Vous portez maintenant un sombrero.',
+    fiestaBuffet: 'Le buffet est dressé : plats chauds, tortillas, bar à salsas, piñata. Pour un coup de fil.',
+    fiestaGrazing: 'La classe a trouvé le buffet. Quelques-uns à la fois, ils quittent leur place.',
+    fiestaGone: 'Terminé. Ils saluent et s’en vont. Le buffet reste, les sombreros aussi.',
     guruComing: 'Un moteur, dans le couloir. De plus en plus près. Beaucoup plus près.',
     guruCrash: 'Une supercar traverse le mur du fond. Personne n’est blessé. Le mur, si.',
     guruOut: 'Le conférencier motivateur descend et jauge la salle. Il n’est pas impressionné.',

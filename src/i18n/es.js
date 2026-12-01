@@ -454,6 +454,12 @@ export default {
       'O acabaréis así: de sustituto vago, sin dinero y sin mujeres.',
     ],
   },
+  fiesta: {
+    caterer: 'Camarero',
+    hatMan: 'El de los sombreros',
+    enjoy: ['Todo vuestro. ¡Buen provecho!'],
+    forTeacher: ['¡Y uno para el profe!'],
+  },
   alarm: {
     kicker: 'Solo para emergencias',
     title: 'Introduce el código de seguridad',
@@ -614,6 +620,13 @@ export default {
     },
   },
   log: {
+    fiestaBand: 'Una trompeta en el pasillo. Y luego todo lo demás: entra por la puerta un mariachi, tocando.',
+    fiestaCaterers: 'Detrás, tres camareros, cada uno con una mesa sobre la cabeza. No es la primera vez que lo hacen.',
+    fiestaHats: 'Y un hombre bajo una torre de sombreros: uno para cada cabeza de la clase.',
+    fiestaTeacher: 'Ahora llevas un sombrero.',
+    fiestaBuffet: 'El bufé está servido: bandejas calientes, tortillas, una barra de salsas, una piñata. Por una llamada.',
+    fiestaGrazing: 'La clase ha descubierto el bufé. De pocos en pocos, se levantan de sus sitios.',
+    fiestaGone: 'Listo. Saludan y se van. El bufé se queda, y los sombreros también.',
     guruComing: 'Un motor, en el pasillo. Cada vez más cerca. Mucho más cerca.',
     guruCrash: 'Un superdeportivo atraviesa la pared del fondo. Nadie sale herido. La pared, sí.',
     guruOut: 'El orador motivacional se baja y repasa la clase con la mirada. No le impresiona.',

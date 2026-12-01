@@ -30,6 +30,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {boolean} warnedHigh the "about to lose it" warning was given
  * @property {number} frozenUntil stopped in their tracks by a shout until this game time
  * @property {number} shoutedAt when the teacher last shouted their name
+ * @property {number} grazingUntil up at the buffet, helping themselves, until this game time (-1: not)
  * @property {boolean} up out of their seat (said once, when their escalation first passes upAt)
  * @property {number} caughtUntil caught throwing: can be disciplined until this game time
  * @property {number} lastHelpAt
@@ -115,6 +116,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {(import('./data.js').ItemId | null)[]} desk what is still on the teacher's own desk, place by place (null: taken)
  * @property {number} slapReadyAt
  * @property {{called: number[], ringing: {line: number, left: number} | null, visit: number | null}} phone the phone on the teacher's desk: the lines called this period, the call that is ringing now (and the seconds until it is answered in person), and the line whose visitor is in the room
+ * @property {{open: boolean, next: number}} buffet whether there is food laid out at the back of the room, and the seconds until the next of the class goes up for some
  * @property {number} maxChaos the highest chaos this period
  * @property {GameEvent[]} events
  */
@@ -163,6 +165,7 @@ export function createGame(options = {}) {
     desk: [...DESK_ITEMS],
     slapReadyAt: 0,
     phone: { called: [], ringing: null, visit: null },
+    buffet: { open: false, next: 0 },
     maxChaos: 0,
     events: [],
   };
@@ -183,6 +186,7 @@ export function createGame(options = {}) {
       up: false,
       frozenUntil: -1,
       shoutedAt: -Infinity,
+      grazingUntil: -1,
       caughtUntil: -1,
       lastHelpAt: -Infinity,
       eggedOnNoted: false,
@@ -452,7 +456,8 @@ function gentleWindow(game) {
 
 /** @param {Game} game */
 function calmPool(game) {
-  const pool = game.roster.filter((s) => canMisbehave(game, s.id) && !game.students[s.id].active);
+  // (nobody starts anything with a plate in their hand)
+  const pool = game.roster.filter((s) => canMisbehave(game, s.id) && !game.students[s.id].active && !grazing(game, s.id));
   if (gentleWindow(game)) return pool.filter((s) => !adjacentFriend(game, s.id));
   return pool;
 }
@@ -541,6 +546,8 @@ export function tick(game, dt, view = {}) {
     phone.ringing = null;
     emit(game, { type: 'visitArrived', line: phone.visit });
   }
+
+  updateBuffet(game, dt);
 
   game.maxChaos = Math.max(game.maxChaos, chaos(game));
 
@@ -1263,6 +1270,60 @@ export function shame(game, amount) {
   for (const s of game.roster) {
     if (game.students[s.id].active && canMisbehave(game, s.id)) changeEscalation(game, s.id, -Math.abs(amount));
   }
+}
+
+/**
+ * ...or cheered up by what a visitor brings, which comes to the same thing.
+ * @param {Game} game
+ * @param {number} amount percent of escalation
+ */
+export function cheer(game, amount) {
+  shame(game, amount);
+}
+
+/**
+ * Whether a student is up at the buffet (or on their way there, or still to notice it is time
+ * they sat down again).
+ * @param {Game} game
+ * @param {string} id
+ */
+export function grazing(game, id) {
+  const st = game.students[id];
+  return !!st && st.grazingUntil >= 0;
+}
+
+/**
+ * There is food at the back of the room, for the rest of the period: the class will be up for
+ * it, a few at a time.
+ * @param {Game} game
+ */
+export function openBuffet(game) {
+  if (game.buffet.open) return;
+  game.buffet.open = true;
+  game.buffet.next = 1;
+}
+
+/**
+ * @param {Game} game
+ * @param {number} dt
+ */
+function updateBuffet(game, dt) {
+  if (!game.buffet.open) return;
+  const t = game.tuning;
+  let up = 0;
+  for (const s of game.roster) {
+    const st = game.students[s.id];
+    if (st.grazingUntil < 0) continue;
+    // back to their seat when they have had enough, or when anything else takes them
+    if (game.elapsed >= st.grazingUntil || st.active || !canMisbehave(game, s.id)) st.grazingUntil = -1;
+    else up++;
+  }
+  game.buffet.next -= dt;
+  if (game.buffet.next > 0) return;
+  game.buffet.next = t.buffetEvery;
+  const pool = calmPool(game);
+  if (up >= t.buffetAtOnce || !pool.length) return;
+  game.students[pick(game, pool).id].grazingUntil = game.elapsed + t.buffetStay;
 }
 
 /* ---------------- end of period ---------------- */

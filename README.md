@@ -144,7 +144,16 @@ the other three are out of order.
   where they are headed; the last one he says pointing at you. Every line takes 14% off
   everybody who is acting up, and the class slumps in its seats for as long as he talks. Then
   he reverses out. The hole in the wall, and the rubble, stay for the rest of the period.
-- *Order food* and *Chief Sunfire* ring out for now: nobody picks up.
+- *Order food* (2): what turns up for one phone call. At once a mariachi band (trumpet, violin,
+  guitar, guitarrón) comes in at the door, playing, and lines up along the wall by the cubbies;
+  three caterers carry tables in over their heads and lay a whole Mexican buffet along the
+  windows, with a piñata over it; and a man under a tower of sombreros sends one spinning onto
+  every head in the room, yours last (you see its brim along the top of your view). In about a
+  quarter of a minute they are done, and gone. The band takes 15% off everybody who is acting
+  up and the food another 25%. The buffet and the sombreros stay for the period, and from then
+  on the class is up at the buffet a few at a time (three at most, about eleven seconds each):
+  happy, and out of their seats, which Steve's solo will not start with.
+- *Chief Sunfire* rings out for now: nobody picks up.
 
 When the bell goes the game stops and asks, **Class finished!**: *Keep going* carries on with
 the same period and no time limit (the clock runs past 9:50, and the pause menu gains *See
@@ -294,6 +303,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/call.js`, `src/listen.js`, `src/hearing.js` | The teacher's voice: the always-open microphone, the mute key and what each sentence is taken for; the browser's speech recognition; working out which student a phrase names |
 | `src/deskside.js` | The teacher's desk: the chair, what is on the desk for the taking, calling a student up and sending them back |
 | `src/phone.js`, `src/visits.js` | The phone on the teacher's desk: the model, its six lines, the call and the wait; and the list of who each line brings (one module to a visit: `start`, `update`, `finished`, `skip`, `reset`), which is all the phone knows of them |
+| `src/fiesta.js` | Line 2, "Order food": the mariachi band, the caterers and their buffet, the man with the sombreros, and what they leave behind (the tables, the piñata, a sombrero on every head and the brim of the teacher's own) |
 | `src/guru.js`, `src/breach.js` | Line 1, the motivational speaker: his supercar, the man himself and his lecture; and the hole the car leaves in the back wall (the wall recut with a gap in it, the brick round its edge, the rubble, the corridor beyond) |
 | `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
 | `src/gun.js`, `src/asking.js`, `src/volley.js`, `src/sightline.js` | The protester's pistol: asking for it through his window, the hand-over, firing it along a real line of fire (students, desks, the window wall, the men outside); what counts as asking; when he fires it into the air himself; and the geometry of a shot that leaves the room |

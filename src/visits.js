@@ -5,6 +5,7 @@
 // A visit is play, not a cutscene: the period carries on round it, and the teacher keeps their
 // legs and their eyes.
 import { guru } from './guru.js';
+import { fiesta } from './fiesta.js';
 
 /**
  * What a line of the phone brings.
@@ -12,7 +13,7 @@ import { guru } from './guru.js';
  * @property {string} id
  * @property {string} label the string-table key of the name written beside the line
  * @property {() => void} [start] they arrive. (Without it nobody answers the line yet: it rings out.)
- * @property {(dt: number) => void} [update] every frame while they are here: `dt` seconds of play
+ * @property {(dt: number) => void} [update] every frame while they are here: `dt` seconds of play (0 while everything is held still, and when the period has stopped with them still in the room)
  * @property {() => boolean} [finished] they have gone, and the phone is free again
  * @property {() => void} [skip] they are sent on their way at once: whatever they would have left behind is left behind
  * @property {() => void} [reset] a new period: nobody is here, and nothing they left behind either
@@ -21,7 +22,7 @@ import { guru } from './guru.js';
 /** The lines, 1 to 6 (null: out of order). @type {(Visit | null)[]} */
 export const VISITS = [
   guru,
-  { id: 'food', label: 'phone.lines.food' },
+  fiesta,
   { id: 'chief', label: 'phone.lines.chief' },
   null,
   null,

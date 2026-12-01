@@ -446,6 +446,8 @@ function roamWant(s, st) {
   if (st.atDesk && !st.removed) return S.onStage === s.id ? 'stage' : 'desk';
   // given a timeout: to the corner by the door, and there they stay
   if (st.detained && !st.removed) return 'timeout';
+  // helping themselves at the buffet (fiesta.js), if one has been laid on
+  if (R.grazing(S.game, s.id) && !st.active && !st.removed) return 'buffet';
   if (!st.active || st.detained || st.removed) return 'seat';
   if (s.fail === 'LEAVE' && st.warnedHigh) return 'escape';
   return st.up && st.escalation >= S.game.tuning.upAt - 15 ? 'wander' : 'seat';

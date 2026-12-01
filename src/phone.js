@@ -306,8 +306,12 @@ export function updatePhone(dt) {
       redrawTexture(model.face);
     }
   }
-  if (!S.running) return;
   const visit = visitNow();
+  if (!S.running) {
+    // (no period is being played: whoever is here holds still, and whatever they were playing stops)
+    if (visit && visit.update) visit.update(0);
+    return;
+  }
   if (game.phone.visit === null) return;
   // (whatever takes the period over sends a visitor packing)
   if (visit && visit.skip && S.cutscene !== null) visit.skip();

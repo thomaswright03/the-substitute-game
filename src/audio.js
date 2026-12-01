@@ -1033,6 +1033,46 @@ const LOOPS = {
     beat.start();
     return (at) => { for (const node of [beat, ...sources]) node.stop(at); };
   },
+  // PLACEHOLDER (synthesized: no recording yet, and this is not a tune anybody chose). A mariachi
+  // band: eight bars of a waltz, with a bass on the one, a strum on the two and the three, and a
+  // trumpet over it in thirds. A recording listed as "mariachi" in assets/sfx/manifest.json
+  // takes its place.
+  mariachi(a, dest) {
+    const rate = a.ctx.sampleRate, beat = 60 / 178, bar = beat * 3, bars = 8;
+    const buffer = a.ctx.createBuffer(1, Math.round(rate * bar * bars), rate);
+    const out = buffer.getChannelData(0);
+    const hz = (/** @type {number} */ midi) => 440 * 2 ** ((midi - 69) / 12);
+    /** @param {number} at @param {number} dur @param {number} freq @param {number} peak @param {number} decay @param {number} bright */
+    const note = (at, dur, freq, peak, decay, bright) => {
+      const from = Math.round(at * rate), n = Math.min(out.length - from, Math.round(dur * rate));
+      for (let i = 0; i < n; i++) {
+        const t = i / rate, env = Math.min(1, t / 0.012) * Math.exp(-t * decay) * Math.min(1, (dur - t) / 0.03);
+        const p = 2 * Math.PI * freq * t;
+        out[from + i] += peak * env * (Math.sin(p) + bright * Math.sin(2 * p) / 2 + bright * Math.sin(3 * p) / 3);
+      }
+    };
+    // C for two bars, G7 for four, C for two
+    const chords = [[48, [60, 64, 67]], [43, [60, 64, 67]], [43, [59, 62, 65]], [50, [59, 62, 65]], [43, [59, 62, 65]], [50, [59, 62, 65]], [48, [60, 64, 67]], [43, [60, 64, 67]]];
+    /** @type {[number, number][][]} the tune, bar by bar: [note, beats] */
+    const tune = [[[76, 2], [79, 1]], [[84, 3]], [[83, 1], [81, 1], [79, 1]], [[77, 3]], [[74, 2], [77, 1]], [[83, 3]], [[81, 1], [79, 1], [76, 1]], [[72, 3]]];
+    chords.forEach(([bass, chord], b) => {
+      const at = b * bar;
+      note(at, beat * 0.9, hz(/** @type {number} */ (bass)), 0.3, 4, 0.5);
+      for (const k of [1, 2]) for (const n of /** @type {number[]} */ (chord)) note(at + k * beat, beat * 0.45, hz(n), 0.07, 9, 0.9);
+      let when = at;
+      for (const [n, beats] of tune[b]) {
+        note(when, beats * beat * 0.94, hz(n), 0.13, 0.9, 1);
+        note(when, beats * beat * 0.94, hz(n - (n % 12 === 0 || n % 12 === 5 || n % 12 === 7 ? 3 : 4)), 0.08, 0.9, 1);
+        when += beats * beat;
+      }
+    });
+    const src = a.ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    src.connect(dest);
+    src.start();
+    return (at) => src.stop(at);
+  },
   // somebody crying to themselves: a thin voice that catches, two or three sobs to a breath
   cry(a, dest) {
     const voice = a.ctx.createOscillator();

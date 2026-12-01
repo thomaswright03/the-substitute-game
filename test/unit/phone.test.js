@@ -2,7 +2,7 @@
 // for one call a period, one call at a time, and a few seconds between the call and the visit.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { discipline, endPeriod, phoneCall, phoneLine, shame, stayOn, tick, visitOver } from '../../src/rules.js';
+import { cheer, discipline, endPeriod, grazing, openBuffet, phoneCall, phoneLine, shame, stayOn, summon, tick, visitOver } from '../../src/rules.js';
 import { TUNING } from '../../src/data.js';
 import { eventsOf, newGame, run } from './helpers.js';
 
@@ -119,5 +119,70 @@ describe('what a visitor does to the class', () => {
     game.phase = 'over';
     shame(game, 10);
     assert.equal(game.students.steve.escalation, 20);
+  });
+
+  test('cheering them up does what shaming them does', () => {
+    const game = quietGame();
+    Object.assign(game.students.steve, { active: true, escalation: 60, activatedAt: 0 });
+    Object.assign(game.students.benDover, { active: true, escalation: 10, activatedAt: 0 });
+    cheer(game, TUNING.buffetCheer);
+    assert.equal(game.students.steve.escalation, 60 - TUNING.buffetCheer);
+    assert.equal(game.students.benDover.active, false);
+  });
+
+  test('a buffet: the class goes up to it a few at a time, each for a while, and only those who are behaving', () => {
+    const game = quietGame();
+    const up = () => game.roster.filter((s) => grazing(game, s.id)).map((s) => s.id);
+    // no buffet, nobody up
+    run(game, 20);
+    assert.deepEqual(up(), []);
+    // one who is acting up, one in the corner and one at the teacher's desk are not going anywhere
+    Object.assign(game.students.steve, { active: true, escalation: 5, activatedAt: 0, frozenUntil: Infinity });
+    Object.assign(game.students.hughJass, { active: true, escalation: 30, activatedAt: 0 });
+    discipline(game, 'hughJass', 'detention');
+    summon(game, 'dixieNormous');
+    openBuffet(game);
+    assert.deepEqual(up(), []);
+    run(game, 1.2);
+    assert.equal(up().length, 1, 'the first is up within a moment or two');
+    const seen = new Set(up());
+    let most = 1;
+    const first = up()[0], wentUp = game.elapsed;
+    let firstBack = null;
+    for (let i = 0; i < 400; i++) {
+      run(game, 0.1);
+      for (const id of up()) seen.add(id);
+      most = Math.max(most, up().length);
+      if (firstBack === null && !up().includes(first)) firstBack = game.elapsed;
+    }
+    assert.equal(most, TUNING.buffetAtOnce, 'a few at a time');
+    assert.ok(Math.abs(firstBack - wentUp - TUNING.buffetStay) < 1.3, 'each stays about ' + TUNING.buffetStay + ' s: ' + (firstBack - wentUp));
+    for (const id of ['steve', 'hughJass', 'dixieNormous']) assert.equal(seen.has(id), false, id);
+    assert.ok(seen.size >= 4, 'they take turns: ' + [...seen]);
+    // one who starts something is no longer at the buffet
+    const eater = up()[0];
+    Object.assign(game.students[eater], { active: true, escalation: 10, activatedAt: game.elapsed });
+    run(game, 0.1);
+    assert.equal(grazing(game, eater), false);
+    // (opening it twice changes nothing)
+    const next = game.buffet.next;
+    openBuffet(game);
+    assert.equal(game.buffet.next, next);
+  });
+
+  test('with food out, whoever is up at it is not the one who starts acting up next', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const game = newGame({ seed });
+      game.spawnTimer = Infinity;
+      openBuffet(game);
+      run(game, 12);
+      const eating = game.roster.filter((s) => grazing(game, s.id)).map((s) => s.id);
+      assert.ok(eating.length >= 2, 'seed ' + seed);
+      game.spawnTimer = 0.01;
+      run(game, 0.1);
+      const started = eventsOf(game, 'activate').map((e) => e.id);
+      assert.equal(started.length, 1);
+      assert.equal(eating.includes(started[0]), false, 'seed ' + seed);
+    }
   });
 });
