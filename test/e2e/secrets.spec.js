@@ -513,6 +513,8 @@ test('saying the words brings Triple T through the door, and nobody is left stan
   await expect(page.locator('#hud')).toBeHidden();
   expect(await hooks(page, (s) => s.scene.environmentIntensity)).toBe(0);
   expect(await hooks(page, (s) => s.audio.cues().slice(-7))).toEqual(['generator', 'footstep', 'footstep', 'footstep', 'footstep', 'footstep', 'breathing']);
+  // (the breathing at half the loudness of its recording)
+  expect(await hooks(page, (s) => s.audio.level('breathing'))).toBe(0.5);
   // and then he is right there, the bat lands, and the floor comes up
   await playToTheEnd(page);
   expect(await hooks(page, (s) => s.audio.cues().slice(-3))).toEqual(['stinger', 'batHit', 'hit']);

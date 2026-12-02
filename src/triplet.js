@@ -37,6 +37,7 @@ const STARES = 12; // he stands where he is and looks at you, eyes lit
 const WINDS_DOWN = 3; // the eyes run down like a generator with its fuel cut
 const FOOTSTEPS = [3, 4, 5, 6, 7]; // somebody walking, unhurried, and not away
 const BREATHING = 7; // somebody breathing, nearer than the footsteps were: five seconds of it
+const BREATH_LEVEL = 0.5; // ...at half the loudness of the recording, which was too much of it
 const DARK = 15; // (the last three seconds of it are silence)
 const EYES_BACK = STARES + DARK; // and then two eyes, a hand's breadth from yours
 const EYES = 1; // how brightly they burn. No brighter: past this the screen turns a hot red to orange, and they are red
@@ -273,7 +274,7 @@ function lastOne(v) {
     if (left <= 0) v.body.visible = false;
     // and in the dark: footsteps, about a second apart; then breathing; then nothing at all
     FOOTSTEPS.forEach((at, i) => { if (reached(STARES + at)) play('footstep', { loud: (i + 1) / FOOTSTEPS.length }); });
-    if (reached(STARES + BREATHING)) play('breathing');
+    if (reached(STARES + BREATHING)) play('breathing', { level: BREATH_LEVEL });
     return;
   }
   if (reached(EYES_BACK)) {
