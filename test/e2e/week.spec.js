@@ -368,7 +368,9 @@ test('Friday: on his own visit the game can be paused and he leaves; named while
   test.setTimeout(420_000);
   await openDay(page, 'Friday');
   await settle(page);
-  await hooks(page, (s) => { s.fastForward(131); s.holdTime(); });
+  // (the class has just fallen silent for something, and one of them has just been shouted at:
+  // neither keeps anybody standing still once he is in the room)
+  await hooks(page, (s) => { s.fastForward(131); s.holdTime(); s.rules.hush(s.game, 30); s.game.students.benDover.frozenUntil = s.game.elapsed + 30; });
   const frames = (ms, n = 1) => hooks(page, async (s, [each, times]) => { for (let i = 0; i < times; i++) await s.advance(each); }, [ms, n]);
   await frames(100, 2);
   expect(await hooks(page, (s) => s.tripleT())).toMatchObject({ act: 'knock', named: false, holds: false });
@@ -377,6 +379,31 @@ test('Friday: on his own visit the game can be paused and he leaves; named while
   await hooks(page, async (s) => { for (let i = 0; i < 120 && s.tripleT().act === 'knock'; i++) await s.advance(250); });
   expect(await hooks(page, (s) => s.tripleT().act)).toBe('hunting');
   expect(await hooks(page, (s) => s.game.elapsed)).toBe(stopped);
+  // the class runs from him, all of it, for as long as he is in the room: nobody stands by their
+  // desk and watches (how far each of them goes in six seconds of it; the ones he lays out go no further)
+  const ran = await hooks(page, async (s) => {
+    const ids = s.game.roster.map((r) => r.id);
+    const was = Object.fromEntries(ids.map((id) => [id, { x: s.world.students[id].position.x, z: s.world.students[id].position.z }]));
+    const far = Object.fromEntries(ids.map((id) => [id, 0]));
+    for (let i = 0; i < 24; i++) {
+      await s.advance(250);
+      for (const id of ids) {
+        const p = s.world.students[id].position;
+        far[id] += Math.hypot(p.x - was[id].x, p.z - was[id].z);
+        was[id] = { x: p.x, z: p.z };
+      }
+    }
+    return { far, floored: s.tripleT().floored, hushed: s.rules.hushed(s.game), inRoom: ids.every((id) => !s.game.students[id].removed) };
+  });
+  expect(ran.hushed).toBe(true);
+  expect(ran.inRoom).toBe(true);
+  const runners = Object.entries(ran.far).filter(([id]) => !ran.floored.includes(id));
+  expect(runners.length).toBeGreaterThanOrEqual(6);
+  // (one already in the far corner has nowhere further to go: most of them cover real ground)
+  expect(runners.filter(([, far]) => far > 2).length, JSON.stringify(ran.far)).toBeGreaterThanOrEqual(5);
+  expect(runners.reduce((sum, [, far]) => sum + far, 0), JSON.stringify(ran.far)).toBeGreaterThan(20);
+  // (the one who had just been shouted at ran too)
+  if (!ran.floored.includes('benDover')) expect(ran.far.benDover).toBeGreaterThan(0.5);
   await page.keyboard.press('p');
   await expect(page.locator('#pauseOverlay')).toBeVisible();
   await page.keyboard.press('p');

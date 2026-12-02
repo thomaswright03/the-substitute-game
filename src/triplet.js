@@ -255,6 +255,9 @@ function omen(v, dt) {
   v.t = 0;
   v.lit = 0.45;
   v.hunt = newHunt(v.body.position.x, v.body.position.z); // (with a moment in the doorway first, to be looked at)
+  // (on a day of the school week he is in the room for a quarter of a minute, and gets to two or
+  // three of them: the rest do not stand and watch him do it. They run for as long as he is there)
+  v.hunt.threat.restless = S.game.tuning.tripleTStays > 0;
   S.dreading = false;
   if (leaf) {
     leaf.rotation.y = 0;

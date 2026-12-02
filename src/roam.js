@@ -187,8 +187,10 @@ export function wayBetween(from, to, lane = 0) {
  * it is after (`after`), and for how many seconds it has been after them (`chased`). `size` is
  * how much more room it wants than a man with a bat does, in metres (something big is run from
  * sooner, dashed past earlier, and given a wider berth: and where there is not that much floor
- * to either side of it, there is no getting past it).
- * @typedef {Point & {next?: Point, after?: string | null, chased?: number, size?: number}} Threat
+ * to either side of it, there is no getting past it). `restless`: nobody stands and watches it:
+ * for as long as it is in the room everybody keeps putting distance between it and them, not
+ * only the one it is after and whoever it is near.
+ * @typedef {Point & {next?: Point, after?: string | null, chased?: number, size?: number, restless?: boolean}} Threat
  */
 
 /**
@@ -393,7 +395,7 @@ function flee(id, r, it, rnd, dt) {
   if (f.think <= 0) {
     f.think = RETHINK;
     f.cornered = false;
-    if (mine || f.scatter > 0 || off < TOO_CLOSE + size || Math.hypot(ahead.x - r.pos.x, ahead.z - r.pos.z) < TOO_CLOSE + size) {
+    if (mine || f.scatter > 0 || it.restless || off < TOO_CLOSE + size || Math.hypot(ahead.x - r.pos.x, ahead.z - r.pos.z) < TOO_CLOSE + size) {
       // as far from it as the next crossing can put them; of two much alike, the way they were going already
       const going = r.path[0];
       /** @type {Point | null} */
