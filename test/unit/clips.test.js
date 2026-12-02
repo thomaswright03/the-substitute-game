@@ -46,6 +46,24 @@ describe('line slots', () => {
     for (const type of new Set(STUDENTS.map((s) => s.type))) assert.ok(slots.includes('active.' + type + '.1'), type);
   });
 
+  test('each punishment has lines that answer it in particular, at new slots after the ones already recorded', () => {
+    const said = Object.fromEntries(lineCatalogue('steve').flatMap((g) => g.lines.map((l) => [l.slot, l.text])));
+    // (the first three of each list are as they were recorded: never reworded in place)
+    assert.equal(said['talk.0'], 'Ugh. Fine.');
+    assert.equal(said['zap.2'], 'Ouch! What was that?');
+    // yelled at; the timeout corner; the principal; the lightning; a slap; something thrown
+    assert.equal(said['talk.3'], 'Ow, my ears!');
+    assert.equal(said['talk.5'], 'I think I’ve gone deaf.');
+    assert.equal(said['detention.3'], 'Not the corner!');
+    assert.equal(said['principal.3'], 'Not the principal! Anything but the principal!');
+    assert.equal(said['zap.5'], 'I saw my own skeleton!');
+    assert.equal(said['slap.3'], 'That’s going to leave a mark!');
+    assert.equal(said['pelt.5'], 'Teachers aren’t supposed to throw things!');
+    for (const [kind, count] of [['talk', 6], ['detention', 4], ['principal', 6], ['zap', 6], ['slap', 4], ['pelt', 6]]) {
+      assert.equal(Object.keys(said).filter((slot) => slot.startsWith(kind + '.')).length, count, kind);
+    }
+  });
+
   test('the lines are the ones the game shows, in the same order', () => {
     const talk = lineCatalogue('steve').find((g) => g.situation === 'talk');
     assert.deepEqual(talk?.lines.map((l) => l.text), ENGLISH.shout.talk);
@@ -121,7 +139,7 @@ describe('which recording a line uses', () => {
 
   test('the count says how many of a student’s own lines are recorded', () => {
     const { own, total } = recordedCount('en', 'steve');
-    assert.equal(total, 67);
+    assert.equal(total, 81);
     assert.equal(recordedCount('en', 'dixieNormous').total, total + 3, 'the note-passer also has the lines for her note being read');
     assert.ok(own >= 1);
     assert.equal(clipKey('en', 'steve', 'talk.0'), 'en/steve/talk.0');

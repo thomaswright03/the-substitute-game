@@ -999,7 +999,11 @@ const EN = {
     notEligible: '{name} isn’t acting up. You can only discipline a student who is.',
     detainedAlready: '{name} is already in timeout.',
   },
-  // what students blurt out (shown over their head and said aloud); every list is the same length
+  // What students blurt out (shown over their head and said aloud). Each line is a slot that every
+  // student has a recording of (clips.js): a line is never reworded in place, or the recording
+  // would say the old words under the new ones; new lines are added at the end of a list. The
+  // lines from the fourth on in talk (which is being yelled at), detention (the timeout corner),
+  // principal, zap (the lightning), slap and pelt were written to fit the punishment itself.
   shout: {
     active: {
       notes: ['Pass it on, pass it on!', 'Don’t read it, just pass it!', 'Okay, this one’s juicy.'],
@@ -1011,13 +1015,13 @@ const EN = {
       snack: ['What? I’m hungry!', 'Anyone want a chip?', 'I skipped breakfast, okay?'],
       spin: ['Wheee!', 'The room is spinning!', 'Faster, faster!'],
     },
-    talk: ['Ugh. Fine.', 'Okay, okay, jeez.', 'Whatever.'],
-    detention: ['Timeout? Seriously?', 'This is so unfair!', 'You’re not even our real teacher!'],
-    principal: ['Oh, come on!', 'This is so lame.', 'I didn’t even do anything!'],
-    zap: ['Ow!', 'Hey! That hurt!', 'Ouch! What was that?'],
+    talk: ['Ugh. Fine.', 'Okay, okay, jeez.', 'Whatever.', 'Ow, my ears!', 'You don’t have to SCREAM!', 'I think I’ve gone deaf.'],
+    detention: ['Timeout? Seriously?', 'This is so unfair!', 'You’re not even our real teacher!', 'Not the corner!'],
+    principal: ['Oh, come on!', 'This is so lame.', 'I didn’t even do anything!', 'Not the principal! Anything but the principal!', 'Wait, wait, I’ll be good!', 'Tell my mom I love her.'],
+    zap: ['Ow!', 'Hey! That hurt!', 'Ouch! What was that?', 'I can taste metal!', 'Is my hair on fire?!', 'I saw my own skeleton!'],
     read: ['Noooo! Please stop!', 'That was private!', 'Why would you read that?!'],
-    slap: ['OW! My face!', 'You can’t DO that!', 'I’m telling my mom!'],
-    pelt: ['Hey! That’s mine!', 'Ow! Rude!', 'Was that really necessary?!'],
+    slap: ['OW! My face!', 'You can’t DO that!', 'I’m telling my mom!', 'That’s going to leave a mark!'],
+    pelt: ['Hey! That’s mine!', 'Ow! Rude!', 'Was that really necessary?!', 'You THREW that at me?!', 'Right in the head!', 'Teachers aren’t supposed to throw things!'],
     caught: ['It wasn’t me!', 'It slipped!', 'I was aiming at the bin!'],
     hit: ['Bullseye!', 'Got you!', 'Ha! Didn’t see that coming!'],
     warn: ['Five more seconds!', 'I’m almost done!', 'Just one more text!'],
