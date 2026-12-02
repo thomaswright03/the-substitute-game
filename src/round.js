@@ -40,7 +40,7 @@ import { syncMusic } from './music.js';
 import { cancelBreakdown, setupBreakdown, showBreakdown } from './breakdown.js';
 import { isFullscreen, onFullscreenChange, onOverlay, periodEnded, toggleFullscreen } from './platform.js';
 import { difficulty, onDifficultyChange } from './settings.js';
-import { dayGrade, dayName, dayPassed, menuStart, moreToCome, nextDay, setupMenu } from './menu.js';
+import { dayGrade, dayName, dayPassed, dayStar, menuStart, moreToCome, nextDay, setupMenu } from './menu.js';
 import { dayOf } from './week.js';
 import { isLeaving } from './roam.js';
 
@@ -333,7 +333,7 @@ function showReportCard(game) {
   }
   S.lastBestGrade = r.grade;
   // (a day of the week keeps its own best, and opens the next: menu.js)
-  return game.day ? dayPassed(game.day.id, r.grade) : saveBestGrade(game.difficulty, r.grade);
+  return game.day ? dayPassed(game.day.id, r.grade, R.wholeClass(game)) : saveBestGrade(game.difficulty, r.grade);
 }
 
 /** @param {Outcome} outcome */
@@ -465,7 +465,7 @@ function describeDayLost(outcome) {
   $('endText').textContent = t('week.lostText', { day });
 }
 
-/** What the end screen offers after a day of the week: the day, whether it was passed, and the day it has opened. @type {{id: DayId, passed: boolean, next: DayId | null} | null} */
+/** What the end screen offers after a day of the week: the day, whether it was passed (and with its gold star), and the day it has opened. @type {{id: DayId, passed: boolean, star: boolean, next: DayId | null} | null} */
 let dayEnd = null;
 
 /**
@@ -478,7 +478,7 @@ function dayEnded(game, outcome) {
   dayEnd = null;
   if (!game.day) return;
   const next = outcome.won ? nextDay(game.day.id) : null;
-  dayEnd = { id: game.day.id, passed: outcome.won, next };
+  dayEnd = { id: game.day.id, passed: outcome.won, star: outcome.won && R.wholeClass(game), next };
   if (outcome.reason === 'bell' || outcome.reason === 'attendance') play('bell', { long: true });
   if (!outcome.won) return;
   $('endKicker').textContent = t('week.passedKicker', { day: dayName(game.day.id) });
@@ -492,6 +492,13 @@ function showDayEnd() {
   if (next) $('endNextLabel').textContent = t('week.next', { day: dayName(next) });
   $('restartLabel').textContent = dayEnd ? t(dayEnd.passed ? 'week.again' : 'week.retry', { day: dayName(dayEnd.id) }) : t('end.again');
   el.restartBtn.classList.toggle('secondary', !!next);
+  // the gold star: earned today, or kept from a better day, or what it would have taken
+  const star = $('endStar');
+  star.hidden = !dayEnd || !dayEnd.passed;
+  if (dayEnd && dayEnd.passed) {
+    star.classList.toggle('earned', dayEnd.star);
+    star.textContent = t(dayEnd.star ? 'week.star' : dayStar(dayEnd.id) ? 'week.starKept' : 'week.starMissed');
+  }
   if (!dayEnd) return;
   el.endBestLabel.textContent = t('week.best', { day: dayName(dayEnd.id) });
   el.endBestGrade.textContent = dayGrade(dayEnd.id) || t('start.bestNone');

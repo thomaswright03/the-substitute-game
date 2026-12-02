@@ -323,7 +323,7 @@ function bulletsNow(at) {
  * @param {number} [at] the window the teacher is looking at
  */
 export function canAskForBullets(at) {
-  return bulletsNow(at) === 'reload';
+  return bulletsNow(at) === 'reload' && R.has(S.game, 'reload');
 }
 
 /**
@@ -349,6 +349,13 @@ function heSays(kind) {
 function askForBullets(at) {
   const answer = bulletsNow(at), his = hisWindow();
   if (!answer || !made || !his) return false;
+  // (on a day of the school week he does not reload it: asked aloud, he says so, and the key is not offered)
+  if (!R.has(S.game, 'reload')) {
+    if (at !== undefined) return false;
+    if (gun.hush <= 0) pushLog(t('log.gunNoReload'));
+    gun.hush = SAID_FULL;
+    return true;
+  }
   if (answer === 'full') {
     if (at !== undefined) return false;
     // (the microphone hands a sentence over more than once as it is said: he answers it once)

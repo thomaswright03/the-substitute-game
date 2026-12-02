@@ -592,6 +592,7 @@ export default {
     note: { open: 'Abierto', locked: 'Cerrado', soon: 'Pronto' },
     tile: {
       passed: '{day}: superado, nota {grade}',
+      starred: '{day}: superado, nota {grade}, con estrella dorada',
       open: '{day}: abierto',
       locked: '{day}: cerrado',
       soon: '{day}: próximamente',
@@ -609,6 +610,9 @@ export default {
     best: 'Mejor nota ({day}):',
     passedKicker: '{day} · Suena el timbre · 9:50',
     passedSoon: 'Hasta aquí llega la semana por ahora: el resto está en camino.',
+    star: '★ Estrella dorada: los ocho siguen en el aula, y sin un rasguño.',
+    starKept: 'Hoy no hay estrella dorada. Conservas la que este día ya tenía.',
+    starMissed: 'Sin estrella dorada: es para un día con los ocho en el aula, y sin un rasguño.',
     lostKicker: '{day} · Día perdido',
     lost: {
       escaped: '{name} se ha escapado',
@@ -808,6 +812,7 @@ export default {
     visitTurnedBack: 'Quienquiera que fuese se asoma a la puerta y se lo piensa mejor.',
     visitBooked: 'Nadie ha llamado para esto. Estaba encargado: {line}.',
     dayLost: '{name} ya no está en el aula. Se acabó el día.',
+    gunNoReload: 'Niega con la cabeza. Hoy son seis y ni una más.',
     visitSkipHint: 'Esta ya la has visto: {skipKey} los manda por donde han venido.',
     visitSkipped: 'Les dices que ya está bien. Se lo toman bien.',
     noteReadOut: 'Lees cada palabra en voz alta. La clase está encantada.',

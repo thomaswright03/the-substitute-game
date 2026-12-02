@@ -913,6 +913,9 @@ body.touch .pausePanel .hint { display: none; }
 .weekDay strong { font-family: var(--font-display); font-size: var(--fs-3); }
 .weekDay small { font-size: var(--fs-1); color: var(--chalk-dim); }
 .weekDay.passed small { display: inline-flex; align-items: center; justify-content: center; min-width: calc(22 * var(--px)); height: calc(22 * var(--px)); border-radius: 50%; background: var(--pencil-yellow); color: var(--ink); font-family: var(--font-display); font-weight: 700; }
+.weekDay .star { position: absolute; top: var(--space-1); right: var(--space-2); font-size: var(--fs-2); line-height: 1; color: var(--pencil-yellow); }
+.goldStar { margin: var(--space-4) 0 0; font-size: var(--fs-2); line-height: 1.4; color: var(--chalk-dim); }
+.goldStar.earned { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-3); color: var(--pencil-yellow); }
 .weekDay.locked, .weekDay.soon { color: var(--chalk-faint); }
 .weekDay.locked small, .weekDay.soon small { color: var(--chalk-faint); }
 .weekDay:hover { background: color-mix(in srgb, var(--chalk) 13%, transparent); }

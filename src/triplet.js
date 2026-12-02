@@ -411,6 +411,7 @@ export function updateTripleT(dt) {
     if (found.down) {
       v.lit = 0.16; // (the blow is seen)
       S.floored.add(found.down);
+      R.noteLaidOut(S.game);
       flashPose(found.down, 'smacked', 1.2);
       play('batHit');
       restartAnimation(el.stage, 'hit');

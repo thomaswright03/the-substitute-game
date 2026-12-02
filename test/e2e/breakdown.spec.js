@@ -150,7 +150,7 @@ test('the visitors are counted as they arrive, and the count starts again with t
   await openGame(page);
   await startRound(page);
   await freezeRandomness(page);
-  expect(await hooks(page, (s) => s.game.tally)).toEqual({ tripleT: 0, aliens: 0, summons: 0, gunshots: 0, shot: 0, eaten: 0, trouble: {} });
+  expect(await hooks(page, (s) => s.game.tally)).toEqual({ tripleT: 0, aliens: 0, summons: 0, gunshots: 0, shot: 0, eaten: 0, gassed: 0, laidOut: 0, trouble: {} });
 
   // the emergency button, and what answers it
   await hooks(page, async (s) => {

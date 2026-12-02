@@ -592,6 +592,7 @@ export default {
     note: { open: 'Ouvert', locked: 'Fermé', soon: 'Bientôt' },
     tile: {
       passed: '{day} : réussi, note {grade}',
+      starred: '{day} : réussi, note {grade}, avec une étoile d’or',
       open: '{day} : ouvert',
       locked: '{day} : fermé',
       soon: '{day} : bientôt',
@@ -609,6 +610,9 @@ export default {
     best: 'Meilleure note ({day}) :',
     passedKicker: '{day} · La sonnerie · 9 h 50',
     passedSoon: 'La semaine s’arrête là pour l’instant : la suite arrive.',
+    star: '★ Étoile d’or : les huit sont encore dans la salle, et sans une égratignure.',
+    starKept: 'Pas d’étoile d’or aujourd’hui. Vous gardez celle que ce jour a déjà.',
+    starMissed: 'Pas d’étoile d’or : elle est pour une journée avec les huit dans la salle, et indemnes.',
     lostKicker: '{day} · Journée perdue',
     lost: {
       escaped: '{name} s’est échappé',
@@ -808,6 +812,7 @@ export default {
     visitTurnedBack: 'La personne que vous avez appelée jette un œil par la porte et se ravise.',
     visitBooked: 'Personne n’a appelé pour ça. C’était réservé : {line}.',
     dayLost: '{name} n’est plus dans la salle. La journée est perdue.',
+    gunNoReload: 'Il fait non de la tête. Six, c’est tout pour aujourd’hui.',
     visitSkipHint: 'Vous avez déjà vu celle-ci : {skipKey} les renvoie d’où ils viennent.',
     visitSkipped: 'Vous leur faites signe que ça ira. Ils le prennent bien.',
     noteReadOut: 'Vous lisez chaque mot à voix haute. La classe est ravie.',

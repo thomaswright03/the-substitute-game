@@ -621,6 +621,7 @@ const EN = {
     note: { open: 'Open', locked: 'Locked', soon: 'Soon' },
     tile: {
       passed: '{day}: passed, grade {grade}',
+      starred: '{day}: passed, grade {grade}, with a gold star',
       open: '{day}: open',
       locked: '{day}: locked',
       soon: '{day}: coming soon',
@@ -638,6 +639,9 @@ const EN = {
     best: 'Best on {day}:',
     passedKicker: '{day} · Bell Rings · 9:50',
     passedSoon: 'That is as far as the week goes for now: the rest of it is on its way.',
+    star: '★ Gold star: all eight still in the room, and not a mark on any of them.',
+    starKept: 'No gold star today. You keep the one this day already has.',
+    starMissed: 'No gold star: that is for a day with all eight still in the room, and unharmed.',
     lostKicker: '{day} · Day Lost',
     lost: {
       escaped: '{name} Got Out',
@@ -845,6 +849,7 @@ const EN = {
     visitTurnedBack: 'Whoever you called takes one look in at the door and thinks better of it.',
     visitBooked: 'Nobody rang for this. It was booked: {line}.',
     dayLost: '{name} is out of the room. That is the day gone.',
+    gunNoReload: 'He shakes his head. Six is what you get today.',
     visitSkipHint: 'You have seen this one before: {skipKey} sends them on their way.',
     visitSkipped: 'You wave them off. They take it well.',
     noteReadOut: 'You read every word out loud. The class is delighted.',

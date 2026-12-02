@@ -3,8 +3,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createGame, discipline, disciplineMenu, eat, eatStudent, escalationRate, feedPet, fire, has, openBuffet, petFed, petFood, phoneCall,
-  phoneLine, takeGun, tick, visitOver,
+  createGame, discipline, disciplineMenu, eat, eatStudent, escalationRate, feedPet, fire, handOutGun, has, noteLaidOut, noteVisitor,
+  openBuffet, petFed, petFood, phoneCall, phoneLine, reloadGun, takeGun, tick, visitOver, wholeClass,
 } from '../../src/rules.js';
 import { DAYS, DAY_IDS, canPlay, clockAt, dayOf, dayToPlay, passDay, readProgress, weekNow } from '../../src/week.js';
 import { TUNING } from '../../src/data.js';
@@ -71,7 +71,7 @@ describe('the week', () => {
 
   test('passing a day opens the next, and keeps the best grade it was passed with', () => {
     let progress = passDay(readProgress(null), 'monday', 'C');
-    assert.deepEqual(weekNow(progress).slice(0, 2), [{ id: 'monday', state: 'passed', grade: 'C' }, { id: 'tuesday', state: 'open', grade: null }]);
+    assert.deepEqual(weekNow(progress).slice(0, 2), [{ id: 'monday', state: 'passed', grade: 'C', star: false }, { id: 'tuesday', state: 'open', grade: null, star: false }]);
     assert.equal(dayToPlay(progress), 'tuesday');
     assert.ok(canPlay(progress, 'monday'), 'a day that has been passed can be played again');
     progress = passDay(progress, 'monday', 'A');
@@ -92,14 +92,29 @@ describe('the week', () => {
   });
 
   test('what was saved is read back, and nonsense is not', () => {
-    const progress = passDay(passDay(readProgress(null), 'monday', 'B'), 'tuesday', 'A');
+    const progress = passDay(passDay(readProgress(null), 'monday', 'B', true), 'tuesday', 'A');
     assert.deepEqual(readProgress(JSON.stringify(progress)), progress);
-    assert.deepEqual(readProgress('not json'), { grades: {} });
-    assert.deepEqual(readProgress('[1,2]'), { grades: {} });
-    assert.deepEqual(readProgress('{"grades":7}'), { grades: {} });
+    const nothing = { grades: {}, stars: {} };
+    assert.deepEqual(readProgress('not json'), nothing);
+    assert.deepEqual(readProgress('[1,2]'), nothing);
+    assert.deepEqual(readProgress('{"grades":7}'), nothing);
     // a day cannot have been passed before the one before it
-    assert.deepEqual(readProgress('{"grades":{"tuesday":"A"}}'), { grades: {} });
-    assert.deepEqual(readProgress('{"grades":{"monday":"Z","tuesday":"A"}}'), { grades: {} });
+    assert.deepEqual(readProgress('{"grades":{"tuesday":"A"}}'), nothing);
+    assert.deepEqual(readProgress('{"grades":{"monday":"Z","tuesday":"A"}}'), nothing);
+    // progress saved before there were gold stars has none; and a star is only a day's that has been passed
+    assert.deepEqual(readProgress('{"grades":{"monday":"B"}}'), { grades: { monday: 'B' }, stars: {} });
+    assert.deepEqual(readProgress('{"grades":{"monday":"B"},"stars":{"monday":1,"tuesday":true}}'), { grades: { monday: 'B' }, stars: {} });
+    assert.deepEqual(readProgress('{"grades":{"monday":"B"},"stars":7}'), { grades: { monday: 'B' }, stars: {} });
+  });
+
+  test('a gold star is kept with the day, and is not lost by passing it again without one', () => {
+    let progress = passDay(readProgress(null), 'monday', 'B');
+    assert.deepEqual(weekNow(progress)[0], { id: 'monday', state: 'passed', grade: 'B', star: false });
+    progress = passDay(progress, 'monday', 'C', true);
+    assert.deepEqual(weekNow(progress)[0], { id: 'monday', state: 'passed', grade: 'B', star: true });
+    progress = passDay(progress, 'monday', 'A', false);
+    assert.deepEqual(weekNow(progress)[0], { id: 'monday', state: 'passed', grade: 'A', star: true });
+    assert.equal(weekNow(progress)[1].star, false);
   });
 
   test('the classroom clock runs from 9:05 to 9:50 whatever the length of the day', () => {
@@ -216,6 +231,81 @@ describe('a day of the week, by the rules', () => {
     takeGun(game);
     fire(game, 'benDover');
     assert.notEqual(game.phase, 'over');
+  });
+});
+
+describe('the owner’s ruling: only getting out loses a day', () => {
+  const everything = ['solo', 'hangman', 'phone', 'pet', 'protest', 'gun', 'lightning', 'pit', 'alarm', 'tripleT'];
+
+  test('every day there is, is lost by a student getting out and by nothing else', () => {
+    for (const id of DAY_IDS) if (dayOf(id)) assert.deepEqual(dayOf(id).lost, ['escaped'], id);
+  });
+
+  test('no day of the week has the pistol reloaded: Free Play does', () => {
+    for (const id of DAY_IDS) if (dayOf(id)) assert.ok(!dayOf(id).features.includes('reload'), id);
+    const free = createGame({ rng: seeded(1) });
+    assert.ok(has(free, 'reload'));
+    takeGun(free);
+    fire(free, null);
+    assert.equal(handOutGun(free), true);
+    assert.equal(reloadGun(free), true);
+    assert.equal(free.gun.rounds, free.tuning.gunRounds);
+  });
+
+  test('on a day the pistol has six rounds for the day, and the man outside does not reload it', () => {
+    const game = newDay(dayWith({ features: everything }), { tuning: QUIET });
+    assert.ok(takeGun(game));
+    assert.equal(game.gun.rounds, 6);
+    for (let i = 0; i < 6; i++) assert.equal(fire(game, null), 'missed');
+    assert.equal(handOutGun(game), false, 'it is not handed out to be reloaded');
+    assert.equal(game.gunAway, false);
+    assert.equal(fire(game, null), 'empty');
+    assert.equal(game.gun.rounds, 0);
+    assert.notEqual(game.phase, 'over');
+  });
+
+  test('a student shot, eaten or sent to the principal does not lose the day: they cost it its gold star', () => {
+    const day = dayWith({ features: everything });
+    let game = newDay(day, { tuning: QUIET });
+    assert.equal(wholeClass(game), true);
+    takeGun(game);
+    assert.equal(fire(game, 'benDover'), 'hit');
+    assert.notEqual(game.phase, 'over');
+    assert.equal(wholeClass(game), false);
+
+    game = newDay(day, { tuning: QUIET });
+    actUp(game, 'steve', 50);
+    discipline(game, 'steve', 'principal');
+    assert.notEqual(game.phase, 'over');
+    assert.equal(wholeClass(game), false);
+
+    game = newDay(day, { tuning: QUIET });
+    for (let i = 0; i < game.tuning.petFeeds; i++) petFed(game, 'apple');
+    eatStudent(game, 'hughJass');
+    assert.notEqual(game.phase, 'over');
+    assert.equal(wholeClass(game), false);
+  });
+
+  test('...and so does one laid out by Triple T, or a class taken up by a saucer; the timeout corner does not', () => {
+    let game = newDay(monday(), { tuning: QUIET });
+    noteLaidOut(game);
+    assert.equal(wholeClass(game), false);
+
+    game = newDay(monday(), { tuning: QUIET });
+    noteVisitor(game, 'aliens');
+    assert.equal(wholeClass(game), false);
+
+    game = newDay(monday(), { tuning: QUIET });
+    actUp(game, 'benDover', 60);
+    discipline(game, 'benDover', 'detention');
+    assert.equal(wholeClass(game), true);
+  });
+
+  test('a day passed by a careful player has its star', () => {
+    const game = newDay(monday(), { tuning: QUIET });
+    finishAttendance(game);
+    for (let t = 0; t < game.tuning.period + 1 && game.phase !== 'over'; t += 0.5) tick(game, 0.5);
+    assert.deepEqual([game.outcome.won, wholeClass(game)], [true, true]);
   });
 });
 

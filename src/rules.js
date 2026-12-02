@@ -120,7 +120,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {Record<string, StudentState>} students
  * @property {{remaining: string[], delivered: number, callReadyAt: number, lastCalled: string | null}} attendance who is still to be marked present, and when the teacher can next call a name
  * @property {{helps: number, talks: number, detentions: number, principalCalls: number, zaps: number, hits: number, catches: number, slaps: number, pelts: number, escapes: number}} counters
- * @property {{tripleT: number, aliens: number, summons: number, gunshots: number, shot: number, eaten: number, gassed: number, trouble: Record<string, number>}} tally what the end-of-period breakdown counts: the visitors, the students called up to the desk, the shots fired and the students they hit, the students the class pet has eaten, and how many seconds each student has spent acting up
+ * @property {{tripleT: number, aliens: number, summons: number, gunshots: number, shot: number, eaten: number, gassed: number, laidOut: number, trouble: Record<string, number>}} tally what the end-of-period breakdown counts: the visitors, the students called up to the desk, the shots fired and the students they hit, the students the class pet has eaten, the students Triple T has laid out, and how many seconds each student has spent acting up
  * @property {{held: boolean, rounds: number}} gun the pistol: whether the teacher has it, and how many rounds are left in it
  * @property {{fed: number, state: PetState}} pet the class pet: how many times it has been fed this period, and where that has got it
  * @property {boolean} gunLoose the teacher has thrown the pistol: it is in the air or lying somewhere in the room, with the rounds it had
@@ -177,7 +177,7 @@ export function createGame(options = {}) {
     counters: {
       helps: 0, talks: 0, detentions: 0, principalCalls: 0, zaps: 0, hits: 0, catches: 0, slaps: 0, pelts: 0, escapes: 0,
     },
-    tally: { tripleT: 0, aliens: 0, summons: 0, gunshots: 0, shot: 0, eaten: 0, gassed: 0, trouble: {} },
+    tally: { tripleT: 0, aliens: 0, summons: 0, gunshots: 0, shot: 0, eaten: 0, gassed: 0, laidOut: 0, trouble: {} },
     gun: { held: false, rounds: 0 },
     pet: { fed: 0, state: 'tank' },
     gunLoose: false,
@@ -1646,7 +1646,8 @@ export function takeGun(game) {
  * @returns {boolean} whether it went
  */
 export function handOutGun(game) {
-  if (game.phase === 'over' || !game.gun.held || game.gunAway || game.gun.rounds >= game.tuning.gunRounds) return false;
+  // (on a day of the school week the rounds that were in it are the rounds for the day)
+  if (game.phase === 'over' || !game.gun.held || game.gunAway || game.gun.rounds >= game.tuning.gunRounds || !has(game, 'reload')) return false;
   game.gunAway = true;
   return true;
 }
@@ -1776,6 +1777,25 @@ export function eatStudent(game, id) {
 }
 
 /* ---------------- the breakdown ---------------- */
+
+/**
+ * Triple T has laid a student out. (They get up again, in time: but it is not nothing.)
+ * @param {Game} game
+ */
+export function noteLaidOut(game) {
+  game.tally.laidOut++;
+}
+
+/**
+ * Whether the whole class is still in the room and none the worse for the period: nobody has
+ * got out, been shot, been eaten or been sent to the principal, nobody has been laid out by
+ * Triple T, and nobody has been taken up into a saucer. (The timeout corner does not count: they
+ * are still here.) A day of the school week that ends like this has its gold star.
+ * @param {Game} game
+ */
+export function wholeClass(game) {
+  return game.roster.every((s) => !game.students[s.id].removed) && game.tally.laidOut === 0 && game.tally.aliens === 0;
+}
 
 // Somebody came to the period that the school has no form for. It is counted all the same.
 /**

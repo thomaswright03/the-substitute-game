@@ -18,12 +18,16 @@
  *  - protest: there is a protest outside          - gun: one of them will hand his pistol in
  *  - lightning: a student can be struck by it     - pit: the principal can be sent for
  *  - alarm: the emergency button is on the wall   - tripleT: he comes when he is mentioned
- * @typedef {'solo' | 'hangman' | 'phone' | 'pet' | 'protest' | 'gun' | 'lightning' | 'pit' | 'alarm' | 'tripleT'} Feature
+ *  - reload: the man who hands the pistol in will reload it, as often as he is asked. (No day of
+ *    the week has this: on a day, the six rounds that are in it are the six for the day.)
+ * @typedef {'solo' | 'hangman' | 'phone' | 'pet' | 'protest' | 'gun' | 'lightning' | 'pit' | 'alarm' | 'tripleT' | 'reload'} Feature
  */
 
 /**
  * A way of losing a student: out of the room by themselves, shot, eaten by the class pet, or
- * sent to the principal (who does not send them back).
+ * sent to the principal (who does not send them back). Only the first of them loses a day (the
+ * owner's ruling, 1 December 2026: a student who is shot, eaten, put in the pit, laid out by
+ * Triple T or abducted does not start the day again; they cost the day its gold star instead).
  * @typedef {'escaped' | 'shot' | 'eaten' | 'sacrificed'} Loss
  */
 
@@ -87,15 +91,17 @@ export function dayOf(id) {
 /* ---------------- how far the player has got ---------------- */
 
 /**
- * The days passed, each with the best grade it was passed with.
- * @typedef {{grades: Partial<Record<DayId, string>>}} Progress
+ * The days passed, each with the best grade it was passed with; and the days that have their
+ * gold star, which is for a day passed with the whole class still in the room and unharmed
+ * (rules.js: wholeClass). A star once earned is kept.
+ * @typedef {{grades: Partial<Record<DayId, string>>, stars: Partial<Record<DayId, true>>}} Progress
  */
 
 const GRADES = ['A', 'B', 'C', 'D'];
 
 /** @returns {Progress} */
 function noProgress() {
-  return { grades: {} };
+  return { grades: {}, stars: {} };
 }
 
 /**
@@ -109,9 +115,11 @@ export function readProgress(saved) {
   let data;
   try { data = JSON.parse(saved || 'null'); } catch { return progress; }
   const grades = data && typeof data === 'object' && data.grades && typeof data.grades === 'object' ? data.grades : {};
+  const stars = data && typeof data === 'object' && data.stars && typeof data.stars === 'object' ? data.stars : {};
   for (const id of DAY_IDS) {
     if (!GRADES.includes(grades[id])) break;
     progress.grades[id] = grades[id];
+    if (stars[id] === true) progress.stars[id] = true;
   }
   return progress;
 }
@@ -121,12 +129,15 @@ export function readProgress(saved) {
  * @param {Progress} progress
  * @param {DayId} id
  * @param {string} grade
+ * @param {boolean} [star] whether it was passed with the whole class in the room and unharmed
  * @returns {Progress} the progress after it (the one given is left alone)
  */
-export function passDay(progress, id, grade) {
+export function passDay(progress, id, grade, star = false) {
   const had = progress.grades[id];
   const best = had && GRADES.indexOf(had) <= GRADES.indexOf(grade) ? had : grade;
-  return { grades: { ...progress.grades, [id]: best } };
+  const stars = { ...progress.stars };
+  if (star) stars[id] = true;
+  return { grades: { ...progress.grades, [id]: best }, stars };
 }
 
 /**
@@ -139,15 +150,15 @@ export function passDay(progress, id, grade) {
 /**
  * The week as the menu shows it.
  * @param {Progress} progress
- * @returns {{id: DayId, state: DayState, grade: string | null}[]}
+ * @returns {{id: DayId, state: DayState, grade: string | null, star: boolean}[]}
  */
 export function weekNow(progress) {
   const through = DAY_IDS.filter((id) => dayOf(id)).every((id) => progress.grades[id]);
   return DAY_IDS.map((id, i) => {
     const grade = progress.grades[id] || null;
-    if (grade) return { id, state: 'passed', grade };
-    if (!dayOf(id)) return { id, state: through ? 'soon' : 'locked', grade };
-    return { id, state: i === 0 || progress.grades[DAY_IDS[i - 1]] ? 'open' : 'locked', grade };
+    if (grade) return { id, state: 'passed', grade, star: !!progress.stars[id] };
+    if (!dayOf(id)) return { id, state: through ? 'soon' : 'locked', grade, star: false };
+    return { id, state: i === 0 || progress.grades[DAY_IDS[i - 1]] ? 'open' : 'locked', grade, star: false };
   });
 }
 

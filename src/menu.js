@@ -42,15 +42,21 @@ export function dayGrade(id) {
   return progress.grades[id] || null;
 }
 
+/** Whether a day has its gold star: it has been passed with the whole class in the room and unharmed. @param {DayId} id */
+export function dayStar(id) {
+  return !!progress.stars[id];
+}
+
 /**
  * A day has been passed with this grade: it is kept (the next day is open from now on).
  * @param {DayId} id
  * @param {string} grade
+ * @param {boolean} star whether the whole class was still in the room, and unharmed
  * @returns {boolean} whether that is the best the day has been passed with
  */
-export function dayPassed(id, grade) {
+export function dayPassed(id, grade, star) {
   const before = progress.grades[id];
-  progress = passDay(progress, id, grade);
+  progress = passDay(progress, id, grade, star);
   save(WEEK_KEY, JSON.stringify(progress));
   chosen = dayToPlay(progress);
   drawMenu();
@@ -106,12 +112,19 @@ export function drawMenu() {
     tile.dataset.day = day.id;
     tile.setAttribute('role', 'radio');
     tile.setAttribute('aria-checked', String(day.id === chosen));
-    tile.setAttribute('aria-label', t('week.tile.' + day.state, { day: dayName(day.id), grade: day.grade || '' }));
+    tile.setAttribute('aria-label', t('week.tile.' + (day.star ? 'starred' : day.state), { day: dayName(day.id), grade: day.grade || '' }));
     const name = document.createElement('strong');
     name.textContent = t('week.short.' + day.id);
     const note = document.createElement('small');
     note.textContent = day.grade || t('week.note.' + day.state);
     tile.append(name, note);
+    if (day.star) {
+      const star = document.createElement('span');
+      star.className = 'star';
+      star.textContent = '★';
+      star.setAttribute('aria-hidden', 'true');
+      tile.append(star);
+    }
     tile.addEventListener('click', () => {
       chosen = day.id;
       drawMenu();
