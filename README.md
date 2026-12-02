@@ -29,7 +29,30 @@ explains this and shows the command above.
 
 ## How to play
 
-A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real time on Standard, four on Relaxed.
+The start menu has two ways in. **Free Play** is the whole game in one period, with everything
+in it, and is always there. **School Week** is the campaign: Monday to Friday in the one
+classroom, a day at a time, each day opened by passing the one before.
+
+- **The week's one rule:** the moment a student gets out of the room, the day is lost and
+  starts again. Nothing else loses a day: the timeout corner does not, and neither does a
+  student who is shot, eaten or sent to the principal. A day is passed by reaching the bell
+  with the roll taken and nobody out of the room. There is no staying on past the bell.
+- **A gold star** goes to a day passed with all eight still in the room and unharmed. It is
+  kept with the day and shown on its tile in the menu.
+- **Each day has only what that day has.** What a day does not have is not in the room and not
+  on the regular teacher's sheet: on Monday there is no phone on the desk, no class pet, no
+  protest outside and no emergency button, and lightning and the principal are not on the
+  discipline menu. On any day of the week the pistol's six rounds are the six for the day.
+- **Monday** (three minutes): a restless class, and Steve's flute solo. **Tuesday** (three
+  minutes): more restless, the phone is on the desk, and lunch has been ordered in for 9:20,
+  whether you like it or not. While the room stinks of what the food does, everybody who is
+  acting up gets worse faster: open a window. **Wednesday to Friday are still to come.**
+
+A day is one entry in `src/week.js` (its numbers, what is in the room, who is booked to turn
+up, what loses it): a new day is a new entry. The days' numbers are set by simulated players
+in `test/unit/week.test.js`.
+
+The rest of this section describes a period of Free Play: one 3rd-period class, 9:05 to 9:50 on the clock, two minutes of real time on Standard, four on Relaxed.
 
 1. **Take attendance first, out loud.** The regular teacher left two things on the desk at
    the front: a sheet of instructions and the attendance sheet. Read the instructions (look at
@@ -501,6 +524,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/boot.js` | Start-up checks that run before anything else: `file://`, WebGL, load failures, progress |
 | `src/three-setup.js` | Imported first: sets three.js up to keep the look the game was designed with (see [Tech](#tech)) |
 | `src/rules.js` | The rules of a period, as pure functions with no DOM or three.js. Unit-tested. |
+| `src/week.js`, `src/menu.js` | The school week: what each day is (its numbers, what is in the room, who is booked, what loses it) and the progress kept between visits, as pure functions; and the start menu's two ways in, with the row of days. Unit-tested (`week.js`). |
 | `src/data.js` | The roster, seating, friendships and every tuning number |
 | `src/strings.js`, `src/i18n/` | Every piece of user-facing text in one table, and its Spanish and French translations (see below) |
 | `src/main.js` | Start-up and the frame loop |
@@ -824,8 +848,8 @@ gzip-compressed. If you host the game somewhere else, turn on gzip or Brotli com
   microphone, and you play with the keyboard instead. The **desktop application** is different:
   it turns speech into text itself, on your computer, and makes no network requests at all.
 - **Settings are stored on your device only**, in the browser's `localStorage`: language,
-  difficulty, graphics quality, how fast the view turns, your keys, sound on/off and volume, whether you talk to the class by voice, which microphone the level meter uses and the spellings you have taught it for the students' names, which of the phone's visitors you have already seen, and your best report-card grade per
-  difficulty. None of it leaves your browser; clear this site's data in your browser to remove it.
+  difficulty, graphics quality, how fast the view turns, your keys, sound on/off and volume, whether you talk to the class by voice, which microphone the level meter uses and the spellings you have taught it for the students' names, which of the phone's visitors you have already seen, your best report-card grade per
+  difficulty, which of School Week and Free Play you last chose, and the days of the week you have passed (each with its best grade and whether it has its gold star). None of it leaves your browser; clear this site's data in your browser to remove it.
 - **Offline cache:** on the published site a service worker (`sw.js`) keeps the game's own files
   in your browser's cache so repeat visits load faster. It never caches other sites.
 - **Hosting:** whoever serves the files (GitHub Pages, or your own machine) receives ordinary
