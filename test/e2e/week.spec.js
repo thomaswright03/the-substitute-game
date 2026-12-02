@@ -1,7 +1,7 @@
 // The school week: the start menu's two ways in, a day lost the moment a student gets out, a
 // day passed opening the next, and what is (and is not) in the room on each day.
 import { test, expect } from '@playwright/test';
-import { activate, hooks, openGame, startRound, watchPage } from './helpers.js';
+import { activate, fakeSpeech, hooks, noShippedVoices, openGame, startRound, watchPage } from './helpers.js';
 
 // The menu on the School Week, as a first visit finds it (the other specs open it on Free Play).
 async function openWeek(page) {
@@ -282,6 +282,10 @@ test('Wednesday: hangman without a solo, a class pet, food on the phone and noth
 test('Thursday: a protest that drowns the voice, lightning, a speaker who comes by himself, and the hole he leaves is a way out', async ({ page }) => {
   test.setTimeout(300_000);
   const problems = watchPage(page);
+  // (his visit is wound on here faster than he can talk, and he waits for his own voice to
+  // finish a line before the next: so, no recordings, and a voice that takes no time)
+  await fakeSpeech(page);
+  await noShippedVoices(page);
   await openDay(page, 'Thursday');
   expect(await inRoom(page)).toEqual({ phone: true, pet: true, crowd: true, panel: false });
   expect(await phoneFace(page)).toEqual(['Motivational speaker-', 'Order food+', 'Not connected-', 'Not connected-', 'Out of order-', 'Out of order-']);
