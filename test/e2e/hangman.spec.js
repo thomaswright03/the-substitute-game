@@ -327,7 +327,8 @@ test('after Steve’s solo the class plays hangman, and gets the word', async ({
   expect(await hooks(page, (s) => s.context()?.kind)).toBe('chair');
   await page.keyboard.press('e');
   await hooks(page, (s) => s.advance(100));
-  expect(await hooks(page, (s) => s.solo().stage)).toBe('play');
+  // (he waits a second and a half after the teacher sits down before he starts)
+  expect((await hooks(page, (s) => s.runSolo('play', 2))).stage).toBe('play');
   expect((await hangman(page)).stage).toBe('off');
   expect((await hooks(page, (s) => s.runSolo('done'))).stage).toBe('done');
   await hooks(page, (s) => s.advance(200));
