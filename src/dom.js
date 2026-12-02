@@ -54,7 +54,7 @@ export const el = {
   confirmOverlay: $('confirmOverlay'), confirmTitle: $('confirmTitle'), confirmBody: $('confirmBody'), confirmYes: $('confirmYes', HTMLButtonElement), confirmNo: $('confirmNo', HTMLButtonElement),
   discOverlay: $('disciplineOverlay'), discName: $('discName'), discCancel: $('discCancel', HTMLButtonElement),
   flash: $('flash'), hitVignette: $('hitVignette'),
-  keypadOverlay: $('keypadOverlay'), phoneOverlay: $('phoneOverlay'), heardPill: $('heardPill'), showPill: $('showPill'), attKicker: $('attKicker'),
+  keypadOverlay: $('keypadOverlay'), phoneOverlay: $('phoneOverlay'), heardPill: $('heardPill'), micNote: $('micNote'), showPill: $('showPill'), attKicker: $('attKicker'),
   sheetOverlay: $('sheetOverlay'), sheetTitle: $('sheetTitle'), sheetList: $('sheetList'), sheetNever: $('sheetNever'), sheetLoud: $('sheetLoud'), sheetClose: $('sheetClose', HTMLButtonElement),
   attPanel: $('attendancePanel'), attQuestion: $('attQuestion'), attHint: $('attHint'), attAnswer: $('attAnswer'), attPips: $('attPips'),
   banner: $('reassignBanner'), seatChart: $('seatChart'), seatThreat: $('seatThreat'), seatGrid: $('seatGrid'), seatClose: $('seatClose', HTMLButtonElement),

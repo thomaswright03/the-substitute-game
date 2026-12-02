@@ -38,7 +38,11 @@ import { on } from './bus.js';
 import { dropSounds, holdSounds, play } from './audio.js';
 import { syncMusic } from './music.js';
 import { cancelBreakdown, setupBreakdown, showBreakdown } from './breakdown.js';
+import { isFullscreen, onFullscreenChange, onOverlay, periodEnded, toggleFullscreen } from './platform.js';
 import { difficulty, onDifficultyChange } from './settings.js';
+import { dayGrade, dayName, dayPassed, dayStar, menuStart, moreToCome, nextDay, setupMenu } from './menu.js';
+import { dayOf } from './week.js';
+import { isLeaving } from './roam.js';
 
 /** @typedef {import('./data.js').Difficulty} Difficulty */
 /** @typedef {import('./rules.js').Game} Game */
@@ -75,6 +79,7 @@ export function showBest() {
   const level = S.game.difficulty;
   el.endBestLabel.textContent = t('end.best', { difficulty: t('settings.' + level) });
   el.endBestGrade.textContent = bestGrade(level) || t('start.bestNone');
+  showDayEnd();
 }
 
 /* ---------------- pause ---------------- */
@@ -85,7 +90,7 @@ export function refreshButtonLabels() {
   const pauseLabel = t(S.paused ? 'hud.resume' : 'hud.pause');
   el.pauseBtn.setAttribute('aria-label', pauseLabel);
   el.pauseBtn.title = pauseLabel;
-  const full = !!document.fullscreenElement;
+  const full = isFullscreen();
   setIcon(el.fullscreenBtn, full ? 'unfull' : 'full');
   const fullLabel = t(full ? 'hud.exitFullscreen' : 'hud.fullscreen');
   el.fullscreenBtn.setAttribute('aria-label', fullLabel);
@@ -200,6 +205,7 @@ export function bellNow() {
 /* ---------------- start and end ---------------- */
 
 function resetVisuals() {
+  going = null;
   // (the sheet on the desk is still to be read; the browser tests start with it read, and say so when they want it otherwise)
   S.instructionsRead = TEST_MODE;
   S.sheetInHand = TEST_MODE;
@@ -235,7 +241,7 @@ function resetVisuals() {
 }
 
 function startRound() {
-  S.game = R.createGame({ difficulty: difficulty() });
+  S.game = R.createGame({ difficulty: difficulty(), day: today });
   resetVisuals();
   resetPlayer();
   S.paused = false;
@@ -262,6 +268,7 @@ const COUNTDOWN_SECONDS = 10;
 /** @type {number | null} */
 let lastTick = null;
 export function updateCountdown() {
+  watchThemGo();
   const game = S.game;
   if (!S.running) return;
   const left = Math.ceil(game.tuning.period - game.elapsed);
@@ -325,11 +332,13 @@ function showReportCard(game) {
     notes.append(li);
   }
   S.lastBestGrade = r.grade;
-  return saveBestGrade(game.difficulty, r.grade);
+  // (a day of the week keeps its own best, and opens the next: menu.js)
+  return game.day ? dayPassed(game.day.id, r.grade, R.wholeClass(game)) : saveBestGrade(game.difficulty, r.grade);
 }
 
 /** @param {Outcome} outcome */
 export function endRound(outcome) {
+  if (outcome.reason === 'lost' && !watched(outcome)) return;
   const game = S.game;
   S.running = false;
   // (ended from a pause, or from the bell's question: what the pause had stopped is not let go
@@ -355,6 +364,11 @@ export function endRound(outcome) {
   $('endTip').hidden = !tip;
   $('endTipText').textContent = tip ? t(tip) : '';
 
+  // (whatever the game is running on may have something to say about it: an achievement, a score)
+  // (a period of Free Play, that is: the days of the week are not on anybody's books yet)
+  const card = outcome.reason === 'bell' ? R.report(game) : null;
+  if (outcome.reason !== 'lost' && !game.day) periodEnded({ reason: outcome.reason, difficulty: game.difficulty, grade: card?.grade, score: card?.score });
+
   let newBest = false;
   if (outcome.reason === 'bell') {
     emoji.textContent = '🔔';
@@ -369,6 +383,9 @@ export function endRound(outcome) {
     title.textContent = t('end.lostAttendanceTitle');
     text.textContent = t('end.lostAttendanceText', { count: outcome.unmarked, students: plural(outcome.unmarked, 'end.student', 'end.students') });
     reportCard.hidden = true;
+  } else if (outcome.reason === 'lost') {
+    describeDayLost(outcome);
+    reportCard.hidden = true;
   } else {
     emoji.textContent = outcome.reason === 'tripleT' ? '🥁' : outcome.reason === 'eaten' ? '👾' : '🛸';
     kicker.textContent = t('end.' + outcome.reason + 'Kicker');
@@ -376,12 +393,115 @@ export function endRound(outcome) {
     text.textContent = t('end.' + outcome.reason + 'Text');
     reportCard.hidden = true;
   }
+  dayEnded(game, outcome);
   showBest();
   el.endNewBest.hidden = !newBest;
   // (while the breakdown is being read out the focus is on it, so that a key skips the reading
   // and doesn't start another period; the buttons take it once the reading is over)
   openDialog(el.endOverlay, $('breakdown'));
   showBreakdown(game);
+}
+
+/* ---------------- the school week ---------------- */
+
+/** @typedef {import('./week.js').DayId} DayId */
+
+/** @type {import('./week.js').Day | null} the day of the week being played, or the one last played (null: Free Play) */
+let today = null;
+
+function startFreePlay() {
+  today = null;
+  startRound();
+}
+
+/** @param {DayId} id */
+function startDay(id) {
+  today = dayOf(id);
+  startRound();
+}
+
+// A day lost with a student is not cut off the moment the rules say so: the class, and the
+// teacher, watch them go (the glass, the door, the hole in the wall), and then the screen comes up.
+const WATCH_AFTER = 1.2; // seconds between the last of them and the end screen
+const WATCH_LONGEST = 8; // ...and the longest it waits, whatever they are doing
+/** @type {{outcome: Outcome, waited: number, out: number | null, last: number, done: boolean} | null} */
+let going = null;
+
+/**
+ * Whether the class has finished watching whoever lost the day leave (it starts watching, the
+ * first time it is asked).
+ * @param {Outcome} outcome
+ */
+function watched(outcome) {
+  if (going && going.done) return true;
+  if (!going && outcome.reason === 'lost') {
+    going = { outcome, waited: 0, out: null, last: performance.now(), done: false };
+    pushLog(t('log.dayLost', { name: name(outcome.id) }));
+  }
+  return false;
+}
+
+/** Every frame: the wait runs (not while the game is paused), and the end screen comes up when it is over. */
+function watchThemGo() {
+  const g = going;
+  if (!g || g.done) return;
+  const now = performance.now();
+  if (!S.paused) g.waited += (now - g.last) / 1000;
+  g.last = now;
+  const outcome = g.outcome;
+  if (g.out === null && (outcome.reason !== 'lost' || !isLeaving(outcome.id))) g.out = g.waited;
+  if (g.waited < WATCH_LONGEST && (g.out === null || g.waited - g.out < WATCH_AFTER)) return;
+  g.done = true;
+  endRound(outcome);
+}
+
+/** The end screen's words for a day lost with a student. @param {Outcome} outcome */
+function describeDayLost(outcome) {
+  if (outcome.reason !== 'lost') return;
+  const day = S.game.day ? dayName(S.game.day.id) : '';
+  $('endEmoji').textContent = '🚪';
+  $('endKicker').textContent = t('week.lostKicker', { day });
+  $('endTitle').textContent = t('week.lost.' + outcome.how, { name: name(outcome.id) });
+  $('endText').textContent = t('week.lostText', { day });
+}
+
+/** What the end screen offers after a day of the week: the day, whether it was passed (and with its gold star), and the day it has opened. @type {{id: DayId, passed: boolean, star: boolean, next: DayId | null} | null} */
+let dayEnd = null;
+
+/**
+ * A period is over: if it was a day of the week, the end screen is the week's (a day passed is
+ * already on the books: showReportCard). The bell that ended it rings, since nobody was asked.
+ * @param {Game} game
+ * @param {Outcome} outcome
+ */
+function dayEnded(game, outcome) {
+  dayEnd = null;
+  if (!game.day) return;
+  const next = outcome.won ? nextDay(game.day.id) : null;
+  dayEnd = { id: game.day.id, passed: outcome.won, star: outcome.won && R.wholeClass(game), next };
+  if (outcome.reason === 'bell' || outcome.reason === 'attendance') play('bell', { long: true });
+  if (!outcome.won) return;
+  $('endKicker').textContent = t('week.passedKicker', { day: dayName(game.day.id) });
+  if (!next && moreToCome(game.day.id)) $('endText').textContent += ' ' + t('week.passedSoon');
+}
+
+/** The end screen's buttons and its best grade, as the period that has just ended wants them (and in the language of the moment). */
+function showDayEnd() {
+  const next = dayEnd ? dayEnd.next : null;
+  $('endNextBtn').hidden = !next;
+  if (next) $('endNextLabel').textContent = t('week.next', { day: dayName(next) });
+  $('restartLabel').textContent = dayEnd ? t(dayEnd.passed ? 'week.again' : 'week.retry', { day: dayName(dayEnd.id) }) : t('end.again');
+  el.restartBtn.classList.toggle('secondary', !!next);
+  // the gold star: earned today, or kept from a better day, or what it would have taken
+  const star = $('endStar');
+  star.hidden = !dayEnd || !dayEnd.passed;
+  if (dayEnd && dayEnd.passed) {
+    star.classList.toggle('earned', dayEnd.star);
+    star.textContent = t(dayEnd.star ? 'week.star' : dayStar(dayEnd.id) ? 'week.starKept' : 'week.starMissed');
+  }
+  if (!dayEnd) return;
+  el.endBestLabel.textContent = t('week.best', { day: dayName(dayEnd.id) });
+  el.endBestGrade.textContent = dayGrade(dayEnd.id) || t('start.bestNone');
 }
 
 /* ---------------- the menu, and leaving a period ---------------- */
@@ -404,7 +524,7 @@ function backToMenu() {
   el.cabinet.classList.remove('final-bell');
   refreshButtonLabels();
   showBest();
-  openDialog(el.startOverlay, el.startBtn);
+  openDialog(el.startOverlay, menuStart());
   syncMusic();
 }
 
@@ -427,7 +547,9 @@ function restartPeriod() {
 
 export function setupRound() {
   setupBreakdown();
-  el.startBtn.addEventListener('click', startRound);
+  el.startBtn.addEventListener('click', startFreePlay);
+  setupMenu(startDay);
+  $('endNextBtn').addEventListener('click', () => { if (dayEnd && dayEnd.next) startDay(dayEnd.next); });
   onDifficultyChange(showBest);
   el.restartBtn.addEventListener('click', startRound);
   el.pauseBtn.addEventListener('click', () => setPaused(!S.paused));
@@ -455,14 +577,10 @@ export function setupRound() {
     e.returnValue = ''; // browsers that ask only when a return value is set
   });
 
-  el.fullscreenBtn.addEventListener('click', () => {
-    if (!document.fullscreenElement) {
-      const c = /** @type {any} */ (el.cabinet); // older Safari has only the prefixed call
-      const req = c.requestFullscreen ? c.requestFullscreen() : c.webkitRequestFullscreen ? c.webkitRequestFullscreen() : null;
-      if (req && req.catch) req.catch(() => { /* fullscreen unavailable: still playable windowed */ });
-    } else if (document.exitFullscreen) {
-      document.exitFullscreen();
-    }
+  el.fullscreenBtn.addEventListener('click', () => toggleFullscreen(el.cabinet));
+  onFullscreenChange(refreshButtonLabels);
+  // an overlay opened over the game (Steam's, in the desktop application): the class waits behind it
+  onOverlay((open) => {
+    if (open) setPaused(true);
   });
-  document.addEventListener('fullscreenchange', refreshButtonLabels);
 }

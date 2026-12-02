@@ -19,6 +19,7 @@ import { play } from './audio.js';
 import { darken } from './dark.js';
 import { STRIKE, boltSegments, boltShape, flickerLevel, leaderReach, strokeLevel } from './bolt.js';
 import { gentleFlashes } from './flashes.js';
+import { leanGraphics } from './lean.js';
 
 /**
  * How many seconds into the thunder's recording the crack falls. The recording is started this
@@ -317,6 +318,9 @@ function drawBolt(storm, level, gentle) {
     b.halo.setMatrixAt(i, M.compose(P, Q, SC.set(wide, length * 1.03, wide)));
     b.halo.setColorAt(i, COL.setRGB(0.44, 0.34, 1.0).multiplyScalar(0.04 + 0.34 * bright));
   });
+  // (with the graphics turned right down the bolt is its bright core alone: the two sleeves of
+  // light round it are see-through layers drawn over the whole length of it)
+  b.glow.visible = b.halo.visible = !leanGraphics();
   for (const mesh of [b.core, b.glow, b.halo]) {
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;

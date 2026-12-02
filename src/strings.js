@@ -166,6 +166,13 @@ const EN = {
     graphics: 'Graphics',
     flashes: 'Flashing lights',
     flashesNote: 'Off: lightning and failing lights come as one gentle change of light, with no flicker',
+    lowGraphics: 'Low graphics mode',
+    lowGraphicsNote: 'For a slower computer: no shadows or glow, fewer particles and a softer picture. Left on Automatic, the game turns the graphics down by itself if it is running slowly.',
+    lookGroup: 'Looking around',
+    mouseSpeed: 'Mouse sensitivity',
+    mouseSpeedNote: 'How fast the view turns with the mouse, or a finger on a touch screen',
+    keyTurnSpeed: 'Turning with the keys',
+    keyTurnSpeedNote: 'How fast the view turns with the keyboard',
     title: 'Settings',
     soundGroup: 'Sound',
     gameGroup: 'Game',
@@ -176,6 +183,51 @@ const EN = {
     studioNote: 'Upload a recording for any line a student says',
     studioOpen: 'Open',
     // the list of keys, each of which the player can change (keys.js)
+    mic: {
+      title: 'Microphone',
+      note: 'You run the class by talking to it. Check here, before a period starts, that the game can hear you.',
+      device: 'Microphone',
+      deviceNote: 'This choice is for the level meter. To turn what you say into words your browser always listens to its own default microphone: if that is the wrong one, change it in the browser’s or the computer’s sound settings.',
+      deviceNoteDesktop: 'The game listens to the microphone chosen here.',
+      deviceDefault: 'The browser’s default',
+      deviceDefaultDesktop: 'The computer’s default',
+      deviceNumber: 'Microphone {n}',
+      level: 'Input level',
+      start: 'Test the microphone',
+      stop: 'Stop the test',
+      asking: 'Waiting for the browser to allow the microphone…',
+      askingDesktop: 'Waiting for the computer to allow the microphone…',
+      listening: 'Listening. Speak, and the bar should move.',
+      silent: 'Nothing at all is coming from this microphone. Is it muted, unplugged, or the wrong one?',
+      denied: 'The microphone is switched off for this page. Allow it in the browser’s site settings (the padlock by the address) and try again.',
+      deniedDesktop: 'The microphone is switched off for this game. Allow it in the computer’s privacy settings (Microphone) and try again.',
+      unavailable: 'No microphone could be opened. Is one plugged in, and not in use by another program?',
+      noMedia: 'This browser can’t open a microphone here.',
+      noRecogniser: 'This browser can’t turn speech into text, so here the game is played with the keyboard.',
+      noRecogniserDesktop: 'The game’s speech model is missing, so here the game is played with the keyboard.',
+      voiceOff: '“Talk to the class by voice” is switched off, so nothing is being recognised.',
+      recogniserFailed: 'The browser’s speech recognition stopped and would not start again. Reloading the page sometimes helps; the keyboard always works.',
+      recogniserFailedDesktop: 'The microphone stopped and would not start again. Restarting the game sometimes helps; the keyboard always works.',
+      saySomething: 'Say something…',
+      heard: 'It heard: “{heard}”',
+      namesTitle: 'Names it gets wrong',
+      namesNote: 'If a student doesn’t answer to their name, tell the game what your microphone hears when you say it. Type it and press Add, or press “Teach it” and say the name once.',
+      hears: 'it hears…',
+      hearsFor: 'What the microphone hears for {name}',
+      add: 'Add',
+      teach: 'Teach it',
+      teaching: 'Listening…',
+      teachFor: 'Teach it {name}: it listens once and adds what it hears',
+      forget: 'Forget this spelling of {name}',
+      sayIt: 'Say “{name}” now…',
+      taught: 'Added: “{heard}” now calls {name}.',
+      knewIt: '“{heard}” already calls {name}: nothing to add.',
+      forgotten: 'Forgotten: {name} has one spelling fewer.',
+      heardNothing: 'It didn’t hear anything. Try “Teach it” again, a little louder, or type what it should be.',
+      empty: 'There is nothing there to add: it needs at least one letter.',
+      known: '{name} has that one already.',
+      full: '{name} has as many as there is room for. Forget one first.',
+    },
     keys: {
       title: 'Keys',
       note: 'Click a key to change it, then press the key you want instead. Esc cancels.',
@@ -320,6 +372,8 @@ const EN = {
     },
   },
   attendance: {
+    micSilent: 'The microphone is open, but it hasn’t heard a word. If it isn’t picking you up, pause ({pauseKey}) and test it in Settings; or switch off “Talk to the class by voice” there and play with the keyboard.',
+    micStopped: 'The microphone isn’t working, so the keyboard does the talking now: {rollCallKey} calls a name. You can test the microphone in Settings.',
     firstKicker: 'First things first',
     firstHint: 'The sheet is on the teacher’s desk, at the front by the board. Look at it and press {seatsKey} to read it.',
     firstHintTouch: 'The sheet is on the teacher’s desk, at the front by the board. Look at it and tap Read.',
@@ -475,6 +529,7 @@ const EN = {
     ready: 'One call a period.',
     used: 'Already called this period.',
     engaged: 'One call at a time.',
+    booked: 'Booked for today. It is on its way.',
     notNow: 'Nobody will come out to this.',
     lines: {
       speaker: 'Motivational speaker',
@@ -552,6 +607,53 @@ const EN = {
       first: 'It appears this one shit its pants',
       second: 'lmao',
       third: 'gross',
+    },
+  },
+  // the school week (week.js, menu.js): the campaign, a day at a time
+  week: {
+    modes: 'Game mode',
+    title: 'School Week',
+    free: 'Free Play',
+    rule: 'Five days, one class. The moment a student gets out of the room, the day starts again.',
+    day: 'Day of the week',
+    days: { monday: 'Monday', tuesday: 'Tuesday', wednesday: 'Wednesday', thursday: 'Thursday', friday: 'Friday' },
+    short: { monday: 'Mon', tuesday: 'Tue', wednesday: 'Wed', thursday: 'Thu', friday: 'Fri' },
+    note: { open: 'Open', locked: 'Locked', soon: 'Soon' },
+    tile: {
+      passed: '{day}: passed, grade {grade}',
+      starred: '{day}: passed, grade {grade}, with a gold star',
+      open: '{day}: open',
+      locked: '{day}: locked',
+      soon: '{day}: coming soon',
+    },
+    blurb: {
+      monday: 'They are restless. Leave one of them to it and they are out of the window.',
+      tuesday: 'More restless than yesterday, and lunch has been ordered in for {time}.',
+      locked: 'Get through {day} first.',
+      soon: 'The rest of the week is still to come.',
+    },
+    start: 'Start {day}',
+    again: 'Play {day} again',
+    retry: 'Try {day} again',
+    next: 'On to {day}',
+    best: 'Best on {day}:',
+    passedKicker: '{day} · Bell Rings · 9:50',
+    passedSoon: 'That is as far as the week goes for now: the rest of it is on its way.',
+    star: '★ Gold star: all eight still in the room, and not a mark on any of them.',
+    starKept: 'No gold star today. You keep the one this day already has.',
+    starMissed: 'No gold star: that is for a day with all eight still in the room, and unharmed.',
+    lostKicker: '{day} · Day Lost',
+    lost: {
+      escaped: '{name} Got Out',
+      shot: '{name} Got Shot',
+      eaten: '{name} Got Eaten',
+      sacrificed: '{name} Went in the Pit',
+    },
+    lostText: 'One student short is one too many this week. {day} starts again from the first bell.',
+    sheetLoud: 'DO NOT LET ANYONE LEAVE',
+    sheetRule: 'Nobody leaves the room before the bell. Nobody.',
+    sheet: {
+      lunch: 'I’ve ordered lunch in for the class. It comes at {time}.',
     },
   },
   pet: {
@@ -717,6 +819,7 @@ const EN = {
   log: {
     gasFirst: 'The buffet is not agreeing with {name}.',
     gasHaze: 'There is a green haze gathering low in the room. A window would help.',
+    graphicsLowered: 'The game was running slowly, so the graphics have been turned down ({level}). You can choose for yourself in Settings.',
     hypnoComing: 'A tall man in a tailcoat and a cape lets himself in. He has a pocket watch on a chain.',
     hypnoUnder: 'The whole class goes under. Every one of them is sitting up straight, hands folded.',
     hypnoLeaves: 'The hypnotist bows to the room, and leaves. The class does not notice.',
@@ -744,6 +847,9 @@ const EN = {
     phoneCalled: 'You call “{line}”. It rings…',
     phoneNoAnswer: 'You call “{line}”. It rings and rings. Nobody picks up.',
     visitTurnedBack: 'Whoever you called takes one look in at the door and thinks better of it.',
+    visitBooked: 'Nobody rang for this. It was booked: {line}.',
+    dayLost: '{name} is out of the room. That is the day gone.',
+    gunNoReload: 'He shakes his head. Six is what you get today.',
     visitSkipHint: 'You have seen this one before: {skipKey} sends them on their way.',
     visitSkipped: 'You wave them off. They take it well.',
     noteReadOut: 'You read every word out loud. The class is delighted.',
@@ -817,6 +923,7 @@ const EN = {
     tripleTEyes: 'His eyes go out.',
     markedByOffice: 'The office marks {name} as present. One less name to call.',
     micDenied: 'The microphone is switched off for this page, so press {rollCallKey} to call each name instead.',
+    micDeniedDesktop: 'The microphone is switched off for this game, so press {rollCallKey} to call each name instead.',
     micUnavailable: 'The microphone isn’t available here, so press {rollCallKey} to call each name instead.',
     zapGather: 'You raise a hand, and storm clouds roll in across the ceiling. {name} looks up…',
     attendanceComplete: 'Attendance complete. Time to teach, and to keep an eye on them.',
@@ -998,8 +1105,16 @@ export function setTouchStrings(on) {
   touch = !!on;
 }
 
+// In the desktop application a key with a sibling named <key>Desktop uses that text instead:
+// there is no browser there to send the player to, and no page to reload.
+const desktopApp = typeof window !== 'undefined' && !!window.substituteDesktop;
+
 /** @param {string} key */
 function variant(key) {
+  if (desktopApp) {
+    const v = lookup(key + 'Desktop');
+    if (v !== undefined) return v;
+  }
   if (touch) {
     const v = lookup(key + 'Touch');
     if (v !== undefined) return v;

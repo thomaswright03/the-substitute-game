@@ -3,6 +3,7 @@ import { applyStaticStrings, fill, lookup, setTouchStrings } from './strings.js'
 import { el } from './dom.js';
 import { S, teacherFree } from './session.js';
 import { applyLookDelta, joy, keys, look, releaseKeys } from './player.js';
+import { mouseFactor } from './looking.js';
 import { topDialog } from './dialogs.js';
 import { justPausedByEsc, requestLook, setupPointerLock, stopHoverLook, takeSkipNextMove } from './pointer.js';
 import { currentContext, disciplineAction, peltAction, primaryAction, slapAction } from './aim.js';
@@ -20,6 +21,7 @@ import { closeSheet, isSheet } from './sheets.js';
 import { audioPrefs, setMuted } from './audio.js';
 import { DIGITS, actionFor, eventCode, heldKey, learnFromKeyEvent } from './keys.js';
 
+// radians of turn for each pixel the pointer moves, at the usual speed (Settings has a slider: looking.js)
 const LOOK_SENS = 0.0034;
 const POINTER_LOCK_SENS = 0.0024;
 const MAX_LOCKED_DELTA = 250; // browsers sometimes report one huge jump right after locking
@@ -85,13 +87,13 @@ function setupPointer() {
     if (look.pointerLocked) return;
     if (e.pointerType === 'touch') {
       if (e.pointerId !== touchLookId) return;
-      if (S.running && teacherFree()) applyLookDelta(e.clientX - lastPX, e.clientY - lastPY, LOOK_SENS);
+      if (S.running && teacherFree()) applyLookDelta(e.clientX - lastPX, e.clientY - lastPY, LOOK_SENS * mouseFactor());
       lastPX = e.clientX;
       lastPY = e.clientY;
       return;
     }
     // mouse without pointer lock: relative look while the cursor moves over the classroom
-    if (S.running && teacherFree() && look.hoverInside && !S.seatChartOpen) applyLookDelta(e.clientX - lastPX, e.clientY - lastPY, LOOK_SENS);
+    if (S.running && teacherFree() && look.hoverInside && !S.seatChartOpen) applyLookDelta(e.clientX - lastPX, e.clientY - lastPY, LOOK_SENS * mouseFactor());
     lastPX = e.clientX;
     lastPY = e.clientY;
     look.hoverInside = true;
@@ -113,7 +115,7 @@ function setupPointer() {
     if (!look.pointerLocked || !S.running || !teacherFree()) return;
     const dx = e.movementX || 0, dy = e.movementY || 0;
     if (takeSkipNextMove() || Math.abs(dx) > MAX_LOCKED_DELTA || Math.abs(dy) > MAX_LOCKED_DELTA) return;
-    applyLookDelta(dx, dy, POINTER_LOCK_SENS);
+    applyLookDelta(dx, dy, POINTER_LOCK_SENS * mouseFactor());
   });
 }
 

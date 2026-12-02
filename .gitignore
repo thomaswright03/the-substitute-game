@@ -5,3 +5,7 @@ test-results/
 playwright-report/
 _site/
 .env
+
+# the desktop application: speech models (npm run desktop:model fetches them) and packaged builds
+desktop/speech/
+_desktop/

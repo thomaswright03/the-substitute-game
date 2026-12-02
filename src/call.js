@@ -21,6 +21,7 @@ import { currentLanguage, t } from './strings.js';
 import { keyLabel } from './keys.js';
 import { canListen, isListening, startListening, stopListening } from './listen.js';
 import { soundsLikeEcho, whoWasCalled, wordsIn } from './hearing.js';
+import { newMicWatch, watchMic } from './miccheck.js';
 import { studentReacts } from './shout.js';
 import { saidLately, speak } from './voice.js';
 import { TEACHER_VOICE } from './clips.js';
@@ -32,6 +33,8 @@ const HEARD_LINGERS = 1800;
 const SENTENCE_HANGS = 5000;
 // during the roll, this many words that sound like a name were an attempt at one (more is just talk)
 const A_NAME_AT_MOST = 4;
+const CLASS = 'class'; // whose listening this is, as listen.js knows it (the settings have a test of their own)
+const NOTE_LINGERS = 14000; // ms the note about a microphone that looks dead stays up
 
 let byVoice = true;
 // this visit: the microphone was refused or didn't work, so the key does the talking
@@ -44,10 +47,28 @@ let keyDown = false;
  *  - `open`: the microphone is open, and the class hears whatever is said;
  *  - `muted`: ...or the teacher is holding it shut;
  *  - `held`: the teacher is in the middle of saying something (without a microphone: the key is down);
- *  - `heard`: the latest thing the microphone made out.
+ *  - `heard`: the latest thing the microphone made out;
+ *  - `warning`: the microphone looks dead, and the player is being told (once in a visit):
+ *    'silent' (open a good while, and never a word made out) or 'stopped' (the recogniser has
+ *    given up, and the keyboard has taken over).
  * `version` goes up whenever anything here changes.
  */
-export const calling = { held: false, heard: '', open: false, muted: false, version: 0 };
+export const calling = { held: false, heard: '', open: false, muted: false, warning: /** @type {'' | 'silent' | 'stopped'} */ (''), version: 0 };
+
+// The watch kept on the microphone (miccheck.js), and what has happened since it last looked.
+const watch = newMicWatch();
+let watchedAt = 0, warnedAt = 0;
+let heardSince = false, stoppedSince = false;
+
+/** The watch on the microphone (for the tests, which have no three quarters of a minute to wait). */
+export function micWatchNow() {
+  return watch;
+}
+
+/** The language the microphone listens in, as the browser names it. */
+export function listeningLocale() {
+  return LOCALES[currentLanguage()] || 'en-US';
+}
 
 /**
  * One sentence, from its first word to its last: who has been named in it so far, who it
@@ -231,6 +252,8 @@ function listenedIn(readings, done, idle) {
  */
 function onHeard(all, final) {
   const game = S.game;
+  // (whatever it was, the microphone is alive)
+  heardSince = true;
   if (!S.running || S.paused || game.phase === 'over' || calling.muted) return;
   // (the game's own voices, coming back out of the loudspeakers, are not the teacher)
   const echoes = saidLately();
@@ -301,6 +324,7 @@ function onHeard(all, final) {
 /** @param {'denied' | 'unavailable'} reason */
 function onMicFail(reason) {
   micFailed = true;
+  stoppedSince = true;
   calling.open = false;
   calling.muted = false;
   calling.held = keyDown;
@@ -339,6 +363,28 @@ export function stopCalling() {
   updateCalling();
 }
 
+// A microphone that dies silently is the worst thing that can happen to a game played by voice:
+// the player talks, nothing answers, and nothing says why. So a watch is kept on it. If it has
+// been open a good while and has never made out a word, or the recogniser has stopped for good,
+// a note goes up saying so and how to play with the keyboard: once in a visit, for a few
+// seconds (or until something is heard after all).
+/** @param {boolean} live a period is running */
+function watchTheMic(live) {
+  const now = performance.now();
+  const dt = watchedAt ? Math.min(0.25, (now - watchedAt) / 1000) : 0;
+  watchedAt = now;
+  const said = watchMic(watch, { dt, open: live && calling.open && !calling.muted, heard: heardSince, stopped: stoppedSince });
+  heardSince = stoppedSince = false;
+  if (said) {
+    calling.warning = said;
+    warnedAt = now;
+    changed();
+  } else if (calling.warning && (!live || now - warnedAt > NOTE_LINGERS || (calling.warning === 'silent' && watch.heard))) {
+    calling.warning = '';
+    changed();
+  }
+}
+
 // Every frame (and at once when something changes that the microphone goes by): the microphone
 // is open for as long as a period is running and the teacher isn't holding it shut; and names
 // said in one breath are dealt with one after another, as fast as the rules allow.
@@ -354,18 +400,19 @@ export function updateCalling() {
     }
   }
   const want = live && !S.paused && !calling.muted && callsByVoice() && !document.hidden;
-  if (want && !isListening()) {
+  if (want && !isListening(CLASS)) {
     sentence = newSentence();
-    startListening(LOCALES[currentLanguage()] || 'en-US', onHeard, onMicFail);
-  } else if (!want && isListening()) {
-    stopListening();
+    startListening(listeningLocale(), onHeard, onMicFail, CLASS);
+  } else if (!want && isListening(CLASS)) {
+    stopListening(CLASS);
     sentence = newSentence();
     if (!keyDown) calling.held = false;
   }
-  if (calling.open !== isListening()) {
-    calling.open = isListening();
+  if (calling.open !== isListening(CLASS)) {
+    calling.open = isListening(CLASS);
     changed();
   }
+  watchTheMic(live);
   const quiet = performance.now() - heardAt;
   // (a sentence the browser never finished: what there was of it is let go)
   if (calling.open && calling.held && quiet > SENTENCE_HANGS) {

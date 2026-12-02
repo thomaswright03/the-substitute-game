@@ -29,7 +29,30 @@ explains this and shows the command above.
 
 ## How to play
 
-A round is one 3rd-period class, 9:05 to 9:50 on the clock: two minutes of real time on Standard, four on Relaxed.
+The start menu has two ways in. **Free Play** is the whole game in one period, with everything
+in it, and is always there. **School Week** is the campaign: Monday to Friday in the one
+classroom, a day at a time, each day opened by passing the one before.
+
+- **The week's one rule:** the moment a student gets out of the room, the day is lost and
+  starts again. Nothing else loses a day: the timeout corner does not, and neither does a
+  student who is shot, eaten or sent to the principal. A day is passed by reaching the bell
+  with the roll taken and nobody out of the room. There is no staying on past the bell.
+- **A gold star** goes to a day passed with all eight still in the room and unharmed. It is
+  kept with the day and shown on its tile in the menu.
+- **Each day has only what that day has.** What a day does not have is not in the room and not
+  on the regular teacher's sheet: on Monday there is no phone on the desk, no class pet, no
+  protest outside and no emergency button, and lightning and the principal are not on the
+  discipline menu. On any day of the week the pistol's six rounds are the six for the day.
+- **Monday** (three minutes): a restless class, and Steve's flute solo. **Tuesday** (three
+  minutes): more restless, the phone is on the desk, and lunch has been ordered in for 9:20,
+  whether you like it or not. While the room stinks of what the food does, everybody who is
+  acting up gets worse faster: open a window. **Wednesday to Friday are still to come.**
+
+A day is one entry in `src/week.js` (its numbers, what is in the room, who is booked to turn
+up, what loses it): a new day is a new entry. The days' numbers are set by simulated players
+in `test/unit/week.test.js`.
+
+The rest of this section describes a period of Free Play: one 3rd-period class, 9:05 to 9:50 on the clock, two minutes of real time on Standard, four on Relaxed.
 
 1. **Take attendance first, out loud.** The regular teacher left two things on the desk at
    the front: a sheet of instructions and the attendance sheet. Read the instructions (look at
@@ -259,6 +282,12 @@ up and down arrows and Page Up / Page Down are kept by the game and cannot be gi
 to defaults" puts them back. The choice is kept in the browser, and everything on screen that
 names a key follows it.
 
+Above the keys, **Looking around** has two sliders for how fast the view turns: *Mouse
+sensitivity* (the mouse, or a finger dragged across a touch screen) and *Turning with the keys*.
+The middle of each is the speed the game always had; the ends are a quarter of it and four
+times it, written beside the slider ("0.5×", "2×"). They take effect at once and are kept in
+the browser (`src/looking.js`).
+
 The whole game can be played with the keyboard alone. Menus take focus when they open and
 give it back when they close. While the mouse is captured for looking, the Seats and Call
 buttons turn into key hints, since there is no cursor to click them with; Esc frees the mouse.
@@ -309,6 +338,139 @@ curl -sI -H 'Accept-Encoding: gzip' https://thomaswright03.github.io/the-substit
 commit works: `git commit --allow-empty -m "Redeploy" && git push`). To roll back, either
 revert the bad commit on `main` and push, or open *Actions > Deploy to GitHub Pages*, pick the
 last good run and choose *Re-run all jobs*, which rebuilds and redeploys that run's commit.
+
+## Desktop application and Steam
+
+The same game runs as a desktop application: an [Electron](https://www.electronjs.org/) window
+on the site's own files, with a speech recogniser that runs on the player's machine. It lives in
+`desktop/` and changes nothing about the web page.
+
+```bash
+npm install
+npm run desktop:model    # once: fetches the 40 MB English speech model into desktop/speech/
+npm run desktop          # the game from this checkout, in a window, with dev tools on F12
+npm run desktop:check    # starts it, calls the roll by voice with the teacher's recordings, checks the rest
+npm run desktop:build    # a packaged application under _desktop/ for this machine
+npm run desktop:build -- --platform win32 --arch x64      # ...for Windows
+```
+
+The first run on a machine fetches Electron's runtime (about 115 MB, from Electron's releases
+on GitHub; `npm install` itself does not). `npm run desktop` takes `-- --windowed` (it otherwise opens the way it was last left, full
+screen the first time), `-- --test` (the game's test API), `-- --fake-microphone file.wav` (a
+recording played in as the microphone, over and over) and `-- --user-data dir` (settings kept
+somewhere else).
+
+**What the application does that the page doesn't.**
+
+- *It listens on the player's machine.* The browser's speech recognition does not work inside
+  Electron: it starts, fails with a network error a second or two later, and would be started
+  again for ever. So `src/listen.js` chooses between two ways of listening that the rest of the
+  game cannot tell apart: the browser's (`listen-browser.js`, the web page) and
+  [Vosk](https://alphacephei.com/vosk/) compiled to WebAssembly (`listen-local.js`, the
+  desktop application). No service, no key, nothing sent: the application refuses every request
+  that is not for one of its own files.
+- *The window is its own.* F11, Alt+Enter and the game's full-screen button put the window in
+  and out of full screen; Esc pauses, as on the page. The window's size and whether it was full
+  screen are remembered. A packaged build has no menu bar (macOS keeps its application menu),
+  no reload and no dev tools. Closing the window quits, mid-period too.
+- *The microphone and the pointer are allowed, and nothing else.* macOS asks the player for the
+  microphone the first time (the question's wording is in `scripts/desktop-build.mjs`, in
+  English only); Windows has no such question for desktop applications, only the system
+  setting *Privacy > Microphone > Let desktop apps access your microphone*.
+- *The microphone chosen in Settings is the one it listens to* (the browser's recogniser cannot
+  be told which to use; this one can), and a spelling taught there for a name is added to what
+  it listens for. Where the page's text talks about the browser ("allow it in the browser's
+  site settings"), the application has its own wording: a key in `src/strings.js` with a
+  sibling named `<key>Desktop` uses that text in the application, as `<key>Touch` does on a
+  touch screen.
+- *Settings and best grades* are kept as on the page (`localStorage`), which for the application
+  is a folder of the player's own: `%APPDATA%\The Substitute` on Windows,
+  `~/Library/Application Support/The Substitute` on macOS, `~/.config/The Substitute` on Linux.
+- *It needs no network at all*, and no service worker.
+
+**How it hears, and how to keep it hearing.** The recogniser is told what to listen for, and
+hears nothing else. `src/vocabulary.js` builds the list: the class's names the way they are
+misheard (from `hearing.js`), the lines read out word for word (the notes, "go sit down"),
+every word in the game's own text for the language being played, and a few hundred everyday
+words so that chatter has somewhere to go that isn't a name. That is what makes it right about
+"Mike Oxlong" where a recogniser that knows the whole language is not (the measurements are in
+`docs/desktop-speech.md`), and it is also the one rule to remember:
+
+> **A phrase the game waits to hear has to be made of words that are in `src/strings.js` (or
+> the language's table in `src/i18n/`) or in `EVERYDAY` in `src/vocabulary.js`.** A matcher
+> that keeps its words in code (as `asking.js` does) needs them added to `EVERYDAY`, or the
+> desktop application will never hear them. `test/unit/vocabulary.test.js` has a list of
+> lines that must be hearable: add the new one there.
+
+Spanish and French: the application listens in a language only if there is a model for it in
+`desktop/speech/`. English is the only one set up. For another, add its Vosk small model's name
+and checksum to `scripts/desktop-model.mjs` (`vosk-model-small-es-0.42` and
+`vosk-model-small-fr-0.22` are the ones to try, about 40 MB each, Apache-2.0) and its everyday
+words to `EVERYDAY`; the rest of the list comes from the language's own string table. Until
+then a player in Spanish or French is told the microphone isn't available and calls by key.
+
+**Steam.** Everything Steam is behind `src/platform.js`: the game reports how each period
+ended, and on the web page that does nothing. In the application, `desktop/steam.mjs` talks to
+Steam through [steamworks.js](https://github.com/ceifa/steamworks.js) when `desktop/config.json`
+has an app id (`"steamAppId": 1234560`), or the build was made with `--steam-app-id`, or
+`SUBSTITUTE_STEAM_APP_ID` is set; with none of those the binding is never loaded. With it:
+
+| What happens | Steam API name |
+|---|---|
+| A period kept to the bell | achievement `FIRST_BELL` |
+| ...with an A | achievement `STRAIGHT_A` |
+| ...with an A at Standard | achievement `STANDARD_A` |
+| The period ends with Triple T in the room | achievement `SAID_HIS_NAME` |
+| ...with the class abducted | achievement `ABDUCTED` |
+| ...with the teacher eaten | achievement `EATEN` |
+| The report card's score, best kept, per difficulty | `BEST_SCORE_STANDARD`, `BEST_SCORE_RELAXED` |
+| The overlay opens (Shift+Tab) | the game pauses behind it |
+
+Two things steamworks.js (0.4.0) cannot do, both worked around in `desktop/steam.mjs` and both
+to be revisited once there is an app id to test against: it has **no leaderboards**, so the
+score is kept as a Steam *stat* of that name (create `BEST_SCORE_STANDARD` and
+`BEST_SCORE_RELAXED` as integer stats; a ranked board needs a binding with
+`ISteamUserStats` leaderboards, such as `steamworks-ffi-node`, which in turn needs the
+Steamworks SDK's redistributable files from the partner site); and it **does not say when the
+overlay opens**, so the game pauses when the overlay's key is pressed and the player resumes
+when they are back.
+
+**What only the owner can do.** None of this has been tried against Steam: there is no app id.
+
+1. Join [Steamworks](https://partner.steamgames.com/) as a partner: identity and tax
+   paperwork, a bank account, and the **$100 Steam Direct fee** for the game (returned after
+   $1,000 of sales). Allow a few days for verification.
+2. Create the app. That gives the **app id**: put it in `desktop/config.json`.
+3. In the app's Steamworks settings: create the six achievements and the two stats under the
+   API names above, each with a name, a description and two icons; set the supported systems
+   and launch options (the executable is `The Substitute.exe` on Windows); turn on the overlay.
+4. Build the store page: capsule images in Steam's sizes, screenshots, a trailer, the
+   description, the price, and the **content survey**. The class's names and the pistol make
+   that survey matter: answer it for what the game is.
+5. Depots and upload: one depot per system. `npm run desktop:build -- --platform win32 --arch
+   x64 --steam-app-id <id>` makes the folder; upload it with SteamPipe (`steamcmd` and an app
+   build script from the Steamworks SDK, or the SDK's GUI uploader), set the build live on a
+   beta branch, and install it through Steam to try it.
+6. Steam reviews the store page and the build before release (a few working days each, more
+   if they ask for changes), and the page has to have been up as "coming soon" for two weeks.
+
+**Windows, which this was not built or run on.** The application was developed and tried on
+macOS (Apple silicon). Everything in it is the same code on Windows (Chromium, WebAssembly,
+the same model file), but none of the following has been seen working there:
+
+- the packaged Windows build starting, and `npm run desktop:check` passing on a Windows
+  machine (run it there: it is the same check);
+- a real microphone, and Windows' microphone privacy setting when it is off (the game should
+  say the microphone isn't available and fall back to the key);
+- the Steam overlay drawing over the window, which is the part of Electron-on-Steam that most
+  often needs attention (`desktop/steam.mjs` starts Chromium the way steamworks.js asks for it);
+- the look of the game on Windows' graphics drivers, and full screen on more than one monitor.
+
+A Windows build can be *packaged* on a Mac (it fetches Electron for Windows, about 115 MB, the
+first time) but its `.exe` is unsigned: Windows SmartScreen warns about unsigned programs
+downloaded from the web, though not about games installed through Steam. A macOS release
+would need an Apple Developer ID ($99 a year), signing with the hardened runtime and the
+microphone entitlement, and notarisation; the build script only signs ad hoc, for this machine.
 
 ## Development
 
@@ -362,12 +524,18 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/boot.js` | Start-up checks that run before anything else: `file://`, WebGL, load failures, progress |
 | `src/three-setup.js` | Imported first: sets three.js up to keep the look the game was designed with (see [Tech](#tech)) |
 | `src/rules.js` | The rules of a period, as pure functions with no DOM or three.js. Unit-tested. |
+| `src/week.js`, `src/menu.js` | The school week: what each day is (its numbers, what is in the room, who is booked, what loses it) and the progress kept between visits, as pure functions; and the start menu's two ways in, with the row of days. Unit-tested (`week.js`). |
 | `src/data.js` | The roster, seating, friendships and every tuning number |
 | `src/strings.js`, `src/i18n/` | Every piece of user-facing text in one table, and its Spanish and French translations (see below) |
 | `src/main.js` | Start-up and the frame loop |
 | `src/world.js`, `src/quality.js`, `src/player.js` | The three.js renderer and classroom, the students' poses each frame; the graphics levels and the automatic step-down; the teacher's movement |
 | `src/input.js`, `src/keys.js`, `src/aim.js` | Keyboard, mouse, touch and stick input; the key bindings and the names of the player's keys; what the teacher is aiming at and what E / F do |
-| `src/call.js`, `src/listen.js`, `src/hearing.js` | The teacher's voice: the always-open microphone, the mute key and what each sentence is taken for; the browser's speech recognition; working out which student a phrase names |
+| `src/looking.js`, `src/lean.js` | How fast the view turns with the mouse and with the keys (the two sliders in Settings: what a slider's value means, and where it is kept); whether the game is being drawn the cheap way, for anything with particles or glow of its own to ask |
+| `src/call.js`, `src/listen.js`, `src/hearing.js` | The teacher's voice: the always-open microphone, the mute key and what each sentence is taken for; the microphone itself, by whichever way of listening this build has; working out which student a phrase names |
+| `src/listen-browser.js`, `src/listen-local.js`, `src/mic-worklet.js`, `src/vocabulary.js` | The two ways of listening: the browser's speech recognition (the web page), and a recogniser on the player's own machine (the desktop application) with its tap on the microphone and the list of what it is told to listen for |
+| `src/micsettings.js`, `src/miccheck.js`, `src/spellings.js` | The Microphone part of Settings (which microphone, the level meter, what was recognised, teaching a name); the sums behind the meter and the watch for a microphone that has gone dead; the spellings a player has taught for each student's name, and where they are kept |
+| `src/platform.js` | What the game asks of whatever it runs on: achievements, a score, the overlay, full screen. Nothing on the web page; Steam in the desktop application |
+| `desktop/`, `scripts/desktop-*.mjs` | The desktop application: Electron's main process, the bridge to the page, Steam, icons; fetching the speech model, packaging, and the check that tries it all |
 | `src/deskside.js` | The teacher's desk: the chair, what is on the desk for the taking, calling a student up and sending them back |
 | `src/phone.js`, `src/visits.js` | The phone on the teacher's desk: the model, its six lines, the call and the wait; and the list of who each line brings (one module to a visit: `start`, `update`, `finished`, `skip`, `reset`), which is all the phone knows of them |
 | `src/gas.js`, `src/haze.js` | What the buffet does to whoever eats from it: the puffs of green gas, who doubles over and who leans away, what they say; and how thick the haze in the room is for the number of them and the windows (the timing of the bouts is `eat` and `updateGas` in the rules) |
@@ -418,6 +586,13 @@ kept in the browser like the other settings. Automatic (the default) starts with
 taking longer than 50 ms (under 20 frames a second) for three seconds, steps down one level
 at a time: a pixel ratio of 1, then no glow (and with it no ambient occlusion and no shafts of
 sunlight), then no shadows (and no finishing passes), then drawing at 60% of the resolution. The setting then reads, for example, "Automatic · Low". Choosing a level fixes it.
+The first time Automatic steps down in a visit, the play log says so once ("The game was
+running slowly, so the graphics have been turned down…"). **Low graphics mode**, the tick box
+under it, is the cheapest level by a plain name: ticking it chooses Minimum, and unticking it
+gives the choice back to Automatic. At the two lowest levels (no shadows) whatever has extras
+of its own draws less as well: the lightning bolt loses its sleeves of glow and the hangman
+confetti is 60 pieces, not 170. Anything new that draws particles or see-through layers
+should ask `leanGraphics()` (`src/lean.js`) and do the same.
 Since the period runs on real time, this keeps a slow device playable rather than letting the
 bell ring while the teacher can barely move.
 
@@ -436,8 +611,33 @@ the recording the crack falls, and the return stroke is put on it. With **Flashi
 that asks for less motion, nothing flickers: the light swells once and fades, and the lights
 failing before Triple T fade instead of stuttering.
 
+**The microphone in Settings.** A game played by voice has to show that it can hear you, so
+Settings has a **Microphone** section (`src/micsettings.js`):
+
+- *Which microphone*: the inputs the browser offers, remembered. The browser's speech
+  recognition cannot be told which microphone to use (it listens to the browser's or the
+  system's default input, and the Web Speech API has no way to say otherwise), so this choice
+  is for the level meter, and the section says so in as many words.
+- *Test the microphone*: a live level meter (the microphone is opened with `getUserMedia` and
+  read through an analyser; nothing is played or kept), and under it what the recogniser made
+  of what was said ("It heard: …"). A microphone with nothing at all coming from it for four
+  seconds is said to be muted, unplugged or the wrong one; one the browser refuses is said to
+  be refused, with where to allow it. Closing Settings stops the test and lets the microphone go.
+- *Names it gets wrong*: for each student, the spellings this player's voice comes out as.
+  Type one and press Add, or press "Teach it" and say the name once: it listens for one
+  sentence and adds what it heard. They are kept in the browser (`src/spellings.js`, up to
+  eight a student) and given to the matcher in `src/hearing.js` beside the built-in
+  mishearings, so a taught spelling calls that student wherever a name would.
+
+In play, a watch is kept on the microphone (`src/miccheck.js`, run from `src/call.js`). If it
+has been open for 45 seconds in all and has never made out a single word, or the recogniser has
+stopped and will not start again, a note goes up over the classroom saying so and how to carry
+on with the keyboard. It is said once in a visit, stays about a quarter of a minute (or goes
+the moment something is heard), and a microphone that has heard anything at all is never
+called dead for being quiet.
+
 **Rude words on screen.** The microphone is open for the whole period and what it hears is
-shown (the pill at the bottom, the attendance hint, a log line), so `src/mask.js` masks swear
+shown (the pill at the bottom, the attendance hint, a log line, and in Settings the test's "It heard" line and the spellings taught for a name), so `src/mask.js` masks swear
 words and slurs at the point of display: each is replaced, letter for letter, by a block
 character in a span drawn as a soft blurred bar, and the word itself is not in the page.
 Matching (names, the solo, the pistol, a note read out) still works from exactly what was
@@ -645,10 +845,11 @@ gzip-compressed. If you host the game somewhere else, turn on gzip or Brotli com
   is done by your browser's built-in speech recognition, and some browsers (Chrome among them)
   send the audio to their maker's servers to do it; that is between you and your browser. If
   you would rather not, turn off "Talk to the class by voice" in Settings or refuse the
-  microphone, and you play with the keyboard instead.
+  microphone, and you play with the keyboard instead. The **desktop application** is different:
+  it turns speech into text itself, on your computer, and makes no network requests at all.
 - **Settings are stored on your device only**, in the browser's `localStorage`: language,
-  difficulty, graphics quality, sound on/off and volume, whether you talk to the class by voice, which of the phone's visitors you have already seen, and your best report-card grade per
-  difficulty. None of it leaves your browser; clear this site's data in your browser to remove it.
+  difficulty, graphics quality, how fast the view turns, your keys, sound on/off and volume, whether you talk to the class by voice, which microphone the level meter uses and the spellings you have taught it for the students' names, which of the phone's visitors you have already seen, your best report-card grade per
+  difficulty, which of School Week and Free Play you last chose, and the days of the week you have passed (each with its best grade and whether it has its gold star). None of it leaves your browser; clear this site's data in your browser to remove it.
 - **Offline cache:** on the published site a service worker (`sw.js`) keeps the game's own files
   in your browser's cache so repeat visits load faster. It never caches other sites.
 - **Hosting:** whoever serves the files (GitHub Pages, or your own machine) receives ordinary

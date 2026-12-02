@@ -96,7 +96,8 @@ function finale(line) {
 
 /** The buttons under the breakdown come into view (with the last line still above them) and take the focus. */
 function wayOut() {
-  const button = $('restartBtn');
+  // (the first of them: on to the next day, when a day of the week has just opened one)
+  const button = $('endNextBtn').hidden ? $('restartBtn') : $('endNextBtn');
   button.focus({ preventScroll: true });
   $('endMenuBtn').scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
 }

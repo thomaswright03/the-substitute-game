@@ -5,7 +5,8 @@ import * as R from './rules.js';
 import { applyStaticStrings, onLanguageChange, t } from './strings.js';
 import { el } from './dom.js';
 import { S, TEST_MODE, frozen, handsFree, teacherFree } from './session.js';
-import { buildWorld, camera, createRenderer, ensurePrincipal, render, resizeRenderer, updateAir, updateStudents } from './world.js';
+import { QUALITY_LEVELS, buildWorld, camera, createRenderer, ensurePrincipal, render, resizeRenderer, updateAir, updateStudents } from './world.js';
+import { pushLog } from './log.js';
 import { releaseKeys, stepPlayer, syncCamera } from './player.js';
 import { setupDialogs, openDialog } from './dialogs.js';
 import { renderControlsLists, setTouch, setupInput } from './input.js';
@@ -32,7 +33,7 @@ import { updateRegister } from './register.js';
 import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
 import { updateGetaways } from './getaway.js';
 import { buildClassPet, updatePet } from './monster.js';
-import { updateCrowd } from './crowd.js';
+import { lettingIn, updateCrowd } from './crowd.js';
 import { setupHangman, updateHangman } from './hangman.js';
 import { buildTimeoutCorner, updateTimeout } from './timeout.js';
 import { updateYell } from './yell.js';
@@ -48,10 +49,14 @@ import { setupSolo, updateSolo } from './solo.js';
 import { aliensCamera, updateAliens } from './aliens.js';
 import { updatePrincipal } from './principal.js';
 import { refreshButtonLabels, setupRound, showBest, updateCountdown } from './round.js';
+import { drawMenu, menuStart } from './menu.js';
 import { setEars, setupAudio } from './audio.js';
 import { setupMusic } from './music.js';
 import { difficulty, setupGraphicsSettings, setupLanguage, setupSettings } from './settings.js';
-import { noteFrame, setupQuality } from './quality.js';
+import { noteFrame, qualityLevel, setupQuality, slowDownNews } from './quality.js';
+import { setupLook } from './looking.js';
+import { setupSpellings } from './spellings.js';
+import { STUDENTS } from './data.js';
 import { applyCameraOverride, exposeTestHooks, testFault, testFrameTime } from './testhooks.js';
 import { registerServiceWorker } from './offline.js';
 import { onKeyLabelsChange, setupBindings, setupKeyLabels } from './keys.js';
@@ -108,6 +113,8 @@ function step(now) {
   const realDt = lastT === null ? 0 : Math.min(MAX_FRAME_DT, nowS - lastT);
   lastT = nowS;
   noteFrame(realDt);
+  // (a machine that is struggling has had its graphics turned down for it: said once, where a period's news is read)
+  if (S.running && !S.paused && slowDownNews()) pushLog(t('log.graphicsLowered', { level: t('settings.quality.' + QUALITY_LEVELS[qualityLevel()].name) }));
 
   if (S.running && teacherFree()) stepPlayer(realDt);
   syncCamera(camera);
@@ -123,7 +130,7 @@ function step(now) {
   if (TEST_MODE) testFault();
   if (S.running && !frozen()) {
     // the rules advance by real elapsed time, so the period lasts the same on any machine
-    R.tick(S.game, realDt, { unseen: unseenStudents(), watched: watchedStudent() });
+    R.tick(S.game, realDt, { unseen: unseenStudents(), watched: watchedStudent(), open: lettingIn() });
   }
   drainEvents();
   updatePrincipal(Math.min(realDt, CUTSCENE_MAX_DT));
@@ -188,6 +195,7 @@ function refreshDrawnText() {
   invalidateHud();
   renderSeatChart();
   showBest();
+  drawMenu();
 }
 
 async function init() {
@@ -197,6 +205,8 @@ async function init() {
   });
   // (the player's own keys, before anything is written that names one)
   setupBindings();
+  setupLook();
+  setupSpellings(STUDENTS.map((s) => s.id));
   setupKeyLabels();
   setupLanguage();
   setTouch(window.matchMedia('(pointer: coarse)').matches);
@@ -265,7 +275,7 @@ async function init() {
   syncCamera(camera);
   boot.ready();
   showBest();
-  openDialog(el.startOverlay, el.startBtn);
+  openDialog(el.startOverlay, menuStart());
   requestAnimationFrame(frame);
   // fetch the principal in the background once the classroom is up
   setTimeout(() => ensurePrincipal().catch(() => { /* retried when first needed */ }), 1500);

@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { ROOM, STUDENTS } from './data.js';
 import { S, frozen, name } from './session.js';
+import { has } from './rules.js';
 import { camera, flashPose } from './world.js';
 import { chalkOnBoard, seatPosition } from './scene.js';
 import { isLeaving, isRoaming } from './roam.js';
@@ -443,6 +444,7 @@ function takeGuesses(dt) {
 /** Whether the next thing on the plan is due: the solo is over, or there is never going to be one. */
 function due() {
   const game = S.game;
+  if (!has(game, 'hangman')) return false;
   const solo = soloNow().stage;
   if (solo === 'done') return true;
   const soloist = game.students[SOLOIST];
