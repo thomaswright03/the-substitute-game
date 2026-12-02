@@ -170,10 +170,14 @@ test('the plant in the corner, the timeout chair and the cubbies are in the way,
     await hooks(page, async (s) => { for (let i = 0; i < 12; i++) await s.advance(250); });
     return hooks(page, (s) => { s.keys.KeyW = false; return { x: s.player.x, z: s.player.z }; });
   };
-  // straight at the tall plant in the front corner by the windows (it stands at 4.15, -5.7)
-  const plant = await walkFrom(2.2, -5.7, -Math.PI / 2);
-  expect(plant.x).toBeGreaterThan(2.6);
-  expect(plant.x).toBeLessThan(4.15 - 0.4 - 0.3);
+  // straight at the tall plant in the front corner by the windows (it stands at 4.15, -5.7), down the window wall
+  const plant = await walkFrom(4.1, -3.6, 0);
+  expect(plant.z).toBeLessThan(-4.6);
+  expect(plant.z).toBeGreaterThan(-5.7 + 0.4 + 0.3);
+  // along the front wall toward it, the class pet's tank is in the way first (it stands at 3.1, on a stand a metre wide)
+  const tank = await walkFrom(1.6, -5.7, -Math.PI / 2);
+  expect(tank.x).toBeGreaterThan(2.0);
+  expect(tank.x).toBeLessThan(3.1 - 0.5 - 0.3);
   // the open floor beside it can still be walked
   const beside = await walkFrom(2.2, -4.6, -Math.PI / 2);
   expect(beside.x).toBeGreaterThan(4.0);
