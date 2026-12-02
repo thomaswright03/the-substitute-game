@@ -54,7 +54,7 @@ export const DAY_IDS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
  * The days that can be played. (A day with no entry here is shown, and cannot be started.)
  * What is in the room accumulates through the week (the phone from Tuesday, the class pet from
  * Wednesday, the protest from Thursday); what is on the plan is the day's own (the solo on
- * Monday, hangman on Wednesday, both on Friday); and each day is more restless than the last.
+ * Monday, hangman on Wednesday and Friday); and each day is more restless than the last.
  *
  * Monday: the class is restless, and that is all there is to it. Somebody starts something
  * every twenty-odd seconds, and one who is left to it is out of the room within the minute.
@@ -73,7 +73,7 @@ export const DAY_IDS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
  * burst until he hands it in: six rounds, and no more. Lightning is on the menu. A speaker is
  * booked: he flattens the class, and his car leaves a hole in the back wall, which is a way out.
  * Friday: everything. All four lines of the phone, the principal and his pit, the emergency
- * button (which ends the day, and not well), the solo and hangman; and Triple T comes at 9:32
+ * button (which ends the day, and not well), and hangman (the solo is Monday's alone); and Triple T comes at 9:32
  * whether or not anybody says his name, goes round the class for a quarter of a minute and
  * leaves whoever he was near acting up, after a moment in which nobody moves.
  *
@@ -136,7 +136,7 @@ export const DAYS = {
       hangmanRight: 12, hangmanWrong: 6, handsHold: true, petHush: 6, dinDeafens: 0.35, volleyBump: 6,
       tripleTStays: 14, rattleRate: 5, rattleMost: 30, rattleBreath: 5,
     },
-    features: ['solo', 'hangman', 'phone', 'pet', 'notes', 'desk', 'protest', 'gun', 'lightning', 'pit', 'alarm', 'tripleT'],
+    features: ['hangman', 'phone', 'pet', 'notes', 'desk', 'protest', 'gun', 'lightning', 'pit', 'alarm', 'tripleT'],
     lines: [1, 2, 3, 4],
     scheduled: [{ at: 130, who: 'tripleT' }],
     lost: ['escaped'],
