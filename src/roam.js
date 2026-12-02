@@ -6,7 +6,7 @@
 //
 // This is where they are and how they got there; the rules only know how worked up they are
 // (rules.js), and world.js stands the characters where this says.
-import { BUFFET, DESK_SPOT, ROOM, STAGE, TEACHER_DESK, TIMEOUT } from './data.js';
+import { BUFFET, DESK_SPOT, PET_TANK, ROOM, STAGE, TEACHER_DESK, TIMEOUT } from './data.js';
 import { DECOR_COLLIDERS, WINDOWS } from './decor.js';
 
 const WALK = 1.15; // metres a second, wandering
@@ -29,7 +29,7 @@ const ACROSS = [-4.0, BETWEEN, ROOM.rowsZ[1] + 1.35, 3.6];
 /**
  * Where a student is, off their seat.
  * @typedef {object} Roaming
- * @property {'wander' | 'escape' | 'return' | 'gone' | 'called' | 'staged' | 'timeout' | 'grazing'} mode ('gone': they have lost it, and are leaving for good; 'called': up to the teacher's desk; 'staged': up to the front of the class; 'timeout': to the chair in the corner, and on it; 'grazing': up at the buffet, if there is one)
+ * @property {'wander' | 'escape' | 'return' | 'gone' | 'called' | 'staged' | 'timeout' | 'grazing' | 'petting'} mode ('petting': up to the class pet, to make friends with it; 'gone': they have lost it, and are leaving for good; 'called': up to the teacher's desk; 'staged': up to the front of the class; 'timeout': to the chair in the corner, and on it; 'grazing': up at the buffet, if there is one)
  * @property {Point} pos
  * @property {number} yaw the way they face
  * @property {Point[]} path the points still to walk to
@@ -100,6 +100,10 @@ const EXITS = [
   }),
   ...PORTALS.map((z, index) => /** @type {Exit} */ ({ kind: 'portal', index, at: { x: -ROOM.halfWidth + 0.6, z }, out: { x: -ROOM.halfWidth - 0.4, z } })),
 ];
+
+/** Where the class pet stands when it is first out of its tank (pet.js: newChase), and where somebody stands to pet it there. */
+const PET_AT = { x: PET_TANK.x, z: PET_TANK.z + PET_TANK.halfDepth + 0.6 };
+const PET_SPOT = { x: PET_AT.x - 0.8, z: PET_AT.z + 0.05 };
 
 /** @type {{windows: readonly boolean[]} | null} the ways out that stand open already (null: nobody cares which do) */
 let openWays = null;
@@ -579,7 +583,7 @@ function fromTheFront(chair) {
 /**
  * Moves one student for this frame.
  * @param {string} id
- * @param {'seat' | 'wander' | 'escape' | 'desk' | 'stage' | 'timeout' | 'buffet'} want what the rules say they are up to ('desk': called up to the teacher's; 'stage': to the front, to face the class; 'timeout': to the corner by the door, to sit facing the wall; 'buffet': to the tables of food along the window wall)
+ * @param {'seat' | 'wander' | 'escape' | 'desk' | 'stage' | 'timeout' | 'buffet' | 'pet'} want what the rules say they are up to ('pet': up to the class pet, which is out; 'desk': called up to the teacher's; 'stage': to the front, to face the class; 'timeout': to the corner by the door, to sit facing the wall; 'buffet': to the tables of food along the window wall)
  * @param {Point} chair where their chair is
  * @param {number} dt seconds
  * @param {number} leaving how far through leaving for good they are, 0 to 1 (drives the climb out)
@@ -628,6 +632,10 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
     // in by the gate, and from there straight to the chair
     r.mode = 'timeout';
     r.path = [...wayBetween(r.pos, TIMEOUT.gate), cornerSeat()];
+  } else if (want === 'pet' && r.mode !== 'petting') {
+    // up to the class pet, which is out of its tank, to make friends with it (monster.js)
+    r.mode = 'petting';
+    r.path = toTheFront(r.pos, PET_SPOT);
   } else if (want === 'buffet' && r.mode !== 'grazing') {
     // to a place of their own at the tables
     r.mode = 'grazing';
@@ -668,6 +676,8 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
     if (r.mode === 'timeout') r.yaw = TIMEOUT.yaw;
     // at the buffet, facing the food
     if (r.mode === 'grazing') r.yaw = Math.PI / 2;
+    // beside the class pet, facing it
+    if (r.mode === 'petting') r.yaw = Math.atan2(PET_TANK.x - r.pos.x, PET_AT.z - r.pos.z);
     if (r.mode === 'wander') {
       // stand about for a moment, then somewhere else
       r.wait -= dt;
@@ -757,6 +767,12 @@ export function keepApart() {
 export function reachedDesk(id) {
   const r = roaming.get(id);
   return !!r && r.mode === 'called' && !r.path.length;
+}
+
+/** Whether the student who has gone up to the class pet has got to it. @param {string} id */
+export function reachedPet(id) {
+  const r = roaming.get(id);
+  return !!r && r.mode === 'petting' && !r.path.length;
 }
 
 /** Whether a student who was called to the front has got there. @param {string} id */

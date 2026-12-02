@@ -95,6 +95,7 @@ const MOOD = {
   wrongStudent: 'offended',
   nearlyLost: 'panicking',
   tripleT: 'scared',
+  pet: 'delighted',
   call: 'questioning',
   shout: 'stern',
   verdict: 'contemptuous',

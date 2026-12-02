@@ -41,9 +41,12 @@ const MANIFEST_URL = 'assets/voices/manifest.json';
  * The situations a student speaks in, in the order the Voice studio lists them. `active` is the
  * line a student blurts out when they start acting up (it depends on how they act up).
  */
+/** The student who thinks the class pet is friendly, and says so. */
+export const PET_FRIEND = 'steve';
+
 export const SITUATIONS = [
   'active', 'warn', 'calm', 'talk', 'detention', 'principal', 'zapFear', 'zap', 'read', 'slap', 'pelt', 'caught', 'hit',
-  'called', 'shouted', 'wrongStudent', 'nearlyLost', 'tripleT', 'gas', 'gasNear', 'rollcall',
+  'called', 'shouted', 'wrongStudent', 'nearlyLost', 'tripleT', 'pet', 'gas', 'gasNear', 'rollcall',
 ];
 
 /**
@@ -145,6 +148,8 @@ export function lineCatalogue(who) {
   for (const situation of SITUATIONS) {
     // only a note-passer has a note to be read out
     if (situation === 'read' && own && own.type !== 'notes') continue;
+    // ...and only Steve has anything to say to the class pet (monster.js)
+    if (situation === 'pet' && own && own.id !== PET_FRIEND) continue;
     if (situation !== 'active') {
       groups.push({ situation, behaviour: null, lines: linesOf(situation, null) });
       continue;

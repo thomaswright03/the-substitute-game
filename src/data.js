@@ -259,6 +259,9 @@ export const TUNING = {
   // The class pet (monster.js): how many times it can be fed before it is too big for its tank.
   // (The glass cracks at the feed before the last.)
   petFeeds: 5,
+  // ...and when it does get out, whether somebody goes over to make friends with it first, with
+  // the teacher made to watch (monster.js: the scene), or it simply starts on the class
+  petScene: true,
 
   // Attendance: the teacher calls names, and a student who hears theirs answers. The voice
   // carries hearQuiet metres over a quiet class, down to hearLoud when chaos reaches 100%.

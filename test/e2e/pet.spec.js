@@ -38,6 +38,9 @@ async function quietRound(page) {
   await hooks(page, (s) => {
     s.holdTime();
     s.game.slapReadyAt = Infinity;
+    // (these are about the pet in its tank and loose in the room: the scene of it getting out,
+    // which has a test of its own below, is left out of them)
+    s.game.tuning.petScene = false;
   });
   await frames(page);
 }
@@ -312,4 +315,114 @@ test('with the pet loose the period still runs to its bell, and the summary coun
   await expect(page.locator('#endText')).toContainText('The class pet ate Steve.');
   await expect(page.locator('#gradeNotes')).toContainText('students eaten by the class pet ×1: −20');
   await expect(page.locator('#statEaten')).toHaveText('1', { timeout: 30_000 });
+});
+
+// The scene of it getting out (the tests above leave it out, and start with it already loose).
+const sceneNow = (page) => hooks(page, (s) => ({ scene: s.pet().scene, eaten: s.game.tally.eaten, at: { x: s.player.x, z: s.player.z }, phase: s.game.phase }));
+// Plays on, half a second at a time, until `done` says so of the scene (or `seconds` have gone by).
+async function playUntil(page, done, seconds = 30) {
+  for (let i = 0; i < seconds * 2; i++) {
+    const now = await sceneNow(page);
+    if (done(now)) return now;
+    await play(page, 0.5);
+  }
+  return sceneNow(page);
+}
+
+test('getting out is a scene the teacher is made to watch: Steve says it is friendly and pets it, it eats him a limb at a time, it grows, and then everybody runs', async ({ page }) => {
+  test.setTimeout(480_000);
+  const problems = watchPage(page);
+  await quietRound(page);
+  await hooks(page, (s) => { s.game.tuning.petScene = true; });
+  await letItOut(page);
+  await play(page, 0.5);
+  const began = await sceneNow(page);
+  expect(began).toMatchObject({ scene: { who: 'steve', act: 'comes', bites: 0, canSkip: false }, eaten: 0 });
+  await expect(page.locator('#log')).toContainText('Steve gets up and goes over to it. Nobody else moves. You can’t either: you can’t even look away.');
+  await expect(page.locator('#log')).not.toContainText('looks away until it is over');
+  // rooted: walking gets the teacher nowhere, and their eyes are brought round to it and held there
+  await page.keyboard.down('w');
+  await play(page, 1.5);
+  await page.keyboard.up('w');
+  const held = await hooks(page, (s) => {
+    const p = s.pet().at, f = new s.THREE.Vector3();
+    s.camera.getWorldDirection(f);
+    const dx = p.x - s.player.x, dz = p.z - s.player.z, far = Math.hypot(dx, dz);
+    return { at: { x: s.player.x, z: s.player.z }, facing: (f.x * dx + f.z * dz) / far, seats: s.game.roster.filter((r) => r.id !== 'steve').map((r) => [s.world.students[r.id].position.x, s.world.students[r.id].position.z]) };
+  });
+  expect(held.at).toEqual(began.at);
+  expect(held.facing).toBeGreaterThan(0.97);
+  // (the skip key is for a scene that has been seen before: this one has not)
+  await page.keyboard.press('n');
+  expect((await sceneNow(page)).scene).not.toBe(null);
+
+  // he walks over to it, says his piece, and pets it; for a few seconds it lets him
+  const petting = await playUntil(page, (now) => !now.scene || now.scene.act === 'pets');
+  expect(petting.scene).toMatchObject({ who: 'steve', act: 'pets' });
+  expect(await hooks(page, (s) => s.voice.lines().at(-1))).toMatchObject({ id: 'steve', text: 'Hey… I think he’s friendly!' });
+  await expect(page.locator('#log')).toContainText('Steve is petting the class pet. It seems to like that.');
+  const beside = await hooks(page, (s) => { const p = s.pet().at, g = s.world.students.steve.position; return Math.hypot(p.x - g.x, p.z - g.z); });
+  expect(beside).toBeLessThan(1.2);
+  expect(petting.eaten).toBe(0);
+  const limbs = () => hooks(page, (s) => ['UpperArmR', 'UpperArmL', 'UpperLegR', 'UpperLegL'].filter((limb) => s.world.students.steve.userData.parts.joints[limb].scale.x < 0.01).length);
+  expect(await limbs()).toBe(0);
+
+  // then it eats him: the arm that was petting it first, a limb at a time, and the rest in one
+  const eating = await playUntil(page, (now) => !now.scene || now.scene.act === 'eats');
+  expect(eating.scene.act).toBe('eats');
+  await expect(page.locator('#log')).toContainText('It likes Steve better than that. It starts with the arm.');
+  await play(page, 1);
+  const partway = await sceneNow(page);
+  expect(partway.scene.bites).toBeGreaterThanOrEqual(2);
+  expect(await limbs()).toBe(Math.min(4, partway.scene.bites));
+  expect(partway.eaten).toBe(0);
+  const before = (await pet(page)).radius;
+  const over = await playUntil(page, (now) => !now.scene);
+  expect(over).toMatchObject({ scene: null, eaten: 1, phase: 'lesson' });
+  await expect(page.locator('#log')).toContainText('That was the last of Steve. The class pet is bigger, and it is looking round the room.');
+  const after = await pet(page);
+  expect(after.radius).toBeGreaterThan(before + 0.03);
+  expect(after.bites).toBe(10); // (five feeds, four limbs, and the rest of him)
+  expect(await hooks(page, (s) => ({ ...s.game.students.steve, visible: s.world.students.steve.visible }))).toMatchObject({ removed: true, eaten: true, visible: false });
+  // (the other seven had not stirred while it went on)
+  expect(await hooks(page, (s) => s.game.roster.filter((r) => r.id !== 'steve').map((r) => [s.world.students[r.id].position.x, s.world.students[r.id].position.z]))).toEqual(held.seats);
+  expect(await limbs()).toBe(0);
+
+  // and now everybody can move, the teacher included, and the class does
+  await page.keyboard.down('w');
+  await play(page, 1);
+  await page.keyboard.up('w');
+  const free = await sceneNow(page);
+  expect(Math.hypot(free.at.x - began.at.x, free.at.z - began.at.z)).toBeGreaterThan(0.5);
+  await play(page, 2);
+  const moved = await hooks(page, (s, seats) => s.game.roster.filter((r) => r.id !== 'steve').filter((r, i) => Math.hypot(s.world.students[r.id].position.x - seats[i][0], s.world.students[r.id].position.z - seats[i][1]) > 0.3).length, held.seats);
+  expect(moved).toBeGreaterThanOrEqual(4);
+  expect(await page.evaluate(() => localStorage.getItem('substitute.seen.petScene'))).toBe('1');
+  expect(problems.errors).toEqual([]);
+});
+
+test('seen before, the scene can be skipped; and with no Steve in the room whoever is nearest goes up to it, and says nothing', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.addInitScript(() => localStorage.setItem('substitute.seen.petScene', '1'));
+  await quietRound(page);
+  await hooks(page, (s) => { s.game.tuning.petScene = true; s.rules.takeGun(s.game); s.rules.fire(s.game, 'steve'); });
+  await frames(page);
+  await letItOut(page);
+  await play(page, 0.5);
+  const began = await sceneNow(page);
+  expect(began.scene).toMatchObject({ act: 'comes', canSkip: true });
+  expect(began.scene.who).not.toBe('steve');
+  const who = began.scene.who;
+  const name = await hooks(page, (s, id) => s.game.roster.find((r) => r.id === id).name, who);
+  await expect(page.locator('#log')).toContainText(name + ' gets up and goes over to it.');
+  await expect(page.locator('#log')).toContainText('You have seen this before: N looks away until it is over.');
+  const petting = await playUntil(page, (now) => !now.scene || now.scene.act === 'pets');
+  expect(petting.scene.act).toBe('pets');
+  expect(await hooks(page, (s) => s.voice.lines().filter((l) => l.text.includes('friendly')))).toEqual([]);
+  // the skip key: it is over, with the same result
+  await page.keyboard.press('n');
+  await frames(page);
+  expect(await sceneNow(page)).toMatchObject({ scene: null, eaten: 1, phase: 'lesson' });
+  await expect(page.locator('#log')).toContainText('You look away. When you look back, ' + name + ' is gone and the class pet is bigger.');
+  expect(await hooks(page, (s, id) => s.game.students[id].eaten, who)).toBe(true);
 });
