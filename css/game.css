@@ -363,9 +363,23 @@ select:hover { border-color: color-mix(in srgb, var(--chalk) 45%, transparent); 
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chalk) 16%, transparent), 0 12px 30px color-mix(in srgb, var(--shadow) 40%, transparent);
   max-width: min(calc(480 * var(--px)), 100%);
 }
-.attendancePanel { padding: var(--space-5) var(--space-8); text-align: center; animation: dropIn 0.35s var(--ease); }
+.attendancePanel { padding: var(--space-5) var(--space-8); text-align: center; animation: dropIn 0.35s var(--ease), taskGlow 1.5s ease-in-out 0.35s infinite alternate; }
 /* it grows into place, not slides: a panel that slid down from above would pass over the badges */
 @keyframes dropIn { from { opacity: 0; scale: 0.96; } }
+/* What to do next (the job in hand, and what the lesson plan wants) has a bright border and a halo
+   round it that breathes, so that it is the first thing a new player sees. The halo is all
+   shadow: it takes up no room, and nothing moves for it. (With reduced motion it is there, and still.) */
+.attendancePanel, .showPill {
+  --glow: var(--pencil-yellow-bright);
+  box-shadow: inset 0 0 0 2px var(--glow), 0 0 calc(10 * var(--px)) color-mix(in srgb, var(--glow) 75%, transparent),
+    0 0 calc(26 * var(--px)) color-mix(in srgb, var(--glow) 40%, transparent), 0 12px 30px color-mix(in srgb, var(--shadow) 40%, transparent);
+}
+@keyframes taskGlow {
+  to {
+    box-shadow: inset 0 0 0 2px var(--white), 0 0 calc(16 * var(--px)) color-mix(in srgb, var(--glow) 95%, transparent),
+      0 0 calc(40 * var(--px)) color-mix(in srgb, var(--glow) 60%, transparent), 0 12px 30px color-mix(in srgb, var(--shadow) 40%, transparent);
+  }
+}
 .attKicker, .seatChart .kicker { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; font-size: var(--fs-1); color: var(--pencil-yellow); }
 .attQuestion { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-3); margin: var(--space-1) 0; }
 .attHint, .attAnswer { font-family: var(--font-body); font-size: var(--fs-2); color: var(--chalk-dim); line-height: 1.35; margin-top: var(--space-1); }
@@ -482,7 +496,7 @@ select:hover { border-color: color-mix(in srgb, var(--chalk) 45%, transparent); 
   max-width: min(calc(560 * var(--px)), calc(100% - 2 * var(--gutter))); width: max-content; text-align: center;
   font-family: var(--font-display); font-weight: 600; font-size: var(--fs-3); line-height: 1.35;
   background: color-mix(in srgb, var(--board-deep) 88%, transparent); color: var(--pencil-yellow); padding: var(--space-4) var(--space-8); border-radius: var(--radius-s);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pencil-yellow) 45%, transparent), 0 8px 22px color-mix(in srgb, var(--shadow) 40%, transparent);
+  animation: taskGlow 1.5s ease-in-out infinite alternate;
 }
 /* over the head of a student caught throwing (culprit.js): who did it, readable from across the room */
 .culpritTag {
@@ -1247,7 +1261,7 @@ body.touch .pausePanel .hint { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .stage.hit, .hitVignette.dread, .tag.critical .ring-wrap, .threatCue, .badge.chaos.hot::before, .loadingCard .apple, .overlay, .panel, .discPanel, .sheet,
-  .attendancePanel, .seatChart, .log div:last-child, .speechBubble .bubbleText, .endPanel .apple, .reportCard .grade,
+  .attendancePanel, .showPill, .seatChart, .log div:last-child, .speechBubble .bubbleText, .endPanel .apple, .reportCard .grade,
   .breakdown li.on, .breakdown li.landed strong, .breakdown li.rolling, .breakdown li.finale.landed, .culpritTag { animation: none; }
   .final-bell .stage::after { animation: none; opacity: 0.9; }
   * { transition-duration: 0.01ms !important; }
