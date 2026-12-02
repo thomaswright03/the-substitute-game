@@ -129,3 +129,50 @@ test('a student who is shot is crossed out in red with “slimed out” beside t
   expect(await clipboards(page)).toEqual({ inHand: false, onDesk: true, deskPage: true });
   expect((await page_(page)).rows.find((r) => r.id === 'mikeOxlong').line).toBeGreaterThan(400);
 });
+
+test('a student sent to the office is crossed out in blue pen, with “sent to office” beside the name', async ({ page }) => {
+  // (as well as the red the other rows are looked over for: the blue of the pen, along the name and beside it)
+  const blueInk = (id) => hooks(page, (s, who) => {
+    const now = s.register();
+    const row = now.rows.find((r) => r.id === who);
+    const ctx = now.canvas.getContext('2d');
+    const w = now.canvas.width, h = now.canvas.height;
+    const count = (x0, y0, x1, y1) => {
+      const box = ctx.getImageData(Math.round(x0), Math.round(y0), Math.max(1, Math.round(x1 - x0)), Math.max(1, Math.round(y1 - y0))).data;
+      let n = 0;
+      for (let i = 0; i < box.length; i += 4) if (box[i + 2] > 110 && box[i] < 90 && box[i + 1] < 110) n++;
+      return n;
+    };
+    return { line: count(row.x0 * w, row.y * h - 10, row.x1 * w, row.y * h + 14), beside: count(row.x1 * w + 24, row.y * h - 20, w - 12, row.y * h + 16) };
+  }, id);
+  expect(await blueInk('benDover')).toEqual({ line: 0, beside: 0 });
+  // the roll is taken, Ben acts up, and the principal is sent for
+  await hooks(page, (s) => {
+    for (const id of [...s.game.attendance.remaining]) {
+      s.game.attendance.callReadyAt = 0;
+      s.rules.callName(s.game, id, 1);
+    }
+    const st = s.game.students.benDover;
+    st.active = true;
+    st.escalation = 50;
+    st.activatedAt = s.game.elapsed;
+    if (!s.rules.discipline(s.game, 'benDover', 'principal')) throw new Error('the principal was not called');
+  });
+  await hooks(page, (s) => s.runCutscene());
+  await frames(page, 4, 300);
+  const sheet = await page_(page);
+  const ben = sheet.rows.find((r) => r.id === 'benDover');
+  expect(ben).toMatchObject({ struck: 1, label: 'sent to office', ticked: false });
+  // in blue, not in red: nobody was hurt
+  expect(ben.line + ben.beside, 'no red on the row').toBe(0);
+  const ink = await blueInk('benDover');
+  expect(ink.line, 'a blue line through the name').toBeGreaterThan(400);
+  expect(ink.beside, '“sent to office” in blue beside it').toBeGreaterThan(150);
+  expect(await hooks(page, (s) => s.register().rows.find((r) => r.id === 'benDover').pen)).toBe('blue');
+  // nobody else is crossed off
+  expect(sheet.rows.filter((r) => r.struck).map((r) => r.id)).toEqual(['benDover']);
+  // one who gets out of the room by themselves is not "sent to office"
+  await hooks(page, (s) => { const st = s.game.students.moeLester; st.removed = true; st.escaped = true; });
+  await frames(page, 2, 300);
+  expect((await page_(page)).rows.find((r) => r.id === 'moeLester')).toMatchObject({ struck: 0, label: '' });
+});

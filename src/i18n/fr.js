@@ -380,6 +380,7 @@ export default {
     twoMikes: 'Deux Mike : dire prénom + nom',
     slimedOut: 'hors service',
     eaten: 'mangé(e)',
+    sentToOffice: 'envoyé au bureau',
   },
   where: {
     ahead: 'juste devant',

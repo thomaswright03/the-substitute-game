@@ -159,3 +159,69 @@ test('Shift with the arrow keys looks up and down instead of walking', async ({ 
   await page.keyboard.up('Shift');
   expect(Math.abs((await hooks(page, (s) => s.player.z)) - before.z)).toBeLessThan(0.01);
 });
+
+// A key held to walk when a text box takes the keyboard (src/input.js): its release goes to the
+// box, so the game lets it go there and then, and the teacher does not walk on while the word is typed.
+test('a walking key held when the hangman word is started is let go, and types nothing', async ({ page }) => {
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  const play = (seconds) => hooks(page, async (s, n) => { for (let i = 0; i < n; i++) await s.advance(250); }, Math.round(seconds * 4));
+  const stands = () => hooks(page, (s) => ({ x: s.player.x, z: s.player.z }));
+  // the roll is taken and there is no solo to wait for: the plan asks for the hangman word
+  await hooks(page, (s) => {
+    s.holdTime();
+    for (const id of [...s.game.attendance.remaining]) {
+      s.game.attendance.callReadyAt = 0;
+      s.rules.callName(s.game, id, 1);
+    }
+  });
+  await play(1);
+  await hooks(page, (s) => { s.game.spawnTimer = Infinity; s.game.students.steve.detained = true; });
+  await play(4);
+  expect(await hooks(page, (s) => s.hangman().stage)).toBe('ask');
+  await hooks(page, (s) => s.lookAt(0, 1.6, 4, 0, -3));
+
+  // walking, with the key held down
+  const from = await stands();
+  await page.keyboard.down('w');
+  await play(0.5);
+  const walked = await stands();
+  expect(walked.z).toBeGreaterThan(from.z + 0.2);
+  // Enter, with the key still down: the box has the keyboard, and the teacher stops where they are
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#hangmanWord')).toBeFocused();
+  expect(await hooks(page, (s) => Object.values(s.keys).some(Boolean))).toBe(false);
+  await play(1.5);
+  expect(await stands()).toEqual(walked);
+  // the key, still down, repeats: it is not a letter of the word
+  await page.keyboard.down('w');
+  await page.keyboard.down('w');
+  await expect(page.locator('#hangmanWord')).toHaveValue('');
+  // let go and pressed again, it is
+  await page.keyboard.up('w');
+  await page.keyboard.type('wow');
+  await expect(page.locator('#hangmanWord')).toHaveValue('wow');
+  await play(1);
+  expect(await stands()).toEqual(walked);
+  // the word is in: the box lets the keyboard go, and the keys walk again
+  await page.keyboard.press('Enter');
+  await play(0.5);
+  expect(await hooks(page, (s) => s.hangman().stage)).toBe('toBoard');
+  await page.keyboard.down('w');
+  await play(0.5);
+  await page.keyboard.up('w');
+  expect((await stands()).z).toBeGreaterThan(walked.z + 0.2);
+});
+
+test('a walking key held when a dialog opens is let go', async ({ page }) => {
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await page.keyboard.down('d');
+  await expect.poll(() => hooks(page, (s) => s.keys.KeyD)).toBe(true);
+  await page.keyboard.press('p');
+  await expect(page.locator('#pauseOverlay')).toBeVisible();
+  expect(await hooks(page, (s) => Object.values(s.keys).some(Boolean))).toBe(false);
+  await page.keyboard.up('d');
+});
