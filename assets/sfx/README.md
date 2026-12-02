@@ -41,10 +41,10 @@ and a half: the whole class slumps for as long as it lasts, which is `GROAN` in
 `src/hangman.js`). When the man is hanged, `sadTrombone` follows the last groan (`TROMBONE` is
 how long it lasts: the class stays down until it is over).
 
-Yelling at a student: `yell` (a scream, about three seconds: the wind blows and the student
-stays on the floor for as long as it lasts, which is `YELL_SECONDS` in `src/knock.js`) and
-`whoosh` (the gust of wind that goes with it, quieter: it plays at the same moment, slowed down
-to last as long).
+Yelling at a student: `yell` (a scream: the wind blows and the student stays on the floor for
+`YELL_SECONDS` in `src/knock.js`, about three seconds, which the first recording lasted; the one
+there now is a scream of 1.6 seconds, and the wind outlasts it) and `whoosh` (the gust of wind
+that goes with it, quieter: it plays at the same moment, slowed down to last as long).
 
 The pistol: `gunshot` (one shot, under a second) and `gunClick` (the trigger pulled on an empty
 chamber).

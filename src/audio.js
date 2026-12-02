@@ -550,7 +550,8 @@ const CUES = {
       for (const freq of [440, 480]) tone(a, dest, at + start, { freq, dur: 1.0, peak: 0.09, attack: 0.02, hold: 0.9 });
     }
   },
-  // PLACEHOLDER (synthesized: no recording yet). What the buffet does to whoever ate from it: one
+  // What the buffet does to whoever ate from it. There are recordings (assets/sfx/fart-1.mp3 to
+  // fart-7.mp3, one drawn each time); this is what is heard without them: one
   // of four, drawn each time, so that a run of them is not the one sound over and over (short
   // and high, long and low, a stutter, and one that trails off upward). Several recordings listed
   // under "fart" in assets/sfx/manifest.json take its place, a take at random each time.

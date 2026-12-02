@@ -133,22 +133,29 @@ its own page as Creative Commons 0 and cut from the page's high-quality MP3 prev
   each; the rumble under them taken out, made much louder, and saved in mono.
 - `cheer.mp3`: "Children Cheering Inside School" (freesound.org/s/640855), uploader Moulaythami.
   Its first four and a half seconds, faded out, saved in mono.
-- `aww.mp3`: supplied by the repository owner on 2026-11-30 ("Awh disappointed crowd sound
-  effect.mp3"; its source and licence are not recorded here). It replaces the Freesound "aww"
-  (freesound.org/s/124996, uploader phmiller42) that was here before. The silence at each end
-  cut off, made a little quieter to sit with the cheer, and saved in mono.
-- `slap.mp3`: supplied by the repository owner on 2026-11-27 ("Slap sound effect.mp3"; its
-  source and licence are not recorded here). Cut to the slap itself and saved in mono.
+- `aww.mp3`: "crowd `oh - - disappointed.mp3" (freesound.org/s/619007), uploader mrrap4food. The
+  "oh" itself, 1.55 seconds of it (`GROAN` in `src/hangman.js`), faded at the end and saved in mono.
+- `slap.mp3`: "whip and crack sound" (freesound.org/s/615761), uploader JayRom01 (itself made from
+  "Whip Crack.m4a", freesound.org/s/529925, uploader SciFiSounds, also Creative Commons 0). The
+  whole of it, made as loud as it will go and saved in mono: the teacher's slap is the crack of a
+  whip.
+
+(Both replace recordings the repository owner had supplied, which turned out to have no licence
+that covers a game that is sold. The same goes for `yell.mp3`, `cry.mp3`, `gunshot.mp3`,
+`throw-1.mp3` to `throw-4.mp3` and `petBite.mp3` below. All were replaced on 2026-12-01 with
+sounds from Freesound that he chose by ear, each checked on its own page as Creative Commons 0
+and cut from the page's high-quality MP3 preview; the earlier files are still in the
+repository's history.)
 
 Three more, added on 2026-11-27, are the teacher yelling at a student and a student crying in
 the timeout corner.
 
-- `yell.mp3`: supplied by the repository owner on 2026-11-27 ("Man Screaming - CEEDAY Sound
-  Effect (HD).mp3"; its source and licence are not recorded here). Cut to its first scream
-  (three seconds), made quieter, faded at the cut and saved in mono.
-- `cry.mp3`: supplied by the repository owner on 2026-11-27 ("Crying Sound Effect.mp3"; its
-  source and licence are not recorded here). The second and a half of near silence at its
-  start taken off, saved in mono; the game fades its end into its beginning so that it loops.
+- `yell.mp3`: "Man Screaming in Pain.wav" (freesound.org/s/460036), uploader AlpacaGuy. The
+  scream itself (1.6 seconds: shorter than the three the scene lasts, so the wind outlasts it),
+  its bass brought up, saved in mono.
+- `cry.mp3`: "Female Child Crying.m4a" (freesound.org/s/684941), uploader Mpuddler. Twenty-one
+  seconds from the middle of it, made quieter and saved in mono; the game fades its end into its
+  beginning so that it loops.
 - `whoosh.mp3`: "Woosh" (freesound.org/s/683096), uploader florianreichelt, from Freesound,
   checked on its page as Creative Commons 0 and cut from the page's high-quality MP3 preview.
   Trimmed, made quieter (it plays under the yell) and saved in mono.
@@ -164,13 +171,13 @@ Commons 0 and cut from the page's high-quality MP3 preview.
 - `gunClick.mp3`: "Taurus G2c Dry Trigger Pull" (freesound.org/s/589848), uploader NoonerBear.
   The first pull of the trigger, made louder and saved in mono.
 
-The shot itself and the sounds of things being thrown were supplied by the game's owner on
-2026-11-30 (their sources and licences are not recorded here).
+The shot itself and the sounds of things being thrown, from Freesound (see the note above):
 
-- `gunshot.mp3`: "Gunshot Sound Effect Single Shot", supplied by the game's owner. The silence
-  before it cut off, made quieter, faded at its end and saved in mono.
-- `throw-1.mp3` to `throw-4.mp3`: the four sounds of "Throw (Fast Passing Object) - Sound Effect
-  for editing", supplied by the game's owner. Cut apart, faded at their ends and saved in mono.
+- `gunshot.mp3`: "9mm pistol shot" (freesound.org/s/427592), uploader michorvath. The silence
+  before it cut off, its peak held down, faded at its end.
+- `throw-1.mp3` to `throw-4.mp3`: four of the thirteen swings in "Short Whoosh, 13x"
+  (freesound.org/s/427979), uploader Kinoton. Each cut out with a little air round it, about
+  half a second, and saved in mono.
 
 Seven more effects, added on 2026-11-30, are from Freesound: each was checked on its own page as
 Creative Commons 0 and cut from the page's high-quality MP3 preview, and each was chosen by the
@@ -192,11 +199,14 @@ repository owner, who listened to it there.
   Seconds 8 to 11 of it, cut from just before one hoof-fall to just before another so that it
   goes round without a join, and saved in mono.
 
-The class pet's bite was supplied by the game's owner on 2026-11-30 (its source and licence are
-not recorded here).
+The class pet's bite, and what the buffet does to whoever eats from it, from Freesound (each
+checked on its own page as Creative Commons 0, cut from the page's high-quality MP3 preview, and
+chosen by the repository owner by ear):
 
-- `petBite.mp3`: "Cartoon Chomp with Splat and Swallow Sound Effect", supplied by the game's
-  owner. The silence before and after it cut off, faded at its end and saved in mono.
+- `petBite.mp3`: "Eating Sound Effects (Chomp, Bite, Chewing)" (freesound.org/s/843304), uploader
+  BorzSounds. Seconds 2.17 to 3.23 of it (the owner's pick), made louder and saved in mono.
+- `fart-1.mp3` to `fart-7.mp3`: the seven of "Farts, loud and flabby x7" (freesound.org/s/202528),
+  uploader peridactyloptrix. Cut apart and saved in mono; the game draws one each time.
 
 The band that comes with the food order, replaced on 2026-11-30 (the recording the game's
 owner first supplied, "Classic Mariachi", came by way of a "No Copyright Music" re-upload whose

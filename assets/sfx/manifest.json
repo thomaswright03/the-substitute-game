@@ -41,6 +41,7 @@
     "spell": ["spell.mp3"],
     "sizzle": ["sizzle.mp3"],
     "portalOpen": ["portalOpen.mp3"],
-    "portalShut": ["portalShut.mp3"]
+    "portalShut": ["portalShut.mp3"],
+    "fart": ["fart-1.mp3", "fart-2.mp3", "fart-3.mp3", "fart-4.mp3", "fart-5.mp3", "fart-6.mp3", "fart-7.mp3"]
   }
 }
