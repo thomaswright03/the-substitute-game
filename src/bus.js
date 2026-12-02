@@ -4,7 +4,8 @@
 //
 //   'rulesChanged'  a player action changed the rules' state: turn its events into effects now
 //   'pauseRequested'  the browser released the pointer lock (the player pressed Esc)
-/** @typedef {'rulesChanged' | 'pauseRequested'} BusEvent */
+//   'dialogOpened'  a dialog has come up over the game: whatever keys were held are let go
+/** @typedef {'rulesChanged' | 'pauseRequested' | 'dialogOpened'} BusEvent */
 
 /** @type {Map<BusEvent, (() => void)[]>} */
 const handlers = new Map();

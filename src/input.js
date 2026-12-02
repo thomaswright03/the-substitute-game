@@ -20,6 +20,7 @@ import { cancelConfirm } from './confirm.js';
 import { closeSheet, isSheet } from './sheets.js';
 import { audioPrefs, setMuted } from './audio.js';
 import { DIGITS, actionFor, eventCode, heldKey, learnFromKeyEvent } from './keys.js';
+import { on } from './bus.js';
 
 // radians of turn for each pixel the pointer moves, at the usual speed (Settings has a slider: looking.js)
 const LOOK_SENS = 0.0034;
@@ -254,15 +255,54 @@ function onKeyDown(e) {
   e.preventDefault();
 }
 
+/* ---------------- somewhere to type ---------------- */
+
+/** Whether this is something that is typed into: a text box, or anything else that takes the keys for itself. @param {EventTarget | null} node */
+function takesTyping(node) {
+  if (node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement) return true;
+  if (node instanceof HTMLInputElement) return !['button', 'checkbox', 'radio', 'range', 'file', 'submit', 'reset', 'color'].includes(node.type);
+  return node instanceof HTMLElement && node.isContentEditable;
+}
+
+/** @type {Set<string>} the keys that were down when a text box took the keyboard: they type nothing until they have been let go */
+const carried = new Set();
+
+// A key held to walk when a text box (the hangman word, say) or a dialog takes the keyboard is
+// let go there and then: its release goes to the box, not to the game, and the teacher would walk
+// on until the word was in. And the key itself, still down, does not fill the box with its letter.
+function letGoForTyping() {
+  for (const code in keys) if (keys[code]) carried.add(code);
+  releaseKeys();
+  stopCalling();
+}
+
+function setupTyping() {
+  document.addEventListener('focusin', (e) => { if (takesTyping(e.target)) letGoForTyping(); });
+  on('dialogOpened', () => {
+    releaseKeys();
+    stopCalling();
+  });
+  // (before anything else sees the key: a box that keeps its keys to itself keeps these too)
+  window.addEventListener('keydown', (e) => {
+    if (!carried.size) return;
+    const code = eventCode(e);
+    if (e.repeat && carried.has(code) && takesTyping(e.target)) e.preventDefault();
+    else carried.delete(code);
+  }, true);
+}
+
 export function setupInput() {
   setupPointer();
   setupJoystick();
+  setupTyping();
   window.addEventListener('keydown', onKeyDown);
+  // (on its way down, so that a text box which keeps its keys to itself cannot keep a release from the game)
   window.addEventListener('keyup', (e) => {
     const code = eventCode(e);
     keys[code] = false;
+    carried.delete(code);
     if (actionFor(code) === 'rollCall') stopCalling();
-  });
+  }, true);
   window.addEventListener('blur', () => {
     releaseKeys();
     stopCalling();

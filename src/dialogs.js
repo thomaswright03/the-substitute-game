@@ -1,5 +1,6 @@
 // Modal dialogs: a stack that remembers where focus came from, and a focus trap.
 import { el } from './dom.js';
+import { emit } from './bus.js';
 
 /** @type {{node: HTMLElement, returnTo: Element | null}[]} open dialogs, the top one last */
 const dialogStack = [];
@@ -21,6 +22,8 @@ function focusables(root) {
  */
 export function openDialog(node, focusTarget) {
   node.hidden = false;
+  // (a key held to walk is let go: its release may never reach the game from in here)
+  emit('dialogOpened');
   if (!dialogStack.some((d) => d.node === node)) dialogStack.push({ node, returnTo: document.activeElement });
   const target = focusTarget || focusables(node)[0];
   if (target) target.focus({ preventScroll: true });
