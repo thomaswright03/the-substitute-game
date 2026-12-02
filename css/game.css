@@ -928,6 +928,20 @@ body.touch .pausePanel .hint { display: none; }
 .menuQuick label { display: inline-flex; align-items: center; gap: var(--space-4); min-height: var(--touch); }
 .menuQuick .toggle { gap: var(--space-4); }
 
+/* a desktop's screen: the pair of tabs is a row the menu did not use to have, so the rest of it
+   closes up to make room, and the language choice at the foot is still in view on a laptop */
+@container stage (min-width: 821px) {
+  .menuScreen { padding-block: var(--space-8); }
+  .menuPanel { gap: var(--space-7); }
+  .menuPanel .apple { width: calc(48 * var(--px)); height: calc(48 * var(--px)); margin-bottom: var(--space-2); }
+  .menuPanel h1 { margin-bottom: var(--space-2); }
+  .modeTabs { padding: var(--space-1); }
+  .modeTab { min-height: calc(36 * var(--px)); }
+  .modePane { gap: var(--space-5); }
+  .menuActions { gap: var(--space-4); }
+  .menuQuick label { min-height: calc(36 * var(--px)); }
+}
+
 /* phones and small windows: the menu fills the screen and reads top to bottom */
 @container stage (max-width: 820px) or (max-height: 600px) {
   .menuScreen { background: color-mix(in srgb, var(--scrim) 90%, transparent); padding: var(--space-7); }

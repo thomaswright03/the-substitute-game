@@ -254,3 +254,28 @@ test('a day passed with somebody the worse for it has no gold star, and one alre
   await expect(page.locator('#endStar')).toBeHidden();
   await expect(page.locator('#restartBtn')).toHaveText(/Sub again/);
 });
+
+for (const size of [{ width: 375, height: 667 }, { width: 320, height: 568 }, { width: 667, height: 375 }]) {
+  test(`the week fits a phone at ${size.width}×${size.height}, in each language`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.addInitScript(() => localStorage.setItem('substitute.week', '{"grades":{"monday":"A"},"stars":{"monday":true}}'));
+    await openWeek(page);
+    for (const code of ['en', 'es', 'fr']) {
+      await page.locator('#startOverlay [data-language]').selectOption(code);
+      // nothing spills sideways, and no word is cut off inside its tab, its tile or its button
+      expect(await page.locator('#startOverlay').evaluate((o) => o.scrollWidth <= o.clientWidth), code).toBe(true);
+      const clipped = await page.locator('#startOverlay :is(.modeTab, .weekDay, .weekDay strong, .weekDay small, #weekStartBtn, .weekRule)').evaluateAll((nodes) => nodes
+        .filter((n) => n.offsetParent !== null && (n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1))
+        .map((n) => n.className + ':' + n.textContent));
+      expect(clipped, code).toEqual([]);
+      const small = await page.locator('#startOverlay :is(.modeTab, .weekDay strong, .weekDay small, .weekRule, #weekStartLabel)').evaluateAll((nodes) => nodes
+        .filter((n) => n.offsetParent !== null && parseFloat(getComputedStyle(n).fontSize) < 12).map((n) => n.textContent));
+      expect(small, code).toEqual([]);
+      // the tabs and the day tiles are big enough to tap, and the way in can be reached
+      const targets = await page.locator('#startOverlay :is(.modeTab, .weekDay)').evaluateAll((nodes) => nodes.map((n) => Math.round(n.getBoundingClientRect().height)));
+      expect(Math.min(...targets), code).toBeGreaterThanOrEqual(size.height < 440 ? 36 : 44);
+      await page.locator('#weekStartBtn').scrollIntoViewIfNeeded();
+      await expect(page.locator('#weekStartBtn')).toBeInViewport();
+    }
+  });
+}
