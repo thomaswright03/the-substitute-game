@@ -39,14 +39,22 @@ classroom, a day at a time, each day opened by passing the one before.
   with the roll taken and nobody out of the room. There is no staying on past the bell.
 - **A gold star** goes to a day passed with all eight still in the room and unharmed. It is
   kept with the day and shown on its tile in the menu.
-- **Each day has only what that day has.** What a day does not have is not in the room and not
-  on the regular teacher's sheet: on Monday there is no phone on the desk, no class pet, no
-  protest outside and no emergency button, and lightning and the principal are not on the
-  discipline menu. On any day of the week the pistol's six rounds are the six for the day.
-- **Monday** (three minutes): a restless class, and Steve's flute solo. **Tuesday** (three
-  minutes): more restless, the phone is on the desk, and lunch has been ordered in for 9:20,
-  whether you like it or not. While the room stinks of what the food does, everybody who is
-  acting up gets worse faster: open a window. **Wednesday to Friday are still to come.**
+- **Each day has only what that day has.** What a day does not have is not in the room, not on
+  the regular teacher's sheet and not on the menus: on Monday there is no phone on the desk, no
+  class pet, no protest outside and no emergency button. What is in the room stays for the rest
+  of the week; what is on the plan is the day's own. A line of the phone that is not connected
+  yet says so. On any day of the week the pistol's six rounds are the six for the day.
+
+| Day | New that day | What it does to the day |
+| --- | --- | --- |
+| **Monday** (3 min) | Steve's flute solo | A restless class, and that is all. |
+| **Tuesday** (3 min) | The phone, with lunch booked for 9:20 | More restless. The food does what it does, and while the room stinks of it everybody who is acting up gets worse faster: open a window. |
+| **Wednesday** (3 min) | Hangman, the class pet, notes read out, a student called to the desk; food can be ordered | A right letter calms the room, a wrong one winds it up, and nobody with a hand up starts anything. The class stops to watch the pet eat; one feed too many and it is out. A student at the desk cannot bolt. |
+| **Thursday** (3 min) | The protest, the pistol, lightning, the speaker (booked for 9:25) | The crowd drowns your voice, more with a window open and less with fewer of them standing. Each burst of gunfire outside jolts the class until the pistol is yours. The speaker flattens the class, and his car leaves a hole in the back wall: a way out. |
+| **Friday** (3½ min) | All four lines of the phone, the principal and his pit, the emergency button, Triple T | Everything, with the solo and hangman both on the plan. Triple T comes at 9:32 whether or not anybody says his name, goes round the class for a quarter of a minute and leaves; whoever he was near is acting up when he goes. The emergency button ends the day, and not well. |
+
+On every day a student who bolts makes for a way out that is already open, if there is one: a
+window that is up or has no glass in it, or the hole in the wall.
 
 A day is one entry in `src/week.js` (its numbers, what is in the room, who is booked to turn
 up, what loses it): a new day is a new entry. The days' numbers are set by simulated players

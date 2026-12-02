@@ -130,14 +130,14 @@ function step(now) {
   applyCameraOverride();
 
   if (TEST_MODE) testFault();
+  // (on a day when a student who bolts takes a way that is already open: which ways are. The
+  // hole in the wall is one once the car that made it has gone)
+  setOpenWays(S.running && S.game.tuning.boltForOpen ? { windows: openWindows(), breach: breachOpen() && S.game.phone.visit !== 1 } : null);
   if (S.running && !frozen()) {
     // the rules advance by real elapsed time, so the period lasts the same on any machine
     R.tick(S.game, realDt, { unseen: unseenStudents(), watched: watchedStudent(), open: lettingIn(), din: din() });
   }
   drainEvents();
-  // (on a day when a student who bolts takes a way that is already open: which ways are. The
-  // hole in the wall is one once the car that made it has gone)
-  setOpenWays(S.running && S.game.tuning.boltForOpen ? { windows: openWindows(), breach: breachOpen() && S.game.phone.visit !== 1 } : null);
   updatePrincipal(Math.min(realDt, CUTSCENE_MAX_DT));
   // the students hold still while the game is paused or a menu is open over the class
   updateStudents(S.paused || S.disciplineTarget !== null ? 0 : realDt);
