@@ -51,7 +51,7 @@ classroom, a day at a time, each day opened by passing the one before.
 | **Tuesday** (3 min) | The phone, with lunch booked for 9:20 | More restless. The food does what it does, and while the room stinks of it everybody who is acting up gets worse faster: open a window. |
 | **Wednesday** (3 min) | Hangman, the class pet, notes read out, a student called to the desk; food can be ordered | A right letter calms the room, a wrong one winds it up, and nobody with a hand up starts anything. The class stops to watch the pet eat; one feed too many and it is out. A student at the desk cannot bolt. |
 | **Thursday** (3 min) | The protest, the pistol, lightning, the speaker (booked for 9:25) | The crowd drowns your voice, more with a window open and less with fewer of them standing. Each burst of gunfire outside jolts the class until the pistol is yours. The speaker flattens the class, and his car leaves a hole in the back wall, taped off when he has gone. |
-| **Friday** (3½ min) | All four lines of the phone, the principal and his pit, the emergency button, Triple T | Everything, with the solo and hangman both on the plan. Triple T comes at 9:32 whether or not anybody says his name, goes round the class for a quarter of a minute and leaves; whoever he was near is acting up when he goes. The emergency button ends the day, and not well. |
+| **Friday** (3½ min) | All four lines of the phone, the principal and his pit, the emergency button, Triple T | Everything, with the solo and hangman both on the plan. Triple T comes at 9:32 whether or not anybody says his name, goes round the class for a quarter of a minute and leaves; whoever he was near is acting up when he goes. Say his name while he is there (or on any other day he is known, or in Free Play), or shoot at him, and it is another matter: he stays for all of them and then for you, the game cannot be paused or restarted until it is over, and the period's clock runs under him, so that it ends with you on the floor or with the bell, whichever comes first. The emergency button ends the day, and not well. |
 
 On every day a student who bolts makes for a way out that is already open, if there is one: a
 window that is up or has no glass in it.
@@ -160,8 +160,14 @@ The rest of this section describes a period of Free Play: one 3rd-period class, 
 **The class pet** is a baby monster in a glass tank in the front corner by the windows. It is
 hungry. Look into the tank from close by with something in your hand and E feeds it that (the
 pistol is not food); anything you throw that hits the tank is eaten too. Every feed makes it
-bigger. The fourth cracks the glass, and the fifth is one too many: the tank bursts and it is
-loose. From then on it goes for whoever is nearest, you included, and eats whoever it reaches.
+bigger (the first feed of a period says so: "He's so hungry, I bet he'd eat anything"). The
+fourth cracks the glass, and the fifth is one too many: the tank bursts and it is out. That is
+a scene, and you are made to watch it: you cannot move or look away, and nobody in the class
+moves either, while Steve walks over to it, says "Hey… I think he's friendly!" and pets it. It
+lets him, for a few seconds. Then it eats him a limb at a time (cartoon: each is simply gone),
+grows, and roars. (With no Steve in the room, whoever sits nearest goes up instead, and says
+nothing. Once you have seen it, the skip key looks away until it is over.)
+From then on it goes for whoever is nearest, you included, and eats whoever it reaches.
 A student it eats is gone for the period (crossed off the sheet as "eaten", 20 report points
 each), and each one makes it bigger and a little faster: it starts at less than half your
 speed and never quite reaches it. The class runs from it, and nobody acts up while it is loose.
@@ -176,7 +182,11 @@ say out loud: the sheet on your desk has a name on it that should never be menti
 
 **Steve's flute solo** is next on the instructions once attendance is done, and the whole class
 is wanted for it: it will not start while anybody still in the room is acting up or out of their
-seat. Settle them, say "Steve, come on up", and sit down at your desk to watch.
+seat. Settle them, say "Steve, come on up", and sit down at your desk to watch: a second and a
+half after you sit, he starts. When the principal brings the class its bags of rotten tomatoes
+he tosses a box of them onto your desk too, and for as long as the class is throwing, the throw
+key sends one wherever you are looking. He gives his verdict from the end of the row, in plain
+sight of your chair.
 
 **Hangman with the class** comes after the solo (or straight after attendance, when there is no
 Steve to give one): type a word, draw it up at the chalkboard, and call on the hands that go up.
@@ -615,7 +625,12 @@ and is unit-tested (it reaches, it forks, it never repeats, and nothing flashes 
 times in a second). The rules are untouched: the leader sets out early enough to connect at
 the rules' own `zapStrike`. The sound is the `thunder` cue, a recording of a close strike
 (`assets/sfx/thunder.mp3`); `THUNDER_CRACK_AT` in `src/lightning.js` is how many seconds into
-the recording the crack falls, and the return stroke is put on it. With **Flashing lights** off in Settings (`src/flashes.js`), or a device
+the recording the crack falls, and the return stroke is put on it. The storm's light is one
+more light in the room, and a renderer builds a shader for every material for every set of
+lights it is drawn under, so the storm is put up once behind the start screen with nothing of
+it showing (`warmLightning`, and again after a change of graphics level): choosing lightning
+builds nothing. The light's shadows are redrawn when it comes on and when it moves, not on
+every frame it shines. With **Flashing lights** off in Settings (`src/flashes.js`), or a device
 that asks for less motion, nothing flickers: the light swells once and fades, and the lights
 failing before Triple T fade instead of stuttering.
 
@@ -683,7 +698,9 @@ from the body of the laugh recording and cross-faded on equal-power curves, ever
 different place in it and a little faster or slower than the last, staggered so that one voice
 is always at full strength. Together they are as loud as one copy, however many there are.
 The solo sets its level as the scene goes: it builds across the pelting, lifts when a tomato
-lands, and now and then the thrower's own laugh rings out from their desk. Fewer students in
+lands, and now and then the thrower's own laugh rings out from their desk. A second bed, `boo`,
+runs under the laughter at 0.6 of its level and follows it; it makes no sound until a recording
+of a crowd booing is listed as `boo` in `assets/sfx/manifest.json`. Fewer students in
 the room, a thinner and quieter bed.
 
 Pausing stops every sound of the period where it is, and resuming carries each one on from
