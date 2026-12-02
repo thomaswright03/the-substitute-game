@@ -436,6 +436,28 @@ function poseStateFor(s, st, now) {
   return pose('calm');
 }
 
+const _restAt = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1);
+const _restM = new THREE.Matrix4(), _homeM = new THREE.Matrix4(), _invM = new THREE.Matrix4();
+const _restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0));
+
+// The things on a desk ride along with whoever sits at it (so they go with them to another desk),
+// but they lie on the desk, not on the student: when the student rocks in their seat, leans,
+// shakes or spins, their things stay as they were. `at`: where the student sits, before whatever
+// they are doing has moved them.
+/**
+ * @param {THREE.Object3D} g the student
+ * @param {THREE.Object3D} items
+ * @param {THREE.Vector3} at
+ */
+function steadyDeskItems(g, items, at) {
+  const rest = items.userData.rest;
+  if (!rest) return;
+  _restM.compose(at, _restQ, g.scale);
+  _homeM.compose(rest.position, rest.quaternion, _one);
+  g.updateMatrix();
+  _invM.copy(g.matrix).invert().multiply(_restM).multiply(_homeM).decompose(items.position, items.quaternion, items.scale);
+}
+
 // The things on a desk ride along with their seated owner (so they follow a change of seats).
 // When the owner gets up, they are left where they lie; when the owner sits down again, they
 // are the owner's once more, in their place on whichever desk that now is.
@@ -533,6 +555,8 @@ export function updateStudents(dt) {
         continue;
       }
       const items = data.parts.deskItems;
+      /** @type {THREE.Vector3 | null} where they sit, if they are sitting at their desk */
+      let seatedAt = null;
       if (up) {
         // what is on their desk stays on it
         if (items && items.parent === g) leaveOnDesk(items);
@@ -547,6 +571,7 @@ export function updateStudents(dt) {
       } else {
         // (one on the floor for the rest of the period is not sitting at it: their things stay where they are)
         if (items && items.parent !== g && !st.shot) backWithOwner(items, g);
+        seatedAt = _restAt;
         const an = data.seatAnim;
         if (an) {
           const k = Math.min(1, (now - an.t0) / an.dur);
@@ -554,8 +579,10 @@ export function updateStudents(dt) {
           g.position.x = an.fromX + (an.toX - an.fromX) * ease;
           g.position.z = an.fromZ + (an.toZ - an.fromZ) * ease;
           if (k >= 1) delete data.seatAnim;
+          _restAt.copy(g.position);
         } else {
           placeInSeat(g, S.game.seats[s.id]);
+          _restAt.copy(g.position);
           // close to losing it: the student fidgets, as their ring shakes (hud.js)
           if (st.active && st.escalation >= S.game.tuning.hud.danger) g.position.x += Math.sin(now * 20) * 0.02;
         }
@@ -586,6 +613,7 @@ export function updateStudents(dt) {
         state.kind = 'dread';
       }
       poseCharacter(g, state, now, dt);
+      if (seatedAt && items && items.parent === g) steadyDeskItems(g, items, seatedAt);
       // (a seated student is posed facing the board: this one's chair faces the wall)
       if (up && up.sitting && !lift) g.rotation.y = up.yaw;
     }

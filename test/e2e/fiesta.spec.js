@@ -226,10 +226,30 @@ test('whoever eats from the buffet pays for it: gas, a line about it now and the
     const pending = s.gas().pending;
     s.stepStudents(0.1, 6);
     const spine = s.world.students[id].userData.parts.joints.Spine.rotation.x;
+    // they rock in their seat with it: what is on their desk does not rock with them
+    const g = s.world.students[id], items = g.userData.parts.deskItems;
+    const upright = new s.THREE.Vector3(), turn = new s.THREE.Quaternion(), where = new s.THREE.Vector3();
+    const desk = { seated: items.parent === g, rocked: 0, tilted: 0, moved: 0 };
+    /** @type {any} */
+    let lay = null;
+    for (let i = 0; i < 12; i++) {
+      s.stepStudents(0.05, 1);
+      g.updateMatrixWorld(true);
+      desk.rocked = Math.max(desk.rocked, Math.abs(g.rotation.z));
+      upright.set(0, 1, 0).applyQuaternion(items.getWorldQuaternion(turn));
+      desk.tilted = Math.max(desk.tilted, Math.acos(Math.min(1, upright.y)));
+      items.getWorldPosition(where);
+      if (lay) desk.moved = Math.max(desk.moved, where.distanceTo(lay));
+      else lay = where.clone();
+    }
     await s.advance(300);
     await s.advance(300);
-    return { count: s.game.students[id].gas.count, cues: cues() - had, pending, spine, shown: s.gas().puffs, affected: s.gas().affected, noted: s.gas().noted };
+    return { count: s.game.students[id].gas.count, cues: cues() - had, pending, spine, desk, shown: s.gas().puffs, affected: s.gas().affected, noted: s.gas().noted };
   }, first.id);
+  expect(bout.desk.seated).toBe(true);
+  expect(bout.desk.rocked).toBeGreaterThan(0.01);
+  expect(bout.desk.tilted).toBeLessThan(0.001);
+  expect(bout.desk.moved).toBeLessThan(0.001);
   expect(bout.count).toBeGreaterThanOrEqual(1);
   expect(bout.cues).toBeGreaterThanOrEqual(1);
   expect(bout.pending).toBeGreaterThanOrEqual(6);

@@ -492,6 +492,8 @@ export function buildCharacter(opts) {
     deskItems.position.copy(seatSpace(DESK_ITEMS_AT));
     g.updateMatrixWorld(true);
     g.attach(deskItems);
+    // (where they lie while the student sits still: world.js keeps them there whatever the student does)
+    deskItems.userData.rest = { position: deskItems.position.clone(), quaternion: deskItems.quaternion.clone() };
   }
 
   /** @type {CharacterData} */
