@@ -380,6 +380,7 @@ export default {
     twoMikes: 'Dos Mikes: di nombre y apellido',
     slimedOut: 'fuera de combate',
     eaten: 'devorado/a',
+    sentToOffice: 'enviado al despacho',
   },
   where: {
     ahead: 'justo delante',

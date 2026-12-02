@@ -2,7 +2,8 @@
 // name for each of the class, ticked off as they answer. The two who share a first name are gone
 // over with a highlighter, with a note at the top in the regular teacher's hand saying why; and
 // anybody who has been shot, or eaten by the class pet, is crossed out in red, with what became of
-// them written beside it.
+// them written beside it. One who has been sent to the principal's office is crossed out in blue
+// pen, with "sent to office" beside the name.
 //
 // One page, drawn once and shown in two places: on the clipboard in the teacher's left hand
 // (hands.js) and on the one lying on their desk (deskside.js).
@@ -21,7 +22,7 @@ const NAME_FONT = '600 42px Fredoka, sans-serif';
 const STRIKE = 0.45; // seconds the red line takes to cross a name
 const HELD_UP = 2.6; // seconds the teacher holds the sheet up to cross somebody off
 
-/** @type {Map<string, number>} how far across each shot (or eaten) student's name the red line has got, 0 to 1 */
+/** @type {Map<string, number>} how far across each crossed-off student's name the line has got, 0 to 1 */
 const struck = new Map();
 let heldUp = 0; // seconds the sheet is still to be held up for
 /** @type {import('three').Texture | null} */
@@ -29,13 +30,22 @@ let page = null;
 let drawn = '';
 
 /**
- * What became of a student who is crossed off: shot ("slimed out"), or eaten. Null for anybody
- * who is not.
+ * What became of a student who is crossed off: shot ("slimed out"), eaten, or sent to the
+ * principal's office (out of the room, and not by getting out of it themselves). Null for
+ * anybody who is not.
  * @param {string} id
  */
 function fate(id) {
   const st = S.game.students[id];
-  return !st ? null : st.shot ? 'attendance.slimedOut' : st.eaten ? 'attendance.eaten' : null;
+  if (!st) return null;
+  if (st.shot) return 'attendance.slimedOut';
+  if (st.eaten) return 'attendance.eaten';
+  return st.removed && !st.escaped ? 'attendance.sentToOffice' : null;
+}
+
+/** The pen a name is crossed out with: blue for the office, red for anything worse. @param {string} out */
+function penFor(out) {
+  return out === 'attendance.sentToOffice' ? PEN : RED;
 }
 
 /** Whether there is a note to write at the top: somebody shares a first name. */
@@ -149,17 +159,18 @@ function draw(ctx, w, h) {
     ctx.fillStyle = done || shot ? FADED : INK;
     ctx.font = NAME_FONT;
     ctx.fillText(name(s.id), NAME_X, y + 2);
-    if (shot) {
-      // crossed out in red, and what became of them written beside it
+    if (out) {
+      // crossed out (in red; in blue, for the office), and what became of them written beside it
       const k = struck.get(s.id) ?? 1;
       const x0 = NAME_X - 12, x1 = NAME_X + wide + 12;
-      ctx.strokeStyle = RED;
+      const pen = penFor(out);
+      ctx.strokeStyle = pen;
       ctx.lineWidth = 7;
       ctx.beginPath();
       ctx.moveTo(x0, y + 7);
       ctx.lineTo(x0 + (x1 - x0) * k, y + 7 - 9 * k);
       ctx.stroke();
-      if (k >= 1 && out) scrawl(ctx, t(out), x1 + 10, y - 2, 30, RED, W - 10 - (x1 + 10));
+      if (k >= 1) scrawl(ctx, t(out), x1 + 10, y - 2, 30, pen, W - 10 - (x1 + 10));
     }
   });
   ctx.restore();
@@ -189,7 +200,7 @@ export function registerHeldUp() {
 }
 
 /**
- * Every frame: a student who has just been shot (or eaten) is crossed off (the line takes a moment to
+ * Every frame: a student who has just been shot, eaten or sent to the office is crossed off (the line takes a moment to
  * draw, and the sheet is held up for it), and the page is drawn again when anything on it has
  * changed.
  * @param {number} dt seconds of play since the last frame
@@ -236,6 +247,7 @@ export function registerNow() {
         highlighted: sharesFirstName(s.id),
         struck: out ? struck.get(s.id) ?? 1 : 0,
         label: out ? t(out) : '',
+        pen: out ? (penFor(out) === PEN ? 'blue' : 'red') : null,
         y: (top + i * tall + tall / 2) / H,
         x0: NAME_X / W,
         x1: (NAME_X + wide) / W,

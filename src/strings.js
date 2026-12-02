@@ -401,6 +401,7 @@ const EN = {
     twoMikes: 'Two Mikes: say first + last name',
     slimedOut: 'slimed out',
     eaten: 'eaten',
+    sentToOffice: 'sent to office',
   },
   where: {
     ahead: 'straight ahead',
