@@ -105,6 +105,23 @@ test('Steve is called up, plays, is laughed at, pelted with tomatoes and told wh
   await hooks(page, (s) => s.runSolo('leave', 1.5));
   await expect(page.locator('#showPill')).toHaveText('“Steve. You are a loser.”');
   expect(await hooks(page, (s) => s.voice.lines().at(-1))).toMatchObject({ id: 'principal', text: 'Steve. You are a loser.' });
+  // he says it from where the teacher, in their chair, can see him: nobody sits between the two
+  // of them (the nearest any student is to the straight line from the chair to him, in metres)
+  const sight = await hooks(page, (s) => {
+    const from = s.player, to = s.world.principal.position;
+    const dx = to.x - from.x, dz = to.z - from.z, long = Math.hypot(dx, dz);
+    let nearest = Infinity;
+    for (const r of s.game.roster) {
+      const g = s.world.students[r.id];
+      if (r.id === 'steve' || !g.visible) continue;
+      const along = Math.max(0, Math.min(long, ((g.position.x - from.x) * dx + (g.position.z - from.z) * dz) / long));
+      nearest = Math.min(nearest, Math.hypot(g.position.x - (from.x + (dx / long) * along), g.position.z - (from.z + (dz / long) * along)));
+    }
+    return { nearest, far: long, seated: s.desk().seated };
+  });
+  expect(sight.seated).toBe(true);
+  expect(sight.nearest).toBeGreaterThan(0.5);
+  expect(sight.far).toBeLessThan(5);
 
   const done = await until('done');
   expect(done.locked).toBe(false);

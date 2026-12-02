@@ -4,7 +4,8 @@
 // laughs at him, and goes on laughing. Then the principal comes in with a bag of rotten tomatoes
 // for every student, and they all let him have it, the principal too: Steve puts his arms up,
 // for all the good it does, and every tomato leaves its mark where it lands, on him or on the
-// floor. The principal gathers the bags, stops at the door, tells Steve what he is, and leaves.
+// floor. The principal gathers the bags, stops at the end of the row (in plain sight of the
+// teacher's chair), tells Steve what he is, and leaves.
 // Steve goes back to his seat splattered, and stays that way.
 // It doesn't start until everybody who is still in the room is in their seat and behaving: the
 // whole class is wanted for it.
@@ -45,7 +46,12 @@ const BETWEEN_ROWS = (ROOM.rowsZ[0] + 0.65 + ROOM.rowsZ[1] - 0.36) / 2;
 const DOOR = { x: ROOM.doorX, z: ROOM.backZ - 0.3 };
 const DESKS = { x: 0, z: (ROOM.rowsZ[0] + ROOM.rowsZ[1]) / 2 };
 const THROW_FROM = { x: 3.3, z: STAGE.z + 1.5 }; // where the principal plants himself to throw
-const VERDICT_AT = { x: DOOR.x + 0.2, z: ROOM.backZ - 1.6 };
+// Where he stops to tell Steve what he is: at the wall end of the aisle between the rows, where
+// he has just picked up the last bag. From the teacher's chair that is a clear look down the side
+// of the room, with no desk and nobody's head between (by the door, where he used to say it, he
+// stood behind the whole of the first column).
+const VERDICT_AT = { x: -ROOM.halfWidth + 0.7, z: BETWEEN_ROWS };
+const AISLE_BY_WALL = { x: -ROOM.halfWidth + 0.75, z: ROOM.backZ - 2.6 }; // ...and his way from there to the door
 // about how long the principal takes to get the bags round (he walks it at 3.2 m/s)
 // The class goes on laughing from the end of the silence until the principal has his say: one
 // continuous bed of it (audio.js), which breathes with the scene. How loud it is at each stage,
@@ -587,7 +593,7 @@ export function updateSolo(dt) {
     if (show.t >= peltSeconds() && !show.flying.length) {
       setWalking(p, true);
       // back the way he came, sweeping the bags up as he goes
-      show.path = [{ x: ROOM.halfWidth - 0.7, z: BETWEEN_ROWS }, { x: -ROOM.halfWidth + 0.7, z: BETWEEN_ROWS }, { ...VERDICT_AT }];
+      show.path = [{ x: ROOM.halfWidth - 0.7, z: BETWEEN_ROWS }, { ...VERDICT_AT }];
       go('collect');
     }
   } else if (stage === 'collect' && p) {
@@ -605,7 +611,7 @@ export function updateSolo(dt) {
       go('verdict');
     }
   } else if (stage === 'verdict' && p) {
-    // at the door he stops, and turns round
+    // at the end of the row he stops, and turns round
     lookTo(p.position, dt);
     hold(g, dt);
     const turned = Math.min(1, show.t / 0.7);
@@ -618,13 +624,13 @@ export function updateSolo(dt) {
     }
     if (show.t >= SECONDS.verdict) {
       setWalking(p, true);
-      show.path = [{ ...DOOR }, { x: DOOR.x, z: ROOM.backZ + 0.8 }];
+      show.path = [{ ...AISLE_BY_WALL }, { ...DOOR }, { x: DOOR.x, z: ROOM.backZ + 0.8 }];
       go('leave');
     }
   } else if (stage === 'leave' && p) {
     hold(g, dt);
     partsOf(p).mixer.update(dt);
-    if (walkAlong(p, show.path, 1.6, dt)) finish();
+    if (walkAlong(p, show.path, 3.2, dt)) finish();
   } else if (!p) finish();
 }
 

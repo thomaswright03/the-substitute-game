@@ -876,7 +876,7 @@ export default {
     soloNotYet: 'Todavía no: toda la clase tiene que estar sentada y en silencio. Primero calma a {names}.',
     soloBags: '*toc, toc*: el director, con una bolsa para cada uno.',
     soloAlone: '*toc, toc*: el director. No queda nadie para tirar nada, así que ha traído los tomates él mismo.',
-    soloVerdict: 'El director se para en la puerta. «Steve. Eres un perdedor.»',
+    soloVerdict: 'El director se para al final de la fila y se da la vuelta. «Steve. Eres un perdedor.»',
     soloOver: 'Steve vuelve a su sitio. No se limpia nada.',
     summoned: 'Llamas a {name} a tu mesa.',
     dismissed: '{name} vuelve a su sitio.',
