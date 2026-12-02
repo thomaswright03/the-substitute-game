@@ -325,3 +325,64 @@ test('whoever eats from the buffet pays for it: gas, a line about it now and the
   expect(fresh.g).toMatchObject({ haze: 0, hazeShown: false, puffs: 0, affected: [], noted: [] });
   expect(fresh).toMatchObject({ eaten: 0, tally: 0 });
 });
+
+// (played in real time, with the recordings that ship)
+test('“And one for the teacher!” is said to its end before “All yours. Enjoy!” starts (or the other way about)', async ({ page }) => {
+  test.setTimeout(180_000);
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await hooks(page, (s) => {
+    s.game.attendance.remaining = [];
+    s.game.attendance.delivered = s.game.roster.length;
+    s.game.phase = 'lesson';
+    s.game.spawnTimer = Infinity;
+  });
+  // how long each of the two recordings runs
+  const lengths = await page.evaluate(async () => {
+    const ctx = new AudioContext();
+    const out = {};
+    for (const [id, file] of [['hatMan', 'hatMan/forTeacher.0'], ['caterer', 'caterer/enjoy.0']]) {
+      const data = await (await fetch(`assets/voices/en/${file}.mp3`)).arrayBuffer();
+      out[id] = (await ctx.decodeAudioData(data)).duration;
+    }
+    await ctx.close();
+    return out;
+  });
+  expect(lengths.hatMan).toBeGreaterThan(0.8);
+  expect(lengths.caterer).toBeGreaterThan(0.8);
+
+  await call(page);
+  // nothing is wound on until one of them speaks. The moment one does, the visit is wound on to
+  // where the other has their line ready too (so that it comes up while the first is still being
+  // said, as it sometimes does by itself); from there it plays at its own pace again, and is timed
+  const heard = await page.evaluate(() => new Promise((resolve) => {
+    const s = window.__substitute;
+    const theirs = () => s.voice.lines().filter((l) => l.id === 'hatMan' || l.id === 'caterer');
+    /** @type {number[]} */
+    const at = [];
+    let unsaid = 0;
+    const started = performance.now();
+    const timer = setInterval(() => {
+      const mine = theirs();
+      if (mine.length === 1 && !at.length) {
+        at.push(performance.now() / 1000);
+        s.runVisit(() => s.fiesta().unsaid > 0, 30);
+        unsaid = s.fiesta().unsaid;
+      }
+      if (mine.length === 2 && at.length === 1) at.push(performance.now() / 1000);
+      if (at.length === 2 || performance.now() - started > 90_000) {
+        clearInterval(timer);
+        resolve({ at, unsaid, held: s.fiesta().held, said: mine.map((l) => [l.id, l.text, l.source]) });
+      }
+    }, 20);
+  }));
+  expect(heard.said.map((l) => l[1]).sort()).toEqual(['All yours. Enjoy!', 'And one for the teacher!']);
+  expect(heard.said.map((l) => l[2])).toEqual(['file', 'file']);
+  // the second came up while the first was still being said, and waited for it
+  expect(heard.unsaid).toBe(1);
+  expect(heard.held).toBeGreaterThan(0.3);
+  const first = lengths[heard.said[0][0]], gap = heard.at[1] - heard.at[0];
+  expect(gap, `the first line was given ${gap.toFixed(2)} s of the ${first.toFixed(2)} s it runs`).toBeGreaterThan(first - 0.2);
+  expect(gap, `the second line was kept waiting ${gap.toFixed(2)} s for one that runs ${first.toFixed(2)} s`).toBeLessThan(first + 2.5);
+});
