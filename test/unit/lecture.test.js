@@ -3,7 +3,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { lectureScript, lineSeconds, themeStart } from '../../src/lecture.js';
+import { LINE_PATIENCE, lectureScript, lineSeconds, paceLine, themeStart } from '../../src/lecture.js';
 import { LANGUAGES } from '../../src/strings.js';
 import { seeded } from './helpers.js';
 
@@ -87,5 +87,40 @@ describe('the music in his car', () => {
     assert.ok(read('index.html').includes(`<p class="credit" id="themeCredit" lang="en">${credit}</p>`));
     // the second it is cued to is in the source: the lead-in fits before it
     assert.match(read('src/guru.js'), /const BURST_AT = 11\.73;/);
+  });
+});
+
+describe('a speaker waits for his own voice', () => {
+  test('runs on as usual while the line has time left, or nobody is speaking', () => {
+    const clock = { t: 1, waited: 0 };
+    assert.equal(paceLine(clock, 0.5, 4, true), false);
+    assert.equal(clock.t, 1.5);
+    const silent = { t: 3.9, waited: 0 };
+    assert.equal(paceLine(silent, 0.5, 4, false), false);
+    assert.equal(silent.t, 4.4);
+  });
+
+  test('stops a hair short of the end of the line for as long as the line is still being said', () => {
+    const clock = { t: 3.9, waited: 0 };
+    for (let i = 0; i < 20; i++) assert.equal(paceLine(clock, 0.25, 4, true), true);
+    assert.ok(clock.t < 4 && clock.t > 3.99);
+    // the voice is done: on it goes, and the next line has its own patience
+    assert.equal(paceLine(clock, 0.25, 4, false), false);
+    assert.ok(clock.t >= 4);
+    assert.equal(clock.waited, 0);
+  });
+
+  test('does not wait for ever on a voice that never says it has finished', () => {
+    const clock = { t: 3.9, waited: 0 };
+    let frames = 0;
+    while (paceLine(clock, 0.5, 4, true)) frames++;
+    assert.ok(frames * 0.5 >= LINE_PATIENCE && frames * 0.5 < LINE_PATIENCE + 1);
+    assert.ok(clock.t >= 4);
+  });
+
+  test('stands still while everything is held', () => {
+    const clock = { t: 3.9, waited: 0 };
+    assert.equal(paceLine(clock, 0, 4, true), false);
+    assert.equal(clock.t, 3.9);
   });
 });

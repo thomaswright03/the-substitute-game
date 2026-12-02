@@ -18,10 +18,11 @@ import { applyExpression } from './face.js';
 import { walkAlong } from './principal.js';
 import { setDoorOpen } from './decor.js';
 import { visitorSays } from './shout.js';
+import { paceLine } from './lecture.js';
 import { pushLog } from './log.js';
 import { t } from './strings.js';
 import { play } from './audio.js';
-import { voicePitch } from './voice.js';
+import { speaking, voicePitch } from './voice.js';
 
 const LINES = 4;
 const SECONDS = { line: 3.4, sleep: 2.3, bow: 1.4 }; // (`sleep`: how far into his last line the word comes)
@@ -32,7 +33,7 @@ const DOOR = { x: ROOM.doorX, z: ROOM.backZ - 0.5 };
 const OUTSIDE = { x: ROOM.doorX, z: ROOM.backZ + 1.4 };
 
 /** @typedef {'in' | 'patter' | 'bow' | 'out' | 'gone'} Phase */
-/** @type {{phase: Phase, t: number, said: number, path: {x: number, z: number}[], tick: number} | null} */
+/** @type {{phase: Phase, t: number, said: number, path: {x: number, z: number}[], tick: number, waited: number} | null} */
 let visit = null;
 /** @type {{man: THREE.Object3D, watch: THREE.Object3D, cape: THREE.Object3D} | null} */
 let cast = null;
@@ -114,7 +115,7 @@ const SPEAKER = {
 
 function start() {
   const c = theCast();
-  visit = { phase: 'in', t: 0, said: 0, path: [DOOR, { x: AISLE, z: 3.5 }, { x: AISLE, z: -4.2 }, FRONT].map((p) => ({ ...p })), tick: 0 };
+  visit = { phase: 'in', t: 0, said: 0, path: [DOOR, { x: AISLE, z: 3.5 }, { x: AISLE, z: -4.2 }, FRONT].map((p) => ({ ...p })), tick: 0, waited: 0 };
   c.man.visible = true;
   c.man.position.set(OUTSIDE.x, 0, OUTSIDE.z);
   c.man.rotation.set(0, Math.PI, 0);
@@ -135,7 +136,9 @@ function update(dt) {
   if (!v || v.phase === 'gone') return;
   const c = theCast();
   const J = partsOf(c.man).joints;
-  v.t += dt;
+  // (each line of the patter is given SECONDS.line, and the next waits until he has finished this one)
+  if (v.phase === 'patter' && v.said > 0) paceLine(v, dt, v.said * SECONDS.line, speaking(SPEAKER.id));
+  else v.t += dt;
   partsOf(c.man).mixer.update(dt);
   J.UpperArmR.rotation.set(J.UpperArmR.rotation.x, 0, -0.14);
   J.UpperArmL.rotation.set(J.UpperArmL.rotation.x, 0, 0.14);

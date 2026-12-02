@@ -68,7 +68,8 @@ export const playedClips = [];
 /**
  * The line being said: how much it matters, whether it is still sounding, and how to cut it off
  * (`speech`: the browser's speech voice is saying it, not a recording).
- * @typedef {{priority: number, playing: () => boolean, stop: () => void, speech?: boolean}} Utterance
+ * `id` is whose line it is.
+ * @typedef {{id: string, priority: number, playing: () => boolean, stop: () => void, speech?: boolean}} Utterance
  */
 /** @type {Utterance | null} */
 let current = null;
@@ -188,7 +189,7 @@ function speakAloud(id, text, priority, yell, from) {
   utter.rate = profile.rate * (yell ? 1.12 : 1);
   utter.volume = Math.max(0, Math.min(1, prefs.volume * reach.gain));
   /** @type {Utterance} */
-  const line = { priority, speech: true, playing: () => s.speaking, stop() { /* speech is cancelled by stopCurrent */ } };
+  const line = { id, priority, speech: true, playing: () => s.speaking, stop() { /* speech is cancelled by stopCurrent */ } };
   utter.onend = utter.onerror = () => {
     if (current === line) current = null;
     if (parked === line) parked = null;
@@ -218,6 +219,7 @@ function playRecording(id, text, clip, { priority, yell, from, ui, gain = 1, ins
   let source = null;
   /** @type {Utterance} */
   const line = {
+    id,
     priority,
     playing: () => !ended,
     stop() {
@@ -294,6 +296,16 @@ export function voiceBusy() {
 }
 
 /**
+ * Whether this one is in the middle of a line of their own (a pause holding it counts: it has
+ * still to be finished). Whoever paces themselves by their own voice asks this (lecture.js).
+ * @param {string} id
+ */
+export function speaking(id) {
+  const line = current || parked;
+  return !!line && line.id === id && line.playing();
+}
+
+/**
  * ...and whatever a pause was keeping to be said later, too: the period it belonged to is over
  * (or a new one is starting, or the sound has been switched off).
  */
@@ -360,7 +372,7 @@ function shoutAloud(who, text, from, loud) {
   utter.rate = profile.rate;
   utter.volume = Math.max(0, Math.min(1, prefs.volume * heard(from, null).gain * loud));
   /** @type {Utterance} */
-  const line = { priority: 0, speech: true, playing: () => s.speaking, stop() { /* speech is cancelled by stopCurrent */ } };
+  const line = { id: who, priority: 0, speech: true, playing: () => s.speaking, stop() { /* speech is cancelled by stopCurrent */ } };
   utter.onend = utter.onerror = () => {
     if (current === line) current = null;
     if (parked === line) parked = null;

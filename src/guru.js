@@ -16,7 +16,7 @@ import './three-setup.js';
 import * as R from './rules.js';
 import { BREACH, ROOM, STUDENTS } from './data.js';
 import { S } from './session.js';
-import { flashPose, scene, world } from './world.js';
+import { flashPose, holdPose, scene, world } from './world.js';
 import { buildCharacter, characterData, partsOf, setWalking } from './characters.js';
 import { applyExpression } from './face.js';
 import { walkAlong } from './principal.js';
@@ -27,7 +27,8 @@ import { visitorSays } from './shout.js';
 import { pushLog } from './log.js';
 import { lookup, t } from './strings.js';
 import { heard, play, seekLoop, setLoop, stopLoop } from './audio.js';
-import { lectureScript, lineSeconds, themeStart } from './lecture.js';
+import { lectureScript, lineSeconds, paceLine, themeStart } from './lecture.js';
+import { speaking } from './voice.js';
 
 // The music in his car: "Hitman" by Kevin MacLeod (THIRD_PARTY_NOTICES.md), as cut for the game
 // (assets/sfx/guruTheme.mp3: 82 seconds of it, from 45 seconds into the track), or a placeholder
@@ -52,7 +53,7 @@ const WHEEL = 0.31; // metres: the radius of one
 const JUMP_WITHIN = 3.7; // metres from where the car stops: whoever is this near jumps
 
 /** @typedef {'coming' | 'burst' | 'out' | 'walkIn' | 'lecture' | 'walkOut' | 'in' | 'away' | 'gone'} Phase */
-/** @type {{phase: Phase, t: number, clock: number, said: number, path: {x: number, z: number}[], script: import('./lecture.js').Line[], starts: number[], long: number, revved: boolean} | null} */
+/** @type {{phase: Phase, t: number, clock: number, said: number, path: {x: number, z: number}[], script: import('./lecture.js').Line[], starts: number[], long: number, revved: boolean, waited: number} | null} */
 let visit = null;
 /** @type {{car: THREE.Group, wheels: THREE.Object3D[], door: THREE.Object3D, man: THREE.Object3D, ember: THREE.MeshStandardMaterial} | null} */
 let cast = null;
@@ -254,7 +255,7 @@ function start() {
   const script = lectureScript(lines('guru.pool').length);
   const starts = [0];
   for (const line of script) starts.push(starts[starts.length - 1] + lineSeconds(lines(line.key)[line.line] || ''));
-  visit = { phase: 'coming', t: 0, clock: 0, said: 0, path: [], script, starts, long: /** @type {number} */ (starts.pop()), revved: false };
+  visit = { phase: 'coming', t: 0, clock: 0, said: 0, path: [], script, starts, long: /** @type {number} */ (starts.pop()), revved: false, waited: 0 };
   c.car.visible = true;
   c.man.visible = false;
   c.door.rotation.y = 0;
@@ -343,7 +344,12 @@ function update(dt) {
   }
   const c = theCast();
   const J = partsOf(c.man).joints;
-  v.t += dt;
+  // (the lecture's clock waits at the end of a line's time for him to finish saying it: the
+  // recording of a line runs longer than the guess at it, and he is not a man to be cut off;
+  // the class stays sunk for as long as he keeps them)
+  if (v.phase === 'lecture' && v.said > 0) {
+    if (paceLine(v, dt, v.starts[v.said] ?? v.long, speaking(SPEAKER.id))) for (const id of listeners()) holdPose(id, 'deflated', 1.2);
+  } else v.t += dt;
   v.clock += dt;
   updateBreach(dt);
   partsOf(c.man).mixer.update(dt);

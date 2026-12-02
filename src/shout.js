@@ -9,7 +9,7 @@ import { project, world } from './world.js';
 import { characterData } from './characters.js';
 import { freeArea, placeBubble } from './rollcall.js';
 import { play } from './audio.js';
-import { speak, voicePitch } from './voice.js';
+import { speak, speaking, voicePitch } from './voice.js';
 import { slotOf, visitorSlot } from './clips.js';
 
 const SHOUT_SECONDS = 3.5; // of play
@@ -215,7 +215,8 @@ const anchor = new THREE.Vector3();
 export function updateShout(dt) {
   if (!shout) return;
   shout.age = (shout.age || 0) + dt;
-  if (!S.running || shout.age > Math.max(SHOUT_SECONDS, shout.hold || 0)) {
+  // (a visitor's line stays up for as long as they are still saying it)
+  if (!S.running || (shout.age > Math.max(SHOUT_SECONDS, shout.hold || 0) && !(shout.who && speaking(shout.id)))) {
     clearShout();
     return;
   }

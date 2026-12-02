@@ -342,6 +342,19 @@ export function flashPose(id, kind, seconds, how = {}) {
   flashPoses[id] = { kind, from: animT, until: animT + seconds, side: how.side || 0, beat: how.beat || 0 };
 }
 
+/**
+ * Keeps a pose a student is already holding for at least `seconds` more, without starting it
+ * again (starting it again would play its beginning again). One who is not holding it takes it up.
+ * @param {string} id
+ * @param {PoseState['kind']} kind
+ * @param {number} seconds
+ */
+export function holdPose(id, kind, seconds) {
+  const pose = flashPoses[id];
+  if (pose && pose.kind === kind && pose.until > animT) pose.until = Math.max(pose.until, animT + seconds);
+  else flashPose(id, kind, seconds);
+}
+
 export function resetStudentVisuals() {
   resetRoam();
   for (const s of STUDENTS) {

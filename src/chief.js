@@ -23,6 +23,8 @@ import { breachOpen } from './breach.js';
 import { doffSombreros, sombrerosWorn } from './fiesta.js';
 import { canvasTexture } from './textures.js';
 import { visitorSays } from './shout.js';
+import { paceLine } from './lecture.js';
+import { speaking } from './voice.js';
 import { pushLog } from './log.js';
 import { t } from './strings.js';
 import { heard, setLoop, stopLoop } from './audio.js';
@@ -42,7 +44,7 @@ const HORSE = { looks: 1.4, takes: 2.3, done: 4.6 };
 const HOOVES = 'hoof';
 
 /** @typedef {'in' | 'turn' | 'speak' | 'nod' | 'out' | 'gone'} Phase */
-/** @type {{phase: Phase, t: number, said: number, path: {x: number, z: number}[], via: 'door' | 'breach', ate: string | null | undefined, doffed: boolean, entered: boolean, from: number} | null} */
+/** @type {{phase: Phase, t: number, said: number, path: {x: number, z: number}[], via: 'door' | 'breach', ate: string | null | undefined, doffed: boolean, entered: boolean, from: number, waited: number} | null} */
 let visit = null;
 /** @type {{horse: THREE.Group, neck: THREE.Object3D, head: THREE.Object3D, legs: {upper: THREE.Object3D, lower: THREE.Object3D, front: boolean}[], tail: THREE.Object3D, ears: THREE.Object3D[], man: THREE.Object3D} | null} */
 let cast = null;
@@ -241,7 +243,7 @@ function start() {
   const c = theCast();
   const via = breachOpen() ? 'breach' : 'door';
   const mid = (BREACH.x0 + BREACH.x1) / 2;
-  visit = { phase: 'in', t: 0, said: 0, path: [], via, ate: undefined, doffed: false, entered: false, from: 0 };
+  visit = { phase: 'in', t: 0, said: 0, path: [], via, ate: undefined, doffed: false, entered: false, from: 0, waited: 0 };
   // in by the hole in the wall, if there is one; if not, by the door like anybody else
   if (via === 'breach') {
     c.horse.position.set(mid, 0, ROOM.backZ + 2.6);
@@ -290,7 +292,11 @@ function update(dt) {
   const v = visit;
   if (!v || v.phase === 'gone') return;
   const c = theCast();
-  v.t += dt;
+  // (he is given SECONDS.line for a line, and takes as long over it as he takes: the next one
+  // waits for him, and so does the room)
+  if (v.phase === 'speak' && v.said > 0) {
+    if (paceLine(v, dt, v.said * SECONDS.line, speaking(SPEAKER.id))) R.hush(S.game, 0.6);
+  } else v.t += dt;
   const riding = v.phase === 'in' || v.phase === 'out';
   // under the lintel, or the top of the hole: he bends to it, and straightens again
   const opening = ROOM.backZ - c.horse.position.z;

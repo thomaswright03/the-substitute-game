@@ -188,3 +188,55 @@ test('asked to go before he has done, he goes, and the room is quiet behind him 
   expect(cut.hushed).toBe(true);
   expect(cut.left).toBeCloseTo(cut.after, 5);
 });
+
+// (played in real time, with the recordings that ship: about a minute)
+test('he finishes saying each line before he starts the next, however long the recording of it runs, and the room stays quiet for all of it', async ({ page }) => {
+  test.setTimeout(300_000);
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await hooks(page, (s) => {
+    s.game.attendance.remaining = [];
+    s.game.attendance.delivered = s.game.roster.length;
+    s.game.phase = 'lesson';
+    s.game.spawnTimer = Infinity;
+  });
+  // how long each of his recordings runs: every one of them longer than the time a line is given
+  const lengths = await page.evaluate(async (n) => {
+    const ctx = new AudioContext();
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const data = await (await fetch(`assets/voices/en/chief/lines.${i}.mp3`)).arrayBuffer();
+      out.push((await ctx.decodeAudioData(data)).duration);
+    }
+    await ctx.close();
+    return out;
+  }, LINES.length);
+  for (const length of lengths) expect(length).toBeGreaterThan(3.9);
+
+  await call(page);
+  await hooks(page, (s) => s.runVisit(() => s.chief().phase === 'speak'));
+  // from here nothing is wound on: he speaks at his own pace, and is timed
+  const heard = await page.evaluate(() => new Promise((resolve) => {
+    const s = window.__substitute;
+    /** @type {number[]} */
+    const at = [];
+    let quiet = true;
+    const timer = setInterval(() => {
+      const mine = s.voice.lines().filter((l) => l.id === 'chief');
+      while (at.length < mine.length) at.push(performance.now() / 1000);
+      if (s.chief().phase !== 'speak') {
+        clearInterval(timer);
+        resolve({ at, end: performance.now() / 1000, sources: mine.map((l) => l.source), quiet });
+      } else if (at.length && !s.rules.hushed(s.game)) quiet = false; // (from his first word)
+    }, 20);
+  }));
+  expect(heard.sources).toEqual(LINES.map(() => 'file'));
+  expect(heard.quiet).toBe(true);
+  const ends = [...heard.at.slice(1), heard.end];
+  for (let i = 0; i < LINES.length; i++) {
+    const took = ends[i] - heard.at[i];
+    expect(took, `line ${i + 1} was given ${took.toFixed(2)} s of the ${lengths[i].toFixed(2)} s it runs`).toBeGreaterThan(lengths[i] - 0.2);
+    expect(took, `line ${i + 1} was waited on for ${took.toFixed(2)} s, and runs ${lengths[i].toFixed(2)} s`).toBeLessThan(lengths[i] + 2.5);
+  }
+});
