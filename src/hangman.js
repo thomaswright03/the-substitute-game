@@ -27,6 +27,7 @@ import { currentLanguage, lookup, t } from './strings.js';
 import { emit } from './bus.js';
 import { maskRude } from './mask.js';
 import { PARTS, checkWord, guess, newHangman, pickLetter, shown } from './gallows.js';
+import { guessSlots } from './clips.js';
 import { HIT_SPAN, classReaction } from './reactions.js';
 import { burstConfetti, confettiNow, resetConfetti, updateConfetti } from './confetti.js';
 
@@ -305,7 +306,11 @@ export function callOn(id) {
   pushLog(t('log.hangmanCalled', { name: name(id) }));
   const noUse = lines('hangman.useless.' + id);
   const letter = noUse.length && luck() >= 1 - USELESS ? null : pickLetter(game, currentLanguage(), luck);
-  studentSaysText(id, letter ? oneOf(lines('hangman.guess')).replace('{letter}', letter) : oneOf(noUse));
+  if (letter) {
+    // (said from their own recordings when they have them: what comes before the letter, and the letter)
+    const guesses = lines('hangman.guess'), which = Math.min(guesses.length - 1, Math.floor(luck() * guesses.length));
+    studentSaysText(id, (guesses[which] || '{letter}').replace('{letter}', letter), { slots: guessSlots(which, letter) });
+  } else studentSaysText(id, oneOf(noUse));
   state.said = { id, letter, in: THINKS };
   emit('rulesChanged');
   return true;

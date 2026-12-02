@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import {
   CLIP_EXTENSIONS, GUNMAN_VOICE, MAX_CLIP_BYTES, PRINCIPAL_VOICE, PROTESTER_VOICES, SITUATIONS, TEACHER_VOICE, VISITOR_VOICES, WHOLE_CLASS, clipKey, findClip, gunmanLines,
-  lineCatalogue, loadManifest, ownClip, protesterLines, recordedCount, removeAllClips, removeClip, saveClip, signAloud, slotOf, visitorLines, visitorSlot,
+  guessSlots, lineCatalogue, loadManifest, ownClip, protesterLines, recordedCount, removeAllClips, removeClip, saveClip, signAloud, slotOf, visitorLines, visitorSlot,
 } from '../../src/clips.js';
 import { STUDENTS } from '../../src/data.js';
 import { ENGLISH, setLanguage } from '../../src/strings.js';
@@ -44,6 +44,26 @@ describe('line slots', () => {
   test('the whole class has the lines of every way of acting up', () => {
     const slots = lineCatalogue(WHOLE_CLASS).flatMap((g) => g.lines.map((l) => l.slot));
     for (const type of new Set(STUDENTS.map((s) => s.type))) assert.ok(slots.includes('active.' + type + '.1'), type);
+  });
+
+  test('a guess at hangman is recorded in two parts: what comes before the letter, and each letter of the alphabet', () => {
+    const groups = lineCatalogue('gabeIches');
+    const leads = groups.find((g) => g.situation === 'guessLead'), letters = groups.find((g) => g.situation === 'letter');
+    // ('{letter}!' has nothing before its letter, and so no lead-in to record)
+    assert.deepEqual(leads?.lines.map((l) => [l.slot, l.text]), [['guessLead.0', 'Is there a letter'], ['guessLead.2', 'I’ll say'], ['guessLead.3', 'Um…']]);
+    assert.equal(letters?.lines.length, 26);
+    assert.deepEqual(letters?.lines.slice(0, 3).map((l) => [l.slot, l.text]), [['letter.A', 'A'], ['letter.B', 'B'], ['letter.C', 'C']]);
+    assert.equal(letters?.lines.at(-1)?.slot, 'letter.Z');
+    // which of them say a given guess, in order
+    assert.deepEqual(guessSlots(0, 'E'), ['guessLead.0', 'letter.E']);
+    assert.deepEqual(guessSlots(1, 'Q'), ['letter.Q']);
+    assert.deepEqual(guessSlots(3, 'T'), ['guessLead.3', 'letter.T']);
+    // (in the other languages the lead-ins are cut from their own guesses)
+    setLanguage('es');
+    assert.deepEqual(lineCatalogue('gabeIches').find((g) => g.situation === 'guessLead')?.lines.map((l) => l.text), ['¿Hay alguna', 'Yo digo la', 'Eh… ¿la']);
+    setLanguage('fr');
+    assert.deepEqual(lineCatalogue('gabeIches').find((g) => g.situation === 'guessLead')?.lines.map((l) => l.text), ['Est-ce qu’il y a un', 'Je dis', 'Euh…']);
+    setLanguage('en');
   });
 
   test('each punishment has lines that answer it in particular, at new slots after the ones already recorded', () => {
@@ -140,7 +160,7 @@ describe('which recording a line uses', () => {
   test('the count says how many of a student’s own lines are recorded', () => {
     const { own } = recordedCount('en', 'steve');
     const total = recordedCount('en', 'benDover').total;
-    assert.equal(total, 81);
+    assert.equal(total, 110);
     assert.equal(recordedCount('en', 'dixieNormous').total, total + 3, 'the note-passer also has the lines for her note being read');
     assert.equal(recordedCount('en', 'steve').total, total + 1, 'and Steve has his word to the class pet');
     assert.ok(own >= 1);

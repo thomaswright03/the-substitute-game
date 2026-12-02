@@ -96,6 +96,8 @@ const MOOD = {
   nearlyLost: 'panicking',
   tripleT: 'scared',
   pet: 'delighted',
+  guessLead: 'hopeful',
+  letter: 'hopeful',
   call: 'questioning',
   shout: 'stern',
   verdict: 'contemptuous',

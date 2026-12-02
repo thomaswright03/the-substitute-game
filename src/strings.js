@@ -826,6 +826,8 @@ const EN = {
       zapFear: 'As the storm gathers over them',
       nearlyLost: 'About to lose it',
       pet: 'Going up to the class pet (Steve)',
+      guessLead: 'At hangman, before the letter',
+      letter: 'At hangman, the letter',
       tripleT: 'When Triple T is at the door',
       gas: 'When the buffet disagrees with them',
       gasNear: 'When it disagrees with the student next to them',

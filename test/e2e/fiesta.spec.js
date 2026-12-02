@@ -1,10 +1,14 @@
 import { test, expect } from '@playwright/test';
-import { activate, fakeSpeech, freezeRandomness, hooks, openGame, startRound } from './helpers.js';
+import { activate, fakeSpeech, freezeRandomness, hooks, noShippedVoices, openGame, startRound } from './helpers.js';
 
 // Line 2 of the phone (src/fiesta.js): "Order food". A mariachi band, three caterers with a
 // buffet, and a man with a sombrero for every head in the room.
 
 async function begin(page) {
+  // (these tests wind the visit on by its own clock, which a recording would not keep up with:
+  // each of their lines waits for the one before it to be said, and a recording is said in real
+  // time. The test at the foot of the file plays the recordings, at their own pace)
+  await noShippedVoices(page);
   await fakeSpeech(page);
   await openGame(page);
   await startRound(page);

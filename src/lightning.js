@@ -613,6 +613,7 @@ export function warmLightning() {
   drawSky(0, 0, []);
   s.light.intensity = 0;
   s.light.shadow.needsUpdate = true;
+  s.shadows++;
   const smoke = new THREE.Mesh(puffGeo, smokeMat);
   smoke.scale.setScalar(1e-5);
   smoke.frustumCulled = false;

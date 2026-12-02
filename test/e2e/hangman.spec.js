@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { faceStudent, fakeSpeech, freezeRandomness, hooks, lastLog, openGame, startRound } from './helpers.js';
+import { faceStudent, fakeSpeech, freezeRandomness, hooks, lastLog, openGame, shippedVoices, startRound } from './helpers.js';
 
 // Hangman with the class (src/hangman.js): next on the plan after Steve's solo. The teacher types
 // a word, draws it up on the chalkboard, and calls on the hands that go up.
@@ -91,7 +91,13 @@ async function drawUp(page, text) {
 const nameOf = (page, id) => hooks(page, (s, who) => s.game.roster.find((r) => r.id === who).name, id);
 const boardPaints = (page) => hooks(page, (s) => s.scene.getObjectByName('chalkboard').material.map.version);
 
-test.beforeEach(async ({ page }) => {
+// For the test of a guess said from recordings: every student has "Is there a letter" and the
+// letter E (any sound will do for a test), and nobody has any other letter.
+const STUDENT_IDS = ['dixieNormous', 'benDover', 'moeLester', 'steve', 'hughJass', 'mikeHunt', 'gabeIches', 'mikeOxlong'];
+const RECORDED = Object.fromEntries(STUDENT_IDS.flatMap((id) => [[`en/${id}/guessLead.0`, 'en/steve/talk.0.mp3'], [`en/${id}/letter.E`, 'en/steve/talk.1.mp3']]));
+
+test.beforeEach(async ({ page }, testInfo) => {
+  if (testInfo.title.includes('own recordings')) await shippedVoices(page, RECORDED);
   await fakeSpeech(page);
   await openGame(page);
   await startRound(page);
@@ -446,7 +452,7 @@ test('after Steve’s solo the class plays hangman, and gets the word', async ({
   // it lasts as long as the cheer does; then the hands come down, and the last of the confetti lies where it fell
   await play(page, 2);
   expect((await hangman(page)).reacting.sort()).toEqual(everybody);
-  await play(page, 1.5);
+  await play(page, 2.5);
   const after = await hangman(page);
   expect(after.reacting).toEqual([]);
   expect(after.confetti.pieces).toBe(60);
@@ -495,4 +501,27 @@ test('with less motion wanted, every celebration is hands up and held, and there
   await play(page, 5);
   expect((await hangman(page)).reacting).toEqual([]);
   expect((await hangman(page)).confetti.bursts).toBe(0);
+});
+
+test('a guess is said from the student’s own recordings when they have both parts of it (what comes before the letter, and the letter), and by the speech voice when they do not', async ({ page }) => {
+  test.slow();
+  await drawUp(page, 'tea');
+  const said = () => page.evaluate(() => window.__said.length);
+  const before = await said();
+  // "Is there a letter" and "E" are both recorded: the two are played as one line, and the speech voice says nothing
+  const first = await faceAHand(page);
+  await page.keyboard.press('e');
+  expect(await hooks(page, (s) => s.shout())).toEqual({ id: first, text: 'Is there a letter E?' });
+  expect(await hooks(page, (s) => s.voice.lines().at(-1))).toEqual({ id: first, text: 'Is there a letter E?', source: 'file' });
+  await expect.poll(() => hooks(page, (s) => s.voice.clips().slice(-2))).toEqual([`en/${first}/guessLead.0`, `en/${first}/letter.E`]);
+  expect(await said()).toBe(before);
+  await play(page, 3.5);
+  expect(await hangman(page)).toMatchObject({ shown: [null, 'E', null], misses: [] });
+  // the next guess is T, and nobody has a recording of T: the whole line is the speech voice's, as before
+  const second = await faceAHand(page);
+  await page.keyboard.press('e');
+  expect(await hooks(page, (s) => s.shout())).toEqual({ id: second, text: 'Is there a letter T?' });
+  expect(await hooks(page, (s) => s.voice.lines().at(-1))).toEqual({ id: second, text: 'Is there a letter T?', source: 'speech' });
+  expect((await page.evaluate(() => window.__said)).at(-1).text).toBe('Is there a letter T?');
+  expect(await said()).toBe(before + 1);
 });

@@ -46,7 +46,7 @@ export const PET_FRIEND = 'steve';
 
 export const SITUATIONS = [
   'active', 'warn', 'calm', 'talk', 'detention', 'principal', 'zapFear', 'zap', 'read', 'slap', 'pelt', 'caught', 'hit',
-  'called', 'shouted', 'wrongStudent', 'nearlyLost', 'tripleT', 'pet', 'gas', 'gasNear', 'rollcall',
+  'called', 'shouted', 'wrongStudent', 'nearlyLost', 'tripleT', 'pet', 'gas', 'gasNear', 'guessLead', 'letter', 'rollcall',
 ];
 
 /**
@@ -106,6 +106,30 @@ export function clipKey(language, who, slot) {
   return language + '/' + who + '/' + slot;
 }
 
+/** The letters a guess at hangman can be: the same twenty-six in every language (an accent is not guessed: gallows.js). */
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+/** What each of the game's guesses at hangman says before its letter, in the current language ('' for one that says nothing first). @returns {string[]} */
+function guessLeads() {
+  const list = lookup('hangman.guess');
+  return (Array.isArray(list) ? list : []).map((text) => {
+    const lead = typeof text === 'string' ? text.split('{letter}')[0].trim() : '';
+    // (an opening mark by itself, as Spanish has, is nothing to say)
+    return /\p{L}/u.test(lead) ? lead : '';
+  });
+}
+
+/**
+ * The recordings that make up one guess at hangman, in the order they are said: the lead-in of
+ * that guess, if it has one, and the letter.
+ * @param {number} guess which of the game's guesses ('hangman.guess')
+ * @param {string} letter
+ * @returns {string[]} their slots
+ */
+export function guessSlots(guess, letter) {
+  return [...(guessLeads()[guess] ? ['guessLead.' + guess] : []), 'letter.' + letter];
+}
+
 /**
  * The slot name of a line from where it was drawn: 'shout.talk' line 1 is 'talk.1', and
  * 'shout.active.phone' line 0 is 'active.phone.0'. Roll-call answers are 'rollcall.N'.
@@ -128,6 +152,14 @@ function listKey(situation, behaviour) {
  * @returns {LineInfo[]}
  */
 function linesOf(situation, behaviour) {
+  // a guess at hangman is two recordings said as one (voice.js): what comes before the letter,
+  // and the letter. The first are cut from the game's own guesses ('guessLead.0' is the lead-in
+  // of the first of them: a guess that is the letter and nothing else has none); the second are
+  // the alphabet ('letter.E')
+  if (situation === 'guessLead') {
+    return guessLeads().flatMap((text, index) => (text ? [{ slot: 'guessLead.' + index, situation, behaviour, index, text }] : []));
+  }
+  if (situation === 'letter') return [...ALPHABET].map((text, index) => ({ slot: 'letter.' + text, situation, behaviour, index, text }));
   const list = lookup(listKey(situation, behaviour));
   if (!Array.isArray(list)) return [];
   const base = situation === 'active' ? 'active.' + behaviour : situation;

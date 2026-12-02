@@ -9,7 +9,7 @@ import { project, world } from './world.js';
 import { characterData } from './characters.js';
 import { freeArea, placeBubble } from './rollcall.js';
 import { play } from './audio.js';
-import { speak, speaking, voicePitch } from './voice.js';
+import { speak, speakJoined, speaking, voicePitch } from './voice.js';
 import { slotOf, visitorSlot } from './clips.js';
 
 const SHOUT_SECONDS = 3.5; // of play
@@ -162,13 +162,16 @@ export function studentSays(id, key, line, { priority = 3, yell = false } = {}) 
  * teacher's desk), in a bubble over their head and in the placeholder voice.
  * @param {string} id
  * @param {string} text
- * @param {{silent?: boolean}} [options] `silent`: shown, not said (a pause for thought)
+ * @param {{silent?: boolean, slots?: string[]}} [options] `silent`: shown, not said (a pause for
+ *   thought); `slots`: the recordings that say it between them, in order, if the student has them all
  */
-export function studentSaysText(id, text, { silent = false } = {}) {
+export function studentSaysText(id, text, { silent = false, slots } = {}) {
   if (!text || !world.students[id]) return;
   shout = { id, key: '', line: 0, text, at: S.game.elapsed, priority: 3 };
   writeShout(shout);
-  if (!silent) speak(id, text, { priority: 3, from: world.students[id].position });
+  if (silent) return;
+  const from = world.students[id].position;
+  if (!(slots && speakJoined(id, text, slots, { priority: 3, from }))) speak(id, text, { priority: 3, from });
 }
 
 /**

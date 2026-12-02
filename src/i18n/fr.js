@@ -789,6 +789,8 @@ export default {
       zapFear: 'Quand l’orage se forme au-dessus d’eux',
       nearlyLost: 'Sur le point d’exploser',
       pet: 'En allant voir la mascotte de la classe (Steve)',
+      guessLead: 'Au pendu, avant la lettre',
+      letter: 'Au pendu, la lettre',
       tripleT: 'Quand Triple T est à la porte',
       gas: 'Quand le buffet ne passe pas',
       gasNear: 'Quand il ne passe pas chez le voisin',

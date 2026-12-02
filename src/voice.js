@@ -9,6 +9,7 @@ import { STUDENTS } from './data.js';
 import { audioPrefs, audioStarted, decodeAudio, heard, onAudioPrefsChange, playBuffer } from './audio.js';
 import { GUNMAN_VOICE, PROTESTER_VOICES, clipData, findClip, onClipsChange } from './clips.js';
 import { currentLanguage } from './strings.js';
+import { splice } from './splice.js';
 
 /**
  * How a student sounds: the speech voice's pitch (0 to 2, 1 normal) and speed (1 normal), and
@@ -209,11 +210,12 @@ function speakAloud(id, text, priority, yell, from) {
  * @param {string} id
  * @param {string} text
  * @param {import('./clips.js').Clip} clip
- * @param {{priority: number, yell: boolean, from: import('./audio.js').Place | null, ui: boolean, gain?: number, instead?: (() => unknown) | null}} how
+ * @param {{priority: number, yell: boolean, from: import('./audio.js').Place | null, ui: boolean, gain?: number, instead?: (() => unknown) | null, parts?: import('./clips.js').Clip[]}} how
  *   (`gain`: how much louder than it was recorded; `instead`: what says the line when the file
- *   can't be read, if not the student's placeholder voice)
+ *   can't be read, if not the student's placeholder voice; `parts`: the line is several
+ *   recordings said as one, these, in this order)
  */
-function playRecording(id, text, clip, { priority, yell, from, ui, gain = 1, instead = null }) {
+function playRecording(id, text, clip, { priority, yell, from, ui, gain = 1, instead = null, parts }) {
   let ended = false;
   /** @type {AudioBufferSourceNode | null} */
   let source = null;
@@ -232,7 +234,7 @@ function playRecording(id, text, clip, { priority, yell, from, ui, gain = 1, ins
   };
   stopCurrent();
   current = line;
-  bufferFor(clip).then((buffer) => {
+  (parts ? joined(parts) : bufferFor(clip)).then((buffer) => {
     if ((current !== line && parked !== line) || ended) return;
     const forget = () => {
       if (current === line) current = null;
@@ -249,10 +251,52 @@ function playRecording(id, text, clip, { priority, yell, from, ui, gain = 1, ins
     if (held && !ui) { ended = true; forget(); return; }
     source = playBuffer(buffer, { from, who: id, ui, gain, onEnd: () => { ended = true; forget(); } });
     if (!source) { ended = true; forget(); return; }
-    playedClips.push(clip.key);
-    if (playedClips.length > 50) playedClips.shift();
+    for (const part of parts || [clip]) playedClips.push(part.key);
+    while (playedClips.length > 50) playedClips.shift();
   });
   return true;
+}
+
+/**
+ * Several recordings as one, ready to play: the silence taken off where they join (splice.js).
+ * Null if any of them can't be read.
+ * @param {import('./clips.js').Clip[]} parts
+ */
+function joined(parts) {
+  return Promise.all(parts.map(bufferFor)).then((buffers) => {
+    const all = /** @type {AudioBuffer[]} */ (buffers.filter(Boolean));
+    if (all.length !== parts.length) return null;
+    // (a voice is one channel; and decoded here, they are all at the one rate)
+    const rate = all[0].sampleRate;
+    const samples = splice(all.map((buffer) => buffer.getChannelData(0)), rate);
+    const whole = new AudioBuffer({ length: Math.max(1, samples.length), numberOfChannels: 1, sampleRate: rate });
+    whole.getChannelData(0).set(samples);
+    return whole;
+  }).catch(() => null);
+}
+
+/**
+ * Says a line that is several recordings said as one: a guess at hangman, which is what comes
+ * before the letter and then the letter (`slots`, in order: clips.js). Only if the student has
+ * a recording of every one of them: if not it says nothing and returns false, and the line is
+ * said whole some other way.
+ * @param {string} id the student
+ * @param {string} text the line as it reads
+ * @param {string[]} slots
+ * @param {{priority?: number, from?: import('./audio.js').Place | null}} [options]
+ */
+export function speakJoined(id, text, slots, { priority = 1, from = null } = {}) {
+  if (!text || !slots.length || !audioStarted() || held) return false;
+  const prefs = audioPrefs();
+  if (prefs.muted || !prefs.voices || prefs.volume <= 0) return false;
+  const found = slots.map((slot) => findClip(currentLanguage(), id, slot));
+  if (found.some((clip) => !clip)) return false;
+  const clips = /** @type {import('./clips.js').Clip[]} */ (found);
+  if (current && current.priority > priority && current.playing()) return false;
+  spokenLines.push({ id, text, source: clips[0].source });
+  if (spokenLines.length > 50) spokenLines.shift();
+  noteSaid(text);
+  return playRecording(id, text, clips[0], { priority, yell: false, from, ui: false, parts: clips });
 }
 
 /**

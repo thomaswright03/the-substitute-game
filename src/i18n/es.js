@@ -789,6 +789,8 @@ export default {
       zapFear: 'Cuando la tormenta se forma sobre ellos',
       nearlyLost: 'A punto de explotar',
       pet: 'Al acercarse a la mascota de la clase (Steve)',
+      guessLead: 'En el ahorcado, antes de la letra',
+      letter: 'En el ahorcado, la letra',
       tripleT: 'Cuando Triple T está en la puerta',
       gas: 'Cuando el bufé les sienta mal',
       gasNear: 'Cuando le sienta mal al de al lado',
