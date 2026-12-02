@@ -928,6 +928,7 @@ const EN = {
     tripleTLeaving: 'Triple T lowers the bat. He has seen enough of this class.',
     tripleTGone: 'He is gone, and the lights come back. Whoever he was near is not going to sit still now.',
     petFed: 'The class pet swallows {item} in one gulp. It is a little bigger.',
+    petAnything: 'He’s so hungry, I bet he’d eat anything.',
     petCracked: 'The class pet swallows {item}. It fills its tank now, and the glass has cracked.',
     petLoose: 'One feed too many: {item}. The tank bursts. The class pet is loose, and it is still hungry.',
     petAte: 'The class pet swallows {name} whole. It is bigger.',

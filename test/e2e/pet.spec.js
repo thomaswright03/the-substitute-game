@@ -101,6 +101,8 @@ test('the class pet is in its tank; fed by hand or by a throw it grows, the glas
   expect(once).toMatchObject({ stage: 'tank', fed: 1, glass: 'whole', feeding: 0 });
   expect(once.radius).toBeGreaterThan(first.radius + 0.02);
   await expect(page.locator('#log')).toContainText('The class pet swallows an apple in one gulp. It is a little bigger.');
+  // the first feed of the period says what else might go down
+  await expect(page.locator('#log div').last()).toHaveText('He’s so hungry, I bet he’d eat anything.');
   // its bite, from where it is: and a small one, for a small thing
   expect(await cues(page)).toContain('petBite');
   expect(once.bites).toBe(1);
@@ -127,6 +129,8 @@ test('the class pet is in its tank; fed by hand or by a throw it grows, the glas
   expect(await pet(page)).toMatchObject({ stage: 'tank', fed: 2, count: 2, stash: [], floor: [], flying: [], lying: [] });
   await expect(page.locator('#log')).toContainText('The class pet swallows a book in one gulp.');
   await expect(page.locator('#log')).not.toContainText('You throw a book');
+  // (said once: the second feed does not say it again)
+  await expect(page.locator('#log div', { hasText: 'I bet he’d eat anything' })).toHaveCount(1);
 
   // the feed before the last: it fills the tank, and the glass cracks
   for (const item of ['mug', 'ruler']) {

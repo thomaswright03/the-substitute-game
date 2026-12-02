@@ -891,6 +891,7 @@ export default {
     tripleTLeaving: 'Triple T baisse sa batte. Il en a assez vu, de cette classe.',
     tripleTGone: 'Il est parti, et la lumière revient. Ceux qu’il a frôlés ne vont pas rester en place.',
     petFed: 'La mascotte de la classe avale {item} d’une bouchée. Elle a un peu grossi.',
+    petAnything: 'Elle a tellement faim, je parie qu’elle mangerait n’importe quoi.',
     petCracked: 'La mascotte de la classe avale {item}. Elle remplit son terrarium, et la vitre s’est fêlée.',
     petLoose: 'Une bouchée de trop : {item}. Le terrarium éclate. La mascotte de la classe est en liberté, et elle a toujours faim.',
     petAte: 'La mascotte de la classe avale {name} tout rond. Elle a grossi.',

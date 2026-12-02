@@ -891,6 +891,7 @@ export default {
     tripleTLeaving: 'Triple T baja el bate. Ya ha visto bastante de esta clase.',
     tripleTGone: 'Se ha ido, y vuelven las luces. Los que tuvo cerca no van a quedarse quietos.',
     petFed: 'La mascota de la clase se traga {item} de un bocado. Está un poco más grande.',
+    petAnything: 'Tiene tanta hambre que seguro que se come cualquier cosa.',
     petCracked: 'La mascota de la clase se traga {item}. Ya llena su terrario, y el cristal se ha agrietado.',
     petLoose: 'Un bocado de más: {item}. El terrario revienta. La mascota de la clase anda suelta, y sigue con hambre.',
     petAte: 'La mascota de la clase se traga a {name} de un bocado. Está más grande.',

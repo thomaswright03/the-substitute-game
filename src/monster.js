@@ -381,6 +381,8 @@ function swallowed(fed) {
     restartAnimation(el.stage, 'hit');
     pushLog(t('log.petLoose', { item }));
   }
+  // the first thing it is given, each period: a word to the wise (it is not only apples it eats)
+  if (fed.fed === 1 && fed.state !== 'loose') pushLog(t('log.petAnything'));
 }
 
 /** @param {number} dt */
