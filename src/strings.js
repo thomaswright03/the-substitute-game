@@ -930,6 +930,8 @@ const EN = {
     tripleTBonk: 'TUNG! Triple T flattens {name}.',
     tripleTMiss: '{name} ducks round Triple T. The bat finds nothing.',
     tripleTLeaving: 'Triple T lowers the bat. He has seen enough of this class.',
+    tripleTNamed: 'You said his name. He is not leaving now.',
+    tripleTNoPause: 'There is no pausing this, and no starting again. He heard his name.',
     tripleTGone: 'He is gone, and the lights come back. Whoever he was near is not going to sit still now.',
     petFed: 'The class pet swallows {item} in one gulp. It is a little bigger.',
     petAnything: 'He’s so hungry, I bet he’d eat anything.',

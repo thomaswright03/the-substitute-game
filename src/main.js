@@ -30,7 +30,7 @@ import { updateHandsOn, updateProjectile } from './effects.js';
 import { stepWarmup, updateLightning, warmLightning } from './lightning.js';
 import { buildHands, updateHands } from './hands.js';
 import { updateRegister } from './register.js';
-import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
+import { setupTripleT, tripleTCamera, tripleTHolds, updateTripleT } from './triplet.js';
 import { updateGetaways } from './getaway.js';
 import { buildClassPet, updatePet } from './monster.js';
 import { din, lettingIn, openWindows, updateCrowd } from './crowd.js';
@@ -134,6 +134,9 @@ function step(now) {
   if (S.running && !frozen()) {
     // the rules advance by real elapsed time, so the period lasts the same on any machine
     R.tick(S.game, realDt, { unseen: unseenStudents(), watched: watchedStudent(), open: lettingIn(), din: din() });
+  } else if (!S.paused && tripleTHolds()) {
+    // (Triple T, named, holds the class but not the clock: the period runs out under him)
+    R.runClock(S.game, realDt);
   }
   drainEvents();
   updatePrincipal(Math.min(realDt, CUTSCENE_MAX_DT));

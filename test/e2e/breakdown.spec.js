@@ -175,6 +175,8 @@ test('the visitors are counted as they arrive, and the count starts again with t
   await freezeRandomness(page);
   expect(await hooks(page, (s) => s.game.tally)).toMatchObject({ tripleT: 0, aliens: 0 });
   await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  // (the period's clock runs under his visit now: the bell is kept well out of this test's way)
+  await hooks(page, (s) => { s.game.tuning.period = 1e6; });
   await page.evaluate(() => window.__mic.say('triple tea is in the house'));
   expect(await hooks(page, (s) => s.tripleT().act)).toBe('knock');
   expect(await hooks(page, (s) => s.game.tally)).toMatchObject({ tripleT: 1, aliens: 0 });

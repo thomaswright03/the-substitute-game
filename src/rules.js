@@ -633,13 +633,34 @@ export function tick(game, dt, view = {}) {
 
   game.maxChaos = Math.max(game.maxChaos, chaos(game));
 
-  // the bell: class is finished, and it is for the teacher to say whether they are (stayOn, endPeriod)
-  if (!game.bell && game.elapsed >= t.period) {
-    // (a day of the school week ends at its bell: there is no staying on)
-    if (game.day) return finish(game, verdict(game));
-    game.bell = 'ringing';
-    emit(game, { type: 'bell' });
+  ringBell(game);
+}
+
+// The bell: class is finished, and it is for the teacher to say whether they are (stayOn, endPeriod).
+/** @param {Game} game */
+function ringBell(game) {
+  if (game.bell || game.elapsed < game.tuning.period) return;
+  // (a day of the school week ends at its bell: there is no staying on)
+  if (game.day) {
+    finish(game, verdict(game));
+    return;
   }
+  game.bell = 'ringing';
+  emit(game, { type: 'bell' });
+}
+
+/**
+ * The clock alone. Somebody has the room who will not be kept waiting by it (Triple T, once his
+ * name has been said): the class is in no state to start anything, nothing is thrown, nobody
+ * booked turns up, but the period goes on running out, and its bell goes when it is due as it
+ * would have. (On a day of the school week that is the day over, passed or not as the rules say.)
+ * @param {Game} game
+ * @param {number} dt seconds
+ */
+export function runClock(game, dt) {
+  if (game.phase === 'over' || game.bell === 'ringing' || !(dt > 0)) return;
+  game.elapsed = game.bell ? game.elapsed + dt : Math.min(game.tuning.period, game.elapsed + dt);
+  ringBell(game);
 }
 
 // Whoever is booked for today turns up when their time comes, unsent for: at once if the phone

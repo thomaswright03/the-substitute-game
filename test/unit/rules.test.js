@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   adjacentFriend, argueReady, callName, canCall, canMisbehave, chaos, collectItem, detainedStudents, discipline, disciplineEligibility, disciplineMenu,
-  atTheDesk, dismiss, endPeriod, escalationRate, escapedStudents, freeHands, hands, help, interventions, landItem, nextName, pelt, removedStudents, report, shoutAt, slap, stayOn, summon, swapSeats, takeFromDesk, takeGun, throwItem, tick,
+  atTheDesk, dismiss, endPeriod, escalationRate, escapedStudents, freeHands, hands, help, interventions, landItem, nextName, pelt, removedStudents, report, runClock, shoutAt, slap, stayOn, summon, swapSeats, takeFromDesk, takeGun, throwItem, tick,
   timeUntilArgueReady, verdict,
 } from '../../src/rules.js';
 import { DESK_ITEMS, STUDENTS, TUNING } from '../../src/data.js';
@@ -1129,6 +1129,33 @@ describe('the bell', () => {
   function toTheBell(game) {
     for (let i = 0; i < 1e5 && !game.bell; i++) tick(game, 0.1);
   }
+
+  test('the clock alone: time passes and nothing else of the period does, and the bell goes when it is due', () => {
+    const game = newGame();
+    finishAttendance(game);
+    activateNow(game, 'steve', 20);
+    const spawn = game.spawnTimer;
+    for (let i = 0; i < 100; i++) runClock(game, 0.1);
+    assert.ok(Math.abs(game.elapsed - 10) < 1e-6);
+    assert.equal(game.students.steve.escalation, 20, 'nobody gets any worse');
+    assert.equal(game.spawnTimer, spawn, 'and nobody starts');
+    assert.equal(game.bell, null);
+    for (let i = 0; i < 1e5 && !game.bell; i++) runClock(game, 0.5);
+    assert.equal(game.bell, 'ringing');
+    assert.equal(game.elapsed, TUNING.period);
+    assert.equal(eventsOf(game, 'bell').length, 1);
+    assert.equal(game.phase, 'lesson');
+    // (rung, it waits for its answer like any other bell; and past it, it only keeps time)
+    runClock(game, 5);
+    assert.equal(game.elapsed, TUNING.period);
+    stayOn(game);
+    runClock(game, 5);
+    assert.equal(game.elapsed, TUNING.period + 5);
+    assert.equal(eventsOf(game, 'bell').length, 1);
+    endPeriod(game);
+    runClock(game, 5);
+    assert.equal(game.elapsed, TUNING.period + 5, 'a period that is over has no clock');
+  });
 
   test('when the time is up the bell rings once, the period is not over, and nothing moves until the teacher answers', () => {
     const game = newGame();

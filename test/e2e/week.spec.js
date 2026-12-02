@@ -364,6 +364,51 @@ test('Friday: everything is in the room, Triple T comes uninvited and goes again
   expect(problems.errors).toEqual([]);
 });
 
+test('Friday: on his own visit the game can be paused and he leaves; named while he is there he stays for the teacher, nothing pauses it, the clock runs, and the bell passes the day', async ({ page }) => {
+  test.setTimeout(420_000);
+  await openDay(page, 'Friday');
+  await settle(page);
+  await hooks(page, (s) => { s.fastForward(131); s.holdTime(); });
+  const frames = (ms, n = 1) => hooks(page, async (s, [each, times]) => { for (let i = 0; i < times; i++) await s.advance(each); }, [ms, n]);
+  await frames(100, 2);
+  expect(await hooks(page, (s) => s.tripleT())).toMatchObject({ act: 'knock', named: false, holds: false });
+  // he came by himself: the clock waits for him, and the game pauses like any other
+  const stopped = await hooks(page, (s) => s.game.elapsed);
+  await hooks(page, async (s) => { for (let i = 0; i < 120 && s.tripleT().act === 'knock'; i++) await s.advance(250); });
+  expect(await hooks(page, (s) => s.tripleT().act)).toBe('hunting');
+  expect(await hooks(page, (s) => s.game.elapsed)).toBe(stopped);
+  await page.keyboard.press('p');
+  await expect(page.locator('#pauseOverlay')).toBeVisible();
+  await page.keyboard.press('p');
+  await expect(page.locator('#pauseOverlay')).toBeHidden();
+
+  // his name, drummed out on the keys while he is in the room
+  await page.keyboard.type('tung');
+  expect(await hooks(page, (s) => s.tripleT())).toMatchObject({ act: 'hunting', named: true, holds: true });
+  await expect(page.locator('#log')).toContainText('You said his name. He is not leaving now.');
+  await page.keyboard.press('p');
+  await page.keyboard.press('Escape');
+  await frames(100, 2);
+  await expect(page.locator('#pauseOverlay')).toBeHidden();
+  await expect(page.locator('#log')).toContainText('There is no pausing this, and no starting again.');
+  // a quarter of a minute was all he was staying for: he is still here after it, and the clock has run
+  await frames(250, 72);
+  const later = await hooks(page, (s) => ({ v: s.tripleT(), elapsed: s.game.elapsed, phase: s.game.phase }));
+  expect(later.v).not.toBe(null);
+  expect(['hunting', 'teacher']).toContain(later.v.act);
+  expect(later.elapsed - stopped).toBeGreaterThan(15);
+  await expect(page.locator('#log')).not.toContainText('He is gone, and the lights come back.');
+
+  // the bell, before he has got to the teacher: nobody left the room, so the day is passed
+  // (without its gold star, if he laid anybody out on the way)
+  await hooks(page, (s) => { s.game.elapsed = s.game.tuning.period - 0.6; });
+  await frames(250, 4);
+  await expect(page.locator('#endOverlay')).toBeVisible();
+  await expect(page.locator('#endKicker')).toHaveText('Friday · Bell Rings · 9:50');
+  await expect(page.locator('#endTitle')).toHaveText('You Made It');
+  expect(await hooks(page, (s) => s.game.outcome)).toEqual({ won: true, reason: 'bell' });
+});
+
 test('Wednesday, Thursday and Friday are each passed at the bell, and Friday finishes the week', async ({ page }) => {
   test.setTimeout(300_000);
   await openDay(page, 'Wednesday');

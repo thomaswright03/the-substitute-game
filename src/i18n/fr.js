@@ -893,6 +893,8 @@ export default {
     tripleTBonk: 'TUNG ! Triple T aplatit {name}.',
     tripleTMiss: '{name} esquive Triple T. La batte ne trouve rien.',
     tripleTLeaving: 'Triple T baisse sa batte. Il en a assez vu, de cette classe.',
+    tripleTNamed: 'Vous avez dit son nom. Il ne part plus.',
+    tripleTNoPause: 'Pas de pause, et pas de nouveau départ. Il a entendu son nom.',
     tripleTGone: 'Il est parti, et la lumière revient. Ceux qu’il a frôlés ne vont pas rester en place.',
     petFed: 'La mascotte de la classe avale {item} d’une bouchée. Elle a un peu grossi.',
     petAnything: 'Elle a tellement faim, je parie qu’elle mangerait n’importe quoi.',

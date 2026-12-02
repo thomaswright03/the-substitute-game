@@ -169,6 +169,8 @@ test('in the corridor: the bat, a long quiet, one frightened voice, four seconds
     s.game.students.benDover.shot = true;
   });
   await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  // (the period's clock runs under his visit now: the bell is kept well out of this test's way)
+  await hooks(page, (s) => { s.game.tuning.period = 1e6; });
   await page.evaluate(() => window.__mic.say('triple tea is in the house'));
   expect(await hooks(page, (s) => s.tripleT().act)).toBe('knock');
 
@@ -232,6 +234,8 @@ test('with the pistol in hand, a student can be shot during his visit, and a rou
   await hooks(page, (s) => { s.holdTime(); s.rules.takeGun(s.game); });
   const frames = (ms, n = 1) => hooks(page, async (s, [each, times]) => { for (let i = 0; i < times; i++) await s.advance(each); }, [ms, n]);
   await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  // (the period's clock runs under his visit now: the bell is kept well out of this test's way)
+  await hooks(page, (s) => { s.game.tuning.period = 1e6; });
   await page.evaluate(() => window.__mic.say('triple tea is in the house'));
   await frames(250, 12);
 
@@ -338,6 +342,8 @@ test('during his visit things can still be thrown: off Triple T they bounce and 
   }, text);
   const pelts = () => page.locator('#log div', { hasText: 'You pelt' }).count();
   await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  // (the period's clock runs under his visit now: the bell is kept well out of this test's way)
+  await hooks(page, (s) => { s.game.tuning.period = 1e6; });
   await page.evaluate(() => window.__mic.say('triple tea is in the house'));
   await frames(250, 12);
   expect(await hooks(page, (s) => s.tripleT().act)).toBe('knock');
@@ -444,6 +450,8 @@ test('saying the words brings Triple T through the door, and nobody is left stan
   await hooks(page, (s) => s.holdTime());
 
   await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  // (the period's clock runs under his visit now: the bell is kept well out of this test's way)
+  await hooks(page, (s) => { s.game.tuning.period = 1e6; });
   await page.evaluate(() => window.__mic.say('triple tea is in the house'));
   expect(await hooks(page, (s) => s.tripleT().act)).toBe('knock');
 
@@ -531,4 +539,52 @@ test('saying the words brings Triple T through the door, and nobody is left stan
   expect(await hooks(page, (s) => s.scene.environmentIntensity)).toBe(light);
   await expect(page.locator('#stage')).not.toHaveClass(/blackout|cutscene/);
   await expect(page.locator('#hud')).toBeVisible();
+});
+
+test('once his name is said there is no pausing it and no starting again, the period’s clock runs under him, and the bell can get there first', async ({ page }) => {
+  test.slow();
+  await fakeMicrophone(page);
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await hooks(page, (s) => {
+    s.holdTime();
+    for (const id of [...s.game.attendance.remaining]) { s.game.attendance.callReadyAt = 0; s.rules.callName(s.game, id, 1); }
+  });
+  const frames = (ms, n = 1) => hooks(page, async (s, [each, times]) => { for (let i = 0; i < times; i++) await s.advance(each); }, [ms, n]);
+  await frames(100, 2);
+  // before he is thought of, the game pauses as it always has
+  await page.keyboard.press('p');
+  await expect(page.locator('#pauseOverlay')).toBeVisible();
+  await page.keyboard.press('p');
+  await expect(page.locator('#pauseOverlay')).toBeHidden();
+
+  await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  await page.evaluate(() => window.__mic.say('triple tea is in the house'));
+  expect(await hooks(page, (s) => s.tripleT())).toMatchObject({ act: 'knock', named: true, holds: true });
+  // no pause: not by its key, not by Escape, not by the window losing the player's attention
+  await page.keyboard.press('p');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await frames(100, 2);
+  await expect(page.locator('#pauseOverlay')).toBeHidden();
+  expect(await hooks(page, (s) => s.paused)).toBe(false);
+  // (said once, however often it is asked for)
+  await expect(page.locator('#log div', { hasText: 'There is no pausing this, and no starting again. He heard his name.' })).toHaveCount(1);
+  // and the period goes on running out while he is at the door
+  const before = await hooks(page, (s) => s.game.elapsed);
+  await frames(250, 12);
+  const during = await hooks(page, (s) => ({ elapsed: s.game.elapsed, act: s.tripleT().act, steve: s.game.students.steve.escalation }));
+  expect(during.act).toBe('knock');
+  expect(during.elapsed - before).toBeGreaterThan(2.5);
+  expect(during.elapsed - before).toBeLessThan(3.5);
+
+  // the bell goes before he has got to the teacher: the period is over as any period is
+  await hooks(page, (s) => { s.game.elapsed = s.game.tuning.period - 0.6; });
+  await frames(250, 4);
+  await expect(page.locator('#bellOverlay')).toBeVisible();
+  await page.locator('#bellSummaryBtn').click();
+  await expect(page.locator('#endOverlay')).toBeVisible();
+  expect(await hooks(page, (s) => s.game.outcome)).toEqual({ won: true, reason: 'bell' });
+  await expect(page.locator('#endTitle')).not.toHaveText('Triple T Was in the House');
 });

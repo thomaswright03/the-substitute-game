@@ -227,7 +227,7 @@ function handleEvent(e) {
     case 'phoneCalled': phoneRings(e.line); break;
     case 'visitArrived': visitArrives(e.line, e.booked); break;
     // (Triple T, on a day when he comes whether or not anybody says his name)
-    case 'uninvited': summonTripleT(); break;
+    case 'uninvited': summonTripleT(true); break;
     // what the buffet does to whoever ate from it (gas.js)
     case 'gas': gasFrom(e.id, e.quiet); break;
     // what the hypnotist leaves behind (hypno.js): the class under, then chickens, then itself again

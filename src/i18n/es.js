@@ -893,6 +893,8 @@ export default {
     tripleTBonk: '¡TUNG! Triple T deja a {name} en el suelo.',
     tripleTMiss: '{name} esquiva a Triple T. El bate no encuentra nada.',
     tripleTLeaving: 'Triple T baja el bate. Ya ha visto bastante de esta clase.',
+    tripleTNamed: 'Has dicho su nombre. Ya no se va.',
+    tripleTNoPause: 'Esto no se pausa, ni se vuelve a empezar. Ha oído su nombre.',
     tripleTGone: 'Se ha ido, y vuelven las luces. Los que tuvo cerca no van a quedarse quietos.',
     petFed: 'La mascota de la clase se traga {item} de un bocado. Está un poco más grande.',
     petAnything: 'Tiene tanta hambre que seguro que se come cualquier cosa.',
