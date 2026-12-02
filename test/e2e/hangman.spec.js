@@ -66,13 +66,6 @@ const heads = (page) => hooks(page, (s) => Object.fromEntries(s.game.roster.filt
   return [r.id, { y: head.y, aside: head.x - [-2.98, -0.99, 0.99, 2.98][s.game.seats[r.id].col] }];
 })));
 
-// How far apart the hands of two who are high-fiving are: the one on the left's right hand, and the other's left.
-const handsApart = (page, left, right) => hooks(page, (s, [a, b]) => {
-  const at = (id, wrist) => s.world.students[id].userData.parts.joints[wrist].matrixWorld.elements.slice(12, 15);
-  const p = at(a, 'WristR'), q = at(b, 'WristL');
-  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
-}, [left, right]);
-
 const pencilOut = (page, id) => hooks(page, (s, who) => !!s.world.students[who].getObjectByName('pencil-thrown')?.visible, id);
 const count = (poses, pose) => Object.values(poses).filter((p) => p === pose).length;
 
@@ -419,8 +412,8 @@ test('after Steve’s solo the class plays hangman, and gets the word', async ({
   const sitting = await heads(page);
   await faceAHand(page);
   await page.keyboard.press('e');
-  // the last one: when it is on the board, the whole cheer; the class is out of its seats with
-  // its arms up, jumping, and the board throws confetti
+  // the last one: when it is on the board, the whole cheer; every hand in the class is up or
+  // clapping, where they sit (nobody gets up for it), and the board throws confetti
   await play(page, 0.5);
   await expect.poll(async () => {
     await watch(page, 0.1);
@@ -434,39 +427,22 @@ test('after Steve’s solo the class plays hangman, and gets the word', async ({
   const joy = solved.reaction.poses;
   expect(solved.reaction.moment).toBe('won');
   expect(Object.keys(joy).sort()).toEqual(everybody);
-  expect(count(joy, 'highFive')).toBe(4);
-  expect(count(joy, 'jump')).toBe(4);
-  // ...a few of them high-five the neighbour beside them: their hands meet in the aisle between
+  expect(count(joy, 'handsUp') + count(joy, 'clap')).toBe(everybody.length);
+  expect(count(joy, 'handsUp')).toBeGreaterThanOrEqual(3);
+  expect(count(joy, 'clap')).toBeGreaterThanOrEqual(3);
+  // nobody is out of their seat for it, and nobody is beside it
   await watch(page, 0.8);
-  const fivers = everybody.filter((id) => joy[id] === 'highFive');
-  const seatOf = await hooks(page, (s) => ({ ...s.game.seats }));
-  let met = 0;
-  for (const id of fivers) {
-    const other = fivers.find((o) => seatOf[o].row === seatOf[id].row && seatOf[o].col === seatOf[id].col + 1);
-    if (!other) continue;
-    met++;
-    expect(await handsApart(page, id, other), `${id} and ${other}`).toBeLessThan(0.2);
-  }
-  expect(met).toBe(2);
   const upNow = await heads(page);
   for (const id of everybody) {
-    expect(upNow[id].y, id + ' is on their feet').toBeGreaterThan(sitting[id].y + 0.2);
-    expect(Math.abs(upNow[id].aside), id + ' is beside their chair').toBeGreaterThan(0.3);
+    expect(Math.abs(upNow[id].y - sitting[id].y), id + ' is sitting').toBeLessThan(0.08);
+    expect(Math.abs(upNow[id].aside - sitting[id].aside), id + ' is in their seat').toBeLessThan(0.08);
   }
   // (the tests draw the game the cheap way, and there is less of it then: 60 pieces, not 170)
   const burst = (await hangman(page)).confetti;
   expect(burst.pieces).toBe(60);
   expect(burst.flying).toBe(60);
   expect(burst.highest).toBeGreaterThan(2);
-  // (they jump: over the next half second and more, every one of them goes up and comes down)
-  const range = Object.fromEntries(everybody.map((id) => [id, { low: upNow[id].y, high: upNow[id].y }]));
-  for (let i = 0; i < 6; i++) {
-    await watch(page, 0.1);
-    const now = await heads(page);
-    for (const id of everybody) range[id] = { low: Math.min(range[id].low, now[id].y), high: Math.max(range[id].high, now[id].y) };
-  }
-  for (const id of everybody) expect(range[id].high - range[id].low, id + ' jumps').toBeGreaterThan(0.06);
-  // it lasts as long as the cheer does; then they sit back down, and the last of the confetti lies where it fell
+  // it lasts as long as the cheer does; then the hands come down, and the last of the confetti lies where it fell
   await play(page, 2);
   expect((await hangman(page)).reacting.sort()).toEqual(everybody);
   await play(page, 1.5);
@@ -486,7 +462,7 @@ test('after Steve’s solo the class plays hangman, and gets the word', async ({
   await expect(pill).toHaveText('The board is wiped clean. Back to the lesson.');
 });
 
-test('with less motion wanted, the class celebrates in its seats: hands up, nobody jumping, no confetti', async ({ page }) => {
+test('with less motion wanted, every celebration is hands up and held, and there is no confetti', async ({ page }) => {
   test.slow();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await drawUp(page, 'tea');

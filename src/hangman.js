@@ -14,7 +14,7 @@ import { ROOM, STUDENTS } from './data.js';
 import { S, frozen, name } from './session.js';
 import { guessed, has, setHands } from './rules.js';
 import { camera, flashPose } from './world.js';
-import { chalkOnBoard, seatPosition } from './scene.js';
+import { chalkOnBoard } from './scene.js';
 import { isLeaving, isRoaming } from './roam.js';
 import { onName } from './call.js';
 import { setPlanLine, soloNow } from './solo.js';
@@ -50,12 +50,11 @@ const GROAN = 1.55; // seconds the class's groan at a wrong guess lasts (the rec
 // a right letter is chalked into the word before anybody celebrates it
 const SEEN = STROKE + 0.1;
 const YAY = 1.2; // seconds of cheering a right letter gets: a piece of the cheer, and quieter
-const CHEER = 4.6; // seconds the cheer for the whole word lasts (the recording: assets/sfx/cheer.mp3), and the class is on its feet
+const CHEER = 4.6; // seconds the cheer for the whole word lasts (the recording: assets/sfx/cheer.mp3), and the class has its hands up
 // the man hanged: the groan, then (once whoever had something to say has said it) what a trombone
 // thinks of it (the recording: assets/sfx/sadTrombone.mp3), and the class is down for all of it
 const TROMBONE_IN = GROAN + 0.8;
 const TROMBONE = 4.8;
-const BESIDE = 0.45; // metres from the middle of a seat to where its owner stands to jump (characters.js)
 const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const BOARD = { x: 0, z: ROOM.frontZ };
@@ -312,12 +311,6 @@ export function callOn(id) {
   return true;
 }
 
-/** Whether the floor beside a seat is in use: the teacher is standing there. @param {import('./reactions.js').Player} p @param {number} side */
-function besideTaken(p, side) {
-  const seat = seatPosition(p);
-  return Math.hypot(camera.position.x - (seat.x + side * BESIDE), camera.position.z - seat.z) < 0.7;
-}
-
 /**
  * The class reacts to what is on the board: everybody who is playing gets a part in it
  * (reactions.js), which begins when its moment comes (see playParts).
@@ -327,7 +320,7 @@ function besideTaken(p, side) {
  */
 function classReacts(moment, span, speaker = null) {
   const players = STUDENTS.filter((s) => playing(s.id)).map((s) => ({ id: s.id, ...S.game.seats[s.id] }));
-  state.parts = classReaction(moment, players, luck, { span, still: lessMotion.matches, speaker, taken: besideTaken });
+  state.parts = classReaction(moment, players, luck, { span, still: lessMotion.matches, speaker });
   state.reaction = { moment, poses: Object.fromEntries(state.parts.map((part) => [part.id, part.pose])) };
   state.reactions[moment]++;
 }

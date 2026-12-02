@@ -50,7 +50,7 @@ classroom, a day at a time, each day opened by passing the one before.
 | **Monday** (3 min) | Steve's flute solo | A restless class, and that is all. |
 | **Tuesday** (3 min) | The phone, with lunch booked for 9:20 | More restless. The food does what it does, and while the room stinks of it everybody who is acting up gets worse faster: open a window. |
 | **Wednesday** (3 min) | Hangman, the class pet, notes read out, a student called to the desk; food can be ordered | A right letter calms the room, a wrong one winds it up, and nobody with a hand up starts anything. The class stops to watch the pet eat; one feed too many and it is out. A student at the desk cannot bolt. |
-| **Thursday** (3 min) | The protest, the pistol, lightning, the speaker (booked for 9:25) | The crowd drowns your voice, more with a window open and less with fewer of them standing. Each burst of gunfire outside jolts the class until the pistol is yours. The speaker flattens the class, and his car leaves a hole in the back wall: a way out. |
+| **Thursday** (3 min) | The protest, the pistol, lightning, the speaker (booked for 9:25) | The crowd drowns your voice, more with a window open and less with fewer of them standing. Each burst of gunfire outside jolts the class until the pistol is yours. The speaker flattens the class, and his car leaves a hole in the back wall, taped off when he has gone. |
 | **Friday** (3½ min) | All four lines of the phone, the principal and his pit, the emergency button, Triple T | Everything, with the solo and hangman both on the plan. Triple T comes at 9:32 whether or not anybody says his name, goes round the class for a quarter of a minute and leaves; whoever he was near is acting up when he goes. The emergency button ends the day, and not well. |
 
 On every day a student who bolts makes for a way out that is already open, if there is one: a
@@ -181,14 +181,14 @@ seat. Settle them, say "Steve, come on up", and sit down at your desk to watch.
 **Hangman with the class** comes after the solo (or straight after attendance, when there is no
 Steve to give one): type a word, draw it up at the chalkboard, and call on the hands that go up.
 The class takes every turn of it to heart. A right letter gets a quick cheer and a little
-celebration each (a fist pump, a bounce in the seat, a clap). When they get the word they are
-out of their seats, arms up and jumping, a few of them high-fiving the neighbour beside them,
-and the board throws confetti for as long as the cheer lasts. A wrong letter gets a groan and a
+celebration each (a fist pump, a bounce in the seat, a clap). When they get the word every
+hand in the room goes up, or claps, where they sit, and the board throws confetti for as long
+as the cheer lasts. A wrong letter gets a groan and a
 slump (a head down on the desk, a face in a hand, arms thrown up at the ceiling), and when the
 man is hanged they go down for a good deal longer, somebody throws their pencil at the desk,
 and a trombone has the last word. Students who are not playing (gone, acting up, in the timeout
-corner) take no part. On a device that asks for less motion, nobody leaves their seat and
-there is no confetti: hands go up instead.
+corner) take no part. On a device that asks for less motion there is no confetti, and
+every celebration is hands up and held.
 
 **A word at your desk.** Look at the chair behind the teacher's desk and press E to sit down.
 From the chair, say a student's name (or, without a microphone, look at a student and press Q)
