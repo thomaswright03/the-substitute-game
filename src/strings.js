@@ -611,7 +611,7 @@ const EN = {
   },
   // the school week (week.js, menu.js): the campaign, a day at a time
   week: {
-    modes: 'How to play',
+    modes: 'Game mode',
     title: 'School Week',
     free: 'Free Play',
     rule: 'Five days, one class. The moment a student gets out of the room, the day starts again.',

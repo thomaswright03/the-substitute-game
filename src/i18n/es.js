@@ -582,7 +582,7 @@ export default {
   },
   // la semana de clase (week.js, menu.js): la campaña, día a día
   week: {
-    modes: 'Cómo jugar',
+    modes: 'Modo de juego',
     title: 'Semana de clase',
     free: 'Juego libre',
     rule: 'Cinco días, una clase. En cuanto un alumno sale del aula, el día empieza de nuevo.',
