@@ -403,7 +403,7 @@ function stopLaughing(fade) {
 
 /** Attendance is done: next on the sheet is the solo. */
 export function offerSolo() {
-  if (show.stage !== 'off' || !steveAround() || !S.running) return;
+  if (show.stage !== 'off' || !steveAround() || !S.running || !R.has(S.game, 'solo')) return;
   go('offer');
 }
 

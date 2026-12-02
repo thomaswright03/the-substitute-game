@@ -25,6 +25,9 @@ export async function openGame(page, query = '?test') {
   });
   // names are called by key in the tests (a test that wants the microphone sets this back to '1')
   await page.addInitScript(() => { if (localStorage.getItem('substitute.callByVoice') === null) localStorage.setItem('substitute.callByVoice', '0'); });
+  // the menu opens on Free Play, the game with everything in it, which is what all but the
+  // tests of the school week are about (week.spec.js chooses the week itself)
+  await page.addInitScript(() => { if (localStorage.getItem('substitute.mode') === null) localStorage.setItem('substitute.mode', 'free'); });
   await page.goto('/' + query);
   await expect(page.locator('#startOverlay')).toBeVisible({ timeout: 90_000 });
 }

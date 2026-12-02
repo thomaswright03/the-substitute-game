@@ -273,7 +273,7 @@ export function buildGun() {
  */
 export function canAskForGun(at) {
   const hand = armedProtester();
-  if (gun.where !== 'outside' || !made || !hand || protesterDown(hand.index) || !S.running || frozen() || S.game.phase === 'over' || chanting() < 1) return false;
+  if (gun.where !== 'outside' || !made || !hand || protesterDown(hand.index) || !S.running || frozen() || S.game.phase === 'over' || chanting() < 1 || !R.has(S.game, 'gun')) return false;
   const his = windowNear(hand.at.z);
   return his.open && (at === undefined || at === his.index);
 }
@@ -323,7 +323,7 @@ function bulletsNow(at) {
  * @param {number} [at] the window the teacher is looking at
  */
 export function canAskForBullets(at) {
-  return bulletsNow(at) === 'reload';
+  return bulletsNow(at) === 'reload' && R.has(S.game, 'reload');
 }
 
 /**
@@ -349,6 +349,13 @@ function heSays(kind) {
 function askForBullets(at) {
   const answer = bulletsNow(at), his = hisWindow();
   if (!answer || !made || !his) return false;
+  // (on a day of the school week he does not reload it: asked aloud, he says so, and the key is not offered)
+  if (!R.has(S.game, 'reload')) {
+    if (at !== undefined) return false;
+    if (gun.hush <= 0) pushLog(t('log.gunNoReload'));
+    gun.hush = SAID_FULL;
+    return true;
+  }
   if (answer === 'full') {
     if (at !== undefined) return false;
     // (the microphone hands a sentence over more than once as it is said: he answers it once)
@@ -382,7 +389,7 @@ function askForBullets(at) {
 /** Whether he is out there with it in his hand, able to fire it: not while he is handing it over, or once he has, or once he is somebody else. */
 function hisToFire() {
   const hand = armedProtester();
-  return gun.where === 'outside' && !!made && !!hand && hand.parent.visible && !protesterDown(hand.index) && S.game.phase !== 'over';
+  return gun.where === 'outside' && !!made && !!hand && hand.parent.visible && chanting() > 0 && !protesterDown(hand.index) && S.game.phase !== 'over';
 }
 
 /** One shot into the air. @param {boolean} first whether it is the first of a burst */

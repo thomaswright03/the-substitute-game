@@ -47,6 +47,9 @@ export function openDiscipline(id) {
   notes.read.textContent = t('discipline.readNote', { bump: tu.readClassBump });
   // only a student who is passing notes has a note to read
   buttons.read.hidden = R.studentConfig(game, id)?.type !== 'notes';
+  // (and what is not done at all this period, on a day of the school week, is not offered)
+  buttons.principal.hidden = menu.principal.absent;
+  buttons.zap.hidden = menu.zap.absent;
   for (const option of R.DISCIPLINE_OPTIONS) buttons[option].disabled = !menu[option].available;
   releaseLook();
   stopHoverLook();

@@ -156,21 +156,34 @@
           <h1 id="startTitle" data-i18n="start.title">The Substitute</h1>
           <p class="lead" data-i18n="start.intro">Keep Room 204 in one piece until the bell at 9:50.</p>
         </div>
-        <ol class="steps">
-          <li data-i18n="start.step1">Check your desk for the class instructions</li>
-          <li data-i18n="start.step2">Pick up the attendance sheet and call every name on it</li>
-          <li data-i18n="start.step3">Keep the peace until the bell</li>
-        </ol>
-        <div class="difficulty" role="radiogroup" aria-labelledby="difficultyLabel">
-          <div class="difficultyHead">
-            <span class="difficultyLabel" id="difficultyLabel" data-i18n="settings.difficulty">Difficulty</span>
-            <span class="bestBadge"><span data-i18n="start.best">Best grade</span> <strong id="bestStart">—</strong></span>
+        <!-- two ways in (menu.js): the school week, a day at a time; or a period of Free Play, with everything in it -->
+        <div class="modeTabs" role="tablist" aria-label="Game mode" data-i18n-attr="aria-label:week.modes">
+          <button class="modeTab" id="modeWeek" type="button" role="tab" aria-controls="weekPane" aria-selected="false" data-mode="week" data-i18n="week.title">School Week</button>
+          <button class="modeTab" id="modeFree" type="button" role="tab" aria-controls="freePane" aria-selected="true" data-mode="free" data-i18n="week.free">Free Play</button>
+        </div>
+        <div class="modePane" id="weekPane" role="tabpanel" aria-labelledby="modeWeek" hidden>
+          <p class="weekRule" data-i18n="week.rule">Five days, one class. The moment a student gets out of the room, the day starts again.</p>
+          <div class="weekDays" id="weekDays" role="radiogroup" aria-label="Day" data-i18n-attr="aria-label:week.day"></div>
+          <p class="weekBlurb" id="weekBlurb"></p>
+        </div>
+        <div class="modePane" id="freePane" role="tabpanel" aria-labelledby="modeFree">
+          <ol class="steps">
+            <li data-i18n="start.step1">Check your desk for the class instructions</li>
+            <li data-i18n="start.step2">Pick up the attendance sheet and call every name on it</li>
+            <li data-i18n="start.step3">Keep the peace until the bell</li>
+          </ol>
+          <div class="difficulty" role="radiogroup" aria-labelledby="difficultyLabel">
+            <div class="difficultyHead">
+              <span class="difficultyLabel" id="difficultyLabel" data-i18n="settings.difficulty">Difficulty</span>
+              <span class="bestBadge"><span data-i18n="start.best">Best grade</span> <strong id="bestStart">—</strong></span>
+            </div>
+            <label><input type="radio" name="difficulty" value="relaxed"> <strong data-i18n="settings.relaxed">Relaxed</strong> <small data-i18n="settings.relaxedNote">A four-minute period and a calmer class</small></label>
+            <label><input type="radio" name="difficulty" value="standard"> <strong data-i18n="settings.standard">Standard</strong> <small data-i18n="settings.standardNote">Two minutes, and they don’t wait</small></label>
           </div>
-          <label><input type="radio" name="difficulty" value="relaxed"> <strong data-i18n="settings.relaxed">Relaxed</strong> <small data-i18n="settings.relaxedNote">A four-minute period and a calmer class</small></label>
-          <label><input type="radio" name="difficulty" value="standard"> <strong data-i18n="settings.standard">Standard</strong> <small data-i18n="settings.standardNote">Two minutes, and they don’t wait</small></label>
         </div>
         <div class="menuActions">
           <button class="btn big" id="startBtn" type="button"><span data-i18n="start.start">Start class</span> <svg class="ico solid" aria-hidden="true"><use href="#i-play"></use></svg></button>
+          <button class="btn big" id="weekStartBtn" type="button" hidden><span id="weekStartLabel"></span> <svg class="ico solid" aria-hidden="true"><use href="#i-play"></use></svg></button>
           <div class="menuLinks">
             <button class="btn secondary small" id="helpBtn" type="button" data-open="helpOverlay"><svg class="ico" aria-hidden="true"><use href="#i-book"></use></svg><span data-i18n="start.rulesTitle">How to play</span></button>
             <button class="btn secondary small" id="settingsBtn" type="button" data-open="settingsOverlay"><svg class="ico" aria-hidden="true"><use href="#i-gear"></use></svg><span data-i18n="settings.title">Settings</span></button>
@@ -312,6 +325,8 @@
             <ul id="gradeNotes"></ul>
           </div>
         </div>
+        <!-- a day of the school week, passed: its gold star, or what the star is for (round.js) -->
+        <p class="goldStar" id="endStar" hidden></p>
         <div class="stats">
           <div><span data-i18n="end.statInterventions">Interventions</span><strong id="statInterventions">0</strong></div>
           <div><span data-i18n="end.statChaos">Closest Call</span><strong id="statChaos">0%</strong></div>
@@ -339,7 +354,8 @@
         </div>
         <p class="bestLine" id="endBest"><span id="endBestLabel"></span> <strong id="endBestGrade">—</strong> <span class="newBest" id="endNewBest" data-i18n="end.newBest" hidden>New personal best!</span></p>
         <div class="btnStack panelFooter">
-          <button class="btn big" id="restartBtn" type="button"><span data-i18n="end.again">Sub again</span> <svg class="ico solid" aria-hidden="true"><use href="#i-play"></use></svg></button>
+          <button class="btn big" id="endNextBtn" type="button" hidden><span id="endNextLabel"></span> <svg class="ico solid" aria-hidden="true"><use href="#i-play"></use></svg></button>
+          <button class="btn big" id="restartBtn" type="button"><span id="restartLabel">Sub again</span> <svg class="ico solid" aria-hidden="true"><use href="#i-play"></use></svg></button>
           <button class="linkBtn" id="endMenuBtn" type="button" data-i18n="end.menu">Back to menu</button>
         </div>
       </div>

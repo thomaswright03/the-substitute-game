@@ -392,6 +392,7 @@ export function buildProtest(scene) {
     pole.position.set(FIRST_ROW - 0.55, 1.4, z);
     pole.userData.noAO = true;
     root.add(pole);
+    poles.push(pole);
   }
 
   onLanguageChange(() => {
@@ -552,7 +553,22 @@ export function armedProtester() {
 
 /** How much of the crowd is still a protest, and still chanting: 1 all of it, 0 none (crowd.js is the sound of them). */
 export function chanting() {
-  return 1 - haunting.turned / GROUPS;
+  return away ? 0 : 1 - haunting.turned / GROUPS;
+}
+
+/** @type {THREE.Object3D[]} the poles the banner hangs between */
+const poles = [];
+let away = false; // there is no protest this period: nobody is out there
+
+/**
+ * Whether there is a protest outside this period. (On the days of the school week before it
+ * starts there is none: the grass is empty, and there is nothing to hear.)
+ * @param {boolean} on
+ */
+export function holdProtest(on) {
+  away = !on;
+  for (const g of groups) g.group.visible = on;
+  for (const part of [banner, ...poles]) if (part) part.visible = on;
 }
 
 /**

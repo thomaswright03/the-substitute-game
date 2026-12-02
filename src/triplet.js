@@ -149,7 +149,8 @@ function build() {
 /** He is on his way: the words were said (or, with no microphone, his name was drummed out on the keys). */
 export function summonTripleT() {
   owed = false;
-  if (visit || !S.running || S.cutscene) return;
+  // (on the days of the school week before he is heard of, his name is only a name)
+  if (visit || !S.running || S.cutscene || !R.has(S.game, 'tripleT')) return;
   const made = build();
   made.body.position.set(ROOM.doorX, 0, ROOM.backZ + 1.2);
   made.body.rotation.y = Math.PI;
@@ -410,6 +411,7 @@ export function updateTripleT(dt) {
     if (found.down) {
       v.lit = 0.16; // (the blow is seen)
       S.floored.add(found.down);
+      R.noteLaidOut(S.game);
       flashPose(found.down, 'smacked', 1.2);
       play('batHit');
       restartAnimation(el.stage, 'hit');
