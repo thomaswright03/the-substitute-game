@@ -45,8 +45,14 @@ test('Steve is called up, plays, is laughed at, pelted with tomatoes and told wh
   expect(await hooks(page, (s) => s.solo().stage)).toBe('coming');
   await hooks(page, (s) => s.lookAt(-3.15, 0.8, -5.47, -1.9, -5.3));
   await expect.poll(() => hooks(page, (s) => s.context()?.kind)).toBe('chair');
+  // (the test turns the clock for this part: he does not start the moment the chair is sat in)
+  await hooks(page, (s) => s.holdTime());
   await page.keyboard.press('e');
-  await expect.poll(() => hooks(page, (s) => s.solo().stage)).toBe('play');
+  await expect.poll(() => hooks(page, (s) => s.desk().seated)).toBe(true);
+  // a second and a half of silence first
+  expect((await hooks(page, (s) => s.runSolo('play', 1.3))).stage).toBe('coming');
+  expect(await hooks(page, (s) => s.audio.cues())).not.toContain('flute');
+  expect((await hooks(page, (s) => s.runSolo('play', 0.3))).stage).toBe('play');
   expect(await hooks(page, (s) => s.audio.cues())).toContain('flute');
   await expect(page.locator('#showPill')).toBeHidden();
 
@@ -87,8 +93,8 @@ test('Steve is called up, plays, is laughed at, pelted with tomatoes and told wh
   const after = await until('verdict');
   // ...and at the verdict it has all stopped together
   expect((await bed()).over).toBe(true);
-  expect(after.thrown).toBeGreaterThan(40);
-  expect(after.hits).toBeGreaterThan(25);
+  expect(after.thrown).toBeGreaterThan(35);
+  expect(after.hits).toBeGreaterThan(22);
   // every one that hit him left its mark on him, and the ones that missed are on the floor;
   // he stood there with his arms up the whole time
   expect(after.marks).toBeGreaterThan(20);
@@ -175,8 +181,8 @@ test('with nobody left in the room nobody laughs: the principal does all the thr
   expect(burst.stage).toBe('pelt');
   expect(burst.thrown).toBeGreaterThan(25);
   const after = await until('verdict');
-  expect(after.thrown).toBeGreaterThan(60);
-  expect(after.hits).toBeGreaterThan(35);
+  expect(after.thrown).toBeGreaterThan(45);
+  expect(after.hits).toBeGreaterThan(28);
   // the same marks, on him and on the floor, and his arms up in the same failed block
   expect(after.marks).toBeGreaterThan(20);
   expect(after.floor).toBeGreaterThan(3);

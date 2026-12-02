@@ -36,9 +36,11 @@ import { emit } from './bus.js';
 
 const WHO = 'steve';
 /** Seconds each part of it lasts (the walks take as long as they take). */
-const SECONDS = { play: 8, hush: 5, laugh: 6, pelt: 18, verdict: 3.6 };
+const SECONDS = { play: 8, hush: 5, laugh: 6, pelt: 13.5, verdict: 3.6 };
+// The teacher is in their chair and he is at the front: this much silence, and then he plays.
+const BREATH = 1.5;
 // with nobody else in the room, the principal on his own: a shorter burst, and a great deal faster
-const ALONE = { pelt: 7, every: 0.085, perFrame: 4 };
+const ALONE = { pelt: 5.25, every: 0.085, perFrame: 4 };
 const BETWEEN_ROWS = (ROOM.rowsZ[0] + 0.65 + ROOM.rowsZ[1] - 0.36) / 2;
 const DOOR = { x: ROOM.doorX, z: ROOM.backZ - 0.3 };
 const DESKS = { x: 0, z: (ROOM.rowsZ[0] + ROOM.rowsZ[1]) / 2 };
@@ -75,6 +77,7 @@ const show = {
   stage: 'off',
   t: 0, // seconds into this stage
   clock: 0, // seconds into the show
+  quiet: 0, // seconds the teacher has been in their chair with him waiting at the front, before he starts
   /** @type {{x: number, z: number}[]} the principal's path */
   path: [],
   /** @type {Map<string, number>} when each thrower throws next (seconds into the pelting), by id ('principal' for him) */
@@ -339,6 +342,7 @@ function flyTomatoes(dt) {
 function go(stage) {
   show.stage = stage;
   show.t = 0;
+  show.quiet = 0;
   emit('rulesChanged');
 }
 
@@ -516,7 +520,9 @@ export function updateSolo(dt) {
   }
   if (stage === 'offer') return;
   if (stage === 'coming') {
-    if (reachedStage(WHO) && player.seated) begin();
+    // (he does not start the moment the chair is sat in: a breath of quiet first)
+    show.quiet = reachedStage(WHO) && player.seated ? show.quiet + (S.paused ? 0 : dt) : 0;
+    if (show.quiet >= BREATH) begin();
     return;
   }
   if (S.paused) return;
@@ -643,9 +649,9 @@ function peltSeconds() {
   return show.alone ? ALONE.pelt : SECONDS.pelt;
 }
 
-// The eighteen seconds: everybody throws, as fast as they can get them out of the bag. (Or the
-// seven, when there is nobody but the principal to throw: one after another without a breath
-// between them, like a machine gun.)
+// The thirteen and a half seconds: everybody throws, as fast as they can get them out of the bag.
+// (Or the five and a bit, when there is nobody but the principal to throw: one after another
+// without a breath between them, like a machine gun.)
 /** @param {number} dt @param {THREE.Object3D} p the principal */
 function pelt(dt, p) {
   const g = world.students[WHO];
@@ -817,7 +823,7 @@ export function resetSolo() {
   stopLaughing();
   cleanUp();
   show.stage = 'off';
-  show.t = show.clock = 0;
+  show.t = show.clock = show.quiet = 0;
   show.path = [];
   show.next.clear();
   show.arms.clear();
