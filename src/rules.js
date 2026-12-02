@@ -1811,8 +1811,8 @@ export function eatStudent(game, id) {
 export function guessed(game, right) {
   if (game.phase === 'over') return;
   const t = game.tuning;
-  if (right) shame(game, t.hangmanRight);
-  else if (t.hangmanWrong > 0) bumpOthers(game, '', t.hangmanWrong);
+  if (right && t.hangmanRight > 0) shame(game, t.hangmanRight);
+  if (!right && t.hangmanWrong > 0) bumpOthers(game, '', t.hangmanWrong);
 }
 
 /**
