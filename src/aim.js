@@ -15,6 +15,7 @@ import { toggleWindow, windowThings } from './crowd.js';
 import { boardThings, callOn, drawItUp, handUp } from './hangman.js';
 import { openPhone, phoneThings } from './phone.js';
 import { petThings } from './monster.js';
+import { soloThrow } from './solo.js';
 
 const INTERACT_RANGE = 3.3;
 const INTERACT_COS = 0.82;
@@ -191,6 +192,8 @@ export function canThrow() {
 
 /** The throw key: what the teacher is carrying goes wherever they are looking, student or no student (effects.js). */
 export function peltAction() {
+  // (while Steve is being pelted, what the teacher throws is a tomato out of their own box: solo.js)
+  if (soloThrow()) return;
   if (canThrow() && R.throwItem(S.game)) emit('rulesChanged');
 }
 
