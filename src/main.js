@@ -33,7 +33,9 @@ import { updateRegister } from './register.js';
 import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
 import { updateGetaways } from './getaway.js';
 import { buildClassPet, updatePet } from './monster.js';
-import { lettingIn, updateCrowd } from './crowd.js';
+import { din, lettingIn, openWindows, updateCrowd } from './crowd.js';
+import { setOpenWays } from './roam.js';
+import { breachOpen } from './breach.js';
 import { setupHangman, updateHangman } from './hangman.js';
 import { buildTimeoutCorner, updateTimeout } from './timeout.js';
 import { updateYell } from './yell.js';
@@ -128,9 +130,12 @@ function step(now) {
   applyCameraOverride();
 
   if (TEST_MODE) testFault();
+  // (on a day when a student who bolts takes a way that is already open: which ways are. The
+  // hole in the wall is one once the car that made it has gone)
+  setOpenWays(S.running && S.game.tuning.boltForOpen ? { windows: openWindows(), breach: breachOpen() && S.game.phone.visit !== 1 } : null);
   if (S.running && !frozen()) {
     // the rules advance by real elapsed time, so the period lasts the same on any machine
-    R.tick(S.game, realDt, { unseen: unseenStudents(), watched: watchedStudent(), open: lettingIn() });
+    R.tick(S.game, realDt, { unseen: unseenStudents(), watched: watchedStudent(), open: lettingIn(), din: din() });
   }
   drainEvents();
   updatePrincipal(Math.min(realDt, CUTSCENE_MAX_DT));

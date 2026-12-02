@@ -166,7 +166,9 @@ test('a day passed opens the next: Monday to Tuesday, where lunch is booked and 
     hazeRate: s.game.tuning.hazeRate,
   }));
   expect(room.phone).toBe(true);
-  expect(room.lines.slice(0, 4)).toEqual(['One call a period.', 'Booked for today. It is on its way.', 'One call a period.', 'One call a period.']);
+  // (only the one line is connected on a Tuesday, and it is spoken for)
+  expect(room.lines.slice(0, 4)).toEqual(['', 'Booked for today. It is on its way.', '', '']);
+  expect(await hooks(page, (s) => s.phone().lines.map((l) => l.label + (l.can ? '+' : '-')))).toEqual(['Not connected-', 'Order food-', 'Not connected-', 'Not connected-', 'Out of order-', 'Out of order-']);
   expect(room.hazeRate).toBeGreaterThan(0);
 
   // the sheet says when; and at 9:20 it comes, though nobody rang
@@ -200,18 +202,184 @@ test('a day passed opens the next: Monday to Tuesday, where lunch is booked and 
   expect(problems.errors).toEqual([]);
 });
 
-test('with Tuesday passed, the rest of the week is marked as coming soon', async ({ page }) => {
+test('with Tuesday passed Wednesday is open, and the week reads in the other languages too', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('substitute.week', '{"grades":{"monday":"B","tuesday":"C"}}'));
   await openWeek(page);
-  expect(await days(page)).toEqual(['passed:MonB', 'passed:TueC', 'soon:WedSoon', 'soon:ThuSoon', 'soon:FriSoon']);
-  await expect(page.locator('#weekStartBtn')).toHaveText(/Play Tuesday again/);
-  await page.locator('#weekDays [data-day="wednesday"]').click();
-  await expect(page.locator('#weekBlurb')).toHaveText('The rest of the week is still to come.');
+  expect(await days(page)).toEqual(['passed:MonB', 'passed:TueC', 'open:WedOpen', 'locked:ThuLocked', 'locked:FriLocked']);
+  await expect(page.locator('#weekStartBtn')).toHaveText(/Start Wednesday/);
+  await page.locator('#weekDays [data-day="friday"]').click();
+  await expect(page.locator('#weekBlurb')).toHaveText('Get through Thursday first.');
   await expect(page.locator('#weekStartBtn')).toBeDisabled();
-  // the week reads in the other languages too
   await page.locator('#startOverlay [data-language]').selectOption('es');
   await expect(page.locator('#modeWeek')).toHaveText('Semana de clase');
   await expect(page.locator('#weekDays [data-day="monday"] strong')).toHaveText('Lun');
+});
+
+// The menu with every day before `day` passed, and `day` started.
+async function openDay(page, day) {
+  const order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+  const grades = Object.fromEntries(order.slice(0, order.indexOf(day)).map((d) => [d.toLowerCase(), 'B']));
+  await page.addInitScript((saved) => { if (localStorage.getItem('substitute.week') === null) localStorage.setItem('substitute.week', saved); }, JSON.stringify({ grades }));
+  await openWeek(page);
+  await startDay(page, day);
+}
+
+// What the regular teacher's sheet says today (and puts it down again).
+async function readSheet(page) {
+  await hooks(page, (s) => s.lookAt(-3.13, 0.765, -4.65, -3.13, -3.7));
+  await expect(page.locator('#prompt')).toContainText('Read');
+  await page.keyboard.press('r');
+  await expect(page.locator('#sheetOverlay')).toBeVisible();
+  const text = (await page.locator('#sheetList').innerText()) + '\n' + (await page.locator('#sheetLoud').innerText());
+  await page.locator('#sheetClose').click();
+  return text;
+}
+
+// Somebody gets out, and the day is lost with them: the screen that says so, and which way they went.
+async function loseTheDay(page, day, id, name) {
+  await activate(page, id, 99.9);
+  await page.waitForFunction(() => window.__substitute.game.phase === 'over');
+  await expect(page.locator('#endOverlay')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#endKicker')).toHaveText(day + ' · Day Lost');
+  await expect(page.locator('#endTitle')).toHaveText(name + ' Got Out');
+  await expect(page.locator('#restartBtn')).toHaveText(new RegExp('Try ' + day + ' again'));
+}
+
+const phoneFace = (page) => hooks(page, (s) => s.phone().lines.map((l) => l.label + (l.can ? '+' : '-')));
+const inRoom = (page) => hooks(page, (s) => ({
+  phone: s.scene.getObjectByName('deskPhone').visible,
+  pet: s.scene.getObjectByName('petTank').visible,
+  crowd: s.scene.getObjectByName('protest').children.filter((c) => c.type === 'Group').every((c) => c.visible),
+  panel: s.rules.has(s.game, 'alarm'),
+}));
+
+test('Wednesday: hangman without a solo, a class pet, food on the phone and nothing else; and the day can be lost', async ({ page }) => {
+  test.setTimeout(240_000);
+  const problems = watchPage(page);
+  await openDay(page, 'Wednesday');
+  expect(await inRoom(page)).toEqual({ phone: true, pet: true, crowd: false, panel: false });
+  expect(await phoneFace(page)).toEqual(['Not connected-', 'Order food+', 'Not connected-', 'Not connected-', 'Out of order-', 'Out of order-']);
+  const sheet = await readSheet(page);
+  expect(sheet).toContain('Play hangman with them');
+  expect(sheet).toContain('The class pet has been fed. It does NOT need feeding');
+  expect(sheet).not.toContain('flute solo');
+  expect(sheet).toContain('DO NOT LET ANYONE LEAVE');
+
+  // the roll taken, the plan goes straight on to hangman: there is no solo today
+  await settle(page);
+  await page.waitForFunction(() => window.__substitute.hangman().stage === 'ask', null, { timeout: 60_000 });
+  expect(await hooks(page, (s) => s.solo().stage)).toBe('off');
+
+  // the class stops to watch the pet eat, and a note can be read out
+  expect(await hooks(page, (s) => { s.rules.petFed(s.game, 'apple'); return [s.rules.hushed(s.game), s.game.pet.fed]; })).toEqual([true, 1]);
+  await activate(page, 'dixieNormous', 20);
+  expect(await hooks(page, (s) => { const m = s.rules.disciplineMenu(s.game, 'dixieNormous'); return [m.read.available, m.zap.absent, m.principal.absent]; })).toEqual([true, true, true]);
+
+  await loseTheDay(page, 'Wednesday', 'benDover', 'Ben Dover');
+  expect(problems.errors).toEqual([]);
+});
+
+test('Thursday: a protest that drowns the voice, lightning, a speaker who comes by himself, and the hole he leaves is a way out', async ({ page }) => {
+  test.setTimeout(300_000);
+  const problems = watchPage(page);
+  await openDay(page, 'Thursday');
+  expect(await inRoom(page)).toEqual({ phone: true, pet: true, crowd: true, panel: false });
+  expect(await phoneFace(page)).toEqual(['Motivational speaker-', 'Order food+', 'Not connected-', 'Not connected-', 'Out of order-', 'Out of order-']);
+  const sheet = await readSheet(page);
+  expect(sheet).toContain('A motivational speaker is coming at 9:25. He does not use the door');
+  expect(sheet).toContain('Ignore the protesters outside');
+  expect(sheet).toContain('lightning');
+  expect(sheet).not.toContain('the principal');
+  // the crowd is in the room, through shut windows, and a name carries less far for it
+  await page.waitForFunction(() => window.__substitute.game.din > 0.3);
+  expect(await hooks(page, (s) => s.game.din)).toBeLessThan(0.5);
+
+  await settle(page);
+  await activate(page, 'steve', 20);
+  expect(await hooks(page, (s) => { const m = s.rules.disciplineMenu(s.game, 'steve'); return [m.zap.available, m.principal.absent]; })).toEqual([true, true]);
+  await hooks(page, (s) => { s.game.students.steve.active = false; s.game.students.steve.escalation = 0; });
+
+  // 9:25: he comes, though nobody rang, and when he has gone there is a hole in the back wall
+  await hooks(page, (s) => s.fastForward(79));
+  expect(await hooks(page, (s) => s.breach().open)).toBe(false);
+  await hooks(page, (s) => s.fastForward(2));
+  await expect(page.locator('#log')).toContainText('Nobody rang for this. It was booked: Motivational speaker.');
+  await hooks(page, (s) => s.runVisit());
+  expect(await hooks(page, (s) => [s.game.phone.visit, s.breach().open])).toEqual([null, true]);
+
+  // whoever bolts now goes out through it: it is open, and nothing else is
+  await activate(page, 'hughJass', 99.9);
+  await page.waitForFunction(() => window.__substitute.game.phase === 'over');
+  await expect(page.locator('#log')).toContainText('Hugh Jass runs out through the hole in the wall!');
+  expect(await hooks(page, (s) => s.getaways().leaving.map((g) => [g.id, g.kind]))).toEqual([['hughJass', 'breach']]);
+  await expect(page.locator('#endOverlay')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#endKicker')).toHaveText('Thursday · Day Lost');
+  await expect(page.locator('#endTitle')).toHaveText('Hugh Jass Got Out');
+  expect(problems.errors).toEqual([]);
+});
+
+test('Friday: everything is in the room, Triple T comes uninvited and goes again, and the emergency button ends the day', async ({ page }) => {
+  test.setTimeout(420_000);
+  const problems = watchPage(page);
+  await openDay(page, 'Friday');
+  expect(await inRoom(page)).toEqual({ phone: true, pet: true, crowd: true, panel: true });
+  expect(await phoneFace(page)).toEqual(['Motivational speaker+', 'Order food+', 'Chief Sunfire+', 'Hypnotist+', 'Out of order-', 'Out of order-']);
+  const sheet = await readSheet(page);
+  expect(sheet).toContain('Let Steve perform his flute solo');
+  expect(sheet).toContain('the principal');
+  expect(sheet).toContain('Emergency code');
+  expect(sheet).toContain('Nobody leaves the room before the bell. Nobody.');
+  expect(sheet).toContain('DO NOT MENTION TRIPLE T');
+
+  // 9:32: nobody said his name. He goes round the class for a while, and leaves by himself
+  await settle(page);
+  await hooks(page, (s) => s.fastForward(129));
+  expect(await hooks(page, (s) => s.tripleT())).toBe(null);
+  await hooks(page, (s) => s.fastForward(2));
+  await page.waitForFunction(() => window.__substitute.tripleT() !== null);
+  await page.waitForFunction(() => { const v = window.__substitute.tripleT(); return v && v.act === 'hunting'; }, null, { timeout: 120_000 });
+  await page.waitForFunction(() => window.__substitute.tripleT() === null, null, { timeout: 180_000 });
+  await expect(page.locator('#log')).toContainText('He is gone, and the lights come back.');
+  const after = await hooks(page, (s) => ({ phase: s.game.phase, came: s.game.tally.tripleT, floored: [...s.tripleT() ? ['still here'] : []], breath: s.game.hushUntil > 0, whole: s.rules.wholeClass(s.game), laidOut: s.game.tally.laidOut }));
+  expect(after).toMatchObject({ phase: 'lesson', came: 1, floored: [], breath: true });
+  // (whoever he laid out is up again, and has cost the day its star and nothing else)
+  expect(after.whole).toBe(after.laidOut === 0);
+
+  // the emergency button is the joke ending: the day is over, and not passed
+  await hooks(page, (s) => s.rules.endSpecial(s.game, 'abducted'));
+  await expect(page.locator('#endOverlay')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#endKicker')).toHaveText('Friday · Day Lost');
+  await expect(page.locator('#endTitle')).toHaveText('You Wake Up on an Alien Starship');
+  await expect(page.locator('#endText')).toContainText('Not one of them escaped: they were taken. The office does not see the difference. Friday starts again.');
+  await expect(page.locator('#endStar')).toBeHidden();
+  await expect(page.locator('#restartBtn')).toHaveText(/Try Friday again/);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('substitute.week')).grades.friday)).toBe(undefined);
+  expect(problems.errors).toEqual([]);
+});
+
+test('Wednesday, Thursday and Friday are each passed at the bell, and Friday finishes the week', async ({ page }) => {
+  test.setTimeout(300_000);
+  await openDay(page, 'Wednesday');
+  for (const [day, next] of [['Wednesday', 'Thursday'], ['Thursday', 'Friday'], ['Friday', null]]) {
+    await page.waitForFunction((d) => window.__substitute.running && window.__substitute.game.day.id === d, day.toLowerCase());
+    await settle(page);
+    await hooks(page, (s) => s.fastForward(s.game.tuning.period + 5));
+    await expect(page.locator('#endOverlay')).toBeVisible();
+    await expect(page.locator('#endKicker')).toHaveText(day + ' · Bell Rings · 9:50');
+    await expect(page.locator('#endTitle')).toHaveText('You Made It');
+    await expect(page.locator('#endStar')).toHaveText(/Gold star: all eight/);
+    await expect(page.locator('#restartBtn')).toHaveText(new RegExp('Play ' + day + ' again'));
+    if (next) {
+      await expect(page.locator('#endNextBtn')).toHaveText(new RegExp('On to ' + next));
+      await page.locator('#endNextBtn').click();
+    } else {
+      await expect(page.locator('#endNextBtn')).toBeHidden();
+      await expect(page.locator('#endText')).not.toContainText('on its way');
+    }
+  }
+  await page.locator('#endMenuBtn').click();
+  expect(await days(page)).toEqual(['passed:MonB', 'passed:TueB', 'passed:WedA★', 'passed:ThuA★', 'passed:FriA★']);
+  await expect(page.locator('#weekStartBtn')).toHaveText(/Play Friday again/);
 });
 
 test('a day passed with somebody the worse for it has no gold star, and one already earned is kept', async ({ page }) => {

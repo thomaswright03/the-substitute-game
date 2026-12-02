@@ -51,6 +51,8 @@ let nextSign = Infinity; // seconds until somebody reads one
 let lastSign = -1, lastVoice = -1;
 let left = 1; // the share of the crowd still standing, as it is heard: it follows the count over a moment
 
+const THROUGH_SHUT = 0.4; // how much of the crowd's noise shut windows let through, as far as being heard over it goes
+
 /** @param {number} index */
 function lets(index) {
   // how much of the crowd a window lets in: an open one all of it, and so does one with no glass
@@ -94,6 +96,22 @@ export function windowOpen(index) {
 export function windowNear(z) {
   const index = windows.reduce((best, w, i) => (Math.abs(w.mid - z) < Math.abs(windows[best].mid - z) ? i : best), 0);
   return { index, z: windows[index].mid, open: lets(index) > 0.5 };
+}
+
+/**
+ * How much of the protest is in the room: 0 with nobody out there (or nobody still at it), a
+ * good part of it through shut windows with all of them on their feet, and 1 with a window wide
+ * open on the lot. (It is what drowns the teacher's voice, on a day when it does: rules.js.)
+ */
+export function din() {
+  const count = protesterCount();
+  const standing = count.all ? count.standing / count.all : 0;
+  return chanting() * standing * (THROUGH_SHUT + (1 - THROUGH_SHUT) * lettingIn());
+}
+
+/** Which of the windows are a way out as they stand: open, or with no glass left in them. */
+export function openWindows() {
+  return windows.map((w, index) => w.open || windowBroken(index));
 }
 
 /** How much of what is outside the windows are letting in: 0 with every one of them shut, 1 with one wide open (or gone). */

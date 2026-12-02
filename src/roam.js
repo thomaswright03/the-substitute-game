@@ -6,14 +6,14 @@
 //
 // This is where they are and how they got there; the rules only know how worked up they are
 // (rules.js), and world.js stands the characters where this says.
-import { BUFFET, DESK_SPOT, ROOM, STAGE, TEACHER_DESK, TIMEOUT } from './data.js';
+import { BREACH, BUFFET, DESK_SPOT, ROOM, STAGE, TEACHER_DESK, TIMEOUT } from './data.js';
 import { DECOR_COLLIDERS, WINDOWS } from './decor.js';
 
 const WALK = 1.15; // metres a second, wandering
 const HURRY = 1.9; // making for an exit, or being sent back to their seat
 const SPRINT = 3.7; // gone: nobody is going to stop them now
 /** Seconds it takes to go through each kind of way out, once they are at it. */
-const THROUGH = { window: 0.8, door: 0.55, portal: 1.0 };
+const THROUGH = { window: 0.8, door: 0.55, portal: 1.0, breach: 0.7 };
 const LINGER = 1.2; // seconds a way out is remembered after it has been taken (the door slams, the hole closes)
 const GLASS = 0.3; // how far through a dive the glass is met
 // the aisles between and beside the columns of desks, and the open strips across the room
@@ -23,7 +23,7 @@ const BETWEEN = (ROOM.rowsZ[0] + 0.65 + ROOM.rowsZ[1] - 0.36) / 2;
 const ACROSS = [-4.0, BETWEEN, ROOM.rowsZ[1] + 1.35, 3.6];
 
 /** @typedef {{x: number, z: number}} Point */
-/** @typedef {'door' | 'window' | 'portal'} ExitKind */
+/** @typedef {'door' | 'window' | 'portal' | 'breach'} ExitKind */
 /** @typedef {{kind: ExitKind, index: number, at: Point, out: Point}} Exit */
 
 /**
@@ -101,14 +101,36 @@ const EXITS = [
   ...PORTALS.map((z, index) => /** @type {Exit} */ ({ kind: 'portal', index, at: { x: -ROOM.halfWidth + 0.6, z }, out: { x: -ROOM.halfWidth - 0.4, z } })),
 ];
 
-// Which way out: a window, the door or the wall, as the mood takes them; of that kind, the
-// nearest one that nobody else is already using.
+/** The hole a car leaves in the back wall (breach.js): a way out, for as long as there is one. @type {Exit} */
+const BREACH_WAY = { kind: 'breach', index: 0, at: { x: (BREACH.x0 + BREACH.x1) / 2, z: ROOM.backZ - 0.7 }, out: { x: (BREACH.x0 + BREACH.x1) / 2, z: ROOM.backZ + 0.7 } };
+
+/** @type {{windows: readonly boolean[], breach: boolean} | null} the ways out that stand open already (null: nobody cares which do) */
+let openWays = null;
+
+/**
+ * Which ways out are open as they stand: each window (up, or with no glass in it), and the hole
+ * in the back wall. Whoever makes for a way out from now on takes the nearest of these, if there
+ * is one. Null: they choose as the mood takes them, as they always did.
+ * @param {{windows: readonly boolean[], breach: boolean} | null} ways
+ */
+export function setOpenWays(ways) {
+  openWays = ways;
+}
+
+// Which way out: one that is already open, if any is (the nearest of them); or else a window,
+// the door or the wall, as the mood takes them, and of that kind the nearest one that nobody
+// else is already using.
 /**
  * @param {string} id
  * @param {Point} from
  * @param {() => number} rnd
  */
 function chooseExit(id, from, rnd) {
+  /** @param {Exit} a @param {Exit} b */
+  const nearer = (a, b) => Math.hypot(a.at.x - from.x, a.at.z - from.z) - Math.hypot(b.at.x - from.x, b.at.z - from.z);
+  const ways = openWays;
+  const open = ways ? [...EXITS.filter((e) => e.kind === 'window' && ways.windows[e.index]), ...(ways.breach ? [BREACH_WAY] : [])] : [];
+  if (open.length) return open.sort(nearer)[0];
   const roll = rnd();
   const kind = roll < 0.4 ? 'window' : roll < 0.7 ? 'door' : 'portal';
   const taken = new Set();

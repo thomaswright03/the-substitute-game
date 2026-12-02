@@ -93,6 +93,8 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  *   | {type: 'gunEmpty'}
  *   | {type: 'phoneCalled', line: number}
  *   | {type: 'visitArrived', line: number, booked?: boolean}
+ *   | {type: 'uninvited', who: 'tripleT'}
+ *   | {type: 'jolt'}
  *   | {type: 'tranced' | 'chickens' | 'tranceOver'}
  *   | {type: 'gas', id: string, quiet: boolean}
  *   | {type: 'petFed', item: import('./data.js').ItemId, by: 'hand' | 'throw', fed: number, state: PetState}
@@ -108,7 +110,9 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {StudentConfig[]} roster
  * @property {Tuning} tuning
  * @property {Difficulty} difficulty
- * @property {{id: import('./week.js').DayId, features: readonly Feature[], lost: readonly Loss[], scheduled: {at: number, line: number, done: boolean}[]} | null} day the day of the school week this period is (week.js): what is in it, what loses it, and who is booked to turn up. Null in Free Play, which has everything in it and is not lost by losing anybody
+ * @property {{id: import('./week.js').DayId, features: readonly Feature[], lines: readonly number[], lost: readonly Loss[], scheduled: ({at: number, line: number, done: boolean} | {at: number, who: 'tripleT', done: boolean})[]} | null} day the day of the school week this period is (week.js): what is in it, what loses it, and who is booked to turn up. Null in Free Play, which has everything in it and is not lost by losing anybody
+ * @property {string[]} hands the students who have a hand up for a guess at hangman (hangman.js keeps this)
+ * @property {number} din how much of the protest is in the room, 0 (none of it) to 1 (a window wide open on all of it), as last heard
  * @property {number} haze how thick the air is with what the buffet did, 0 to 1 (only kept on a day when it makes the class restless: tuning.hazeRate)
  * @property {() => number} rng
  * @property {'attendance' | 'lesson' | 'over'} phase
@@ -158,7 +162,9 @@ export function createGame(options = {}) {
     roster,
     tuning,
     difficulty,
-    day: day && { id: day.id, features: [...day.features], lost: [...day.lost], scheduled: day.scheduled.map((s) => ({ ...s, done: false })) },
+    day: day && { id: day.id, features: [...day.features], lines: [...day.lines], lost: [...day.lost], scheduled: day.scheduled.map((s) => ({ ...s, done: false })) },
+    hands: [],
+    din: 0,
     haze: 0,
     rng: options.rng || Math.random,
     phase: 'attendance', // 'attendance' -> 'lesson' -> 'over'
@@ -512,7 +518,9 @@ function gentleWindow(game) {
 /** @param {Game} game */
 function calmPool(game) {
   // (nobody starts anything with a plate in their hand)
-  const pool = game.roster.filter((s) => canMisbehave(game, s.id) && !game.students[s.id].active && !grazing(game, s.id));
+  // (...nor, on a day when hangman holds them, with a hand in the air waiting to be called on)
+  const held = game.tuning.handsHold ? game.hands : [];
+  const pool = game.roster.filter((s) => canMisbehave(game, s.id) && !game.students[s.id].active && !grazing(game, s.id) && !held.includes(s.id));
   if (gentleWindow(game)) return pool.filter((s) => !adjacentFriend(game, s.id));
   return pool;
 }
@@ -534,8 +542,9 @@ function completeAttendanceIfDone(game) {
 /**
  * What the teacher can see: `unseen` the students well behind them, `watched` the one they are
  * looking straight at (if any), `facingBoard` everyone out of sight at once.
- * `open` is how much air the windows are letting in: 0 all shut, 1 one wide open.
- * @typedef {{facingBoard?: boolean, unseen?: readonly string[], watched?: string | null, open?: number}} View
+ * `open` is how much air the windows are letting in: 0 all shut, 1 one wide open; `din` how
+ * much of the protest outside is in the room, 0 to 1.
+ * @typedef {{facingBoard?: boolean, unseen?: readonly string[], watched?: string | null, open?: number, din?: number}} View
  */
 
 /**
@@ -619,6 +628,7 @@ export function tick(game, dt, view = {}) {
   if (!loose && !hushed(game)) updateGas(game);
   // (the air, on a day when it matters: as thick as the number of them the food has disagreed
   // with, and as clear as the windows let it be)
+  game.din = Math.max(0, Math.min(1, view.din || 0));
   if (t.hazeRate > 0) game.haze = stepHaze(game.haze, game.roster.filter((s) => gassy(game, s.id)).length, view.open || 0, dt);
 
   game.maxChaos = Math.max(game.maxChaos, chaos(game));
@@ -638,7 +648,14 @@ export function tick(game, dt, view = {}) {
 function updateBooked(game) {
   const phone = game.phone;
   for (const booked of game.day ? game.day.scheduled : []) {
-    if (booked.done || game.elapsed < booked.at || phone.ringing || phone.visit !== null) continue;
+    if (booked.done || game.elapsed < booked.at) continue;
+    // (Triple T is on no line of the phone, and waits for nobody)
+    if ('who' in booked) {
+      booked.done = true;
+      emit(game, { type: 'uninvited', who: booked.who });
+      continue;
+    }
+    if (phone.ringing || phone.visit !== null) continue;
     booked.done = true;
     phone.called.push(booked.line);
     phone.visit = booked.line;
@@ -687,7 +704,8 @@ export function endPeriod(game) {
 /** @param {Game} game */
 function hearingRange(game) {
   const t = game.tuning;
-  return t.hearQuiet - (t.hearQuiet - t.hearLoud) * Math.min(1, chaos(game) / 100);
+  // (...and, on a day when the protest drowns it, less far the more of the crowd is in the room)
+  return (t.hearQuiet - (t.hearQuiet - t.hearLoud) * Math.min(1, chaos(game) / 100)) * (1 - t.dinDeafens * game.din);
 }
 
 /** @param {Game} game */
@@ -917,7 +935,7 @@ export function disciplineMenu(game, id) {
     principal: { available: eligible && principalLeft > 0 && has(game, 'pit'), left: principalLeft, absent: !has(game, 'pit') },
     zap: { available: eligible && zapIn === 0 && has(game, 'lightning'), cooldown: zapIn, absent: !has(game, 'lightning') },
     // only a student who is passing notes has a note to read
-    read: { available: eligible && studentConfig(game, id)?.type === 'notes' },
+    read: { available: eligible && studentConfig(game, id)?.type === 'notes' && has(game, 'notes'), absent: !has(game, 'notes') },
   };
 }
 
@@ -1324,7 +1342,9 @@ export function phoneLine(game, line) {
   if (game.phase === 'over') return { ok: false, reason: 'over' };
   if (!has(game, 'phone') || !Number.isInteger(line) || line < 1 || line > game.tuning.phoneLines) return { ok: false, reason: 'noLine' };
   // (whoever is booked for today is coming anyway, and is not sent for twice)
-  if (game.day && game.day.scheduled.some((s) => s.line === line && !s.done)) return { ok: false, reason: 'booked' };
+  // (a line that is not connected on this day of the week)
+  if (game.day && !game.day.lines.includes(line)) return { ok: false, reason: 'noLine' };
+  if (game.day && game.day.scheduled.some((s) => 'line' in s && s.line === line && !s.done)) return { ok: false, reason: 'booked' };
   if (game.phone.called.includes(line)) return { ok: false, reason: 'used' };
   if (game.phone.ringing || game.phone.visit !== null) return { ok: false, reason: 'engaged' };
   return { ok: true };
@@ -1738,6 +1758,8 @@ export function petFed(game, item, by = 'throw') {
   const left = game.tuning.petFeeds - pet.fed;
   pet.state = left <= 0 ? 'loose' : left === 1 ? 'cracked' : 'tank';
   emit(game, { type: 'petFed', item, by, fed: pet.fed, state: pet.state });
+  // (on a day when it is a sight worth stopping for, the class stops to watch it eat)
+  hush(game, game.tuning.petHush);
   if (pet.state === 'loose') {
     // whatever anybody was up to, they have stopped
     game.throw = null;
@@ -1777,6 +1799,65 @@ export function eatStudent(game, id) {
 }
 
 /* ---------------- the breakdown ---------------- */
+
+/* ---------------- what only a day of the school week switches on ---------------- */
+
+/**
+ * A letter has been chalked up at hangman: a right one settles everybody who is acting up a
+ * little (tuning.hangmanRight), a wrong one winds them up (tuning.hangmanWrong).
+ * @param {Game} game
+ * @param {boolean} right
+ */
+export function guessed(game, right) {
+  if (game.phase === 'over') return;
+  const t = game.tuning;
+  if (right && t.hangmanRight > 0) shame(game, t.hangmanRight);
+  if (!right && t.hangmanWrong > 0) bumpOthers(game, '', t.hangmanWrong);
+}
+
+/**
+ * Who has a hand up for a guess at hangman, as of now. (Where tuning.handsHold says so, nothing
+ * sets them off while it is up.)
+ * @param {Game} game
+ * @param {Iterable<string>} ids
+ */
+export function setHands(game, ids) {
+  game.hands = [...ids];
+}
+
+/**
+ * A burst of gunfire from the man outside: everybody who is acting up is the worse for it
+ * (tuning.volleyBump).
+ * @param {Game} game
+ */
+export function jolt(game) {
+  if (game.phase === 'over' || !(game.tuning.volleyBump > 0)) return;
+  emit(game, { type: 'jolt' });
+  bumpOthers(game, '', game.tuning.volleyBump);
+}
+
+/**
+ * Triple T has gone, and has left the class as he leaves a class: whoever he was near is acting
+ * up, tuning.rattleRate gone for each second he was near them, tuning.rattleMost at the most
+ * (which is short of walking out: that is left to them). One who was already further gone than
+ * that is no better for it. Then, for tuning.rattleBreath seconds, nobody moves.
+ * @param {Game} game
+ * @param {Record<string, number>} near seconds he spent near each student
+ */
+export function rattle(game, near) {
+  const t = game.tuning;
+  if (game.phase === 'over' || !(t.rattleRate > 0)) return;
+  for (const s of game.roster) {
+    const st = game.students[s.id];
+    const to = Math.min(t.rattleMost, (near[s.id] || 0) * t.rattleRate);
+    if (!canMisbehave(game, s.id) || !(to > st.escalation)) continue;
+    if (st.active) st.escalation = to;
+    else activate(game, s.id, to);
+    checkFail(game, s.id);
+  }
+  // (a moment in which nobody moves: the lights are back on, and he is not there)
+  hush(game, t.rattleBreath);
+}
 
 /**
  * Triple T has laid a student out. (They get up again, in time: but it is not nothing.)

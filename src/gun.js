@@ -404,6 +404,8 @@ function fireInTheAir(first) {
   gun.loud = THROUGH_GLASS + (THROUGH_OPEN - THROUGH_GLASS) * lettingIn();
   play('gunshot', { from: { x: hand.at.x, z: hand.at.z }, loud: gun.loud });
   if (first) pushLog(t('log.gunOutside'));
+  // (a burst of it jolts the class, on a day when the class can be jolted)
+  if (first) R.jolt(S.game);
 }
 
 /* ---------------- using it ---------------- */

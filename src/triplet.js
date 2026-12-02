@@ -56,7 +56,9 @@ const HUSH = 4; // ...and after their last word, nothing at all for this long: n
 
 /**
  * @typedef {object} Visit
- * @property {'knock' | 'hunting' | 'teacher' | 'done'} act
+ * @property {'knock' | 'hunting' | 'teacher' | 'done' | 'leaving'} act ('leaving': on a day of the school week he goes again by himself, the way he came)
+ * @property {number} hunted seconds he has been going round the class
+ * @property {Record<string, number>} near seconds he has spent near each student still on their feet
  * @property {number} t seconds into this act
  * @property {number} was `t` a frame ago
  * @property {number} beat seconds until the next heartbeat
@@ -155,7 +157,7 @@ export function summonTripleT() {
   made.body.position.set(ROOM.doorX, 0, ROOM.backZ + 1.2);
   made.body.rotation.y = Math.PI;
   scene.add(made.body);
-  visit = { act: 'knock', t: 0, was: -1, beat: 0, lit: 0, gasp: 2, pulse: 0, kick: Infinity, hunt: null, ...made, swing: 0, flinch: 0, glance: 0, drum: 0, door: null };
+  visit = { act: 'knock', t: 0, was: -1, beat: 0, lit: 0, gasp: 2, pulse: 0, kick: Infinity, hunt: null, ...made, swing: 0, flinch: 0, glance: 0, drum: 0, door: null, hunted: 0, near: {} };
   S.cutscene = 'tripleT';
   R.noteVisitor(S.game, 'tripleT'); // (the breakdown at the end of the period counts him)
   S.dreading = true; // nobody moves
@@ -342,7 +344,7 @@ export function updateTripleT(dt) {
   v.flinch = Math.max(0, v.flinch - dt);
   if (v.act !== 'done' && !S.pinned) v.body.rotation.x = -0.5 * Math.sin(Math.PI * Math.sqrt(1 - v.flinch / FLINCH));
   // the waddle, the swinging legs, and the bat coming down
-  const walking = !!h && h.rest <= 0;
+  const walking = (!!h && h.rest <= 0) || v.act === 'leaving';
   const pace = h && charging(h) ? 14 : 7;
   const stride = walking ? Math.sin(v.t * pace) : 0;
   v.body.rotation.z = stride * 0.07;
@@ -391,7 +393,25 @@ export function updateTripleT(dt) {
     }
   }
 
+  if (v.act === 'leaving') {
+    leaves(v, dt);
+    return;
+  }
   if (h) {
+    // (on a day of the school week he does not stay for all of them: a while of it, and he goes)
+    const stays = S.game.tuning.tripleTStays;
+    if (stays > 0) {
+      v.hunted += dt;
+      for (const up of standing()) if (Math.hypot(up.x - h.x, up.z - h.z) < NEAR) v.near[up.id] = (v.near[up.id] || 0) + dt;
+      if (v.hunted >= stays && h.rest <= 0) {
+        callOff(h);
+        v.act = 'leaving';
+        v.t = 0;
+        S.threat = null;
+        pushLog(t('log.tripleTLeaving'));
+        return;
+      }
+    }
     // round the class, one at a time (hunt.js), until there is nobody left to go round
     const found = stepHunt(h, standing(), dt);
     v.body.position.x = h.x;
@@ -428,6 +448,30 @@ export function updateTripleT(dt) {
     R.endSpecial(S.game, 'tripleT');
     emit('rulesChanged');
   }
+}
+
+const NEAR = 2.6; // metres: as near as he has to come to somebody for it to stay with them
+const OUT = { x: ROOM.doorX, z: ROOM.backZ + 1.2 }; // where he goes when he goes: out of the doorway he came in by
+const STRIDE = 3.4; // metres a second, leaving
+
+// On a day of the school week: he has had enough of this class, and walks out. The lights come
+// back, whoever he laid out gets up, and whoever he was near is the worse for it (rules.js: rattle).
+/** @param {Visit} v @param {number} dt */
+function leaves(v, dt) {
+  const at = v.body.position;
+  const dx = OUT.x - at.x, dz = OUT.z - at.z, far = Math.hypot(dx, dz);
+  if (far > 0.25 && v.t < 8) {
+    const step = Math.min(far, STRIDE * dt);
+    at.x += (dx / far) * step;
+    at.z += (dz / far) * step;
+    v.body.rotation.y = Math.atan2(dx, dz);
+    return;
+  }
+  const near = v.near;
+  clearTripleT();
+  R.rattle(S.game, near);
+  pushLog(t('log.tripleTGone'));
+  emit('rulesChanged');
 }
 
 /**

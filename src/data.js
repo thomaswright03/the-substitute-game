@@ -319,6 +319,32 @@ export const TUNING = {
   // it gets (rules.js: `haze`): 0.8 is 80% faster. Nothing, except on a day of the school week
   // that says otherwise (week.js).
   hazeRate: 0,
+  // What else only a day of the school week switches on (week.js): in Free Play every one of
+  // these is nothing, and the game is as it was.
+  //  - hangman: how much a right letter takes off everybody who is acting up, and how much a wrong
+  //    one puts on; and whether a student with a hand up for a guess is left alone by whatever
+  //    sets students off (they have something better to do).
+  hangmanRight: 0,
+  hangmanWrong: 0,
+  handsHold: false,
+  //  - the class pet: for how many seconds the class stops to watch it eat, each time it is fed.
+  petHush: 0,
+  //  - the protest: how much of the teacher's voice the crowd drowns when it is at its loudest in
+  //    the room (0.4: a name carries 40% less far); and how much rowdier everybody who is acting
+  //    up gets at each burst of gunfire from the man outside.
+  dinDeafens: 0,
+  volleyBump: 0,
+  //  - Triple T, uninvited: how many seconds he goes round the class before he leaves by himself
+  //    (0: he does not leave); and what he leaves behind him: whoever he was near is acting up
+  //    when he goes, this far gone for each second he was near them, up to `rattleMost`.
+  tripleTStays: 0,
+  rattleRate: 0,
+  rattleMost: 0,
+  // (...and for this many seconds after he has gone, nobody moves: the class gets its breath back)
+  rattleBreath: 0,
+  //  - a student who bolts makes for a way out that is already open, if there is one: a window
+  //    that is up or has no glass in it, or a hole in the wall that something drove through.
+  boltForOpen: false,
   // The hypnotist (hypno.js): for how long the class is under, a perfect class; and then for how
   // long it is chickens, before it is itself again.
   tranceSeconds: 30,

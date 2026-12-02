@@ -391,6 +391,12 @@ export function endRound(outcome) {
     kicker.textContent = t('end.' + outcome.reason + 'Kicker');
     title.textContent = t('end.' + outcome.reason + 'Title');
     text.textContent = t('end.' + outcome.reason + 'Text');
+    // (on a day of the school week it is the day that is over, and the week says so)
+    if (game.day) {
+      const day = dayName(game.day.id);
+      kicker.textContent = t('week.lostKicker', { day });
+      text.textContent += ' ' + t('week.special.' + outcome.reason, { day });
+    }
     reportCard.hidden = true;
   }
   dayEnded(game, outcome);

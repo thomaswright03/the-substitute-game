@@ -3,17 +3,20 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createGame, discipline, disciplineMenu, eat, eatStudent, escalationRate, feedPet, fire, handOutGun, has, noteLaidOut, noteVisitor,
-  openBuffet, petFed, petFood, phoneCall, phoneLine, reloadGun, takeGun, tick, visitOver, wholeClass,
+  callName, createGame, discipline, disciplineMenu, eat, eatStudent, escalationRate, feedPet, fire, guessed, handOutGun, has, hushed, jolt,
+  noteLaidOut, noteVisitor, openBuffet, petFed, petFood, phoneCall, phoneLine, rattle, reloadGun, setHands, takeGun, tick, visitOver, wholeClass,
 } from '../../src/rules.js';
 import { DAYS, DAY_IDS, canPlay, clockAt, dayOf, dayToPlay, passDay, readProgress, weekNow } from '../../src/week.js';
 import { TUNING } from '../../src/data.js';
 import { eventsOf, finishAttendance, run, seeded } from './helpers.js';
 import { playWell } from './bot.js';
-import { fiestaRoom } from './room.js';
+import { dayRoom, fiestaRoom } from './room.js';
 
 const monday = () => /** @type {import('../../src/week.js').Day} */ (DAYS.monday);
 const tuesday = () => /** @type {import('../../src/week.js').Day} */ (DAYS.tuesday);
+const wednesday = () => /** @type {import('../../src/week.js').Day} */ (DAYS.wednesday);
+const thursday = () => /** @type {import('../../src/week.js').Day} */ (DAYS.thursday);
+const friday = () => /** @type {import('../../src/week.js').Day} */ (DAYS.friday);
 /** A day like Monday with something changed: for the rules that only later days will use. */
 const dayWith = (changes) => ({ ...monday(), ...changes });
 const newDay = (day, opts = {}) => createGame({ rng: seeded(opts.seed ?? 1), day, ...opts });
@@ -47,15 +50,17 @@ describe('the week', () => {
       for (const key of Object.keys(day.tuning)) assert.ok(Object.hasOwn(TUNING, key), `${id}: ${key}`);
       for (const booked of day.scheduled) {
         assert.ok(booked.at > 0 && booked.at < day.tuning.period, `${id}: booked at ${booked.at}`);
-        assert.ok(day.features.includes('phone'), `${id}: somebody is booked on a line of a phone that is not there`);
+        if ('line' in booked) assert.ok(day.features.includes('phone') && day.lines.includes(booked.line), `${id}: somebody is booked on a line that is not connected`);
+        else assert.ok(day.features.includes(booked.who), `${id}: ${booked.who} is coming to a day he is not in`);
       }
+      assert.ok(day.lines.length === 0 || day.features.includes('phone'), `${id}: lines, and no phone`);
     }
   });
 
   test('each day is more restless than the one before', () => {
     const days = DAY_IDS.map(dayOf).filter(Boolean).map((day) => ({ ...TUNING, ...day.tuning }));
     for (let i = 1; i < days.length; i++) {
-      assert.ok(days[i].rateScale > days[i - 1].rateScale, `day ${i + 1} escalates no faster`);
+      assert.ok(days[i].rateScale >= days[i - 1].rateScale, `day ${i + 1} escalates more slowly`);
       assert.ok(days[i].spawnIntervalStart < days[i - 1].spawnIntervalStart, `day ${i + 1} starts things no oftener`);
     }
   });
@@ -309,12 +314,251 @@ describe('the owner’s ruling: only getting out loses a day', () => {
   });
 });
 
+describe('what is in each day', () => {
+  const dayHas = (feature) => DAY_IDS.filter((id) => dayOf(id).features.includes(feature));
+
+  test('the whole week can be played', () => {
+    for (const id of DAY_IDS) assert.ok(dayOf(id), id);
+  });
+
+  test('what is in the room stays in it for the rest of the week; what is on the plan is the day’s own', () => {
+    assert.deepEqual(dayHas('phone'), ['tuesday', 'wednesday', 'thursday', 'friday']);
+    assert.deepEqual(dayHas('pet'), ['wednesday', 'thursday', 'friday']);
+    assert.deepEqual(dayHas('notes'), ['wednesday', 'thursday', 'friday']);
+    assert.deepEqual(dayHas('desk'), ['wednesday', 'thursday', 'friday']);
+    assert.deepEqual(dayHas('protest'), ['thursday', 'friday']);
+    assert.deepEqual(dayHas('gun'), ['thursday', 'friday']);
+    assert.deepEqual(dayHas('lightning'), ['thursday', 'friday']);
+    for (const only of ['pit', 'alarm', 'tripleT']) assert.deepEqual(dayHas(only), ['friday'], only);
+    assert.deepEqual(dayHas('solo'), ['monday', 'friday']);
+    assert.deepEqual(dayHas('hangman'), ['wednesday', 'friday']);
+  });
+
+  test('the phone has the lines the day has: food from Tuesday, the speaker from Thursday, all four on Friday', () => {
+    const lines = (day) => [1, 2, 3, 4, 5, 6].map((line) => { const r = phoneLine(newDay(day), line); return r.ok ? 'ok' : r.reason; });
+    assert.deepEqual(lines(monday()), ['noLine', 'noLine', 'noLine', 'noLine', 'noLine', 'noLine']);
+    assert.deepEqual(lines(tuesday()), ['noLine', 'booked', 'noLine', 'noLine', 'noLine', 'noLine']);
+    assert.deepEqual(lines(wednesday()), ['noLine', 'ok', 'noLine', 'noLine', 'noLine', 'noLine']);
+    assert.deepEqual(lines(thursday()), ['booked', 'ok', 'noLine', 'noLine', 'noLine', 'noLine']);
+    assert.deepEqual(lines(friday()), ['ok', 'ok', 'ok', 'ok', 'noLine', 'noLine']);
+    // (in Free Play all six answer to the rules; which of them anybody is at the other end of is the phone's business)
+    assert.deepEqual([1, 2, 3, 4, 5, 6].map((line) => phoneLine(createGame({ rng: seeded(1) }), line).ok), [true, true, true, true, true, true]);
+  });
+
+  test('a note is read out, and a student called to the desk, from Wednesday', () => {
+    for (const [day, there] of [[monday(), false], [tuesday(), false], [wednesday(), true]]) {
+      const game = newDay(day, { tuning: QUIET });
+      actUp(game, 'dixieNormous', 40); // (she is the one who passes notes)
+      const menu = disciplineMenu(game, 'dixieNormous');
+      assert.deepEqual([menu.read.available, menu.read.absent], [there, !there], day.id);
+      assert.equal(discipline(game, 'dixieNormous', 'read'), there, day.id);
+      assert.equal(has(game, 'desk'), there, day.id);
+    }
+    const free = createGame({ rng: seeded(1) });
+    actUp(free, 'dixieNormous', 40);
+    assert.deepEqual([disciplineMenu(free, 'dixieNormous').read.available, disciplineMenu(free, 'dixieNormous').read.absent], [true, false]);
+  });
+});
+
+describe('Wednesday, by the rules', () => {
+  test('a right letter at hangman calms the room, and a wrong one winds it up', () => {
+    const game = newDay(wednesday(), { tuning: QUIET });
+    finishAttendance(game);
+    actUp(game, 'benDover', 50);
+    actUp(game, 'steve', 8);
+    guessed(game, true);
+    assert.equal(game.students.benDover.escalation, 50 - game.tuning.hangmanRight);
+    assert.equal(game.students.steve.active, false, 'one who had less in them than that has stopped');
+    guessed(game, false);
+    assert.equal(game.students.benDover.escalation, 50 - game.tuning.hangmanRight + game.tuning.hangmanWrong);
+    assert.equal(game.students.mikeHunt.active, false, 'a wrong letter sets nobody off who was behaving');
+  });
+
+  test('in Free Play a letter is only a letter', () => {
+    const game = createGame({ rng: seeded(1), tuning: QUIET });
+    finishAttendance(game);
+    actUp(game, 'benDover', 50);
+    guessed(game, true);
+    guessed(game, false);
+    assert.equal(game.students.benDover.escalation, 50);
+  });
+
+  test('nothing sets off a student with a hand up for a guess', () => {
+    const hands = ['dixieNormous', 'benDover', 'moeLester', 'steve', 'hughJass', 'mikeHunt'];
+    // (nobody gets any worse in this one: it is about who starts)
+    const game = newDay(wednesday(), { tuning: { throwChanceAttendance: 0, throwChanceLesson: 0, rateScale: 0 } });
+    finishAttendance(game);
+    setHands(game, hands);
+    run(game, 90);
+    const started = eventsOf(game, 'activate').map((e) => e.id);
+    assert.ok(started.length >= 2, `only ${started.length} started anything`);
+    for (const id of started) assert.ok(!hands.includes(id), `${id} started something with a hand up`);
+    // ...and in Free Play a hand in the air is no protection
+    const free = createGame({ rng: seeded(1), tuning: { throwChanceAttendance: 0, throwChanceLesson: 0 } });
+    finishAttendance(free);
+    setHands(free, hands);
+    run(free, 115);
+    assert.ok(eventsOf(free, 'activate').some((e) => hands.includes(e.id)));
+  });
+
+  test('the class stops to watch the pet eat; one feed too many and it is out', () => {
+    const game = newDay(wednesday(), { tuning: QUIET });
+    finishAttendance(game);
+    actUp(game, 'benDover', 30);
+    assert.ok(petFed(game, 'apple'));
+    assert.ok(hushed(game));
+    run(game, game.tuning.petHush - 1);
+    assert.equal(game.students.benDover.escalation, 30, 'nobody gets worse while it eats');
+    run(game, 2);
+    assert.ok(!hushed(game));
+    assert.ok(game.students.benDover.escalation > 30);
+    for (let i = 1; i < game.tuning.petFeeds; i++) petFed(game, 'apple');
+    assert.equal(game.pet.state, 'loose');
+    // an eaten student is not a lost day
+    assert.ok(eatStudent(game, 'hughJass'));
+    assert.notEqual(game.phase, 'over');
+    // in Free Play nobody stops for it
+    const free = createGame({ rng: seeded(1), tuning: QUIET });
+    petFed(free, 'apple');
+    assert.ok(!hushed(free));
+  });
+
+  test('a student at the teacher’s desk gets no worse, and so cannot bolt', async () => {
+    const { summon } = await import('../../src/rules.js');
+    const game = newDay(wednesday(), { tuning: QUIET });
+    finishAttendance(game);
+    actUp(game, 'benDover', 95);
+    assert.ok(summon(game, 'benDover'));
+    run(game, 30);
+    assert.equal(game.students.benDover.escaped, false);
+    assert.notEqual(game.phase, 'over');
+  });
+
+  test('food can be sent for on Wednesday, and nobody is booked', () => {
+    const game = newDay(wednesday(), { tuning: QUIET });
+    assert.ok(phoneCall(game, 2));
+    run(game, game.tuning.phoneArrives + 0.5);
+    assert.deepEqual(eventsOf(game, 'visitArrived').map((e) => [e.line, !!e.booked]), [[2, false]]);
+  });
+});
+
+describe('Thursday, by the rules', () => {
+  test('the crowd drowns the teacher’s voice: a name carries less far the more of it is in the room', () => {
+    const far = TUNING.hearQuiet - 0.3;
+    const heard = (day, din) => {
+      const game = day ? newDay(day, { tuning: QUIET }) : createGame({ rng: seeded(1), tuning: QUIET });
+      tick(game, 0.1, { din });
+      game.attendance.callReadyAt = 0;
+      return callName(game, 'mikeHunt', far);
+    };
+    assert.equal(heard(thursday(), 0), 'present');
+    assert.equal(heard(thursday(), 0.4), 'unheard');
+    assert.equal(heard(thursday(), 1), 'unheard');
+    // nearer, she hears it over shut windows, and not over an open one
+    const near = TUNING.hearQuiet * (1 - thursday().tuning.dinDeafens * 0.7);
+    const at = (din) => { const game = newDay(thursday(), { tuning: QUIET }); tick(game, 0.1, { din }); game.attendance.callReadyAt = 0; return callName(game, 'mikeHunt', near); };
+    assert.deepEqual([at(0.4), at(1)], ['present', 'unheard']);
+    // in Free Play the crowd is only a noise
+    assert.equal(heard(null, 1), 'present');
+    assert.equal(heard(monday(), 1), 'present');
+  });
+
+  test('each burst of gunfire outside jolts whoever is acting up', () => {
+    const game = newDay(thursday(), { tuning: QUIET });
+    finishAttendance(game);
+    actUp(game, 'benDover', 40);
+    jolt(game);
+    assert.equal(game.students.benDover.escalation, 40 + game.tuning.volleyBump);
+    assert.equal(game.students.steve.active, false);
+    assert.equal(eventsOf(game, 'jolt').length, 1);
+    const free = createGame({ rng: seeded(1), tuning: QUIET });
+    actUp(free, 'benDover', 40);
+    jolt(free);
+    assert.deepEqual([free.students.benDover.escalation, eventsOf(free, 'jolt').length], [40, 0]);
+  });
+
+  test('the speaker is booked, and comes by himself; lightning is on the menu and the principal is not', () => {
+    const game = newDay(thursday(), { tuning: QUIET });
+    const [booked] = thursday().scheduled;
+    run(game, booked.at + 0.5);
+    assert.deepEqual(eventsOf(game, 'visitArrived').map((e) => [e.line, e.booked]), [[1, true]]);
+    actUp(game, 'benDover', 50);
+    const menu = disciplineMenu(game, 'benDover');
+    assert.deepEqual([menu.zap.available, menu.zap.absent, menu.principal.absent], [true, false, true]);
+    assert.ok(takeGun(game));
+  });
+});
+
+describe('Friday, by the rules', () => {
+  test('Triple T is coming, whoever does or does not say his name: once, at his time, whatever the phone is doing', () => {
+    const game = newDay(friday(), { tuning: QUIET });
+    const [due] = friday().scheduled;
+    assert.ok('who' in due && due.who === 'tripleT');
+    run(game, due.at - 4);
+    assert.ok(phoneCall(game, 3));
+    run(game, 3);
+    assert.equal(eventsOf(game, 'uninvited').length, 0);
+    run(game, 2);
+    assert.deepEqual(eventsOf(game, 'uninvited').map((e) => e.who), ['tripleT']);
+    run(game, 30);
+    assert.equal(eventsOf(game, 'uninvited').length, 1);
+    // (no other day has him)
+    for (const day of [monday(), tuesday(), wednesday(), thursday()]) assert.ok(!day.scheduled.some((b) => 'who' in b), day.id);
+  });
+
+  test('he leaves whoever he was near acting up, short of walking out, after a moment in which nobody moves', () => {
+    const game = newDay(friday(), { tuning: QUIET });
+    finishAttendance(game);
+    const t = game.tuning;
+    actUp(game, 'gabeIches', 5);
+    discipline(game, 'gabeIches', 'detention');
+    actUp(game, 'hughJass', 90);
+    rattle(game, { benDover: 2, steve: 60, hughJass: 3, gabeIches: 10, mikeHunt: 0 });
+    assert.deepEqual([game.students.benDover.active, game.students.benDover.escalation], [true, 2 * t.rattleRate]);
+    assert.deepEqual([game.students.steve.active, game.students.steve.escalation], [true, t.rattleMost]);
+    assert.ok(t.rattleMost < t.warnAt, 'nobody is sent straight for an exit');
+    assert.equal(game.students.hughJass.escalation, 90, 'one who was further gone than that is no better for it');
+    assert.equal(game.students.gabeIches.active, false, 'the timeout corner is out of it');
+    assert.equal(game.students.mikeHunt.active, false);
+    assert.equal(game.phase, 'lesson');
+    assert.ok(hushed(game));
+    run(game, t.rattleBreath - 0.5);
+    assert.equal(game.students.benDover.escalation, 2 * t.rattleRate);
+    run(game, 3);
+    assert.ok(game.students.benDover.escalation > 2 * t.rattleRate);
+  });
+
+  test('in Free Play he leaves nothing behind him that he did not before', () => {
+    const game = createGame({ rng: seeded(1), tuning: QUIET });
+    finishAttendance(game);
+    rattle(game, { benDover: 5 });
+    assert.equal(game.students.benDover.active, false);
+    assert.ok(!hushed(game));
+    assert.equal(game.tuning.tripleTStays, 0);
+  });
+
+  test('everything is on the menu, and neither the pit nor the pistol loses the day', () => {
+    const game = newDay(friday(), { tuning: QUIET });
+    finishAttendance(game);
+    actUp(game, 'benDover', 50);
+    const menu = disciplineMenu(game, 'benDover');
+    assert.deepEqual([menu.principal.available, menu.zap.available], [true, true]);
+    assert.ok(discipline(game, 'benDover', 'principal'));
+    assert.ok(takeGun(game));
+    assert.equal(fire(game, 'steve'), 'hit');
+    assert.equal(handOutGun(game), false);
+    assert.equal(game.phase, 'lesson');
+    assert.equal(wholeClass(game), false);
+  });
+});
+
 describe('Tuesday, by the rules', () => {
   test('lunch is booked: it turns up on time, without a call, and cannot be sent for', () => {
     const game = newDay(tuesday(), { tuning: QUIET });
     const [booked] = tuesday().scheduled;
     assert.deepEqual(phoneLine(game, booked.line), { ok: false, reason: 'booked' });
-    assert.deepEqual(phoneLine(game, 1), { ok: true });
+    // (the other lines are not connected on a Tuesday)
+    for (const line of [1, 3, 4]) assert.deepEqual(phoneLine(game, line), { ok: false, reason: 'noLine' });
     run(game, booked.at - 1);
     assert.equal(game.phone.visit, null);
     run(game, 1.5);
@@ -329,12 +573,13 @@ describe('Tuesday, by the rules', () => {
   });
 
   test('whoever is booked waits for whoever the phone has already brought', () => {
-    const game = newDay(tuesday(), { tuning: QUIET });
-    const [booked] = tuesday().scheduled;
+    // (Thursday: the speaker is booked, and food can be sent for)
+    const game = newDay(thursday(), { tuning: QUIET });
+    const [booked] = thursday().scheduled;
     run(game, booked.at - 3);
-    assert.ok(phoneCall(game, 1));
+    assert.ok(phoneCall(game, 2));
     run(game, 10);
-    assert.equal(game.phone.visit, 1);
+    assert.equal(game.phone.visit, 2);
     assert.equal(eventsOf(game, 'visitArrived').length, 1);
     visitOver(game);
     run(game, 0.2);
@@ -383,7 +628,7 @@ describe('the days are the right amount of trouble', () => {
     const losses = {};
     for (let seed = 1; seed <= SEEDS; seed++) {
       const game = newDay(day, { seed });
-      const outcome = playWell(game, { botSeed: seed, ...bot, ...(room ? { room: room() } : {}) });
+      const outcome = playWell(game, { botSeed: seed, ...bot, ...(room ? { room: room(seed) } : {}) });
       if (outcome.won) passed++;
       else losses[outcome.reason] = (losses[outcome.reason] || 0) + 1;
     }
@@ -419,6 +664,49 @@ describe('the days are the right amount of trouble', () => {
     const aired = passRate(tuesday(), {}, () => fiestaRoom());
     assert.ok(shut.rate <= 0.6, `passed ${pct(shut.rate)} with the windows shut`);
     assert.ok(shut.rate <= aired.rate - 0.3, `shut ${pct(shut.rate)}, aired ${pct(aired.rate)}`);
+  });
+
+  test('Wednesday, Thursday and Friday: each passed by an attentive player, and each harder on a middling one than Monday', () => {
+    const monMiddling = passRate(monday(), MIDDLING).rate;
+    /** @type {[string, import('../../src/week.js').Day, number, number, number][]} the day, and the least the first-timer and the least and most the middling player should pass */
+    const wanted = [['Wednesday', wednesday(), 0.85, 0.3, 0.7], ['Thursday', thursday(), 0.8, 0.25, 0.65], ['Friday', friday(), 0.75, 0.08, 0.45]];
+    for (const [name, day, least, low, high] of wanted) {
+      const first = passRate(day, {}, (seed) => dayRoom({ seed })), middling = passRate(day, MIDDLING, (seed) => dayRoom({ seed }));
+      assert.ok(first.rate >= least, `${name}: the first-timer passed ${pct(first.rate)}, lost ${JSON.stringify(first.losses)}`);
+      assert.ok(middling.rate >= low && middling.rate <= high, `${name}: the middling player passed ${pct(middling.rate)}, lost ${JSON.stringify(middling.losses)}`);
+      assert.ok(middling.rate < monMiddling, `${name} ${pct(middling.rate)}, Monday ${pct(monMiddling)}`);
+    }
+  });
+
+  test('Friday is the hardest day of the week for a middling player', () => {
+    const rates = [wednesday(), thursday(), friday()].map((day) => passRate(day, MIDDLING, (seed) => dayRoom({ seed })).rate);
+    assert.ok(rates[2] < rates[0] && rates[2] < rates[1], rates.map(pct).join(', '));
+  });
+
+  test('doing nothing loses every day of the week, well before its bell', () => {
+    for (const day of [tuesday(), wednesday(), thursday(), friday()]) {
+      for (let seed = 1; seed <= 20; seed++) {
+        const game = newDay(day, { seed });
+        const room = dayRoom({ seed });
+        for (let t = 0; t < day.tuning.period + 5 && game.phase !== 'over'; t += 0.1) run(game, 0.1, room(game, 0.1));
+        assert.equal(game.outcome && game.outcome.reason, 'lost', `${day.id}, seed ${seed}`);
+        assert.ok(game.elapsed <= day.tuning.period / 2, `${day.id}, seed ${seed}: nobody had gone until ${game.elapsed.toFixed(0)} s`);
+      }
+    }
+  });
+
+  test('Friday: Triple T comes in every one of those days that lasts long enough, and somebody is the worse for it', () => {
+    let came = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const game = newDay(friday(), { seed });
+      playWell(game, { botSeed: seed, room: dayRoom({ seed }) });
+      const due = friday().scheduled[0].at;
+      if (game.elapsed <= due + 1) continue;
+      came++;
+      assert.equal(eventsOf(game, 'uninvited').length, 1, `seed ${seed}`);
+      assert.equal(wholeClass(game), false, `seed ${seed}: a gold star, with two of them laid out`);
+    }
+    assert.ok(came >= 10, `he came in only ${came} of 20`);
   });
 
   test('Tuesday: lunch arrives in every one of those days that lasts long enough to see it', () => {

@@ -397,7 +397,7 @@ export function updatePromptAndActions() {
         break;
       }
       case 'seated':
-        parts.push(voice ? { key: null, text: t('prompt.callUpVoice') } : { key: keyLabel('rollCall'), text: t('prompt.callUpKey') });
+        if (R.has(game, 'desk')) parts.push(voice ? { key: null, text: t('prompt.callUpVoice') } : { key: keyLabel('rollCall'), text: t('prompt.callUpKey') });
         parts.push({ key: keyLabel('help'), text: t('prompt.standUp') });
         primary = t('actions.standUp');
         break;

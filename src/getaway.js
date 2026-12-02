@@ -233,7 +233,8 @@ export function updateGetaways(dt) {
       if (g.after > 0 && was.after === 0) play('portalShut');
     } else if (g.kind === 'window') {
       if (g.through >= GLASS_MET * 0.8 && was.through < GLASS_MET * 0.8) shatter(g.index);
-    } else if (g.after >= 0.16 && was.after < 0.16) play('slam');
+    } else if (g.kind === 'door' && g.after >= 0.16 && was.after < 0.16) play('slam');
+    // (through the hole a car left in the wall there is nothing to break, open or shut)
     seen.set(g.id, { through: g.through, after: g.after, open: g.open });
   }
   for (const id of seen.keys()) if (!here.has(id)) seen.delete(id);

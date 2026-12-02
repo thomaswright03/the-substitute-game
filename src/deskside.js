@@ -300,7 +300,8 @@ function callUp(id) {
   }
   // (Steve, when his solo is due, is called to the front instead)
   if (soloCall(id)) return true;
-  if (!R.summon(game, id)) return false;
+  // (on a day of the school week before anybody is called up to the desk, nobody is)
+  if (!R.has(game, 'desk') || !R.summon(game, id)) return false;
   visit = visitBy(id);
   return true;
 }
