@@ -63,8 +63,10 @@ function roomTaken() {
 function lineNow(line) {
   const visit = VISITS[line - 1];
   if (!visit) return { label: t('phone.outOfOrder'), note: '', can: false };
-  const label = t(visit.label);
   const rule = R.phoneLine(S.game, line);
+  // (a line that is not connected on this day of the school week says so, and has no name on it yet)
+  if (rule.ok === false && rule.reason === 'noLine') return { label: t('phone.notConnected'), note: '', can: false };
+  const label = t(visit.label);
   if (rule.ok === false) return { label, note: t(rule.reason === 'used' ? 'phone.used' : rule.reason === 'booked' ? 'phone.booked' : 'phone.engaged'), can: false };
   if (roomTaken()) return { label, note: t('phone.notNow'), can: false };
   return { label, note: t('phone.ready'), can: true };

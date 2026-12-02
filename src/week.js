@@ -18,9 +18,10 @@
  *  - protest: there is a protest outside          - gun: one of them will hand his pistol in
  *  - lightning: a student can be struck by it     - pit: the principal can be sent for
  *  - alarm: the emergency button is on the wall   - tripleT: he comes when he is mentioned
+ *  - notes: a note-passer's note can be read out   - desk: a student can be called up to the desk
  *  - reload: the man who hands the pistol in will reload it, as often as he is asked. (No day of
  *    the week has this: on a day, the six rounds that are in it are the six for the day.)
- * @typedef {'solo' | 'hangman' | 'phone' | 'pet' | 'protest' | 'gun' | 'lightning' | 'pit' | 'alarm' | 'tripleT' | 'reload'} Feature
+ * @typedef {'solo' | 'hangman' | 'phone' | 'pet' | 'protest' | 'gun' | 'lightning' | 'pit' | 'alarm' | 'tripleT' | 'notes' | 'desk' | 'reload'} Feature
  */
 
 /**
@@ -37,19 +38,23 @@
  * @property {DayId} id
  * @property {Partial<Tuning>} tuning the day's own numbers, over the game's usual ones
  * @property {readonly Feature[]} features what is in the room and on the plan that day
- * @property {readonly {at: number, line: number}[]} scheduled who turns up without being sent for: the line of the phone they answer, and how many seconds into the day they arrive
+ * @property {readonly number[]} lines the lines of the phone that are connected that day (the rest say so, and cannot be called)
+ * @property {readonly Booked[]} scheduled who turns up without being sent for, and how many seconds into the day: somebody who answers a line of the phone (the line is theirs for the day, and cannot be called), or Triple T
  * @property {readonly Loss[]} lost the ways of losing a student that lose the day
  * @property {readonly string[]} sheet string-table keys of what the regular teacher's sheet says about that day in particular
  */
 
 /** @typedef {'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday'} DayId */
+/** Somebody who is coming whether they are sent for or not. @typedef {{at: number, line: number} | {at: number, who: 'tripleT'}} Booked */
 
 /** The week, in order. @type {readonly DayId[]} */
 export const DAY_IDS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
 
 /**
- * The days that can be played. (The rest of the week is still to come: a day with no entry here
- * is shown, and cannot be started.)
+ * The days that can be played. (A day with no entry here is shown, and cannot be started.)
+ * What is in the room accumulates through the week (the phone from Tuesday, the class pet from
+ * Wednesday, the protest from Thursday); what is on the plan is the day's own (the solo on
+ * Monday, hangman on Wednesday, both on Friday); and each day is more restless than the last.
  *
  * Monday: the class is restless, and that is all there is to it. Somebody starts something
  * every twenty-odd seconds, and one who is left to it is out of the room within the minute.
@@ -58,28 +63,84 @@ export const DAY_IDS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
  * does, and while the room stinks of it everybody who is acting up gets worse up to two and a
  * half times as fast: the windows want opening.
  *
- * The numbers are set by the simulated players in test/unit/week.test.js: Monday is passed every
- * time by the first-timer of the balance tests and about six times in seven by a middling one,
- * Tuesday nearly every time and about six in ten; a teacher who does nothing loses either within
- * eighty seconds, and one who leaves Tuesday's windows shut loses it more often than not.
+ * Wednesday: hangman is on the plan, and it keeps hands up and bodies in seats: a right letter
+ * calms the room and a wrong one winds it up, and whoever has a hand up starts nothing. The class
+ * pet is in its tank: every feed stops the class to watch, and one too many lets it out. A note
+ * can be read out and a student called up to the desk, where they cannot bolt. Food can be
+ * ordered, and is no better for them than it was on Tuesday.
+ * Thursday: there is a protest outside, and it drowns the teacher's voice (worse with a window
+ * open, less with fewer of them standing). The man with the pistol jolts the class with every
+ * burst until he hands it in: six rounds, and no more. Lightning is on the menu. A speaker is
+ * booked: he flattens the class, and his car leaves a hole in the back wall, which is a way out.
+ * Friday: everything. All four lines of the phone, the principal and his pit, the emergency
+ * button (which ends the day, and not well), the solo and hangman; and Triple T comes at 9:32
+ * whether or not anybody says his name, goes round the class for a quarter of a minute and
+ * leaves whoever he was near acting up, after a moment in which nobody moves.
+ *
+ * The numbers are set by the simulated players in test/unit/week.test.js, who do nothing but
+ * take the roll and calm whoever is acting up (none of them uses the phone, the corner, a yell,
+ * the pet or the pistol). The first-timer of the balance tests passes every day about nine times
+ * in ten or better; a middling player passes Monday about six times in seven, Tuesday six in
+ * ten, Wednesday and Thursday about half the time, and Friday about one time in four. A teacher
+ * who does nothing loses any of them within eighty seconds, and one who leaves Tuesday's windows
+ * shut loses it more often than not.
  * @type {Partial<Record<DayId, Day>>}
  */
 export const DAYS = {
   monday: {
     id: 'monday',
-    tuning: { period: 180, firstSpawnDelay: 9, spawnIntervalStart: 28, spawnIntervalShrink: 8, rateScale: 0.85 },
+    tuning: { period: 180, firstSpawnDelay: 9, spawnIntervalStart: 28, spawnIntervalShrink: 8, rateScale: 0.85, boltForOpen: true },
     features: ['solo'],
+    lines: [],
     scheduled: [],
     lost: ['escaped'],
     sheet: [],
   },
   tuesday: {
     id: 'tuesday',
-    tuning: { period: 180, firstSpawnDelay: 8, spawnIntervalStart: 24, spawnIntervalShrink: 8, rateScale: 0.95, hazeRate: 1.5 },
+    tuning: { period: 180, firstSpawnDelay: 8, spawnIntervalStart: 24, spawnIntervalShrink: 8, rateScale: 0.95, hazeRate: 1.5, boltForOpen: true },
     features: ['phone'],
+    lines: [2],
     scheduled: [{ at: 60, line: 2 }],
     lost: ['escaped'],
     sheet: ['week.sheet.lunch'],
+  },
+  wednesday: {
+    id: 'wednesday',
+    tuning: {
+      period: 180, firstSpawnDelay: 8, spawnIntervalStart: 22, spawnIntervalShrink: 8, rateScale: 1, hazeRate: 1.5, boltForOpen: true,
+      hangmanRight: 12, hangmanWrong: 6, handsHold: true, petHush: 6,
+    },
+    features: ['phone', 'pet', 'hangman', 'notes', 'desk'],
+    lines: [2],
+    scheduled: [],
+    lost: ['escaped'],
+    sheet: ['week.sheet.hangman', 'week.sheet.pet'],
+  },
+  thursday: {
+    id: 'thursday',
+    tuning: {
+      period: 180, firstSpawnDelay: 7, spawnIntervalStart: 21, spawnIntervalShrink: 8, rateScale: 1, hazeRate: 1.5, boltForOpen: true,
+      petHush: 6, dinDeafens: 0.35, volleyBump: 6,
+    },
+    features: ['phone', 'pet', 'notes', 'desk', 'protest', 'gun', 'lightning'],
+    lines: [1, 2],
+    scheduled: [{ at: 80, line: 1 }],
+    lost: ['escaped'],
+    sheet: ['week.sheet.speaker', 'week.sheet.pet'],
+  },
+  friday: {
+    id: 'friday',
+    tuning: {
+      period: 210, firstSpawnDelay: 7, spawnIntervalStart: 20, spawnIntervalShrink: 6, rateScale: 1.05, hazeRate: 1.5, boltForOpen: true,
+      hangmanRight: 12, hangmanWrong: 6, handsHold: true, petHush: 6, dinDeafens: 0.35, volleyBump: 6,
+      tripleTStays: 14, rattleRate: 5, rattleMost: 30, rattleBreath: 5,
+    },
+    features: ['solo', 'hangman', 'phone', 'pet', 'notes', 'desk', 'protest', 'gun', 'lightning', 'pit', 'alarm', 'tripleT'],
+    lines: [1, 2, 3, 4],
+    scheduled: [{ at: 130, who: 'tripleT' }],
+    lost: ['escaped'],
+    sheet: ['week.sheet.pet'],
   },
 };
 

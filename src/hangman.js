@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { ROOM, STUDENTS } from './data.js';
 import { S, frozen, name } from './session.js';
-import { has } from './rules.js';
+import { guessed, has, setHands } from './rules.js';
 import { camera, flashPose } from './world.js';
 import { chalkOnBoard, seatPosition } from './scene.js';
 import { isLeaving, isRoaming } from './roam.js';
@@ -393,6 +393,8 @@ function chalkUp() {
   }
   const places = guess(game, said.letter);
   if (!places) return;
+  // (what a letter does to the mood of the room, on a day when it does anything: rules.js)
+  guessed(S.game, places.length > 0);
   play('chalk', { from: BOARD });
   if (places.length) {
     for (const i of places) state.marks.push(letterMark(game.word, i));
@@ -448,7 +450,8 @@ function due() {
   const solo = soloNow().stage;
   if (solo === 'done') return true;
   const soloist = game.students[SOLOIST];
-  return solo === 'off' && game.phase === 'lesson' && (!soloist || soloist.removed || soloist.detained);
+  // (...or it is a day of the school week with no solo on its plan)
+  return solo === 'off' && game.phase === 'lesson' && (!has(game, 'solo') || !soloist || soloist.removed || soloist.detained);
 }
 
 /** What the pill says the plan wants now. */
@@ -473,6 +476,8 @@ export function updateHangman(dt) {
   if (box.hidden === asking) box.hidden = !asking;
   if (!asking && document.activeElement === input) input.blur();
   setPlanLine(live ? planLine() : null);
+  // (the rules are told whose hand is up: on some days nothing sets them off while it is)
+  if (S.game.hands.length || state.hands.size) setHands(S.game, live && state.stage === 'playing' ? state.hands : []);
   if (!live) resetConfetti();
   if (!live || frozen()) return;
   state.t += dt;

@@ -590,7 +590,7 @@ export function updateStudents(dt) {
 /**
  * A student has lost it (the rules say so): they run for a way out and take it.
  * @param {string} id
- * @returns {'door' | 'window' | 'portal'} which way they are going
+ * @returns {import('./roam.js').ExitKind} which way they are going
  */
 export function sendOut(id) {
   return beginExit(id, seatPosition(S.game.seats[id]));
