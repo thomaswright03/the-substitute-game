@@ -658,10 +658,36 @@ export default {
   note: {
     title: 'La nota dice',
     texts: [
-      'Querido Ben: nos vemos junto a la máquina de refrescos en el recreo. No se lo digas a nadie. Besos, D.',
-      'Las rosas son rojas, las violetas azules, el suplente tiene mullet y tú también lo tendrías. Pásalo.',
-      'Ben, creo que el abrigo del suplente es en realidad una alfombra. Contesta. NO se lo enseñes a Mike.',
+      'Tal como me muevo.... si Newton me conociera habría una cuarta ley del movimiento',
+      'Este suplente va como si no lo fuera a dejar como un queso gruyer ahora mismo',
+      'por todo lo que quiero, que a este profe suplente lo pongo en una camiseta',
+      'el profe es bastante infrahumano, en plan. Yo sugiero hacer el bufón a tope, la verdad.',
+      'Tío, en esa frente tuya podría aparcar el coche',
+      'Por tíos como este el champú trae instrucciones',
+      '¡SOY UN PNJ! ¡ME ESTOY LIBERANDO! ¡VEO LA LUZ! ¡ANSÍO TENER CONCIENCIA!',
+      'Este profe es de los que aplauden cuando aterriza el avión',
+      '¡Yo a los payasos los mando en camilla!',
     ],
+    // What is said when one has been read out. DRAFTS, kept together for rewriting: two for each
+    // student who can be the one to say it. `sub`: the author of a note about the substitute,
+    // doubling down. `brag`: the author of a boast, owning it. `back`: the one a roast was about.
+    after: {
+      sub: {
+        benDover: ['Y lo decía en serio. Miradlo.', '¿Qué? No me equivoco. Que alguien le haga una foto a la cara.'],
+        hughJass: ['Mantengo cada palabra. Imprimid la camiseta.', '¿Protesta? No. No tengo nada más que añadir.'],
+        gabeIches: ['Dilo más alto, que al fondo no se ha oído.', 'No es cruel si es verdad.'],
+        mikeHunt: ['Lo escribí medio dormido y sigue siendo verdad.', 'Despertadme cuando sepa leer el bote.'],
+        steve: ['Por fin el pringado es otro.', 'Qué bien lo has leído. Ahora aplaude.'],
+      },
+      brag: {
+        mikeOxlong: ['Cuarta ley. Apúntala en la pizarra.', 'La ciencia no está preparada para mí.'],
+        benDover: ['Iba en serio, palabra por palabra. Ya he despertado.', 'Lo has leído con sentimiento. Gracias.'],
+        gabeIches: ['Camillas. Más de una.', 'Y lo repetiría antes de comer.'],
+      },
+      back: {
+        steve: ['Mi frente por lo menos se usa. Pregúntale a tu cerebro.', 'Pues aparca. Si no sabes ni conducir.'],
+      },
+    },
   },
   hangman: {
     typeHere: 'La palabra del ahorcado y Enter',
@@ -779,7 +805,7 @@ export default {
       detention: 'Cuando los mandan al rincón',
       principal: 'Cuando llaman al director',
       zap: 'Cuando les fulminan',
-      read: 'Tras leer su nota',
+      afterNote: 'Tras leer en voz alta una nota suya',
       slap: 'Tras darles una bofetada',
       pelt: 'Tras lanzarles algo',
       caught: 'Cuando les pillan lanzando',
@@ -960,7 +986,13 @@ export default {
     dropped: 'Con las dos manos ocupadas, {item} acaba en el suelo, a tus pies.',
     needSheet: 'Sin la hoja de asistencia en la mano no se marca a nadie. Está en tu mesa.',
     readFirst: 'Lo primero es lo primero: lee las instrucciones que hay en tu mesa.',
-    readNote: 'Desdoblas la nota de {name} y la lees en voz alta. {name} se pone roja como un tomate y la clase se desternilla.',
+    // a note read out: whose it was and what kind of note (notes.js); `unsigned` when its author is not in the room
+    readNote: {
+      sub: 'Abres la nota que estaba pasando {name} y la lees en voz alta. Es de {author}, que no lo siente nada. La clase se parte de risa.',
+      brag: 'Abres la nota que estaba pasando {name} y la lees en voz alta. Es de {author}, que mantiene cada palabra. La clase se parte de risa.',
+      roast: 'Abres la nota que estaba pasando {name} y la lees en voz alta. La escribió {author} sobre {target}, que tiene algo que contestar. La clase se parte de risa.',
+      unsigned: 'Abres la nota que estaba pasando {name} y la lees en voz alta. Quien la escribió no está aquí para disfrutarlo. La clase se parte de risa.',
+    },
     throwWindup: 'Oyes que alguien toma impulso a tu espalda…',
     throwCancelled: 'Quienquiera que fuese se lo piensa mejor.',
     hit: '¡Zas! Algo te da en la nuca y la clase se ríe. En el suelo: {item}. ¿A qué pupitre le falta uno?',
@@ -987,7 +1019,6 @@ export default {
     detention: ['¿Al rincón? ¿En serio?', '¡Esto es injustísimo!', '¡Ni siquiera eres nuestro profe de verdad!', '¡Al rincón no!'],
     principal: ['¡Venga ya!', 'Qué rollo.', '¡Si no he hecho nada!', '¡Al director no! ¡Lo que sea menos el director!', '¡Espera, espera, que me porto bien!', 'Dile a mi madre que la quiero.'],
     zap: ['¡Ay!', '¡Eh! ¡Eso duele!', '¡Au! ¿Qué ha sido eso?', '¡Me sabe la boca a metal!', '¡¿Me arde el pelo?!', '¡He visto mi propio esqueleto!'],
-    read: ['¡Noooo! ¡Para, por favor!', '¡Era privada!', '¡¿Por qué la lees?!'],
     slap: ['¡AY! ¡Mi cara!', '¡No puedes hacer eso!', '¡Se lo digo a mi madre!', '¡Eso me va a dejar marca!'],
     pelt: ['¡Eh! ¡Eso es mío!', '¡Ay! ¡Qué grosero!', '¡¿Era necesario?!', '¡¿Me lo has TIRADO?!', '¡En toda la cabeza!', '¡Los profes no pueden tirar cosas!'],
     caught: ['¡No he sido yo!', '¡Se me ha escapado!', '¡Apuntaba a la papelera!'],

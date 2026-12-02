@@ -114,10 +114,10 @@ describe('the words that bring Triple T', () => {
 describe('lines the teacher says out loud', () => {
   test('a note counts as read by the share of its words that were heard', async () => {
     const { shareSaid } = await import('../../src/hearing.js');
-    const note = 'Dear Ben, meet me by the vending machine at lunch.';
-    assert.equal(shareSaid('dear Ben meet me by the vending machine at lunch', note), 1);
-    assert.ok(shareSaid('dear ben meet me by the', note) > 0.5);
-    assert.ok(shareSaid('meet me at launch', note) < 0.5);
+    const note = 'It’s dudes like this that are the reason shampoo has instructions';
+    assert.equal(shareSaid('it\'s dudes like this that are the reason shampoo has instructions', note), 1);
+    assert.ok(shareSaid('it\'s dudes like this that are the', note) > 0.5);
+    assert.ok(shareSaid('dudes like champagne', note) < 0.5);
     assert.equal(shareSaid('', note), 0);
     assert.equal(shareSaid('anything', ''), 0);
   });

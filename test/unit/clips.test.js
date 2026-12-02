@@ -159,10 +159,13 @@ describe('which recording a line uses', () => {
 
   test('the count says how many of a student’s own lines are recorded', () => {
     const { own } = recordedCount('en', 'steve');
-    const total = recordedCount('en', 'benDover').total;
+    // (Moe has no note of his own to answer for, and Dixie only passes them)
+    const total = recordedCount('en', 'moeLester').total;
     assert.equal(total, 110);
-    assert.equal(recordedCount('en', 'dixieNormous').total, total + 3, 'the note-passer also has the lines for her note being read');
-    assert.equal(recordedCount('en', 'steve').total, total + 1, 'and Steve has his word to the class pet');
+    assert.equal(recordedCount('en', 'dixieNormous').total, total);
+    assert.equal(recordedCount('en', 'hughJass').total, total + 2, 'what he says when his note about the substitute is read out');
+    assert.equal(recordedCount('en', 'benDover').total, total + 4, 'two notes of his: one about the substitute, and a boast');
+    assert.equal(recordedCount('en', 'steve').total, total + 5, 'his note, his answer to the one about his forehead, and his word to the class pet');
     assert.ok(own >= 1);
     assert.equal(clipKey('en', 'steve', 'talk.0'), 'en/steve/talk.0');
   });

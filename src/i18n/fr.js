@@ -658,10 +658,36 @@ export default {
   note: {
     title: 'Le mot dit',
     texts: [
-      'Cher Ben, rendez-vous près du distributeur à la récré. Ne le dis à personne. Bisous, D.',
-      'Les roses sont rouges, les violettes sont bleues, le remplaçant a une coupe mulet, et toi aussi tu l’aurais. Fais passer.',
-      'Ben, je crois que le manteau du remplaçant est en fait un tapis. Réponds. Ne le montre PAS à Mike.',
+      'Vu comment je bouge.... si Newton me connaissait il y aurait une quatrième loi du mouvement',
+      'Ce remplaçant fait genre je vais pas le transformer en gruyère là tout de suite',
+      'sur tout ce que j’aime, ce prof remplaçant je vais vraiment le mettre sur un T-shirt',
+      'le prof est grave sous-humain. Je suggère de faire le bouffon à fond, franchement.',
+      'Frérot, ton front on dirait que je pourrais garer ma voiture dessus',
+      'C’est à cause de mecs comme lui que le shampoing a un mode d’emploi',
+      'JE SUIS UN PNJ ! JE ME LIBÈRE ! JE VOIS LA LUMIÈRE ! JE VEUX UNE CONSCIENCE !',
+      'Ce prof c’est le genre de gars à applaudir quand l’avion atterrit',
+      'Moi, les guignols, je les mets sur des civières !',
     ],
+    // What is said when one has been read out. DRAFTS, kept together for rewriting: two for each
+    // student who can be the one to say it. `sub`: the author of a note about the substitute,
+    // doubling down. `brag`: the author of a boast, owning it. `back`: the one a roast was about.
+    after: {
+      sub: {
+        benDover: ['Et je le pensais. Regardez-le.', 'Quoi ? J’ai pas tort. Que quelqu’un prenne sa tête en photo.'],
+        hughJass: ['Je maintiens chaque mot. Imprimez le T-shirt.', 'Objection ? Non. Je n’ai rien à ajouter.'],
+        gabeIches: ['Plus fort, le fond de la classe n’a pas entendu.', 'C’est pas méchant si c’est vrai.'],
+        mikeHunt: ['J’ai écrit ça à moitié endormi et c’est toujours vrai.', 'Réveillez-moi quand il saura lire le flacon.'],
+        steve: ['Enfin, le perdant c’est quelqu’un d’autre.', 'Vous l’avez si bien lu. Maintenant, applaudissez.'],
+      },
+      brag: {
+        mikeOxlong: ['Quatrième loi. Écrivez-la au tableau.', 'La science n’est pas prête pour moi.'],
+        benDover: ['Je pensais chaque mot. Je suis éveillé, maintenant.', 'Vous l’avez lu avec émotion. Merci.'],
+        gabeIches: ['Des civières. Au pluriel.', 'Et je recommence avant midi.'],
+      },
+      back: {
+        steve: ['Mon front, au moins, il sert. Demande à ton cerveau.', 'Gare-toi, alors. Tu sais même pas conduire.'],
+      },
+    },
   },
   hangman: {
     typeHere: 'Le mot du pendu, puis Entrée',
@@ -779,7 +805,7 @@ export default {
       detention: 'Quand ils vont au coin',
       principal: 'Quand on appelle le principal',
       zap: 'Quand ils reçoivent la foudre',
-      read: 'Après la lecture de son mot',
+      afterNote: 'Après la lecture d’un de ses mots',
       slap: 'Après une gifle',
       pelt: 'Après avoir reçu un objet',
       caught: 'Quand on les prend en train de lancer',
@@ -960,7 +986,13 @@ export default {
     dropped: 'Les deux mains prises, {item} finit par terre, à vos pieds.',
     needSheet: 'Sans la feuille d’appel en main, personne n’est noté présent. Elle est sur votre bureau.',
     readFirst: 'Avant toute chose : lisez les consignes posées sur votre bureau.',
-    readNote: 'Vous dépliez le mot de {name} et le lisez à voix haute. {name} devient rouge pivoine et la classe hurle de rire.',
+    // a note read out: whose it was and what kind of note (notes.js); `unsigned` when its author is not in the room
+    readNote: {
+      sub: 'Vous dépliez le mot que faisait passer {name} et vous le lisez à voix haute. Il est de {author}, qui ne regrette rien. La classe hurle de rire.',
+      brag: 'Vous dépliez le mot que faisait passer {name} et vous le lisez à voix haute. Il est de {author}, qui en assume chaque mot. La classe hurle de rire.',
+      roast: 'Vous dépliez le mot que faisait passer {name} et vous le lisez à voix haute. {author} l’a écrit sur {target}, qui a de quoi répondre. La classe hurle de rire.',
+      unsigned: 'Vous dépliez le mot que faisait passer {name} et vous le lisez à voix haute. Son auteur n’est pas là pour en profiter. La classe hurle de rire.',
+    },
     throwWindup: 'Vous entendez quelqu’un prendre son élan dans votre dos…',
     throwCancelled: 'Qui que ce soit, il se ravise.',
     hit: 'Paf ! Quelque chose vous touche derrière la tête et la classe rit. Par terre : {item}. À quel bureau en manque-t-il un ?',
@@ -987,7 +1019,6 @@ export default {
     detention: ['Au coin ? Sérieux ?', 'C’est trop injuste !', 'Vous êtes même pas notre vrai prof !', 'Pas le coin !'],
     principal: ['Oh, non, allez !', 'Trop nul.', 'J’ai même rien fait !', 'Pas le proviseur ! Tout mais pas le proviseur !', 'Attendez, attendez, je serai sage !', 'Dites à ma mère que je l’aime.'],
     zap: ['Aïe !', 'Hé ! Ça fait mal !', 'Ouille ! C’était quoi, ça ?', 'J’ai un goût de métal dans la bouche !', 'J’ai les cheveux en feu ?!', 'J’ai vu mon propre squelette !'],
-    read: ['Nooon ! Arrêtez, s’il vous plaît !', 'C’était privé !', 'Pourquoi vous le lisez ?!'],
     slap: ['AÏE ! Ma tête !', 'Vous n’avez pas le droit !', 'Je le dis à ma mère !', 'Ça va laisser une marque !'],
     pelt: ['Hé ! C’est à moi !', 'Aïe ! Quel culot !', 'C’était vraiment nécessaire ?!', 'Vous me l’avez LANCÉ dessus ?!', 'En pleine tête !', 'Les profs n’ont pas le droit de lancer des trucs !'],
     caught: ['C’est pas moi !', 'Ça m’a échappé !', 'Je visais la poubelle !'],

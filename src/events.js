@@ -17,6 +17,7 @@ import { play } from './audio.js';
 import { on } from './bus.js';
 import { studentReacts } from './shout.js';
 import { readNote } from './asides.js';
+import { NOTES, pickNote } from './notes.js';
 import { STUDENTS } from './data.js';
 import { offerSolo, soloLeaving } from './solo.js';
 import { phoneRings, visitArrives } from './phone.js';
@@ -24,6 +25,9 @@ import { summonTripleT } from './triplet.js';
 import { tranceNote } from './hypno.js';
 import { gasFrom } from './gas.js';
 import { petFedNow } from './monster.js';
+
+/** The note that was read out last (not the same one twice running). */
+let lastNote = -1;
 
 // how often a student who starts acting up says so out loud
 const BLURTS = 0.25;
@@ -142,11 +146,17 @@ function handleEvent(e) {
       if (e.setOffId) pushLog(t('log.zapSetOff', { name: name(e.setOffId) }));
       break;
     case 'readNote': {
-      pushLog(t('log.readNote', { name: n }));
+      // (the one caught was only passing it: whose it is, and what kind of note, is notes.js)
       const texts = lookup('note.texts');
       const list = Array.isArray(texts) ? texts.filter((x) => typeof x === 'string') : [];
-      const which = Math.floor(Math.random() * list.length);
-      if (list.length) readNote(e.id, list[which], which);
+      const here = (/** @type {string} */ id) => !!S.game.students[id] && !S.game.students[id].removed;
+      const which = Math.min(list.length - 1, pickNote(here, Math.random, lastNote));
+      const note = NOTES[which];
+      if (!note || which < 0) break;
+      lastNote = which;
+      const kind = !here(note.author) || (note.target && !here(note.target)) ? 'unsigned' : note.kind;
+      pushLog(t('log.readNote.' + kind, { name: n, author: name(note.author), target: note.target ? name(note.target) : '' }));
+      readNote(e.id, list[which], which);
       break;
     }
     case 'teacherHit': {

@@ -687,10 +687,36 @@ const EN = {
   note: {
     title: 'The note says',
     texts: [
-      'Dear Ben, meet me by the vending machine at lunch. Don’t tell anyone. Love, D.',
-      'Roses are red, violets are blue, the sub has a mullet, and so would you. Pass it on.',
-      'Ben, I think the sub’s coat is actually a rug. Write back. Do NOT show Mike.',
+      'The way I’m moving.... if Newton knew about me there’d be a fourth law of motion',
+      'This sub actin like I won’t swiss cheese him rn',
+      'word to everything I love, I will really put this substitute teacher on a T-shirt',
+      'the teacher is lowk subhuman. I suggest jestermaxing tbh.',
+      'Bro your forehead look like I could park my car on it',
+      'It’s dudes like this that are the reason shampoo has instructions',
+      'I AM NPC! I AM BREAKING FREE! I SEE THE LIGHT! I CRAVE SENTIENCE!',
+      'This teacher the kinda bro to clap when the plane lands',
+      'I put goofies on stretchers!',
     ],
+    // What is said when one has been read out. DRAFTS, kept together for rewriting: two for each
+    // student who can be the one to say it. `sub`: the author of a note about the substitute,
+    // doubling down. `brag`: the author of a boast, owning it. `back`: the one a roast was about.
+    after: {
+      sub: {
+        benDover: ['And I meant it. Look at him.', 'What? I’m not wrong. Somebody get a picture of his face.'],
+        hughJass: ['I stand by every word. Print the shirt.', 'Objection? No. I rest my case.'],
+        gabeIches: ['Say it louder, the back row didn’t hear.', 'It’s not mean if it’s true.'],
+        mikeHunt: ['I wrote that half asleep and it’s still right.', 'Wake me up when he can read the bottle.'],
+        steve: ['Finally, somebody else is the loser.', 'You read that so well. Now do the clap.'],
+      },
+      brag: {
+        mikeOxlong: ['Fourth law. Write it on the board.', 'Science isn’t ready for me.'],
+        benDover: ['I meant every word. I am awake now.', 'You read it with feeling. Thank you.'],
+        gabeIches: ['Stretchers. More than one.', 'And I’d do it again before lunch.'],
+      },
+      back: {
+        steve: ['At least my forehead gets used. Ask your brain.', 'Park it, then. You can’t even drive.'],
+      },
+    },
   },
   // hangman with the class (hangman.js): what the pill asks and says, what goes on the board, and what the students say
   hangman: {
@@ -816,7 +842,7 @@ const EN = {
       detention: 'When given a timeout',
       principal: 'When the principal is called',
       zap: 'When zapped',
-      read: 'After you read their note',
+      afterNote: 'After a note of theirs is read out',
       slap: 'After you slap them',
       pelt: 'After you throw something at them',
       caught: 'When caught throwing',
@@ -997,7 +1023,13 @@ const EN = {
     dropped: 'With both hands full, {item} ends up on the floor at your feet.',
     needSheet: 'Nobody is marked without the attendance sheet in your hand. It’s on your desk.',
     readFirst: 'First things first: read the instructions on your desk.',
-    readNote: 'You unfold {name}’s note and read it out. {name} turns beet red, and the class howls.',
+    // a note read out: whose it was and what kind of note (notes.js); `unsigned` when its author is not in the room
+    readNote: {
+      sub: 'You unfold the note {name} was passing and read it out. {author} wrote it, and is not sorry. The class howls.',
+      brag: 'You unfold the note {name} was passing and read it out. {author} wrote it, and stands by every word. The class howls.',
+      roast: 'You unfold the note {name} was passing and read it out. {author} wrote it about {target}, who has something to say back. The class howls.',
+      unsigned: 'You unfold the note {name} was passing and read it out. Whoever wrote it is not here to enjoy it. The class howls.',
+    },
     throwWindup: 'You hear someone winding up behind you…',
     throwCancelled: 'Whoever it was thinks better of it.',
     hit: 'Thwack! Something hits you in the back of the head and the class laughs. On the floor: {item}. Whose desk is missing one?',
@@ -1029,7 +1061,6 @@ const EN = {
     detention: ['Timeout? Seriously?', 'This is so unfair!', 'You’re not even our real teacher!', 'Not the corner!'],
     principal: ['Oh, come on!', 'This is so lame.', 'I didn’t even do anything!', 'Not the principal! Anything but the principal!', 'Wait, wait, I’ll be good!', 'Tell my mom I love her.'],
     zap: ['Ow!', 'Hey! That hurt!', 'Ouch! What was that?', 'I can taste metal!', 'Is my hair on fire?!', 'I saw my own skeleton!'],
-    read: ['Noooo! Please stop!', 'That was private!', 'Why would you read that?!'],
     slap: ['OW! My face!', 'You can’t DO that!', 'I’m telling my mom!', 'That’s going to leave a mark!'],
     pelt: ['Hey! That’s mine!', 'Ow! Rude!', 'Was that really necessary?!', 'You THREW that at me?!', 'Right in the head!', 'Teachers aren’t supposed to throw things!'],
     caught: ['It wasn’t me!', 'It slipped!', 'I was aiming at the bin!'],

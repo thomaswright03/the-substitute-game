@@ -57,7 +57,7 @@ const DELIVERY = {
   spoken: { stability: 0.45, similarity_boost: 0.75, style: 0.3, speed: 1.0 },
   read: { stability: 0.6, similarity_boost: 0.75, style: 0.15, speed: 0.95 },
 };
-const SHOUTED = new Set(['active', 'detention', 'zap', 'zapFear', 'hit', 'nearlyLost', 'read', 'slap', 'pelt', 'wrongStudent', 'gasNear']);
+const SHOUTED = new Set(['active', 'detention', 'zap', 'zapFear', 'hit', 'nearlyLost', 'afterNote', 'slap', 'pelt', 'wrongStudent', 'gasNear']);
 // the models that act a direction in square brackets (the older ones would read it out)
 const DIRECTABLE = /^eleven_v[3-9]/;
 
@@ -86,7 +86,7 @@ const MOOD = {
   principal: 'scared',
   zapFear: 'terrified',
   zap: 'screaming',
-  read: 'mortified',
+  afterNote: 'smug',
   slap: 'outraged',
   pelt: 'startled',
   caught: 'guilty',

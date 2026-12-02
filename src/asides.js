@@ -12,7 +12,9 @@ import { speak } from './voice.js';
 import { TEACHER_VOICE } from './clips.js';
 import { callsByVoice, onCallKey, onPhrase } from './call.js';
 import { shareSaid } from './hearing.js';
-import { studentReacts } from './shout.js';
+import { studentSays } from './shout.js';
+import { NOTES, answers } from './notes.js';
+import { afterNoteSlot } from './clips.js';
 import { keyLabelsVersion } from './keys.js';
 import { emit } from './bus.js';
 
@@ -21,7 +23,7 @@ const READ_ENOUGH = 0.7; // the share of a note's words that counts as having re
 
 /**
  * @typedef {object} Aside
- * @property {string} id who wrote the note
+ * @property {string} id who was caught passing the note (its author is in notes.js)
  * @property {number} index which note
  * @property {number} at game time the card came up
  * @property {number} until game time it stops waiting
@@ -86,11 +88,28 @@ function laughter() {
 
 /* ---------------- the note ---------------- */
 
+// The note has been read out, and whoever it concerns has something to say: the author of one
+// about the substitute doubles down, the author of a boast owns it, and the one a roast was about
+// fires back (notes.js says which, and the lines are `note.after` in the string tables). Nobody
+// is embarrassed. One who is no longer in the room says nothing.
+/** @param {Aside} a */
+function afterNote(a) {
+  const note = NOTES[a.index];
+  if (!note) return;
+  const who = answers(note), st = S.game.students[who.id];
+  if (!st || st.removed) return;
+  const key = 'note.after.' + who.list + '.' + who.id;
+  const count = list(key).length;
+  if (!count) return;
+  const line = Math.min(count - 1, Math.floor(Math.random() * count));
+  studentSays(who.id, key, line, { priority: 2, yell: true, slot: afterNoteSlot(who.list, line) });
+}
+
 /**
- * A note a caught student wrote goes up for everyone to see. With a microphone the teacher reads
- * it out themselves; otherwise their voice reads it at once. Either way the writer's mortified
- * reaction follows the reading.
- * @param {string} id who wrote it
+ * A note somebody was caught passing goes up for everyone to see. With a microphone the teacher
+ * reads it out themselves; otherwise their voice reads it at once. Either way what its author
+ * (or its target) has to say about it follows the reading.
+ * @param {string} id who was passing it
  * @param {string} text
  * @param {number} index which of the notes it is
  */
@@ -114,7 +133,7 @@ function readByTheGame(a, text) {
 /** The teacher read it out themselves. @param {Aside} a */
 function readByTheTeacher(a) {
   pushLog(t('log.noteReadOut'));
-  studentReacts(a.id, 'read');
+  afterNote(a);
   laughter();
   settle(a, 4);
 }
@@ -184,7 +203,7 @@ export function updateAsides() {
   if (a) {
     if (a.reactAt !== null && game.elapsed >= a.reactAt) {
       a.reactAt = null;
-      studentReacts(a.id, 'read');
+      afterNote(a);
     }
     if (game.elapsed >= a.until) {
       if (a.settled) aside = null;
@@ -209,7 +228,7 @@ export function refreshAside() {
 
 /** What is on the card (for the tests). */
 export function asideNow() {
-  return aside && { id: aside.id, index: aside.index, settled: aside.settled, text: cardText(aside) };
+  return aside && { id: aside.id, index: aside.index, settled: aside.settled, text: cardText(aside), note: NOTES[aside.index] || null };
 }
 
 export function setupAsides() {

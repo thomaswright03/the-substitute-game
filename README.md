@@ -114,6 +114,9 @@ The rest of this section describes a period of Free Play: one 3rd-period class, 
      smoking. Instant calm, but the commotion sets another student off. 20-second cooldown.
    - *Read the note to the class* (5, only for the note-passer): settles her for good and puts the note
      up on screen, read aloud in the teacher's voice, but the class howls (+8% to the others acting up).
+     She was only passing it along: each note has an author, and what follows the reading is
+     theirs (`src/notes.js`). The author of one about the substitute says it again, worse; the
+     author of a boast owns every word; and a roast's target fires back. Nobody is embarrassed.
 
 6. **Get hands-on.** Your own hands are in view the whole time, and you can use them:
    - *Slap* (G, up close): settles a student who was acting up, but the class is shocked and

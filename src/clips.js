@@ -45,7 +45,7 @@ const MANIFEST_URL = 'assets/voices/manifest.json';
 export const PET_FRIEND = 'steve';
 
 export const SITUATIONS = [
-  'active', 'warn', 'calm', 'talk', 'detention', 'principal', 'zapFear', 'zap', 'read', 'slap', 'pelt', 'caught', 'hit',
+  'active', 'warn', 'calm', 'talk', 'detention', 'principal', 'zapFear', 'zap', 'afterNote', 'slap', 'pelt', 'caught', 'hit',
   'called', 'shouted', 'wrongStudent', 'nearlyLost', 'tripleT', 'pet', 'gas', 'gasNear', 'guessLead', 'letter', 'rollcall',
 ];
 
@@ -104,6 +104,30 @@ export function uploadsPersist() {
  */
 export function clipKey(language, who, slot) {
   return language + '/' + who + '/' + slot;
+}
+
+/**
+ * What one student says when a note has been read out to the class (asides.js): their lines of
+ * each list of `note.after` they are in, as slots 'afterNote.<list>.<n>'.
+ * @param {string} id
+ * @returns {LineInfo[]}
+ */
+function afterNoteLines(id) {
+  const after = lookup('note.after');
+  /** @type {LineInfo[]} */
+  const out = [];
+  for (const [list, by] of Object.entries(after && typeof after === 'object' && !Array.isArray(after) ? after : {})) {
+    const mine = by && typeof by === 'object' ? /** @type {Record<string, unknown>} */ (by)[id] : null;
+    (Array.isArray(mine) ? mine : []).forEach((text, index) => {
+      if (typeof text === 'string') out.push({ slot: afterNoteSlot(list, index), situation: 'afterNote', behaviour: null, index: out.length, text });
+    });
+  }
+  return out;
+}
+
+/** The slot of a line said after a note. @param {string} list 'sub', 'brag' or 'back' @param {number} line */
+export function afterNoteSlot(list, line) {
+  return 'afterNote.' + list + '.' + line;
 }
 
 /** The letters a guess at hangman can be: the same twenty-six in every language (an accent is not guessed: gallows.js). */
@@ -178,8 +202,12 @@ export function lineCatalogue(who) {
   /** @type {{situation: string, behaviour: string | null, lines: LineInfo[]}[]} */
   const groups = [];
   for (const situation of SITUATIONS) {
-    // only a note-passer has a note to be read out
-    if (situation === 'read' && own && own.type !== 'notes') continue;
+    // what is said when a note has been read out is its author's own (or, of a roast, its
+    // target's): each student's lines for it are theirs alone, and the whole class has none
+    if (situation === 'afterNote') {
+      if (own) groups.push({ situation, behaviour: null, lines: afterNoteLines(own.id) });
+      continue;
+    }
     // ...and only Steve has anything to say to the class pet (monster.js)
     if (situation === 'pet' && own && own.id !== PET_FRIEND) continue;
     if (situation !== 'active') {
