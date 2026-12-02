@@ -54,7 +54,7 @@ classroom, a day at a time, each day opened by passing the one before.
 | **Friday** (3½ min) | All four lines of the phone, the principal and his pit, the emergency button, Triple T | Everything, with the solo and hangman both on the plan. Triple T comes at 9:32 whether or not anybody says his name, goes round the class for a quarter of a minute and leaves; whoever he was near is acting up when he goes. The emergency button ends the day, and not well. |
 
 On every day a student who bolts makes for a way out that is already open, if there is one: a
-window that is up or has no glass in it, or the hole in the wall.
+window that is up or has no glass in it.
 
 A day is one entry in `src/week.js` (its numbers, what is in the room, who is booked to turn
 up, what loses it): a new day is a new entry. The days' numbers are set by simulated players
@@ -211,7 +211,7 @@ with N. Four lines are labelled so far (*Motivational speaker*, *Order food*, *C
   then "So fix your lives...", and last "Because if you don't...", said pointing at you. Every
   line takes 14% off everybody who is acting up, and the class slumps in its seats for as long
   as he talks. Then he reverses out. The hole in the wall, and the rubble, stay for the rest of
-  the period. His car has music on ("Hitman" by Kevin MacLeod, credited in
+  the period, with caution tape strung across the hole: nobody leaves by it. His car has music on ("Hitman" by Kevin MacLeod, credited in
   `THIRD_PARTY_NOTICES.md` and at the foot of the How to play sheet): heard from the corridor
   for ten seconds first, quiet and muffled; at its top, on the downbeat where the whole band
   comes in, the instant the wall goes; a fifth of that under his voice; back up when he has

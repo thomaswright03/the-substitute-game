@@ -22,7 +22,7 @@ import { applyExpression } from './face.js';
 import { walkAlong } from './principal.js';
 import { player } from './player.js';
 import { onTheirFeet, shove } from './roam.js';
-import { openBreach, resetBreach, updateBreach } from './breach.js';
+import { openBreach, resetBreach, tapeBreach, updateBreach } from './breach.js';
 import { visitorSays } from './shout.js';
 import { pushLog } from './log.js';
 import { lookup, t } from './strings.js';
@@ -455,10 +455,11 @@ function update(dt) {
   music();
 }
 
-// Gone: the car and the man with it. The hole stays.
+// Gone: the car and the man with it. The hole stays, taped off.
 function leave() {
   if (!visit) return;
   const c = theCast();
+  tapeBreach();
   c.car.visible = false;
   c.man.visible = false;
   setWalking(c.man, false);

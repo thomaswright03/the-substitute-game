@@ -518,6 +518,7 @@ export default {
     },
   },
   guru: {
+    tape: 'ATTENTION',
     open: ['Écoutez-moi. Regardez autour de vous. Chacun d’entre vous est financièrement pathétique.'],
     pool: [
       'Je suis arrivé dans une supercar à 400 000 dollars. Vous êtes arrivés dans un véhicule qui s’arrête tous les soixante mètres pour ramasser des inconnus.',
@@ -818,7 +819,7 @@ export default {
     guruCrash: 'Une supercar traverse le mur du fond. Personne n’est blessé. Le mur, si.',
     guruOut: 'Le conférencier motivateur descend et jauge la salle. Il n’est pas impressionné.',
     guruDone: 'Il a dit ce qu’il avait à dire. La classe ne fait plus un bruit.',
-    guruGone: 'Le conférencier motivateur repart en marche arrière par où il est entré. Le trou reste.',
+    guruGone: 'Le conférencier motivateur repart en marche arrière par où il est entré. Le trou reste, barré de ruban de chantier.',
     phoneCalled: 'Vous appelez « {line} ». Ça sonne…',
     phoneNoAnswer: 'Vous appelez « {line} ». Ça sonne, ça sonne. Personne ne décroche.',
     visitTurnedBack: 'La personne que vous avez appelée jette un œil par la porte et se ravise.',
@@ -912,7 +913,6 @@ export default {
       window: '{name} plonge par la fenêtre ! Adieu la vitre.',
       door: '{name} file par la porte en courant et disparaît !',
       portal: '{name} ouvre un portail dans le mur et le traverse. Le portail se referme derrière.',
-      breach: '{name} file par le trou dans le mur !',
     },
     eggedOn: '{name} et {friend} s’excitent mutuellement. Changez-les de place ({seatsKey}) pour les séparer.',
     eggedOnTouch: '{name} et {friend} s’excitent mutuellement. Changez-les de place (Places) pour les séparer.',

@@ -114,6 +114,8 @@ test('line 1: a supercar comes through the back wall, the motivational speaker l
     rubble: s.scene.getObjectByName('breach').visible, car: s.guru().car,
   }));
   expect(burst.breach.open).toBe(true);
+  // (no tape across it while the car that made it is still in it)
+  expect(burst.breach).toMatchObject({ taped: false, tapeShown: false });
   expect(burst.cues).toEqual(expect.arrayContaining(['engine', 'crash', 'glass']));
   // the wall goes, and the music with it: unmuffled, at its top, on that downbeat
   const hit = await theme(page);
@@ -199,10 +201,12 @@ test('line 1: a supercar comes through the back wall, the motivational speaker l
   expect(fainter.loop.cutoff).toBe(MUSIC.muffled);
   await hooks(page, (s) => s.runVisit());
   expect((await theme(page)).loop).toBe(null);
-  await expect(lastLog(page)).toHaveText('The motivational speaker reverses out the way he came in. The hole stays.');
+  await expect(lastLog(page)).toHaveText('The motivational speaker reverses out the way he came in. The hole stays, with caution tape strung across it.');
   const after = await hooks(page, (s) => ({ g: s.guru(), breach: s.breach(), phone: s.game.phone, wall: s.scene.getObjectByName('wallBack').geometry.type, rubble: s.scene.getObjectByName('breach').visible }));
   expect(after.g).toMatchObject({ phase: 'gone', said: 6, car: { visible: false }, man: { visible: false }, footprint: null });
-  expect(after.breach).toMatchObject({ open: true, settled: true });
+  // ...and now that he has gone there is caution tape across the hole
+  expect(after.breach).toMatchObject({ open: true, settled: true, taped: true, tapeShown: true });
+  expect(await hooks(page, (s) => s.scene.getObjectByName('breachTape').children.length)).toBe(3);
   expect(after).toMatchObject({ phone: { called: [1], ringing: null, visit: null }, wall: 'ShapeGeometry', rubble: true });
 
   // a new period: the wall is whole again
@@ -211,6 +215,7 @@ test('line 1: a supercar comes through the back wall, the motivational speaker l
   await page.locator('#restartFromPause').click();
   await page.locator('#confirmYes').click();
   await page.waitForFunction(() => window.__substitute.running && !window.__substitute.paused && window.__substitute.game.elapsed < 1);
+  expect(await hooks(page, (s) => s.breach())).toMatchObject({ taped: false, tapeShown: false });
   expect(await hooks(page, (s) => ({ open: s.breach().open, wall: s.scene.getObjectByName('wallBack').geometry.type, trim: s.scene.getObjectByName('breachTrim').visible, rubble: s.scene.getObjectByName('breach').visible, phase: s.guru().phase })))
     .toEqual({ open: false, wall: 'PlaneGeometry', trim: true, rubble: false, phase: null });
 });

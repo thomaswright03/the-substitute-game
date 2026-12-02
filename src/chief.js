@@ -19,7 +19,7 @@ import { applyExpression } from './face.js';
 import { walkAlong } from './principal.js';
 import { setDoorOpen } from './decor.js';
 import { player } from './player.js';
-import { breachOpen } from './breach.js';
+import { breachOpen, partTape } from './breach.js';
 import { doffSombreros, sombrerosWorn } from './fiesta.js';
 import { canvasTexture } from './textures.js';
 import { visitorSays } from './shout.js';
@@ -246,6 +246,8 @@ function start() {
   visit = { phase: 'in', t: 0, said: 0, path: [], via, ate: undefined, doffed: false, entered: false, from: 0, waited: 0 };
   // in by the hole in the wall, if there is one; if not, by the door like anybody else
   if (via === 'breach') {
+    // (a horse does not stop for caution tape: it is down until he has gone again)
+    partTape(true);
     c.horse.position.set(mid, 0, ROOM.backZ + 2.6);
     visit.path = [{ x: mid, z: 4.6 }, { x: 0, z: 3.4 }, { x: 0, z: -4.25 }, { ...STAND }];
   } else {
@@ -375,6 +377,7 @@ function update(dt) {
 function leave() {
   if (!visit) return;
   visit.phase = 'gone';
+  partTape(false);
   stopLoop(HOOVES);
   if (cast) cast.horse.visible = false;
   if (visit.doffed) doffSombreros(false);
@@ -391,6 +394,7 @@ function skip() {
 
 function reset() {
   if (visit && visit.doffed) doffSombreros(false);
+  partTape(false);
   stopLoop(HOOVES);
   visit = null;
   if (cast) cast.horse.visible = false;

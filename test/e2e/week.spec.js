@@ -279,7 +279,7 @@ test('Wednesday: hangman without a solo, a class pet, food on the phone and noth
   expect(problems.errors).toEqual([]);
 });
 
-test('Thursday: a protest that drowns the voice, lightning, a speaker who comes by himself, and the hole he leaves is a way out', async ({ page }) => {
+test('Thursday: a protest that drowns the voice, lightning, a speaker who comes by himself, and the hole he leaves is taped off and no way out', async ({ page }) => {
   test.setTimeout(300_000);
   const problems = watchPage(page);
   // (his visit is wound on here faster than he can talk, and he waits for his own voice to
@@ -309,13 +309,16 @@ test('Thursday: a protest that drowns the voice, lightning, a speaker who comes 
   await hooks(page, (s) => s.fastForward(2));
   await expect(page.locator('#log')).toContainText('Nobody rang for this. It was booked: Motivational speaker.');
   await hooks(page, (s) => s.runVisit());
-  expect(await hooks(page, (s) => [s.game.phone.visit, s.breach().open])).toEqual([null, true]);
+  expect(await hooks(page, (s) => [s.game.phone.visit, s.breach().open, s.breach().tapeShown])).toEqual([null, true, true]);
 
-  // whoever bolts now goes out through it: it is open, and nothing else is
+  // whoever bolts now does not go out through it: it is taped off, and they leave as they would
+  // from any room with no window open (by a window, the door, or a hole of their own making)
   await activate(page, 'hughJass', 99.9);
   await page.waitForFunction(() => window.__substitute.game.phase === 'over');
-  await expect(page.locator('#log')).toContainText('Hugh Jass runs out through the hole in the wall!');
-  expect(await hooks(page, (s) => s.getaways().leaving.map((g) => [g.id, g.kind]))).toEqual([['hughJass', 'breach']]);
+  await expect(page.locator('#log')).not.toContainText('through the hole in the wall');
+  const left = await hooks(page, (s) => s.getaways().leaving.map((g) => [g.id, g.kind]));
+  expect(left.map((g) => g[0])).toEqual(['hughJass']);
+  expect(['window', 'door', 'portal']).toContain(left[0][1]);
   await expect(page.locator('#endOverlay')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#endKicker')).toHaveText('Thursday · Day Lost');
   await expect(page.locator('#endTitle')).toHaveText('Hugh Jass Got Out');

@@ -541,6 +541,7 @@ const EN = {
   },
   // the motivational speaker (guru.js): his lecture, line by line
   guru: {
+    tape: 'CAUTION',
     // (the owner's script, word for word: always `open` first; then three of `pool`, drawn afresh
     // each visit; then `fix`; then `close`, said pointing at the teacher)
     open: ['Listen up. Look around you. Every single one of you is financially pathetic.'],
@@ -855,7 +856,7 @@ const EN = {
     guruCrash: 'A supercar comes through the back wall. Nobody is hurt. The wall is.',
     guruOut: 'The motivational speaker gets out, and takes the room in. He is not impressed.',
     guruDone: 'He has said his piece. The class has gone very quiet.',
-    guruGone: 'The motivational speaker reverses out the way he came in. The hole stays.',
+    guruGone: 'The motivational speaker reverses out the way he came in. The hole stays, with caution tape strung across it.',
     phoneCalled: 'You call “{line}”. It rings…',
     phoneNoAnswer: 'You call “{line}”. It rings and rings. Nobody picks up.',
     visitTurnedBack: 'Whoever you called takes one look in at the door and thinks better of it.',
@@ -949,7 +950,6 @@ const EN = {
       window: '{name} dives out of the window! So much for the glass.',
       door: '{name} races out of the door and is gone!',
       portal: '{name} opens a portal in the wall and walks through it. It closes behind them.',
-      breach: '{name} runs out through the hole in the wall!',
     },
     eggedOn: '{name} and {friend} are egging each other on. Swap seats ({seatsKey}) to split them up.',
     eggedOnTouch: '{name} and {friend} are egging each other on. Swap seats (Seats) to split them up.',

@@ -518,6 +518,7 @@ export default {
     },
   },
   guru: {
+    tape: 'PRECAUCIÓN',
     open: ['Escuchad. Mirad a vuestro alrededor. Todos y cada uno de vosotros dais pena, financieramente hablando.'],
     pool: [
       'Yo he llegado en un superdeportivo de 400.000 dólares. Vosotros, en un vehículo que para cada sesenta metros a recoger desconocidos.',
@@ -818,7 +819,7 @@ export default {
     guruCrash: 'Un superdeportivo atraviesa la pared del fondo. Nadie sale herido. La pared, sí.',
     guruOut: 'El orador motivacional se baja y repasa la clase con la mirada. No le impresiona.',
     guruDone: 'Ha dicho lo que tenía que decir. La clase se ha quedado muy callada.',
-    guruGone: 'El orador motivacional sale marcha atrás por donde ha entrado. El agujero se queda.',
+    guruGone: 'El orador motivacional sale marcha atrás por donde ha entrado. El agujero se queda, con cinta de precaución de lado a lado.',
     phoneCalled: 'Llamas a «{line}». Da tono…',
     phoneNoAnswer: 'Llamas a «{line}». Suena y suena. No lo coge nadie.',
     visitTurnedBack: 'Quienquiera que fuese se asoma a la puerta y se lo piensa mejor.',
@@ -912,7 +913,6 @@ export default {
       window: '¡{name} se tira por la ventana! Adiós al cristal.',
       door: '¡{name} sale corriendo por la puerta y desaparece!',
       portal: '{name} abre un portal en la pared y lo cruza. El portal se cierra detrás.',
-      breach: '¡{name} sale corriendo por el agujero de la pared!',
     },
     eggedOn: '{name} y {friend} se están animando. Cámbialos de sitio ({seatsKey}) para separarlos.',
     eggedOnTouch: '{name} y {friend} se están animando. Cámbialos de sitio (Asientos) para separarlos.',

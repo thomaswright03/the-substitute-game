@@ -71,7 +71,7 @@ export const DAY_IDS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
  * Thursday: there is a protest outside, and it drowns the teacher's voice (worse with a window
  * open, less with fewer of them standing). The man with the pistol jolts the class with every
  * burst until he hands it in: six rounds, and no more. Lightning is on the menu. A speaker is
- * booked: he flattens the class, and his car leaves a hole in the back wall, which is a way out.
+ * booked: he flattens the class, and his car leaves a hole in the back wall (taped off: nobody leaves by it).
  * Friday: everything. All four lines of the phone, the principal and his pit, the emergency
  * button (which ends the day, and not well), the solo and hangman; and Triple T comes at 9:32
  * whether or not anybody says his name, goes round the class for a quarter of a minute and
