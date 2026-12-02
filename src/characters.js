@@ -1106,6 +1106,25 @@ const socketMat = new THREE.MeshBasicMaterial({ color: 0x05060a });
 const sootMat = new THREE.MeshStandardMaterial({ color: 0x1b1a19, roughness: 1 });
 
 /**
+ * One small thing in each of the materials a strike puts on a character (bone, the dark of a
+ * socket, soot), to be drawn once ahead of time: a material's shader is built the first time
+ * something wearing it is drawn, and that is better done before the bolt than under it
+ * (lightning.js). Nothing of it can be seen.
+ */
+export function struckSamples() {
+  const samples = new THREE.Group();
+  const speck = new THREE.BoxGeometry(1, 1, 1);
+  for (const material of [boneMat, socketMat, sootMat]) {
+    const mesh = new THREE.Mesh(speck, material);
+    mesh.scale.setScalar(1e-5);
+    mesh.frustumCulled = false;
+    mesh.raycast = () => {};
+    samples.add(mesh);
+  }
+  return samples;
+}
+
+/**
  * What a character needs for the lightning gag, made the first time they are struck.
  * @typedef {object} Struck
  * @property {THREE.Mesh[]} body every solid part of the character, as built

@@ -27,7 +27,7 @@ import { setupStudio } from './studio.js';
 import { renderSeatChart, setupSeating } from './seating.js';
 import { setupDiscipline } from './discipline.js';
 import { updateHandsOn, updateProjectile } from './effects.js';
-import { updateLightning } from './lightning.js';
+import { stepWarmup, updateLightning, warmLightning } from './lightning.js';
 import { buildHands, updateHands } from './hands.js';
 import { updateRegister } from './register.js';
 import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
@@ -54,7 +54,7 @@ import { drawMenu, menuStart } from './menu.js';
 import { setEars, setupAudio } from './audio.js';
 import { setupMusic } from './music.js';
 import { difficulty, setupGraphicsSettings, setupLanguage, setupSettings } from './settings.js';
-import { noteFrame, qualityLevel, setupQuality, slowDownNews } from './quality.js';
+import { noteFrame, onQualityChange, qualityLevel, setupQuality, slowDownNews } from './quality.js';
 import { setupLook } from './looking.js';
 import { setupSpellings } from './spellings.js';
 import { STUDENTS } from './data.js';
@@ -160,6 +160,7 @@ function step(now) {
   // (what the teacher has thrown goes on flying, and what is on the floor can be picked up, for as long as their hands are their own)
   if (S.running && handsFree()) updateHandsOn(realDt);
   if (S.running && !frozen()) updateLightning(realDt);
+  stepWarmup();
   // (every frame of a period: he may be owed a visit, his name having been said at a bad moment)
   if (S.running) updateTripleT(realDt);
   // (the class pet: in its tank, or out of it and after somebody)
@@ -276,6 +277,10 @@ async function init() {
   onLanguageChange(refreshDrawnText);
   S.game = R.createGame({ difficulty: difficulty() });
   syncCamera(camera);
+  // (the lightning's shaders are built now, behind the start screen, and again whenever the
+  // graphics level changes: not at the moment a storm is first called for)
+  warmLightning();
+  onQualityChange(warmLightning);
   boot.ready();
   showBest();
   openDialog(el.startOverlay, menuStart());

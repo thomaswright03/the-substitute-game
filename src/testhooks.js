@@ -4,7 +4,7 @@ import { STUDENTS, TEACHER, TUNING } from './data.js';
 import * as R from './rules.js';
 import { applyStaticStrings, setStrings } from './strings.js';
 import { S } from './session.js';
-import { camera, ensurePrincipal, renderState, scene, updateStudents, world } from './world.js';
+import { camera, ensurePrincipal, renderState, scene, shaderCount, updateStudents, world } from './world.js';
 import { onQualityChange, qualitySetting } from './quality.js';
 import { leanGraphics } from './lean.js';
 import { micSettingsNow } from './micsettings.js';
@@ -119,6 +119,7 @@ export function exposeTestHooks() {
     shout: currentShout,
     storms: stormsNow,
     lightning: lightningNow,
+    shaders: shaderCount,
     tripleT: tripleTNow,
     getaways: getawaysNow,
     desk: deskNow,

@@ -159,6 +159,11 @@ export function setQualityLevel(level) {
 }
 
 // What is drawn now (for the settings and the tests).
+/** How many shader programs the renderer has built and still holds (for the tests: a stall is very often one being built). */
+export function shaderCount() {
+  return renderer && renderer.info.programs ? renderer.info.programs.length : 0;
+}
+
 export function renderState() {
   return {
     level: qualityLevel,

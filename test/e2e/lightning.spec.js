@@ -20,7 +20,7 @@ function strikeThrough(page, how) {
       s.game.events.push({ type: 'zapStrike', id: 'gabeIches', setOffId: null, t: s.game.elapsed });
     }
     const flash = document.getElementById('flash');
-    const seen = { acts: [], level: 0, light: 0, jump: 0, flashed: false, shook: false, bones: false, cover: 0, reached: false, hopped: 0, seconds: 0, gentle: null };
+    const seen = { acts: [], level: 0, light: 0, jump: 0, flashed: false, shook: false, bones: false, cover: 0, reached: false, hopped: 0, seconds: 0, gentle: null, lit: 0 };
     let last = 0;
     for (let i = 0; i < 600; i++) {
       await s.advance(20);
@@ -29,6 +29,7 @@ function strikeThrough(page, how) {
       seen.gentle = l.gentle;
       seen.level = Math.max(seen.level, l.level);
       seen.light = Math.max(seen.light, l.light);
+      if (l.light > 0) seen.lit++; // (frames on which the bolt's light was shining)
       seen.cover = Math.max(seen.cover, l.cover);
       seen.jump = Math.max(seen.jump, l.level - last);
       last = l.level;
@@ -141,4 +142,39 @@ test('a bolt out of a clear sky still comes down from clouds: they are over in a
   expect(seen.sooty).toBeGreaterThan(5);
   expect(seen.cues).toContain('thunder');
   expect(seen.clouds).toBe(false);
+});
+
+test('choosing lightning builds no shaders at that moment (the storm was made ready behind the start screen), its shadows are drawn a few times and not every frame, and the thunder is turned up', async ({ page }) => {
+  test.slow();
+  // (at a graphics level that has shadows: the storm's light throws its own)
+  await page.addInitScript(() => localStorage.setItem('substitute.quality', 'low'));
+  await openGame(page);
+  // the storm has been up once already, with nothing of it showing, and has come down again
+  await expect.poll(() => page.evaluate(() => {
+    const l = window.__substitute.lightning();
+    return [l.warming, l.clouds, l.shadows].join();
+  }), { timeout: 60_000 }).toBe('false,false,1');
+  expect(await page.evaluate(() => window.__substitute.quality().shadows)).toBe(true);
+  await startRound(page);
+  await freezeRandomness(page);
+  await page.evaluate(async () => { const s = window.__substitute; await s.advance(50); await s.advance(50); });
+  const before = await page.evaluate(() => ({ shaders: window.__substitute.shaders(), shadows: window.__substitute.lightning().shadows }));
+  expect(before.shaders).toBeGreaterThan(5);
+
+  const seen = await strikeThrough(page, 'zap');
+  expect(seen.acts).toEqual(['gathering', 'leader', 'striking', 'smoking']);
+  expect(seen.light).toBeGreaterThan(10);
+  expect(seen.bones).toBe(true);
+  const after = await page.evaluate(() => ({ shaders: window.__substitute.shaders(), shadows: window.__substitute.lightning().shadows, thunder: window.__substitute.audio.level('thunder') }));
+  // every shader the strike was drawn with had been built before lightning was chosen
+  expect(after.shaders).toBe(before.shaders);
+  // the light shone on a good many frames, and its shadows were drawn on a few of them: when it
+  // came on, and when it moved
+  const drawn = after.shadows - before.shadows;
+  expect(seen.lit).toBeGreaterThan(8);
+  expect(drawn).toBeGreaterThanOrEqual(2);
+  expect(drawn).toBeLessThan(seen.lit / 2);
+  expect(drawn).toBeLessThanOrEqual(10);
+  // (the owner asked for more of it)
+  expect(after.thunder).toBe(1.7);
 });
