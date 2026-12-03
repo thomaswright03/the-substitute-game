@@ -329,7 +329,11 @@ export function updatePromptAndActions() {
         primary = t('actions.swap') + ' ' + n;
         break;
       case 'detained':
+        // in the corner: the teacher can end the timeout themselves (aloud, too: "go sit down")
         parts.push({ key: null, text: t('prompt.detainedStudent', { name: n }) });
+        parts.push({ key: keyLabel('help'), text: t('prompt.endTimeout', { name: n }) });
+        if (voice) parts.push({ key: null, text: t('prompt.endTimeoutVoice') });
+        primary = t('actions.sendBack');
         break;
       case 'panel':
         parts.push({ key: keyLabel('help'), text: t(alarmState().unlocked ? 'prompt.panelOpen' : 'prompt.panelLocked') });

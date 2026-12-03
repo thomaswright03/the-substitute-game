@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { activate, faceStudent, freezeRandomness, hooks, lastLog, openGame, startRound } from './helpers.js';
+import { activate, faceStudent, fakeMicrophone, freezeRandomness, hooks, lastLog, openGame, startRound } from './helpers.js';
 
 // A timeout (what used to be detention): the student walks to the corner by the door and sits
 // there on the one chair, facing straight into the corner and crying, until somebody else is sent
@@ -192,4 +192,99 @@ test('the plant in the corner, the timeout chair and the cubbies are in the way,
   // ...and past the end of them, toward the front, the wall can be walked right up to
   const wall = await walkFrom(-2.6, 1.4, Math.PI / 2);
   expect(wall.x).toBeLessThan(-4.0);
+});
+
+// Stands the teacher beside the corner, looking at whoever is on the chair in it.
+const faceTheCorner = (page, id) => hooks(page, async (s, who) => {
+  const head = s.world.students[who].userData.headWorld;
+  s.lookAt(head.x, head.y, head.z, head.x + 1.0, head.z - 0.9);
+  await s.advance(100);
+  await s.advance(100);
+}, id);
+
+test('the teacher can end a timeout: walked up to and looked at, the student in the corner is sent back to their desk', async ({ page }) => {
+  test.slow();
+  const seat = await hooks(page, (s) => ({ x: s.world.students.benDover.position.x, z: s.world.students.benDover.position.z }));
+  await activate(page, 'benDover', 60);
+  await hooks(page, (s) => { if (!s.rules.discipline(s.game, 'benDover', 'detention')) throw new Error('no timeout was given'); });
+  await untilSeated(page, 'benDover');
+  // from across the room there is nothing to be done with them
+  await hooks(page, async (s) => { s.lookAt(-4.0, 1.0, 5.6, 0, -3); await s.advance(100); await s.advance(100); });
+  expect(await hooks(page, (s) => s.context()?.id ?? null)).not.toBe('benDover');
+
+  // from beside the corner: who it is, and the key that lets them out
+  await faceTheCorner(page, 'benDover');
+  expect(await hooks(page, (s) => ({ ...s.context() }))).toEqual({ kind: 'detained', id: 'benDover' });
+  await expect(page.locator('#prompt')).toHaveText(/Ben Dover is in timeout\s*E\s*Send Ben Dover back to their desk/);
+  expect(await hooks(page, (s) => s.timeout().find((t) => t.id === 'benDover').cry)).not.toBe(null);
+  await page.keyboard.press('e');
+  await expect(lastLog(page)).toHaveText('You let Ben Dover out of the corner. They wipe their eyes and head back to their desk.');
+  // out of the corner in the rules at once: calm, one of the class again, and the timeout still counted
+  expect(await hooks(page, (s) => ({ ...s.game.students.benDover, detentions: s.game.counters.detentions, left: s.rules.disciplineMenu(s.game, 'steve').detention.left })))
+    .toMatchObject({ detained: false, timedOut: true, active: false, escalation: 0, detentions: 1, left: 1 });
+  // they get up, the crying stops, and they walk back to their own desk and sit down
+  await expect.poll(async () => { await play(page, 1); return hooks(page, (s) => s.timeout()); }, { timeout: 60_000 }).toEqual([]);
+  expect(await hooks(page, (s) => s.loop('cry#benDover'))).toBe(null);
+  await expect.poll(async () => {
+    await play(page, 1);
+    const at = await hooks(page, (s) => ({ x: s.world.students.benDover.position.x, z: s.world.students.benDover.position.z }));
+    return Math.hypot(at.x - seat.x, at.z - seat.z);
+  }, { timeout: 90_000 }).toBeLessThan(0.1);
+  // back at their desk they are a student like any other: there is no timeout left to end
+  await faceStudent(page, 'benDover');
+  expect(await hooks(page, (s) => s.context().kind)).toBe('calm');
+  await page.keyboard.press('e');
+  await expect(lastLog(page)).toHaveText('You let Ben Dover out of the corner. They wipe their eyes and head back to their desk.');
+  // ...and the corner is free: the next one sent finds nobody to turn out of it
+  await activate(page, 'moeLester', 60);
+  await hooks(page, (s) => s.rules.discipline(s.game, 'moeLester', 'detention'));
+  await play(page, 0.5);
+  await expect(page.locator('#log')).not.toContainText('Ben Dover is let out of the corner');
+  expect(await hooks(page, (s) => s.game.counters.detentions)).toBe(2);
+});
+
+test('a timeout is ended aloud too: “go sit down”, said to the student in the corner', async ({ page }) => {
+  test.slow();
+  // (the period again, with a microphone this time)
+  await fakeMicrophone(page);
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await hooks(page, (s) => s.holdTime());
+  await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  await activate(page, 'hughJass', 60);
+  await hooks(page, (s) => s.rules.discipline(s.game, 'hughJass', 'detention'));
+  await untilSeated(page, 'hughJass');
+  // said from across the room, with nobody in the corner looked at, it is nothing to them
+  await hooks(page, async (s) => { s.lookAt(0, 1.6, 4, 0, -3); await s.advance(100); await s.advance(100); });
+  await page.evaluate(() => window.__mic.say('go sit down'));
+  await play(page, 0.5);
+  expect(await hooks(page, (s) => s.game.students.hughJass.detained)).toBe(true);
+  // beside the corner, the prompt says it can be said
+  await faceTheCorner(page, 'hughJass');
+  await expect(page.locator('#prompt')).toContainText('Send Hugh Jass back to their desk');
+  await expect(page.locator('#prompt')).toContainText('or say “go sit down”');
+  await page.evaluate(() => window.__mic.say('okay go sit down'));
+  await expect(lastLog(page)).toHaveText('You let Hugh Jass out of the corner. They wipe their eyes and head back to their desk.');
+  expect(await hooks(page, (s) => s.game.students.hughJass.detained)).toBe(false);
+});
+
+test('on a phone the action button sends the student in the corner back', async ({ browser }) => {
+  test.slow();
+  const context = await browser.newContext({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+  const phone = await context.newPage();
+  await openGame(phone);
+  await phone.locator('#startBtn').tap();
+  await phone.waitForFunction(() => window.__substitute.running);
+  await freezeRandomness(phone);
+  await hooks(phone, (s) => s.holdTime());
+  await activate(phone, 'gabeIches', 60);
+  await hooks(phone, (s) => s.rules.discipline(s.game, 'gabeIches', 'detention'));
+  await untilSeated(phone, 'gabeIches');
+  await faceTheCorner(phone, 'gabeIches');
+  await expect(phone.locator('#actPrimary')).toHaveText('Send back');
+  await phone.locator('#actPrimary').tap();
+  await expect(phone.locator('#log')).toContainText('You let Gabe Iches out of the corner.');
+  expect(await hooks(phone, (s) => s.game.students.gabeIches.detained)).toBe(false);
+  await context.close();
 });

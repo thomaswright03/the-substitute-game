@@ -12,6 +12,12 @@ import { CHAIR } from './scene.js';
 import { box, mergeStatic, shadows } from './decor.js';
 import { inTimeout } from './roam.js';
 import { heard, loopNow, setLoop, stopLoop } from './audio.js';
+import * as R from './rules.js';
+import { frozen } from './session.js';
+import { onSpoken } from './call.js';
+import { saidAnyOf } from './hearing.js';
+import { lookup } from './strings.js';
+import { emit } from './bus.js';
 
 const CRY = 'cry';
 const QUIET = 0.13; // how much of the recording is let through, close to and not looked at
@@ -62,5 +68,22 @@ export function timeoutNow() {
   return STUDENTS.filter((s) => inTimeout(s.id)).map((s) => {
     const g = world.students[s.id];
     return { id: s.id, x: g.position.x, z: g.position.z, yaw: g.rotation.y, cry: loopNow(CRY + '#' + s.id) };
+  });
+}
+
+/* ---------------- letting them out ---------------- */
+
+// The teacher can end a timeout themselves: looking at the student in the corner from close by,
+// the use key sends them back to their desk (aim.js), and so does telling them to ("go sit down",
+// or any of the other ways of sending a student back to their seat).
+export function setupTimeout() {
+  onSpoken((said) => {
+    const id = S.aim.studentId;
+    const st = id ? S.game.students[id] : null;
+    if (!id || !st || !st.detained || st.removed || !S.running || frozen()) return false;
+    const ways = lookup('desk.dismissals');
+    if (!Array.isArray(ways) || !saidAnyOf(said, ways.filter((way) => typeof way === 'string'))) return false;
+    if (R.endTimeout(S.game, id)) emit('rulesChanged');
+    return true;
   });
 }

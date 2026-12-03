@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   adjacentFriend, argueReady, callName, canCall, canMisbehave, chaos, collectItem, detainedStudents, discipline, disciplineEligibility, disciplineMenu,
   atTheDesk, dismiss, endPeriod, escalationRate, escapedStudents, freeHands, hands, help, interventions, landItem, nextName, pelt, removedStudents, report, runClock, shoutAt, slap, stayOn, summon, swapSeats, takeFromDesk, takeGun, throwItem, tick,
-  timeUntilArgueReady, verdict,
+  timeUntilArgueReady, verdict, endTimeout,
 } from '../../src/rules.js';
 import { DESK_ITEMS, STUDENTS, TUNING } from '../../src/data.js';
 import { callFrom, eventsOf, finishAttendance, newGame, run } from './helpers.js';
@@ -497,6 +497,36 @@ describe('discipline (F)', () => {
     assert.equal(game.students.dixieNormous.active, false);
     assert.equal(game.students.steve.escalation, 20 + TUNING.readClassBump);
     assert.equal(game.events.some((e) => e.type === 'readNote' && e.id === 'dixieNormous'), true);
+  });
+
+  test('the teacher can end a timeout themselves: back to their desk, calm, and the timeout still counts', () => {
+    const game = newGame();
+    activateNow(game, 'mikeOxlong', 50);
+    activateNow(game, 'steve', 20);
+    assert.equal(endTimeout(game, 'mikeOxlong'), false, 'nobody is in the corner yet');
+    discipline(game, 'mikeOxlong', 'detention');
+    const riled = game.students.steve.escalation;
+    game.events.length = 0;
+    assert.equal(endTimeout(game, 'mikeOxlong'), true);
+    assert.deepEqual(eventsOf(game, 'sentBack').map((e) => e.id), ['mikeOxlong']);
+    assert.equal(game.students.mikeOxlong.detained, false);
+    // as calm as the timeout made them, and one of the class again
+    assert.equal(game.students.mikeOxlong.active, false);
+    assert.equal(game.students.mikeOxlong.escalation, 0);
+    // the class does not grumble a second time, and the timeout is still one of the period's two
+    assert.equal(game.students.steve.escalation, riled);
+    assert.equal(game.counters.detentions, 1);
+    assert.equal(disciplineMenu(game, 'steve').detention.left, TUNING.detentionsPerPeriod - 1);
+    assert.deepEqual(detainedStudents(game), ['mikeOxlong']);
+    // once out, there is nothing to end; nor for somebody who was never in, who is gone, or once the period is over
+    assert.equal(endTimeout(game, 'mikeOxlong'), false);
+    assert.equal(endTimeout(game, 'nobody'), false);
+    discipline(game, 'steve', 'detention');
+    game.students.steve.removed = true;
+    assert.equal(endTimeout(game, 'steve'), false);
+    game.students.steve.removed = false;
+    game.phase = 'over';
+    assert.equal(endTimeout(game, 'steve'), false);
   });
 
   test('detention silences the student, riles the class, and is limited per period', () => {

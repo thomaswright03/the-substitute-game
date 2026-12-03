@@ -151,6 +151,8 @@ export function primaryAction() {
     case 'swap': pickSeat(ctx.id); break;
     case 'help': R.help(S.game, ctx.id); break;
     case 'caught': openDiscipline(ctx.id); break;
+    // a student in the timeout corner: let out, and sent back to their desk
+    case 'detained': R.endTimeout(S.game, ctx.id); break;
     case 'panel':
       if (alarmState().unlocked) pressAlarm();
       else openKeypad();

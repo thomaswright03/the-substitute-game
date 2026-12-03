@@ -149,3 +149,68 @@ test('with a microphone, a pill at the bottom says what it is doing', async ({ p
   await page.keyboard.up('q');
   await expect(pill).toHaveText('Mic on · hold Q to mute');
 });
+
+// The log in the bottom left (src/log.js): 45% bigger than the HUD's small print on a desktop, and
+// a new line arrives where it can be seen to.
+test('the log is 45% bigger on a desktop, and a new line slides in lit up while the one above it moves up', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await hooks(page, (s) => { s.game.attendance.callReadyAt = 0; s.rules.callName(s.game, 'mikeOxlong', 1); });
+  await expect(page.locator('#log')).toContainText('Mike Oxlong answered');
+  await page.waitForTimeout(1200);
+  // its words against the HUD's small print (the hand slots are one step up from it: 14 to its 12)
+  const sizes = await page.evaluate(() => ({
+    log: parseFloat(getComputedStyle(document.querySelector('#log div:last-child')).fontSize),
+    hand: parseFloat(getComputedStyle(document.getElementById('handLeft')).fontSize),
+  }));
+  expect(sizes.log / (sizes.hand * 12 / 14)).toBeCloseTo(1.45, 2);
+  expect(sizes.log).toBeGreaterThanOrEqual(17);
+
+  // a new line: looked at the moment it is written, and again once it has settled
+  const seen = await page.evaluate(async () => {
+    const log = document.getElementById('log');
+    const snap = () => [...log.children].filter((n) => n.checkVisibility()).map((n) => ({
+      text: n.textContent.slice(0, 12), opacity: Number(getComputedStyle(n).opacity), top: Math.round(n.getBoundingClientRect().top), height: Math.round(n.getBoundingClientRect().height),
+      playing: n.getAnimations().filter((a) => !(a instanceof CSSTransition) && a.playState === 'running' && !(a.effect.getComputedTiming().delay > 0 && a.currentTime < a.effect.getComputedTiming().delay)).map((a) => a.animationName || 'moved-up').sort(),
+    }));
+    const s = window.__substitute;
+    s.game.attendance.callReadyAt = 0;
+    s.rules.callName(s.game, 'dixieNormous', 1);
+    await new Promise((r) => { const tick = () => (/Dixie/.test(log.lastElementChild.textContent) ? r() : requestAnimationFrame(tick)); tick(); });
+    const arriving = snap();
+    await new Promise((r) => setTimeout(r, 2600));
+    return { arriving, settled: snap() };
+  });
+  // the new one slides in, lit; the one above it is moved up (not slid in again), and is there to be read throughout
+  expect(seen.arriving.map((l) => l.text)).toEqual(['Mike Oxlong ', 'Dixie Normou']);
+  expect(seen.arriving[1].playing).toEqual(['logFlash', 'logIn']);
+  expect(seen.arriving[0].playing).toEqual(['moved-up']);
+  expect(seen.arriving[0].opacity).toBe(1);
+  // (it has its full size from the first frame: nothing is pushed about while it arrives)
+  expect(seen.arriving[1].height).toBe(seen.settled[1].height);
+  expect(seen.arriving[1].top).toBe(seen.settled[1].top);
+  expect(seen.settled.map((l) => [l.opacity, l.playing])).toEqual([[1, []], [1, []]]);
+});
+
+test('with less motion asked for, a new line of the log is lit up where it stands and nothing moves', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await hooks(page, (s) => { s.game.attendance.callReadyAt = 0; s.rules.callName(s.game, 'mikeOxlong', 1); });
+  await expect(page.locator('#log')).toContainText('Mike Oxlong answered');
+  await page.waitForTimeout(800);
+  const playing = await page.evaluate(async () => {
+    const log = document.getElementById('log');
+    const s = window.__substitute;
+    s.game.attendance.callReadyAt = 0;
+    s.rules.callName(s.game, 'dixieNormous', 1);
+    await new Promise((r) => { const tick = () => (/Dixie/.test(log.lastElementChild.textContent) ? r() : requestAnimationFrame(tick)); tick(); });
+    return [...log.children].filter((n) => n.checkVisibility()).map((n) => n.getAnimations().filter((a) => a.playState === 'running' && !(a.effect.getComputedTiming().delay > 0 && a.currentTime < a.effect.getComputedTiming().delay)).filter((a) => !(a instanceof CSSTransition)).map((a) => a.animationName || 'moved-up').sort());
+  });
+  // (lit, and that is all: it does not slide in, and the line above it is not glided up)
+  expect(playing).toEqual([[], ['logFlash']]);
+});

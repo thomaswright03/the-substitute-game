@@ -66,7 +66,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
 /**
  * What the rules report to the UI, which turns each one into log lines, sounds and effects.
  * @typedef {{type: 'activate' | 'nearlyLost' | 'markedByOffice' | 'gotUp'
- *     | 'principal' | 'escaped' | 'throwCancelled' | 'summoned' | 'dismissed', id: string}
+ *     | 'principal' | 'escaped' | 'throwCancelled' | 'summoned' | 'dismissed' | 'sentBack', id: string}
  *   | {type: 'throwWindup', id: string, brazen: boolean}
  *   | {type: 'called', id: string, result: CallResult}
  *   | {type: 'shouted', id: string, result: ShoutResult}
@@ -1032,6 +1032,23 @@ function friendPairsSeatedTogether(game) {
     if (s.friend && adjacentFriend(game, s.id)) pairs.add([s.id, s.friend].sort().join('+'));
   }
   return pairs;
+}
+
+/**
+ * The teacher ends a timeout themselves: the student in the corner (or on their way to it) goes
+ * back to their own desk, one of the class again, as calm as the timeout made them. Nothing else
+ * comes of it: the timeout was still given, so it stays on the count for the period and on the
+ * report, and the class does not grumble a second time.
+ * @param {Game} game
+ * @param {string} id
+ * @returns {boolean} whether there was a timeout to end
+ */
+export function endTimeout(game, id) {
+  const st = game.students[id];
+  if (game.phase === 'over' || !st || !st.detained || st.removed) return false;
+  st.detained = false;
+  emit(game, { type: 'sentBack', id });
+  return true;
 }
 
 // Swap two students' seats. A removed student's seat is empty, so swapping with them

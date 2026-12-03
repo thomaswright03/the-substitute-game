@@ -109,7 +109,10 @@ The rest of this section describes a period of Free Play: one 3rd-period class, 
    - *Timeout*: the student goes and sits on the one chair in the corner by the door, facing
      into the corner and crying, but the class grumbles (+10% to others acting up). A second
      timeout sends the first student back to their desk and gives the newcomer the chair.
-     Two per period.
+     Two per period. You can also end a timeout yourself: walk up to the student in the
+     corner, look at them and press E (the action button on a phone; or say "go sit down"),
+     and they dry their eyes and go back to their desk as calm as the timeout made them. It
+     still counts as one of the period's two, and on the report card.
    - *Call the principal*: the student is marched out and the room sobers up (−20% to
      others). Once per period, and it costs report points. Their name is crossed off the
      attendance sheet in blue pen, with "sent to office" beside it. You can walk about and watch from
@@ -639,7 +642,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/hangman.js`, `src/gallows.js`, `src/reactions.js`, `src/confetti.js` | Hangman with the class: the word, the board and the hands that go up; the rules of the game itself; how the class takes each turn (who does which pose and when, how a jump goes, where each piece of confetti is: no drawing, so it can be tested alone); and the confetti off the board |
 | `src/flight.js` | What the teacher throws: where the crosshair sends it, its flight under gravity, what it bounces off, where it stops and who it hits on the way |
 | `src/events.js`, `src/round.js`, `src/session.js`, `src/dom.js` | Rule events to log lines and effects; starting, pausing and ending a round; shared UI state; the page elements the game drives |
-| `src/bus.js`, `src/pointer.js`, `src/log.js` | The small event bus that keeps the UI modules free of import cycles (`npm run lint` checks for cycles); pointer lock; the play log |
+| `src/bus.js`, `src/pointer.js`, `src/log.js` | The small event bus that keeps the UI modules free of import cycles (`npm run lint` checks for cycles); pointer lock; the play log in the bottom left (its words are 45% bigger than the HUD's small print on a desktop or laptop, a quarter bigger on a phone or in a small window; a new line slides in lit up while the lines above it glide up, or is simply lit where it stands with reduced motion) |
 | `src/audio.js`, `src/settings.js` | Synthesised sound cues (including the students' grunts, sighs and yelps); the sound, voices, volume, language, graphics and difficulty controls |
 | `src/voice.js`, `src/shout.js` | The students' spoken lines (a recording when there is one, else the browser's speech voice with a pitch and speed per student); what they blurt out and the bubble that shows who said it |
 | `src/clips.js`, `src/studio.js` | The recordings of students' lines (uploaded in the browser, or listed in `assets/voices/manifest.json`); the Voice studio screen |

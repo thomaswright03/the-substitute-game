@@ -36,7 +36,7 @@ import { buildClassPet, updatePet } from './monster.js';
 import { din, lettingIn, openWindows, updateCrowd } from './crowd.js';
 import { setOpenWays } from './roam.js';
 import { setupHangman, updateHangman } from './hangman.js';
-import { buildTimeoutCorner, updateTimeout } from './timeout.js';
+import { buildTimeoutCorner, setupTimeout, updateTimeout } from './timeout.js';
 import { updateYell } from './yell.js';
 import { updateCulprit } from './culprit.js';
 import { buildGun, setupGun, updateGun } from './gun.js';
@@ -273,6 +273,7 @@ async function init() {
   setupHangman();
   setupGun();
   setupDeskside();
+  setupTimeout();
   setupPhone();
   setupDialogs();
   setupEvents();
