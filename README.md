@@ -273,7 +273,10 @@ with N. Four lines are labelled so far (*Motivational speaker*, *Order food*, *C
   for the period; on a school day that is not an escape, so the day goes on, without its gold
   star). Then his verdict, said pointing at you. Every turn of his takes 14% off everybody who is
   acting up (five turns in all), and the class slumps in its seats for as long
-  as he talks. Then he reverses out. The hole in the wall, and the rubble, stay for the rest of
+  as he talks. Then he reverses out. (To a room with nobody in it to talk to, he gets out,
+  looks it over, says "Damn, everybody got slimed out. Nice.", gets back in and goes: no
+  lecture, and nothing else comes of it. Nobody means nobody: everyone gone, in the timeout
+  corner or laid out, when he steps out of the car.) The hole in the wall, and the rubble, stay for the rest of
   the period, with caution tape strung across the hole: nobody leaves by it. His car has music on ("Hitman" by Kevin MacLeod, credited in
   `THIRD_PARTY_NOTICES.md` and at the foot of the How to play sheet): heard from the corridor
   for ten seconds first, quiet and muffled; at its top, on the downbeat where the whole band
@@ -843,7 +846,7 @@ recordings are played from where they stand outside, as loud as their placeholde
 were; a line with no recording is still shouted by the browser's voice.
 
 **Whoever the phone brings** has recordings too, under their own names: the motivational
-speaker (`assets/voices/en/guru/`: `intro.0`, `answers.0` to `answers.3`, `outro.0`), Chief
+speaker (`assets/voices/en/guru/`: `intro.0`, `answers.0` to `answers.3`, `outro.0`, `empty.0`), Chief
 Sunfire (`chief/lines.0` and `lines.1`, then `replies.0` to `replies.2`), the caterer (`caterer/enjoy.0`), the sombrero man
 (`hatMan/forTeacher.0`) and the hypnotist (`hypnotist/lines.0` to `lines.3`). The speaker's, the
 chief's and the hypnotist's voices are named in `cast.json` by their ElevenLabs ids, each with a

@@ -311,3 +311,100 @@ test('a line of his that has a recording is said with it, and the rest by the fa
   const last = await hooks(page, (s) => s.voice.lines().filter((l) => l.id === 'guru').at(-1));
   expect(last).toEqual({ id: 'guru', text: OUTRO, source: 'file' });
 });
+
+// What he says to a room with nobody in it (the owner's line), and the log's account of it.
+const EMPTY = 'Damn, everybody got slimed out. Nice.';
+const NOBODY = 'The motivational speaker gets out, and takes the room in. There is nobody in it to talk to.';
+// Everybody but `keep` has gone from the room, one way or another.
+const emptyRoom = (page, keep = []) => hooks(page, (s, staying) => {
+  for (const r of s.game.roster) {
+    if (staying.includes(r.id)) continue;
+    s.game.students[r.id].removed = true;
+    s.world.students[r.id].visible = false;
+  }
+}, keep);
+
+test('with nobody in the room he gets out of his car, looks, says “Damn, everybody got slimed out. Nice.”, gets back in and drives away', async ({ page }) => {
+  test.setTimeout(240_000);
+  await begin(page);
+  await emptyRoom(page);
+  await call(page);
+  // through the wall as ever, and out of the car: and that is as far into the room as he comes
+  await until(page, { phase: 'look' });
+  const out = await hooks(page, (s) => ({ g: s.guru(), log: [...document.querySelectorAll('#log div')].map((d) => d.textContent), shout: s.shout() }));
+  expect(out.g).toMatchObject({ phase: 'look', empty: true, said: 0, man: { visible: true, walking: false }, car: { visible: true } });
+  expect(out.g.man.x).toBeCloseTo(out.g.spots.door.x, 5);
+  expect(out.g.man.z).toBeCloseTo(out.g.spots.door.z, 5);
+  expect(out.log).toContain(NOBODY);
+  expect(out.log).not.toContain('The motivational speaker gets out, and takes the room in. He is not impressed.');
+  expect(out.shout).toBe(null);
+
+  // he looks the room over (1.6 s), and says the one thing he has to say about it
+  const looked = await hooks(page, (s) => ({ took: s.runVisit(() => !!s.shout()), shout: s.shout(), who: document.getElementById('shoutName').textContent, g: s.guru(), music: s.loop('guruTheme').gain }));
+  expect(looked.took).toBeGreaterThan(1.5);
+  expect(looked.took).toBeLessThan(1.8);
+  expect(looked.shout).toEqual({ id: 'guru', text: EMPTY });
+  expect(looked.who).toBe('Motivational speaker');
+  expect(looked.g).toMatchObject({ phase: 'look', said: 0 });
+  // (still beside his car; and his music is down under his voice, as it is for a lecture)
+  expect(looked.g.man.x).toBeCloseTo(looked.g.spots.door.x, 5);
+  expect(looked.music).toBe(MUSIC.under);
+
+  // the line has its time (2.6 s for six words), and then he is back in the car and going
+  const spoke = await hooks(page, (s) => ({ took: s.runVisit(() => s.guru().phase === 'in'), g: s.guru() }));
+  expect(spoke.took).toBeGreaterThan(2.5);
+  expect(spoke.took).toBeLessThan(2.8);
+  await until(page, { phase: 'away' });
+  expect(await hooks(page, (s) => s.guru())).toMatchObject({ phase: 'away', man: { visible: false }, footprint: null });
+  await hooks(page, (s) => s.runVisit());
+  await expect(lastLog(page)).toHaveText('The motivational speaker reverses out the way he came in. The hole stays, with caution tape strung across it.');
+  const end = await hooks(page, (s) => ({
+    g: s.guru(), breach: s.breach(), phone: s.game.phone, phase: s.game.phase, outcome: s.game.outcome,
+    said: s.voice.lines().filter((l) => l.id === 'guru').map((l) => l.text), log: [...document.querySelectorAll('#log div')].map((d) => d.textContent),
+  }));
+  // nothing else was said: no opening, no questions, no verdict; nobody was thrown anywhere
+  expect(end.said).toEqual([EMPTY]);
+  expect(end.g).toMatchObject({ phase: 'gone', empty: true, said: 0, askers: [], thrown: null, car: { visible: false }, man: { visible: false } });
+  expect(end.log).not.toContain('He has said his piece. The class has gone very quiet.');
+  // the wall is as broken as it ever is, and taped off; and the period goes on as it was
+  expect(end.breach).toMatchObject({ open: true, settled: true, taped: true, tapeShown: true });
+  expect(end).toMatchObject({ phone: { called: [1], ringing: null, visit: null }, phase: 'lesson', outcome: null });
+});
+
+test('one student left in the room is somebody to talk to: he lectures as ever, and the room emptying afterwards does not change that', async ({ page }) => {
+  test.setTimeout(240_000);
+  await begin(page);
+  await emptyRoom(page, ['steve']);
+  await actingUp(page, 'steve', 90);
+  await call(page);
+  await until(page, { phase: 'walkIn' });
+  const out = await hooks(page, (s) => ({ g: s.guru(), log: [...document.querySelectorAll('#log div')].map((d) => d.textContent) }));
+  expect(out.g).toMatchObject({ empty: false, man: { walking: true } });
+  expect(out.log).toContain('The motivational speaker gets out, and takes the room in. He is not impressed.');
+  expect(out.log).not.toContain(NOBODY);
+  // (...and now Steve goes too: it was settled when he got out of the car)
+  await emptyRoom(page);
+  await until(page, { said: 1 });
+  expect(await hooks(page, (s) => s.shout())).toEqual({ id: 'guru', text: INTRO });
+  await hooks(page, (s) => s.runVisit());
+  const end = await hooks(page, (s) => ({ g: s.guru(), said: s.voice.lines().filter((l) => l.id === 'guru').map((l) => l.text) }));
+  // his opening and his verdict, with nobody to ask anything between them: as it was before
+  expect(end.g).toMatchObject({ phase: 'gone', empty: false, askers: [null, null, null], thrown: null });
+  expect(end.said).toEqual([INTRO, OUTRO]);
+});
+
+test('waved off from an empty room before he has got out of his car, nothing is taken as said', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('substitute.visitsSeen', JSON.stringify({ speaker: 1 })));
+  await begin(page);
+  await emptyRoom(page);
+  await call(page);
+  await hooks(page, (s) => s.runVisit((t) => t >= 2));
+  expect(await hooks(page, (s) => s.guru())).toMatchObject({ phase: 'coming', empty: null });
+  await page.keyboard.press('n');
+  await expect(lastLog(page)).toHaveText('You wave them off. They take it well.');
+  const cut = await hooks(page, async (s) => { await s.advance(0); await s.advance(0); return { g: s.guru(), breach: s.breach(), said: s.voice.lines().filter((l) => l.id === 'guru').length }; });
+  // (no lecture is taken as read, where a lecture cut short in front of a class counts for all five of his turns)
+  expect(cut.g).toMatchObject({ phase: 'gone', empty: true, said: 0, car: { visible: false }, man: { visible: false } });
+  expect(cut.breach).toMatchObject({ open: true, settled: true });
+  expect(cut.said).toBe(0);
+});

@@ -49,20 +49,21 @@ const FAR = PARKED + 9; // where it comes from, and goes back to
 const DOOR_AT = { x: CAR.x - CAR.wide / 2 - 0.5, z: PARKED - 0.35 }; // where he stands, getting out
 const FRONT = { x: 0, z: -4.75 }; // where he lectures from
 const AISLE = (ROOM.colsX[0] + ROOM.colsX[1]) / 2;
-const SECONDS = { coming: 10, revs: 1.4, burst: 1.0, out: 0.9, in: 0.7, away: 2.2 }; // (`coming`: long enough for the music to be heard on its way; `revs`: how long before the wall the engine is given some)
+const SECONDS = { coming: 10, revs: 1.4, burst: 1.0, out: 0.9, look: 1.6, in: 0.7, away: 2.2 }; // (`coming`: long enough for the music to be heard on its way; `revs`: how long before the wall the engine is given some)
 const HEAVE = 0.75; // seconds from his hands going down to a student to the student leaving them
 const STRUT = 2.7; // metres a second
 const WHEEL = 0.31; // metres: the radius of one
 const JUMP_WITHIN = 3.7; // metres from where the car stops: whoever is this near jumps
 
-/** @typedef {'coming' | 'burst' | 'out' | 'walkIn' | 'lecture' | 'walkOut' | 'in' | 'away' | 'gone'} Phase */
+/** @typedef {'coming' | 'burst' | 'out' | 'look' | 'walkIn' | 'lecture' | 'walkOut' | 'in' | 'away' | 'gone'} Phase */
 /**
  * (`script`: what happens in the session this time, and `beat` which of it is happening now;
  * `pace`: the clock of that beat, held while whoever is speaking has not finished; `end`: when it
  * is over on that clock; `talker`: who is speaking; `askers`: who has asked each question so far;
  * `toss`: the student he is throwing out, and how far he has got with it; `said`: how many turns
- * of his own he has taken: his opening, each answer (or throw), and his verdict.)
- * @type {{phase: Phase, t: number, clock: number, said: number, path: {x: number, z: number}[], script: import('./lecture.js').Beat[], beat: number, begun: boolean, pace: {t: number, waited: number}, end: number, talker: string | null, askers: (string | null)[], toss: {id: string, stage: 'go' | 'heave' | 'back', t: number} | null, thrown: string | null, revved: boolean} | null}
+ * of his own he has taken: his opening, each answer (or throw), and his verdict. `empty`: whether
+ * he found nobody in the room to talk to, once he has got out and looked: null until then.)
+ * @type {{phase: Phase, t: number, clock: number, said: number, empty: boolean | null, path: {x: number, z: number}[], script: import('./lecture.js').Beat[], beat: number, begun: boolean, pace: {t: number, waited: number}, end: number, talker: string | null, askers: (string | null)[], toss: {id: string, stage: 'go' | 'heave' | 'back', t: number} | null, thrown: string | null, revved: boolean} | null}
  */
 let visit = null;
 /** @type {{car: THREE.Group, wheels: THREE.Object3D[], door: THREE.Object3D, man: THREE.Object3D, ember: THREE.MeshStandardMaterial} | null} */
@@ -261,7 +262,7 @@ function lines(key) {
 
 function start() {
   const c = theCast();
-  visit = { phase: 'coming', t: 0, clock: 0, said: 0, path: [], script: sessionScript(luck), beat: 0, begun: false, pace: { t: 0, waited: 0 }, end: 0, talker: null, askers: [], toss: null, thrown: null, revved: false };
+  visit = { phase: 'coming', t: 0, clock: 0, said: 0, empty: null, path: [], script: sessionScript(luck), beat: 0, begun: false, pace: { t: 0, waited: 0 }, end: 0, talker: null, askers: [], toss: null, thrown: null, revved: false };
   c.car.visible = true;
   c.man.visible = false;
   c.door.rotation.y = 0;
@@ -283,7 +284,7 @@ function music() {
     // out in the corridor, and getting nearer
     gain = MUSIC.outside * (0.5 + 0.5 * Math.min(1, v.t / SECONDS.coming));
     cutoff = MUSIC.muffled;
-  } else if (v.phase === 'lecture') gain = MUSIC.under;
+  } else if (v.phase === 'lecture' || v.phase === 'look') gain = MUSIC.under;
   else if (v.phase === 'away') {
     // going with the car: quieter as it backs away, and through the wall again once it is out
     const k = Math.min(1, v.t / SECONDS.away);
@@ -324,6 +325,18 @@ function crash() {
     flashPose(id, 'shake', 0.8);
     play('gasp', { from: g.position, who: id, delay: 0.05 + i++ * 0.08 });
   }
+}
+
+/**
+ * Whether anybody is in the room for him to talk to, as he gets out of his car: anybody at all
+ * who has not gone, is not sitting in the timeout corner, and has not been laid out. (Somebody
+ * who is only out of their seat is somebody: they hear what he has to say, as they always did.)
+ */
+function anybodyThere() {
+  return STUDENTS.some((s) => {
+    const st = S.game.students[s.id];
+    return !st.removed && !st.detained && world.students[s.id].visible && !S.floored.has(s.id);
+  });
 }
 
 /** The words of one beat of the session ('' for the one that has none). @param {import('./lecture.js').Beat} beat */
@@ -531,13 +544,48 @@ function update(dt) {
       c.man.visible = true;
       c.man.position.set(DOOR_AT.x, 0, DOOR_AT.z);
       face(c.man, AISLE, 0);
-      pushLog(t('log.guruOut'));
+      // (this is the moment it is settled: a room that empties later is lectured as far as it goes)
+      v.empty = !anybodyThere();
+      pushLog(t(v.empty ? 'log.guruNobody' : 'log.guruOut'));
     }
-    if (k >= 1) {
+    if (k >= 1 && v.empty) {
+      c.door.rotation.y = 0;
+      v.begun = false;
+      next('look');
+    } else if (k >= 1) {
       c.door.rotation.y = 0;
       setWalking(c.man, true);
       v.path = [{ x: AISLE, z: 3.3 }, { x: AISLE, z: -4.2 }, { ...FRONT }];
       next('walkIn');
+    }
+  } else if (v.phase === 'look') {
+    // nobody to talk to. He does not leave his car's side: he looks the room over, one way and
+    // then the other, says the one thing he has to say about it, and gets back in
+    face(c.man, 0, -2);
+    if (!v.begun) {
+      J.Head.rotation.y = Math.sin(Math.min(1, v.t / SECONDS.look) * Math.PI * 2) * 0.85;
+      if (v.t >= SECONDS.look) {
+        v.begun = true;
+        v.pace.t = v.pace.waited = 0;
+        v.end = askSeconds(lines('guru.empty')[0] || '');
+        visitorSays(SPEAKER, 'guru.empty', 0, v.end);
+      }
+    } else {
+      // (said with a shrug: both hands out, and the corners of his mouth are his own business)
+      J.Head.rotation.y = 0;
+      const shrug = Math.min(1, v.pace.t / 0.3);
+      J.UpperArmR.rotation.set(-0.45 * shrug, 0, -0.14 - 0.4 * shrug);
+      J.LowerArmR.rotation.set(-1.25 * shrug, 0, 0);
+      J.UpperArmL.rotation.set(-0.45 * shrug, 0, 0.14 + 0.4 * shrug);
+      J.LowerArmL.rotation.set(-1.25 * shrug, 0, 0);
+      // (to the end of it, however long his recording of it runs: lecture.js)
+      paceLine(v.pace, dt, v.end, speaking(SPEAKER.id));
+      if (v.pace.t >= v.end) {
+        J.LowerArmR.rotation.set(0, 0, 0);
+        J.LowerArmL.rotation.set(0, 0, 0);
+        face(c.man, CAR.x, DOOR_AT.z);
+        next('in');
+      }
     }
   } else if (v.phase === 'walkIn') {
     if (walkAlong(c.man, v.path, STRUT, dt)) {
@@ -598,6 +646,12 @@ function leave() {
 function skip() {
   if (!visit || visit.phase === 'gone') return;
   openBreach(true);
+  // (a room with nobody in it to talk to has had nothing said to it, and nothing is taken as said)
+  if (visit.empty ?? !anybodyThere()) {
+    visit.empty = true;
+    leave();
+    return;
+  }
   // (what he had still to say is taken as said; nobody else is thrown anywhere)
   const turns = visit.script.filter((beat) => beat.by !== 'student').length;
   for (let turn = visit.said; turn < turns; turn++) R.shame(S.game, S.game.tuning.lectureShame);
@@ -642,6 +696,8 @@ export function guruNow() {
   return {
     phase: visit ? visit.phase : null,
     said: visit ? visit.said : 0,
+    // (whether he found nobody to talk to: null until he has got out and looked)
+    empty: visit ? visit.empty : null,
     // (the session: each thing that happens in it, which of them is happening now, who has asked what, and who has gone out of a window)
     // (who could be given a question this moment: in their seat, and able to ask it)
     couldAsk: couldAsk(),

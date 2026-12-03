@@ -412,7 +412,9 @@ describe('whoever the phone brings', () => {
     assert.equal(visitorSlot('chief.lines', 0), 'lines.0');
     // the speaker: the opener, the pool he draws from, "So fix your lives" and the closer
     const guru = visitorLines('guru');
-    assert.deepEqual(guru.map((l) => l.slot), ['intro.0', 'answers.0', 'answers.1', 'answers.2', 'answers.3', 'outro.0']);
+    assert.deepEqual(guru.map((l) => l.slot), ['intro.0', 'answers.0', 'answers.1', 'answers.2', 'answers.3', 'outro.0', 'empty.0']);
+    // (the last of them is all he says to a room with nobody in it: the owner's line, word for word)
+    assert.equal(guru[6].text, 'Damn, everybody got slimed out. Nice.');
     assert.equal(guru[0].text, ENGLISH.guru.intro[0]);
     assert.equal(guru[5].text, ENGLISH.guru.outro[0]);
     // the chief: as much of his land acknowledgement as he gets through, and what he says to the boy who interrupts it
@@ -484,17 +486,19 @@ describe('whoever the phone brings', () => {
     const env = { ...process.env, ELEVENLABS_API_KEY: '' };
     setLanguage('en');
     const lines = VISITOR_VOICES.reduce((sum, who) => sum + visitorLines(who).length, 0);
-    assert.equal(lines, 17);
+    assert.equal(lines, 18);
     const dry = spawnSync(process.execPath, [script, '--dry-run', '--force', '--directed', '--model', 'eleven_v4', '--who', 'visitors'], { encoding: 'utf8', env });
     assert.equal(dry.status, 0, dry.stderr);
-    assert.match(dry.stdout, /^17 of 17 lines to record/);
+    assert.match(dry.stdout, /^18 of 18 lines to record/);
     // the speaker: several directions to a line, each where the turn comes
     assert.ok(dry.stdout.includes('en/guru/answers.0: [flat] [contemptuous] You have absolutely no chance. [bored] [fast] Next question.'));
     assert.ok(dry.stdout.includes('en/guru/intro.0: [bored] [fast] I’ll keep this short because I don’t have time for you little shits. [smug] I’m rich, I get loads of women, and everyone knows who I am.'));
     assert.ok(dry.stdout.includes('[smug] [counting] No women, no Bugatti, and no money. [flat] [dismissive] Do better.'));
     // (bored, smug, quick and contemptuous: never warm, never inspirational)
     const guruTags = new Set([...dry.stdout.matchAll(/en\/guru\/[^\n]*/g)].flatMap((m) => [...m[0].matchAll(/\[([a-z]+)\]/g)].map((t) => t[1])));
-    for (const tag of guruTags) assert.ok(['bored', 'fast', 'smug', 'contemptuous', 'flat', 'impatient', 'deadpan', 'dry', 'scornful', 'counting', 'dismissive'].includes(tag), tag);
+    for (const tag of guruTags) assert.ok(['bored', 'fast', 'smug', 'contemptuous', 'flat', 'impatient', 'deadpan', 'dry', 'scornful', 'counting', 'dismissive', 'amused', 'unbothered'].includes(tag), tag);
+    // (...and to an empty room, amused and not in the least put out)
+    assert.ok(dry.stdout.includes('en/guru/empty.0: [amused] Damn, everybody got slimed out. [unbothered] Nice.'));
     // the chief: mood and pace, and nothing else, for as long as it is his land acknowledgement...
     assert.ok(dry.stdout.includes('en/chief/lines.0: [solemn] [calm] I am Chief Sunfire, of the Sunfire Nation. [pause] [measured] I ask you to hear me.'));
     assert.ok(dry.stdout.includes('en/chief/lines.1: [reverent] [slow] We acknowledge that these mountains, and these rivers, are the land of my ancestors.'));
@@ -518,7 +522,7 @@ describe('whoever the phone brings', () => {
     const all = spawnSync(process.execPath, [script, '--dry-run', '--force', '--directed', '--model', 'eleven_v4', '--who', 'guru,chief', '--lang', 'es,fr'], { encoding: 'utf8', env });
     assert.equal(all.status, 0, all.stderr);
     const sent = all.stdout.split('\n').filter((l) => /^ {2}(es|fr)\//.test(l));
-    assert.equal(sent.length, 22);
+    assert.equal(sent.length, 24);
     for (const l of sent) assert.match(l, /: \[[a-z]+\]/, l);
     assert.ok(all.stdout.includes('es/guru/answers.1: [smug] [deadpan] ¿De qué color es tu Bugatti?'));
     assert.ok(all.stdout.includes('es/chief/replies.2: [startled] [wistful] Ay, mierda, me acuerdo de Samantha, tenía unas enormes..... [flustered] da igual...... [defensive] [fast] no, no he conocido a ninguna Samantha. [nervous] Tengo que irme.'));

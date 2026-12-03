@@ -28,7 +28,7 @@ export const GUNMAN_VOICE = 'gunman';
  */
 export const VISITOR_VOICES = ['guru', 'chief', 'caterer', 'hatMan', 'hypnotist'];
 /** The lists in the string tables that each of them speaks from. @type {Record<string, string[]>} */
-const VISITOR_LISTS = { guru: ['guru.intro', 'guru.answers', 'guru.outro'], chief: ['chief.lines', 'chief.replies'], caterer: ['fiesta.enjoy'], hatMan: ['fiesta.forTeacher'], hypnotist: ['hypno.lines'] };
+const VISITOR_LISTS = { guru: ['guru.intro', 'guru.answers', 'guru.outro', 'guru.empty'], chief: ['chief.lines', 'chief.replies'], caterer: ['fiesta.enjoy'], hatMan: ['fiesta.forTeacher'], hypnotist: ['hypno.lines'] };
 /** The biggest recording accepted, in bytes. */
 export const MAX_CLIP_BYTES = 6 * 1024 * 1024;
 /** The extensions scripts/voices.mjs picks up from the assets/voices folder. */

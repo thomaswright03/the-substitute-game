@@ -17,10 +17,12 @@ describe('the motivational speaker’s script', () => {
     assert.deepEqual(EN.questions, ['What can I do to become like you some day?', 'I don’t know, you seem like kind of a bad guy.', 'Have you ever been arrested?', 'What’s your best advice?', 'What can I do to become more of a man?']);
     assert.deepEqual(EN.answers, ['You have absolutely no chance. Next question.', 'What color is your Bugatti?', 'Cut off your day ones.', 'Do whatever you’ve been doing, but the opposite.']);
     assert.deepEqual(EN.outro, ['Those were easily the most unintelligent questions I’ve ever been asked, and to be honest you guys sound like children. You’re on a trajectory to end up like your teacher! No women, no Bugatti, and no money. Do better.']);
+    // (...and what he says to a room with nobody in it to ask him anything)
+    assert.deepEqual(EN.empty, ['Damn, everybody got slimed out. Nice.']);
     // (the old lecture is gone, in every language)
     for (const { table } of Object.values(LANGUAGES)) {
-      assert.deepEqual([table.guru.intro.length, table.guru.questions.length, table.guru.answers.length, table.guru.outro.length], [1, 5, 4, 1]);
-      assert.deepEqual(Object.keys(table.guru).sort(), ['answers', 'intro', 'outro', 'questions', 'tape']);
+      assert.deepEqual([table.guru.intro.length, table.guru.questions.length, table.guru.answers.length, table.guru.outro.length, table.guru.empty.length], [1, 5, 4, 1, 1]);
+      assert.deepEqual(Object.keys(table.guru).sort(), ['answers', 'empty', 'intro', 'outro', 'questions', 'tape']);
     }
   });
 

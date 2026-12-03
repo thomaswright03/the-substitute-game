@@ -518,6 +518,7 @@ export default {
   guru: {
     tape: 'ATTENTION',
     intro: ['Je vais faire court parce que je n’ai pas de temps pour vous, petits merdeux. Je suis riche, j’ai des femmes à ne plus savoir qu’en faire, et tout le monde sait qui je suis. J’ai oublié plus de choses sur l’art d’être un G que vous n’en saurez jamais. Des questions ?'],
+    empty: ['Eh ben, tout le monde est hors service. Sympa.'],
     questions: [
       'Qu’est-ce que je peux faire pour devenir comme vous un jour ?',
       'Je sais pas, vous avez l’air d’un sale type.',
@@ -862,6 +863,7 @@ export default {
     guruComing: 'Un moteur, dans le couloir. De plus en plus près. Beaucoup plus près.',
     guruCrash: 'Une supercar traverse le mur du fond. Personne n’est blessé. Le mur, si.',
     guruOut: 'Le conférencier motivateur descend et jauge la salle. Il n’est pas impressionné.',
+    guruNobody: 'Le conférencier motivateur descend et jauge la salle. Il n’y a personne à qui parler.',
     guruDone: 'Il a dit ce qu’il avait à dire. La classe ne fait plus un bruit.',
     guruThrows: 'À celle-là, il ne répond pas. Il traverse la classe, soulève {name} à deux mains et jette {name} par la fenêtre.',
     guruGone: 'Le conférencier motivateur repart en marche arrière par où il est entré. Le trou reste, barré de ruban de chantier.',

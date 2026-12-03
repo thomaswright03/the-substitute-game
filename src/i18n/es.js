@@ -518,6 +518,7 @@ export default {
   guru: {
     tape: 'PRECAUCIÓN',
     intro: ['Voy a ser breve porque no tengo tiempo para vosotros, mocosos de mierda. Soy rico, tengo mujeres de sobra y todo el mundo sabe quién soy. He olvidado más sobre ser un G de lo que vosotros sabréis nunca. ¿Preguntas?'],
+    empty: ['Vaya, están todos fuera de combate. Qué bien.'],
     questions: [
       '¿Qué puedo hacer para llegar a ser como tú algún día?',
       'No sé, pareces un tío bastante malo.',
@@ -862,6 +863,7 @@ export default {
     guruComing: 'Un motor, en el pasillo. Cada vez más cerca. Mucho más cerca.',
     guruCrash: 'Un superdeportivo atraviesa la pared del fondo. Nadie sale herido. La pared, sí.',
     guruOut: 'El orador motivacional se baja y repasa la clase con la mirada. No le impresiona.',
+    guruNobody: 'El orador motivacional se baja y repasa la clase con la mirada. No hay nadie a quien hablarle.',
     guruDone: 'Ha dicho lo que tenía que decir. La clase se ha quedado muy callada.',
     guruThrows: 'A esa no contesta. Cruza el aula, levanta a {name} con las dos manos y tira a {name} por la ventana.',
     guruGone: 'El orador motivacional sale marcha atrás por donde ha entrado. El agujero se queda, con cinta de precaución de lado a lado.',

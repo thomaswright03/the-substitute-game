@@ -544,6 +544,9 @@ const EN = {
     // three of the five `questions` are asked, each by a student; `answers` are his, in the order
     // lecture.js pairs them with the questions: the third question gets none, only a window)
     intro: ['I’ll keep this short because I don’t have time for you little shits. I’m rich, I get loads of women, and everyone knows who I am. I’ve forgotten more about being a G than you’ll ever know. Questions?'],
+    // (...and `empty` is all he says when he gets out of his car to a room with nobody in it:
+    // the owner's line, whatever emptied the room)
+    empty: ['Damn, everybody got slimed out. Nice.'],
     questions: [
       'What can I do to become like you some day?',
       'I don’t know, you seem like kind of a bad guy.',
@@ -903,6 +906,7 @@ const EN = {
     guruComing: 'An engine, out in the corridor. Getting closer. A lot closer.',
     guruCrash: 'A supercar comes through the back wall. Nobody is hurt. The wall is.',
     guruOut: 'The motivational speaker gets out, and takes the room in. He is not impressed.',
+    guruNobody: 'The motivational speaker gets out, and takes the room in. There is nobody in it to talk to.',
     guruDone: 'He has said his piece. The class has gone very quiet.',
     guruThrows: 'He does not answer that one. He walks down the room, picks {name} up in both hands, and throws {name} out of the window.',
     guruGone: 'The motivational speaker reverses out the way he came in. The hole stays, with caution tape strung across it.',

@@ -145,6 +145,8 @@ const VISITOR_DIRECTION = {
     'answers.2': ['bored flat'],
     'answers.3': ['contemptuous dry'],
     'outro.0': ['contemptuous bored', 'scornful fast', 'smug counting', 'flat dismissive'],
+    // (what he says to a room with nobody in it: it is no trouble to him at all)
+    'empty.0': ['amused', 'unbothered'],
   },
   chief: {
     'lines.0': ['solemn calm', 'pause measured'],
