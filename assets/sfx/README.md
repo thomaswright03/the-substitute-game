@@ -34,7 +34,7 @@ closing a window: `windowOpen` and `windowShut`.
 
 The game of hangman: `chalk` (one stroke on the board, about half a second: several takes are
 worth having), `chalkDraw` (two seconds of it, for drawing the gallows up), `cheer` (the class
-getting the word, about four and a half seconds: the class has its hands up for as long as it
+getting the word, about four and a half seconds: the class is on its feet for as long as it
 lasts, which is `CHEER` in `src/hangman.js`; a second or so of it, from just after it has
 swelled and turned well down, is also the little cheer a right letter gets) and `aww` (the class groaning at a wrong guess, about a second
 and a half: the whole class slumps for as long as it lasts, which is `GROAN` in

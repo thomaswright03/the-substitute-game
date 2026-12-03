@@ -1,21 +1,24 @@
 // How the class takes each turn of a game of hangman: who does what, and when. A right letter is
 // a quick celebration each (not all the same one, and not all on the same beat); the word solved
-// has every hand in the room up, or clapping, where they sit, for as long as the cheer lasts,
-// with confetti off the board (nobody leaves their seat for it); a wrong letter is a slump (a head on the desk, a face in a hand,
+// has them out of their seats and jumping, a few of them high-fiving the neighbour beside them,
+// with confetti off the board; a wrong letter is a slump (a head on the desk, a face in a hand,
 // arms thrown up); and the man hanged is the same, bigger and longer.
 // Nothing here draws or makes a sound (hangman.js, characters.js and confetti.js do that): these
 // are the plans, kept apart so they can be tested on their own.
 
 /** @typedef {'hit' | 'won' | 'miss' | 'lost'} Moment */
-/** @typedef {'pump' | 'bounce' | 'clap' | 'handsUp' | 'deflated' | 'headDesk' | 'facepalm' | 'despair' | 'pencilDown'} Reaction */
+/** @typedef {'pump' | 'bounce' | 'clap' | 'jump' | 'highFive' | 'handsUp' | 'deflated' | 'headDesk' | 'facepalm' | 'despair' | 'pencilDown'} Reaction */
 /** A student who is playing, and the desk they are at. @typedef {{id: string, row: number, col: number}} Player */
 /**
  * One student's part in a reaction: the pose, `at` seconds after the reaction begins, for `span`
- * seconds. `side` is which way they lean (1 toward the next column along, -1 the other way, 0
- * for neither); `beat` sets their own time within the pose.
+ * seconds. `side` is which way they step out of their seat, or lean (1 toward the next column
+ * along, -1 the other way, 0 for neither); `beat` sets their own time within the pose (a jumper's
+ * rhythm; for two who high-five, the same moment for both).
  * @typedef {{id: string, pose: Reaction, at: number, span: number, side: number, beat: number}} Part
  */
 
+/** The poses that have a student up out of their seat. @type {readonly Reaction[]} */
+export const ON_THEIR_FEET = ['jump', 'highFive'];
 /** How long each quick celebration of a right letter lasts, at most, with its wait: seconds. */
 export const HIT_SPAN = 1.6;
 const QUICK = /** @type {const} */ (['pump', 'bounce', 'clap']);
@@ -38,11 +41,12 @@ function shuffled(list, luck) {
  * @param {() => number} luck the dice: 0 to 1
  * @param {object} [how]
  * @param {number} [how.span] seconds the reaction lasts (as long as its sound does)
- * @param {boolean} [how.still] less motion is wanted: hands up, and held there
+ * @param {boolean} [how.still] less motion is wanted: nobody leaves their seat or jumps
  * @param {string | null} [how.speaker] who is about to say something about it (the game lost)
+ * @param {(player: Player, side: number) => boolean} [how.taken] whether the floor beside a seat, on that side, is in use
  * @returns {Part[]}
  */
-export function classReaction(moment, players, luck, { span = 1.5, still = false, speaker = null } = {}) {
+export function classReaction(moment, players, luck, { span = 1.5, still = false, speaker = null, taken = () => false } = {}) {
   const order = /** @type {Player[]} */ (shuffled(players, luck));
   const n = order.length;
   if (!n) return [];
@@ -61,10 +65,32 @@ export function classReaction(moment, players, luck, { span = 1.5, still = false
     }
     case 'won': {
       if (still) return order.map((p, i) => part(p, 'handsUp', (i / n) * 0.3));
-      // in their seats, the lot of them: hands up for one and clapping for the next, each starting
-      // in their own moment, and kept up for as long as the cheer lasts
-      const first = luck() < 0.5 ? 0 : 1;
-      return order.map((p, i) => part(p, (first + i) % 2 ? 'clap' : 'handsUp', luck() * 0.35));
+      /** @type {Part[]} */
+      const parts = [];
+      const done = new Set();
+      // a few of them high-five the neighbour beside them: two in the same row, a desk apart,
+      // meeting in the aisle between
+      const pairs = Math.max(n > 1 ? 1 : 0, Math.floor(n / 4));
+      for (const p of order) {
+        if (parts.length >= pairs * 2) break;
+        if (done.has(p.id)) continue;
+        const q = order.find((o) => !done.has(o.id) && o.row === p.row && Math.abs(o.col - p.col) === 1);
+        if (!q) continue;
+        const [left, right] = p.col < q.col ? [p, q] : [q, p];
+        if (taken(left, 1) || taken(right, -1)) continue;
+        // (up together, and the slap at the same moment for both)
+        const at = luck() * 0.25, slap = 0.8 + luck() * 0.4;
+        parts.push(part(left, 'highFive', at, 1, slap), part(right, 'highFive', at, -1, slap));
+        done.add(left.id).add(right.id);
+      }
+      for (const p of order) {
+        if (done.has(p.id)) continue;
+        // out into the aisle on whichever side is free (or, with neither, hands up where they sit)
+        const way = luck() < 0.5 ? 1 : -1;
+        const side = !taken(p, way) ? way : !taken(p, -way) ? -way : 0;
+        parts.push(side ? part(p, 'jump', luck() * 0.35, side, luck()) : part(p, 'handsUp', luck() * 0.35));
+      }
+      return parts;
     }
     case 'miss': {
       // all at once, as the groan starts: arms thrown up for one or two, and the rest slump each their own way
@@ -86,6 +112,35 @@ export function classReaction(moment, players, luck, { span = 1.5, still = false
     }
     default: return [];
   }
+}
+
+/* ---------------- out of the seat ---------------- */
+
+const UP = 0.3; // seconds to get up out of the seat
+const DOWN = 0.45; // ...and to sit back down in it
+const HOP = 0.17; // metres off the floor at the top of a jump
+
+/** @param {number} k */
+function smooth(k) {
+  const c = Math.max(0, Math.min(1, k));
+  return c * c * (3 - 2 * c);
+}
+
+/**
+ * Where a student who is celebrating on their feet is in it: `rise` is how far out of the seat
+ * they are (0 sitting, 1 standing beside it), and `hop` how far off the floor, in metres.
+ * @param {number} age seconds since the pose began
+ * @param {number} span seconds it lasts
+ * @param {number} beat 0 to 1: their own rhythm
+ */
+export function leap(age, span, beat) {
+  const rise = Math.min(smooth(age / UP), smooth((span - age) / DOWN));
+  // jumping for as long as they are up: a little faster or slower than the next one, and landed
+  // in time to sit down
+  const tempo = 2.1 + (beat % 1) * 0.7;
+  const airborne = age > UP && age < span - DOWN - 0.15;
+  const hop = airborne ? HOP * Math.abs(Math.sin((age - UP) * Math.PI * tempo)) * smooth((span - DOWN - 0.15 - age) / 0.3) : 0;
+  return { rise, hop };
 }
 
 /* ---------------- confetti ---------------- */

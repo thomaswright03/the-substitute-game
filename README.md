@@ -203,14 +203,14 @@ sight of your chair.
 **Hangman with the class** comes after the solo (or straight after attendance, when there is no
 Steve to give one): type a word, draw it up at the chalkboard, and call on the hands that go up.
 The class takes every turn of it to heart. A right letter gets a quick cheer and a little
-celebration each (a fist pump, a bounce in the seat, a clap). When they get the word every
-hand in the room goes up, or claps, where they sit, and the board throws confetti for as long
-as the cheer lasts. A wrong letter gets a groan and a
+celebration each (a fist pump, a bounce in the seat, a clap). When they get the word they are
+out of their seats, arms up and jumping, a few of them high-fiving the neighbour beside them,
+and the board throws confetti for as long as the cheer lasts. A wrong letter gets a groan and a
 slump (a head down on the desk, a face in a hand, arms thrown up at the ceiling), and when the
 man is hanged they go down for a good deal longer, somebody throws their pencil at the desk,
 and a trombone has the last word. Students who are not playing (gone, acting up, in the timeout
-corner) take no part. On a device that asks for less motion there is no confetti, and
-every celebration is hands up and held.
+corner) take no part. On a device that asks for less motion, nobody leaves their seat and
+there is no confetti: hands go up instead.
 
 **A word at your desk.** Look at the chair behind the teacher's desk and press E to sit down.
 From the chair, say a student's name (or, without a microphone, look at a student and press Q)
