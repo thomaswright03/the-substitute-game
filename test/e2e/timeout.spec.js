@@ -164,7 +164,7 @@ test('a timeout sends the student to the one chair in the corner, to sit facing 
 });
 
 // (the lines are the game's own: which of them it is does not matter, only that one is said)
-const TIMEOUT_LINES = ['Timeout? Seriously?', 'This is so unfair!', 'You’re not even our real teacher!', 'Not the corner!'];
+const TIMEOUT_LINES = ['Not the corner!', 'This is bullshit!'];
 
 test('a student sent to the corner always has something to say about it, even on top of a line that nothing else is said over', async ({ page }) => {
   await fakeSpeech(page);
@@ -278,7 +278,7 @@ test('the teacher can end a timeout: walked up to and looked at, the student in 
   await faceStudent(page, 'benDover');
   expect(await hooks(page, (s) => s.context().kind)).toBe('calm');
   await page.keyboard.press('e');
-  await expect(lastLog(page)).toHaveText('You let Ben Dover out of the corner. They wipe their eyes and head back to their desk.');
+  await expect(page.locator('#log')).toContainText('You let Ben Dover out of the corner. They wipe their eyes and head back to their desk.');
   // ...and the corner is free: the next one sent finds nobody to turn out of it
   await activate(page, 'moeLester', 60);
   await hooks(page, (s) => s.rules.discipline(s.game, 'moeLester', 'detention'));

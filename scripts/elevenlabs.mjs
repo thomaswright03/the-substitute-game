@@ -111,15 +111,15 @@ const LINE_MOOD = {
   'gasNear.0': 'disgusted', 'gasNear.1': 'disgusted', 'gasNear.2': 'disgusted',
   // the lines that answer a punishment in particular: yelled at, the corner, the principal, lightning, a slap, something thrown
   'talk.3': 'wincing', 'talk.4': 'shouting back', 'talk.5': 'dazed',
-  'detention.3': 'pleading',
+  'detention.0': 'pleading', 'detention.1': 'furious',
   'principal.3': 'begging', 'principal.4': 'pleading', 'principal.5': 'resigned',
-  'zap.3': 'dazed', 'zap.4': 'panicking', 'zap.5': 'amazed',
-  'slap.3': 'outraged',
+  'zap.0': 'shocked shouting', 'zap.1': 'groaning in pain', 'zap.2': 'outraged shouting',
+  'slap.0': 'outraged', 'slap.1': 'wincing incredulous', 'slap.2': 'shouting back', 'slap.3': 'indignant',
   // the questions put to the motivational speaker, each in its own way
   'guruAsk.0': 'eager', 'guruAsk.1': 'doubtful', 'guruAsk.2': 'blunt curious', 'guruAsk.3': 'eager', 'guruAsk.4': 'earnest',
   // the boy who thinks Chief Sunfire may be his father: asking it, pressing it, and shouting after him
   'chiefAsk.0': 'hesitant hopeful', 'chiefAsk.1': 'earnest', 'chiefAsk.2': 'shouting furious',
-  'pelt.3': 'outraged', 'pelt.4': 'wincing', 'pelt.5': 'indignant',
+  'pelt.0': 'outraged', 'pelt.1': 'wincing', 'pelt.2': 'indignant', 'pelt.3': 'pained',
 };
 // The men outside. A sign is shouted or chanted, each in its own way (in the order of
 // protest.signs in the string tables, the same in every language); the man with the pistol is

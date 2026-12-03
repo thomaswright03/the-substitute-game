@@ -12,7 +12,7 @@ import {
   guessSlots, lineCatalogue, loadManifest, ownClip, protesterLines, recordedCount, removeAllClips, removeClip, saveClip, signAloud, slotOf, visitorLines, visitorSlot,
 } from '../../src/clips.js';
 import { STUDENTS } from '../../src/data.js';
-import { ENGLISH, setLanguage } from '../../src/strings.js';
+import { ENGLISH, LANGUAGES, setLanguage } from '../../src/strings.js';
 import { PROTEST_VOICES, SPEAKERS, castProblems, extraLines, fillCast, scanVoices } from '../../scripts/voices.mjs';
 
 const decodeOk = async () => 1.5;
@@ -66,21 +66,28 @@ describe('line slots', () => {
     setLanguage('en');
   });
 
-  test('each punishment has lines that answer it in particular, at new slots after the ones already recorded', () => {
+  test('each punishment has lines that answer it in particular: the owner’s own set for the corner, the lightning, a slap and something thrown', () => {
     const said = Object.fromEntries(lineCatalogue('steve').flatMap((g) => g.lines.map((l) => [l.slot, l.text])));
-    // (the first three of each list are as they were recorded: never reworded in place)
+    const all = (/** @type {string} */ kind) => Object.keys(said).filter((slot) => slot.startsWith(kind + '.')).sort().map((slot) => said[slot]);
+    // (yelled at, and the principal: as they were recorded, never reworded in place)
     assert.equal(said['talk.0'], 'Ugh. Fine.');
-    assert.equal(said['zap.2'], 'Ouch! What was that?');
-    // yelled at; the timeout corner; the principal; the lightning; a slap; something thrown
     assert.equal(said['talk.3'], 'Ow, my ears!');
     assert.equal(said['talk.5'], 'I think I’ve gone deaf.');
-    assert.equal(said['detention.3'], 'Not the corner!');
     assert.equal(said['principal.3'], 'Not the principal! Anything but the principal!');
-    assert.equal(said['zap.5'], 'I saw my own skeleton!');
-    assert.equal(said['slap.3'], 'That’s going to leave a mark!');
-    assert.equal(said['pelt.5'], 'Teachers aren’t supposed to throw things!');
-    for (const [kind, count] of [['talk', 6], ['detention', 4], ['principal', 6], ['zap', 6], ['slap', 4], ['pelt', 6]]) {
-      assert.equal(Object.keys(said).filter((slot) => slot.startsWith(kind + '.')).length, count, kind);
+    // the timeout corner; the lightning; a slap; something thrown: his lists, whole, and nothing else
+    assert.deepEqual(all('detention'), ['Not the corner!', 'This is bullshit!']);
+    assert.deepEqual(all('zap'), ['What the HELL was THAT?!', 'Everything hurts!', 'What the hell, man?! You’re CRAZY!']);
+    assert.deepEqual(all('slap'), ['OW! My face!', 'Ow! Is it really that deep?', 'Ow! Have you lost your MIND?!', 'What’s your problem, man?!']);
+    assert.deepEqual(all('pelt'), ['You THREW that at me?!', 'Right in the head!', 'Control yourself, dude!', 'Damn, that hurt!']);
+    for (const [kind, count] of [['talk', 6], ['detention', 2], ['principal', 6], ['zap', 3], ['slap', 4], ['pelt', 4]]) {
+      assert.equal(all(kind).length, count, kind);
+    }
+    // (what is said as the cloud gathers, and by somebody caught throwing, are lists of their own)
+    assert.equal(all('zapFear').length, 3);
+    assert.equal(all('caught').length, 3);
+    // every language has the same lists, line for line
+    for (const [code, { table }] of Object.entries(LANGUAGES)) {
+      for (const kind of ['detention', 'zap', 'slap', 'pelt']) assert.equal(table.shout[kind].length, ENGLISH.shout[kind].length, `${code} ${kind}`);
     }
   });
 
@@ -161,7 +168,7 @@ describe('which recording a line uses', () => {
     const { own } = recordedCount('en', 'steve');
     // (Dixie only passes notes, and has no question for the motivational speaker)
     const total = recordedCount('en', 'dixieNormous').total;
-    assert.equal(total, 110);
+    assert.equal(total, 103);
     assert.equal(recordedCount('en', 'moeLester').total, total + 4, 'his question for the motivational speaker, and the three things he says to Chief Sunfire');
     assert.equal(recordedCount('en', 'hughJass').total, total + 3, 'his question, and what he says when his note about the substitute is read out');
     assert.equal(recordedCount('en', 'benDover').total, total + 5, 'his question, and two notes of his: one about the substitute, and a boast');
