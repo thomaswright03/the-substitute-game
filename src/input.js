@@ -14,6 +14,7 @@ import { setSeatChart, toggleSeatChart } from './seating.js';
 import { chooseDiscipline, closeDiscipline } from './discipline.js';
 import { closeKeypad, keypadKey } from './alarm.js';
 import { setChecklist, toggleChecklist } from './checklist.js';
+import { computerKey } from './computer/computer.js';
 import { summonTripleT } from './triplet.js';
 import { choosePhoneLine, closePhone, skipVisit } from './phone.js';
 import { refreshButtonLabels, setPaused } from './round.js';
@@ -169,6 +170,11 @@ function onKeyDown(e) {
   const action = actionFor(code);
   const top = topDialog();
 
+  if (S.computerOpen && top && top.id === 'computerOverlay') {
+    // at the teacher's computer: Esc gets up from it, and every other key is the computer's
+    computerKey(e, code);
+    return;
+  }
   if (isSheet(top)) {
     // how to play, settings and the Voice studio close on Escape and leave the rest to their controls
     if (top && code === 'Escape') { e.preventDefault(); closeSheet(top); }

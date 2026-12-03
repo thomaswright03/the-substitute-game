@@ -25,6 +25,7 @@ import { getawaysNow, updateGetaways } from './getaway.js';
 import { aliensNow } from './aliens.js';
 import { alarmState } from './alarm.js';
 import { checklistNow, resetChecklist, setChecklist } from './checklist.js';
+import { computerNow, computerTest } from './computer/computer.js';
 import { asideNow } from './asides.js';
 import { calling, callsByVoice, micWatchNow } from './call.js';
 import { updatePrincipal } from './principal.js';
@@ -127,6 +128,9 @@ export function exposeTestHooks() {
     // the period as a player finds it, with the paper up in front of them from the first bell
     // (the tests start with it away, so that the classroom is the first thing they see).
     checklist: Object.assign(checklistNow, { set: setChecklist, firstLook: () => resetChecklist(true) }),
+    // The computer on the teacher's desk: what is on its screen; and sitting down at it, opening
+    // an app, and setting a game of checkers or a word up, without the walk to the desk.
+    computer: Object.assign(computerNow, computerTest),
     solo: soloNow,
     // Plays Steve's solo on, by its own clock and without waiting for frames, until it reaches
     // `stage`, or for `seconds` of it at most.

@@ -1,0 +1,310 @@
+// The computer on the teacher's desk. Walk up to it, press the use key, and its desktop fills
+// the screen: icons to click, windows that open, a taskbar along the bottom. The class does not
+// wait while the teacher is on it, which is the joke and the risk: the bar keeps a meter of how
+// loud the room has got. Esc, or "Log off", gets up from it.
+//
+// This is the shell: opening and leaving, the desktop, the windows and the bar. What is in the
+// windows is in the apps (app-*.js); what the game's own text says about it is in strings.js.
+import * as R from '../rules.js';
+import { S } from '../session.js';
+import { $ } from '../dom.js';
+import { closeDialog, openDialog, topDialog } from '../dialogs.js';
+import { releaseLook, requestLook, stopHoverLook } from '../pointer.js';
+import { currentLanguage, formatClock, formatPercent, onLanguageChange, t } from '../strings.js';
+import { clockAt } from '../week.js';
+import { button, h } from './ui.js';
+import { CHECKERS, checkersNow, checkersSet } from './app-checkers.js';
+import { WORDS_APP, wordsNow, wordsSet } from './app-words.js';
+import { FILES, MARKET, filesNow, marketNow } from './app-shop.js';
+import { BROWSER, CALC, CALENDAR, WEATHER, WIFI, smallNow } from './app-small.js';
+
+/** @typedef {import('./ui.js').App} App */
+/** @typedef {import('./ui.js').Running} Running */
+
+/** Every app there is, in the order of their icons on the desktop. @type {App[]} */
+const APPS = [CHECKERS, WORDS_APP, FILES, WEATHER, CALC, WIFI, CALENDAR, BROWSER, MARKET];
+
+/** A window that is open. @typedef {{app: App, node: HTMLElement, title: HTMLElement, running: Running, tab: HTMLButtonElement}} Win */
+/** @type {Win[]} the open windows, the one on top last */
+const wins = [];
+let built = '';
+/** @type {{screen: HTMLElement, desktop: HTMLElement, layer: HTMLElement, tabs: HTMLElement, clock: HTMLElement, noise: HTMLElement, noiseFill: HTMLElement, logOff: HTMLButtonElement, toast: HTMLElement, toastText: HTMLElement} | null} */
+let ui = null;
+const TOAST_FOR = 6; // seconds a line from the room stays up on the screen
+/** The last line of the game's log that the screen has shown (or that was there when the teacher sat down), and when it goes. */
+const heard = { line: '', until: 0 };
+
+function overlay() {
+  return $('computerOverlay');
+}
+
+/** @param {App} app */
+function nameOf(app) {
+  return app.fixedName ? app.name : t(app.name);
+}
+
+/* ---------------- windows ---------------- */
+
+/** @param {Win} win */
+function toFront(win) {
+  const i = wins.indexOf(win);
+  if (i < 0) return;
+  wins.splice(i, 1);
+  wins.push(win);
+  wins.forEach((w, z) => {
+    w.node.style.zIndex = String(z + 1);
+    w.node.classList.toggle('top', w === win);
+    w.tab.setAttribute('aria-pressed', String(w === win));
+  });
+}
+
+/** @param {Win} win */
+function closeWindow(win) {
+  const i = wins.indexOf(win);
+  if (i < 0) return;
+  if (win.running.close) win.running.close();
+  wins.splice(i, 1);
+  win.node.remove();
+  win.tab.remove();
+  const next = wins[wins.length - 1];
+  if (next) toFront(next);
+  // (the keyboard goes to what is on top now, or back to the desktop)
+  const focus = next ? next.node : ui && ui.desktop.querySelector('button');
+  if (focus instanceof HTMLElement) focus.focus({ preventScroll: true });
+}
+
+/**
+ * Opens an app's window, or brings it to the front if it is open already.
+ * @param {string} id
+ */
+function openApp(id) {
+  if (!ui) return;
+  const app = APPS.find((a) => a.id === id);
+  if (!app) return;
+  const open = wins.find((w) => w.app === app);
+  if (open) {
+    toFront(open);
+    open.node.focus({ preventScroll: true });
+    return;
+  }
+  const node = h('section', 'pcWindow ' + (app.size || 'medium'));
+  node.dataset.app = app.id;
+  node.tabIndex = -1;
+  node.setAttribute('role', 'group');
+  const bar = h('header', 'pcTitle');
+  const title = h('span', 'pcTitleText', nameOf(app));
+  const icon = h('span', 'pcTitleIcon', app.icon);
+  icon.setAttribute('aria-hidden', 'true');
+  const body = h('div', 'pcBody');
+  const tab = button('pcTab', app.icon + ' ' + nameOf(app), () => openApp(app.id));
+  /** @type {Win} */
+  const win = { app, node, title, running: {}, tab };
+  const close = button('pcClose', '×', () => closeWindow(win));
+  close.setAttribute('aria-label', t('computer.close', { name: nameOf(app) }));
+  bar.append(icon, title, close);
+  node.append(bar, body);
+  node.setAttribute('aria-label', nameOf(app));
+  node.addEventListener('pointerdown', () => toFront(win));
+  // (each new window a little down and to the right of the last, so that none hides another's title)
+  const step = (wins.length % 4) * 22;
+  node.style.margin = step + 'px 0 0 ' + step + 'px';
+  ui.layer.append(node);
+  ui.tabs.append(tab);
+  wins.push(win);
+  win.running = app.build(body, {
+    open: openApp,
+    title: (text) => { title.textContent = text; node.setAttribute('aria-label', text); },
+    day: () => (S.game.day ? S.game.day.id : null),
+  });
+  toFront(win);
+  // (the keyboard is the window's: its first control, or the window itself)
+  const first = body.querySelector('button:not([disabled])');
+  (first instanceof HTMLElement ? first : node).focus({ preventScroll: true });
+}
+
+function closeAll() {
+  for (const win of [...wins]) {
+    if (win.running.close) win.running.close();
+    win.node.remove();
+    win.tab.remove();
+  }
+  wins.length = 0;
+}
+
+/* ---------------- the desktop ---------------- */
+
+// Builds the screen (once, and again whenever the language changes: every word on it is the game's).
+function build() {
+  const sig = currentLanguage() || '';
+  if (ui && built === sig) return;
+  built = sig;
+  closeAll();
+  const root = overlay();
+  root.textContent = '';
+  root.setAttribute('aria-label', t('computer.label'));
+  const screen = h('div', 'pcScreen');
+  const desktop = h('div', 'pcDesktop');
+  for (const app of APPS.filter((a) => a.desktop)) {
+    const icon = button('pcIcon', '', () => openApp(app.id));
+    icon.dataset.app = app.id;
+    const picture = h('span', 'pcIconPicture', app.icon);
+    picture.setAttribute('aria-hidden', 'true');
+    icon.append(picture, h('span', 'pcIconName', nameOf(app)));
+    desktop.append(icon);
+  }
+  const layer = h('div', 'pcWindows');
+  const bar = h('footer', 'pcTaskbar');
+  const logOff = button('pcLogOff', t('computer.logOff'), closeComputer);
+  logOff.id = 'computerLogOff';
+  const tabs = h('div', 'pcTabs');
+  // what the room sounds like from behind the screen: the class has not stopped
+  const noise = h('div', 'pcNoise');
+  noise.setAttribute('role', 'meter');
+  noise.setAttribute('aria-valuemin', '0');
+  noise.setAttribute('aria-valuemax', '100');
+  const noiseTrack = h('span', 'pcNoiseTrack');
+  const noiseFill = h('span', 'pcNoiseFill');
+  noiseTrack.append(noiseFill);
+  const noiseText = h('span', 'pcNoiseText');
+  noise.append(noiseText, noiseTrack);
+  const wifi = button('pcTray', '📶', () => openApp('wifi'));
+  wifi.setAttribute('aria-label', t('computer.wifi.name'));
+  const clock = h('span', 'pcClock');
+  bar.append(logOff, tabs, noise, wifi, clock);
+  // what the room has just done comes up here, as a notice: the log itself is behind the screen
+  const toast = h('aside', 'pcToast');
+  toast.setAttribute('role', 'status');
+  toast.hidden = true;
+  const toastText = h('span', 'pcToastText');
+  toast.append(h('strong', '', t('computer.fromRoom')), toastText);
+  screen.append(desktop, layer, bar, toast);
+  root.append(screen);
+  ui = { screen, desktop, layer, tabs, clock, noise: noiseText, noiseFill, logOff, toast, toastText };
+}
+
+/* ---------------- sitting down at it, and getting up ---------------- */
+
+/** Whether the computer can be used now: a period is being played, and nothing has taken it over. */
+function canUse() {
+  return S.running && S.game.phase !== 'over' && S.cutscene === null;
+}
+
+/** The teacher looks at the screen: the desktop comes up, and the mouse is theirs to point with. The class carries on. */
+export function openComputer() {
+  if (S.computerOpen || !canUse()) return;
+  build();
+  S.computerOpen = true;
+  S.checklistUp = false;
+  // (what the log said before the teacher sat down is old news)
+  heard.line = lastLogLine();
+  heard.until = 0;
+  releaseLook();
+  stopHoverLook();
+  tick();
+  openDialog(overlay(), ui ? ui.logOff : undefined);
+  const first = ui && ui.desktop.querySelector('button');
+  if (first instanceof HTMLElement) first.focus({ preventScroll: true });
+}
+
+/** ...and looks up from it. What was open on it is still open when they come back, this period. */
+export function closeComputer() {
+  if (!S.computerOpen) return;
+  S.computerOpen = false;
+  closeDialog(overlay());
+  if (S.running) requestLook();
+}
+
+/** A new period: nobody is at the computer, and nothing is open on it. */
+export function resetComputer() {
+  closeComputer();
+  closeAll();
+  for (const fresh of [checkersSet, wordsSet]) fresh(null);
+}
+
+/** The newest line of the game's log. */
+function lastLogLine() {
+  const last = $('log').lastElementChild;
+  return last ? last.textContent || '' : '';
+}
+
+function tick() {
+  if (!ui) return;
+  const game = S.game;
+  // a new line in the log: the room has done something, and the screen says what
+  const line = lastLogLine();
+  if (line && line !== heard.line) {
+    heard.line = line;
+    heard.until = performance.now() + TOAST_FOR * 1000;
+    ui.toastText.textContent = line;
+  }
+  const showing = performance.now() < heard.until;
+  if (ui.toast.hidden === showing) ui.toast.hidden = !showing;
+  const at = clockAt(game.elapsed, game.tuning.period);
+  const clock = formatClock(at.hours, at.minutes);
+  if (ui.clock.textContent !== clock) ui.clock.textContent = clock;
+  const chaos = Math.round(Math.min(100, R.chaos(game)));
+  const noise = t('computer.noise', { percent: formatPercent(chaos) });
+  if (ui.noise.textContent !== noise) {
+    ui.noise.textContent = noise;
+    ui.noiseFill.style.width = chaos + '%';
+    const meter = ui.noise.parentElement;
+    if (meter) {
+      meter.setAttribute('aria-valuenow', String(chaos));
+      meter.classList.toggle('loud', chaos >= game.tuning.hud.warning);
+      meter.classList.toggle('deafening', chaos >= game.tuning.hud.danger);
+    }
+  }
+  for (const win of wins) if (win.running.tick) win.running.tick();
+}
+
+/** Every frame: whatever takes the period over takes the teacher off the computer; and the bar keeps the time and the noise. */
+export function updateComputer() {
+  if (!S.computerOpen) return;
+  if (!canUse()) {
+    closeComputer();
+    return;
+  }
+  tick();
+}
+
+/**
+ * A key pressed while the computer is up (input.js sends them): Esc gets up from it; anything
+ * else is for the window on top.
+ * @param {KeyboardEvent} e
+ * @param {string} code the key's position
+ */
+export function computerKey(e, code) {
+  if (topDialog() !== overlay()) return;
+  if (code === 'Escape') {
+    e.preventDefault();
+    closeComputer();
+    return;
+  }
+  const top = wins[wins.length - 1];
+  if (top && top.running.key && top.running.key(e)) e.preventDefault();
+}
+
+/** What is on the screen (for the tests), and ways for a test to set a game up. */
+export function computerNow() {
+  return {
+    open: S.computerOpen,
+    windows: wins.map((w) => w.app.id),
+    notice: ui && !ui.toast.hidden ? ui.toastText.textContent : null,
+    top: wins.length ? wins[wins.length - 1].app.id : null,
+    checkers: checkersNow(),
+    words: wordsNow(),
+    files: filesNow(),
+    market: marketNow(),
+    ...smallNow(),
+  };
+}
+export const computerTest = { open: openComputer, close: closeComputer, app: openApp, checkers: checkersSet, words: wordsSet };
+
+export function setupComputer() {
+  onLanguageChange(() => {
+    // (every word on the screen is rebuilt in the new language the next time it is looked at)
+    if (S.computerOpen) closeComputer();
+    built = '';
+    closeAll();
+  });
+}

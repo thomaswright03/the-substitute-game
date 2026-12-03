@@ -1,0 +1,294 @@
+/* The computer on the teacher's desk (src/computer/): its desktop, its windows, and what is in
+   them. It is a layer of the game's page like any other overlay, so it has the game's sizes
+   (--px, the type and spacing scales) and fonts; its colours are its own, declared once here. */
+.overlay.computer {
+  --pc-wall: #1f6f78;
+  --pc-wall-deep: #134e55;
+  --pc-bar: #101820;
+  --pc-bar-hi: #24323f;
+  --pc-ink: #17202a;
+  --pc-muted: #5b6672;
+  --pc-face: #f3efe4;
+  --pc-face-deep: #e2dccb;
+  --pc-line: #c9c1ab;
+  --pc-title: #223246;
+  --pc-accent: #f2b93b;
+  --pc-white: #fff;
+  --pc-good: #2d6cdf;
+  --pc-near: #e2792b;
+  --pc-bad: #c8341f;
+  --pc-green: #2f8f44;
+  --pc-board-dark: #4b6b57;
+  --pc-board-light: #e8dfc4;
+  --pc-red: #d43d2f;
+  --pc-black: #20242b;
+  --pc-chalk: #f6f1e4;
+  --pc-slate: #1f3a2d;
+  --pc-void: #0b0d12;
+  --pc-void-hi: #171b26;
+  --pc-neon: #6dff9a;
+  --pc-shadow: #000;
+  /* (under the game's other overlays, which can come up over it: the pause screen, the bell's question;
+     and under the flash of being hit, which is seen through it) */
+  padding: 0; display: block; overflow: hidden; text-align: left; z-index: 8;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: var(--pc-wall);
+  color: var(--pc-ink); font-family: var(--font-body); font-size: var(--fs-2);
+  cursor: default;
+}
+.pcScreen {
+  position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto;
+  background:
+    radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--pc-white) 14%, transparent), transparent 45%),
+    repeating-linear-gradient(135deg, transparent 0 calc(22 * var(--px)), color-mix(in srgb, var(--pc-wall-deep) 35%, transparent) calc(22 * var(--px)) calc(24 * var(--px))),
+    linear-gradient(160deg, var(--pc-wall), var(--pc-wall-deep));
+}
+
+/* ---------------- the desktop ---------------- */
+.pcDesktop {
+  grid-row: 1; grid-column: 1; align-self: start; justify-self: start;
+  display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, auto); gap: var(--space-5) var(--space-7);
+  padding: var(--space-8); max-height: 100%;
+}
+.pcIcon {
+  display: grid; justify-items: center; gap: var(--space-2); width: calc(104 * var(--px)); padding: var(--space-4) var(--space-2);
+  background: none; border: 0; border-radius: var(--radius-s); cursor: pointer; color: var(--pc-white);
+  font-family: var(--font-body); font-size: var(--fs-1); font-weight: 700; line-height: 1.25; text-align: center;
+}
+.pcIcon:hover, .pcIcon:focus-visible { background: color-mix(in srgb, var(--pc-white) 18%, transparent); outline: 2px solid color-mix(in srgb, var(--pc-white) 55%, transparent); }
+.pcIconPicture { font-size: calc(38 * var(--px)); line-height: 1.1; filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--pc-shadow) 45%, transparent)); }
+.pcIconName { text-shadow: 0 1px 2px color-mix(in srgb, var(--pc-shadow) 80%, transparent); overflow-wrap: anywhere; }
+
+/* ---------------- windows ---------------- */
+.pcWindows { grid-row: 1; grid-column: 1; position: relative; pointer-events: none; min-height: 0; }
+.pcWindow {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; pointer-events: auto;
+  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  width: min(calc(560 * var(--px)), calc(100% - 2 * var(--space-6))); max-height: calc(100% - 2 * var(--space-5));
+  background: var(--pc-face); border-radius: calc(8 * var(--px)); overflow: hidden;
+  box-shadow: 0 0 0 1px var(--pc-title), 0 18px 50px color-mix(in srgb, var(--pc-shadow) 55%, transparent);
+  animation: pcOpen 0.16s ease-out;
+}
+@keyframes pcOpen { from { opacity: 0; scale: 0.96; } }
+.pcWindow.small { width: min(calc(340 * var(--px)), calc(100% - 2 * var(--space-6))); }
+.pcWindow.large { width: min(calc(760 * var(--px)), calc(100% - 2 * var(--space-6))); }
+.pcWindow:not(.top) .pcTitle { background: var(--pc-muted); }
+.pcWindow:focus { outline: none; }
+.pcTitle { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-6); background: var(--pc-title); color: var(--pc-white); }
+.pcTitleText { flex: 1; min-width: 0; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcClose {
+  width: calc(30 * var(--px)); height: calc(30 * var(--px)); border: 0; border-radius: calc(6 * var(--px)); cursor: pointer;
+  background: var(--pc-bad); color: var(--pc-white); font-size: var(--fs-4); font-weight: 700; line-height: 1;
+}
+.pcBody { padding: var(--space-7); overflow: auto; overscroll-behavior: contain; min-height: 0; }
+.pcBody p { margin: 0; }
+.pcButton {
+  min-height: calc(36 * var(--px)); padding: var(--space-3) var(--space-7); border: 0; border-radius: calc(8 * var(--px)); cursor: pointer;
+  background: var(--pc-title); color: var(--pc-white); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-2);
+}
+.pcButton:hover { background: var(--pc-bar-hi); }
+.pcButton:disabled { opacity: 0.45; cursor: default; }
+.pcLink { background: none; border: 0; padding: var(--space-2); cursor: pointer; color: var(--pc-muted); font: inherit; text-decoration: underline; }
+.computer :is(button, .pcWindow):focus-visible { outline: 3px solid var(--pc-accent); outline-offset: 1px; }
+
+/* ---------------- the bar along the bottom ---------------- */
+.pcTaskbar {
+  grid-row: 2; display: flex; align-items: center; gap: var(--space-4); min-width: 0;
+  padding: var(--space-3) var(--space-5); background: var(--pc-bar); color: var(--pc-white);
+}
+.pcLogOff {
+  flex: none; min-height: calc(36 * var(--px)); padding: var(--space-2) var(--space-6); border: 0; border-radius: calc(8 * var(--px)); cursor: pointer;
+  background: var(--pc-accent); color: var(--pc-ink); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-2);
+}
+.pcTabs { flex: 1; min-width: 0; display: flex; gap: var(--space-2); overflow: hidden; }
+.pcTab {
+  min-width: 0; max-width: calc(150 * var(--px)); min-height: calc(32 * var(--px)); padding: var(--space-2) var(--space-5); border: 0; border-radius: calc(6 * var(--px)); cursor: pointer;
+  background: var(--pc-bar-hi); color: var(--pc-white); font-family: var(--font-body); font-size: var(--fs-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pcTab[aria-pressed="true"] { box-shadow: inset 0 -3px 0 var(--pc-accent); }
+.pcNoise { flex: none; display: grid; gap: var(--space-1); font-size: var(--fs-1); min-width: calc(120 * var(--px)); }
+.pcNoiseTrack { display: block; height: calc(5 * var(--px)); border-radius: 99px; background: var(--pc-bar-hi); overflow: hidden; }
+.pcNoiseFill { display: block; height: 100%; width: 0; background: var(--pc-green); transition: width 0.3s; }
+.pcNoise.loud .pcNoiseFill { background: var(--pc-accent); }
+.pcNoise.deafening .pcNoiseFill { background: var(--pc-bad); }
+.pcNoise.deafening .pcNoiseText { color: var(--pc-accent); font-weight: 700; }
+.pcTray { flex: none; width: calc(36 * var(--px)); height: calc(36 * var(--px)); border: 0; border-radius: calc(6 * var(--px)); background: none; cursor: pointer; font-size: var(--fs-3); }
+.pcTray:hover { background: var(--pc-bar-hi); }
+.pcClock { flex: none; font-family: var(--font-mono); font-size: var(--fs-2); font-variant-numeric: tabular-nums; }
+
+/* what the room has just done, as the bar hears of it */
+.pcToast {
+  position: absolute; right: var(--space-5); bottom: calc(52 * var(--px)); z-index: 50; max-width: min(calc(360 * var(--px)), calc(100% - 2 * var(--space-5)));
+  padding: var(--space-4) var(--space-6); border-radius: calc(8 * var(--px)); pointer-events: none;
+  background: var(--pc-bar); color: var(--pc-white); font-size: var(--fs-1); line-height: 1.4;
+  box-shadow: inset 0 0 0 1px var(--pc-accent), 0 8px 22px color-mix(in srgb, var(--pc-shadow) 45%, transparent);
+  animation: pcOpen 0.16s ease-out;
+}
+.pcToast strong { display: block; color: var(--pc-accent); font-family: var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* ---------------- checkers ---------------- */
+.ckApp { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-7); align-items: start; }
+.ckBoard {
+  display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; width: 100%; max-width: calc(440 * var(--px));
+  border: calc(6 * var(--px)) solid var(--pc-title); border-radius: calc(6 * var(--px)); background: var(--pc-board-light);
+}
+.ckSquare { position: relative; border: 0; padding: 0; aspect-ratio: 1; min-width: 0; background: var(--pc-board-light); cursor: default; }
+.ckSquare.dark { background: var(--pc-board-dark); }
+.ckSquare.dark.last { background: color-mix(in srgb, var(--pc-accent) 45%, var(--pc-board-dark)); }
+.ckSquare.piece::before {
+  content: ''; position: absolute; inset: 11%; border-radius: 50%;
+  box-shadow: inset 0 calc(-4 * var(--px)) 0 color-mix(in srgb, var(--pc-shadow) 30%, transparent), 0 calc(2 * var(--px)) calc(3 * var(--px)) color-mix(in srgb, var(--pc-shadow) 45%, transparent);
+}
+.ckSquare.yours::before { background: var(--pc-red); }
+.ckSquare.theirs::before { background: var(--pc-black); }
+.ckSquare.king::after { content: '♛'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--pc-accent); font-size: calc(22 * var(--px)); line-height: 1; }
+.ckSquare.movable { cursor: pointer; }
+.ckSquare.movable::before { outline: 2px solid color-mix(in srgb, var(--pc-white) 70%, transparent); outline-offset: 1px; }
+.ckSquare.selected::before { outline: calc(4 * var(--px)) solid var(--pc-accent); outline-offset: 0; }
+.ckSquare.target { cursor: pointer; }
+.ckSquare.target::after { content: ''; position: absolute; inset: 34%; border-radius: 50%; background: var(--pc-accent); }
+.ckSide { display: grid; gap: var(--space-5); justify-items: start; }
+.ckStatus { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-3); line-height: 1.35; min-height: 4.1em; }
+.ckStatus.cheated { color: var(--pc-bad); }
+.ckTally { color: var(--pc-muted); }
+.ckPromise { font-size: var(--fs-1); color: var(--pc-muted); line-height: 1.4; }
+
+/* ---------------- the word game: chalk on a board ---------------- */
+.cwApp { display: grid; justify-items: center; gap: var(--space-5); background: var(--pc-slate); color: var(--pc-chalk); }
+.cwBoard { display: grid; gap: var(--space-3); }
+.cwRow { display: grid; grid-template-columns: repeat(5, calc(44 * var(--px))); gap: var(--space-3); }
+.cwTile {
+  display: grid; place-items: center; height: calc(44 * var(--px)); border-radius: 50% 46% 52% 48% / 48% 52% 46% 50%;
+  border: 2px dashed color-mix(in srgb, var(--pc-chalk) 40%, transparent);
+  font-family: var(--font-display); font-weight: 700; font-size: var(--fs-4); line-height: 1; text-transform: uppercase;
+}
+.cwTile.typed { border-style: solid; border-color: var(--pc-chalk); }
+/* right letter, right place: boxed in blue. In the word, elsewhere: ringed in orange. Not in it: rubbed out. */
+.cwTile.right, .cwKey.right, .cwChip.right { background: var(--pc-good); border: 2px solid var(--pc-chalk); border-radius: calc(6 * var(--px)); color: var(--pc-white); }
+.cwTile.near, .cwKey.near, .cwChip.near { border: 3px solid var(--pc-near); color: var(--pc-chalk); background: none; }
+.cwTile.no, .cwKey.no, .cwChip.no { border: 2px solid transparent; color: color-mix(in srgb, var(--pc-chalk) 45%, transparent); background: color-mix(in srgb, var(--pc-chalk) 7%, transparent); text-decoration: line-through; }
+.cwStatus { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-3); text-align: center; min-height: 1.4em; }
+.cwKeys { display: grid; grid-template-columns: repeat(7, calc(38 * var(--px))); gap: var(--space-2); justify-content: center; }
+.cwKey {
+  height: calc(38 * var(--px)); border: 2px solid color-mix(in srgb, var(--pc-chalk) 40%, transparent); border-radius: calc(6 * var(--px)); cursor: pointer;
+  background: none; color: var(--pc-chalk); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-2);
+}
+.cwKey.wide { grid-column: span 2; }
+.cwKey.go { grid-column: 1 / -1; background: var(--pc-chalk); color: var(--pc-slate); }
+.cwLegend { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4); font-size: var(--fs-1); }
+.cwChip { padding: var(--space-1) var(--space-4); }
+.cwSmall { font-size: var(--fs-1); color: color-mix(in srgb, var(--pc-chalk) 60%, transparent); text-align: center; }
+.cwApp .pcButton { background: var(--pc-chalk); color: var(--pc-slate); }
+
+/* ---------------- folders ---------------- */
+.flApp { display: grid; grid-template-rows: auto minmax(calc(150 * var(--px)), 1fr) auto; gap: var(--space-5); }
+.flPath { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-5); background: var(--pc-white); border: 1px solid var(--pc-line); border-radius: calc(6 * var(--px)); font-size: var(--fs-1); }
+.flCrumb { font: inherit; color: var(--pc-ink); }
+.flCrumb.link { background: none; border: 0; padding: 0; cursor: pointer; color: var(--pc-good); text-decoration: underline; }
+.flCrumb.here { font-weight: 700; }
+.flSep { color: var(--pc-muted); }
+.flPane { background: var(--pc-white); border: 1px solid var(--pc-line); border-radius: calc(6 * var(--px)); padding: var(--space-6); }
+.flItem { color: var(--pc-ink); }
+.flItem .pcIconName { text-shadow: none; }
+.flItem:hover, .flItem:focus-visible { background: color-mix(in srgb, var(--pc-good) 14%, transparent); outline-color: var(--pc-good); }
+.flFoot { font-size: var(--fs-1); color: var(--pc-muted); }
+
+/* ---------------- the marketplace ---------------- */
+.pcWindow[data-app="market"] { background: var(--pc-void); }
+.mkApp { display: grid; grid-template-columns: minmax(0, 1fr) calc(210 * var(--px)); gap: var(--space-6); align-items: start; color: var(--pc-chalk); background: var(--pc-void); }
+.mkHead { grid-column: 1 / -1; text-align: center; }
+.mkTitle { margin: 0; font-family: var(--font-mono); font-size: var(--fs-4); letter-spacing: 0.12em; color: var(--pc-neon); text-shadow: 0 0 calc(10 * var(--px)) color-mix(in srgb, var(--pc-neon) 60%, transparent); }
+.mkTag { font-family: var(--font-mono); font-size: var(--fs-1); color: color-mix(in srgb, var(--pc-chalk) 65%, transparent); }
+.mkShelves { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(190 * var(--px)), 1fr)); gap: var(--space-5); }
+.mkCard { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-5); background: var(--pc-void-hi); border: 1px solid color-mix(in srgb, var(--pc-neon) 30%, transparent); border-radius: calc(8 * var(--px)); }
+.mkPicture { font-size: calc(30 * var(--px)); line-height: 1.1; }
+.mkName { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-2); line-height: 1.25; }
+.mkBlurb { font-size: var(--fs-1); line-height: 1.4; color: color-mix(in srgb, var(--pc-chalk) 75%, transparent); }
+.mkPrice { font-family: var(--font-mono); font-weight: 700; color: var(--pc-neon); }
+.mkApp .pcButton { background: var(--pc-neon); color: var(--pc-void); }
+.mkCart { position: sticky; top: 0; display: grid; gap: var(--space-4); padding: var(--space-5); background: var(--pc-void-hi); border: 1px dashed var(--pc-neon); border-radius: calc(8 * var(--px)); }
+.mkCartTitle { margin: 0; font-family: var(--font-mono); font-size: var(--fs-2); letter-spacing: 0.1em; text-transform: uppercase; }
+.mkLines { margin: 0; padding: 0 0 0 var(--space-7); font-size: var(--fs-1); line-height: 1.4; }
+.mkLines .none { list-style: none; margin-left: calc(-1 * var(--space-7)); color: color-mix(in srgb, var(--pc-chalk) 55%, transparent); }
+.mkTotal { font-family: var(--font-mono); font-weight: 700; }
+.mkClear { color: color-mix(in srgb, var(--pc-chalk) 65%, transparent); justify-self: start; }
+.mkOutcome { padding: var(--space-4); border-radius: calc(6 * var(--px)); background: var(--pc-neon); color: var(--pc-void); font-weight: 700; font-size: var(--fs-1); line-height: 1.4; }
+.mkSmall { grid-column: 1 / -1; font-size: var(--fs-1); color: color-mix(in srgb, var(--pc-chalk) 45%, transparent); text-align: center; }
+
+/* ---------------- weather, Wi-Fi, calendar ---------------- */
+.wxApp { display: grid; justify-items: center; gap: var(--space-3); text-align: center; }
+.wxPlace { font-family: var(--font-display); font-weight: 600; color: var(--pc-muted); }
+.wxSky { font-size: calc(64 * var(--px)); line-height: 1.1; }
+.wxNow { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-4); line-height: 1.2; }
+.wxLine { line-height: 1.45; }
+.wxSmall, .cdSmall, .brSmall { font-size: var(--fs-1); color: var(--pc-muted); line-height: 1.4; }
+.wfApp { display: grid; gap: var(--space-5); }
+.wfStatus { font-family: var(--font-display); font-weight: 600; line-height: 1.35; }
+.wfList { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.wfNet { display: flex; align-items: center; gap: var(--space-5); padding: var(--space-3) var(--space-4); border-radius: calc(6 * var(--px)); }
+.wfNet.joined { background: color-mix(in srgb, var(--pc-good) 14%, transparent); }
+.wfBars { display: flex; align-items: flex-end; gap: var(--space-1); height: calc(16 * var(--px)); }
+.wfBars i { width: calc(4 * var(--px)); background: var(--pc-line); border-radius: 1px; }
+.wfBars i:nth-child(1) { height: 25%; } .wfBars i:nth-child(2) { height: 50%; } .wfBars i:nth-child(3) { height: 75%; } .wfBars i:nth-child(4) { height: 100%; }
+.wfBars i.on { background: var(--pc-ink); }
+.wfText { display: grid; min-width: 0; }
+.wfText small { font-size: var(--fs-1); color: var(--pc-muted); line-height: 1.35; }
+.cdApp { display: grid; gap: var(--space-5); }
+.cdToday { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-3); }
+.cdWeek { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); }
+.cdDay { display: grid; gap: var(--space-2); align-content: start; min-height: calc(110 * var(--px)); padding: var(--space-4); background: var(--pc-white); border: 1px solid var(--pc-line); border-radius: calc(6 * var(--px)); font-size: var(--fs-1); line-height: 1.35; overflow-wrap: anywhere; }
+.cdDay strong { font-family: var(--font-display); font-size: var(--fs-2); }
+.cdDay.today { border: 3px solid var(--pc-bad); background: color-mix(in srgb, var(--pc-accent) 22%, var(--pc-white)); }
+.cdDay em { font-style: normal; font-weight: 700; color: var(--pc-bad); text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* ---------------- calculator ---------------- */
+.clApp { display: grid; gap: var(--space-5); }
+.clScreen { display: block; padding: var(--space-4) var(--space-5); border-radius: calc(6 * var(--px)); background: var(--pc-bar); color: var(--pc-neon); font-family: var(--font-mono); font-size: var(--fs-5); text-align: right; overflow: hidden; white-space: nowrap; }
+.clKeys { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
+.clKey { min-height: calc(44 * var(--px)); border: 0; border-radius: calc(8 * var(--px)); cursor: pointer; background: var(--pc-white); color: var(--pc-ink); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-4); box-shadow: inset 0 0 0 1px var(--pc-line); }
+.clKey.op { background: var(--pc-face-deep); }
+.clKey.equals { background: var(--pc-accent); }
+
+/* ---------------- the browser ---------------- */
+.brApp { display: grid; grid-template-rows: auto 1fr; gap: 0; padding: 0; }
+.brBar { display: flex; align-items: center; gap: var(--space-5); padding: var(--space-3) var(--space-5); background: var(--pc-face-deep); border-bottom: 1px solid var(--pc-line); }
+.brDots { color: var(--pc-muted); letter-spacing: 0.2em; }
+.brAddress { flex: 1; min-width: 0; padding: var(--space-2) var(--space-5); background: var(--pc-white); border: 1px solid var(--pc-line); border-radius: 99px; font-family: var(--font-mono); font-size: var(--fs-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brPage { display: grid; justify-items: center; gap: var(--space-5); padding: var(--space-9) var(--space-7); text-align: center; background: var(--pc-white); }
+.brTitle { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-4); }
+.brText { line-height: 1.45; max-width: 42ch; }
+
+/* ---------------- a small screen: one window at a time, all of the screen ---------------- */
+@container stage (max-width: 700px) {
+  .pcDesktop { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-self: stretch; padding: var(--space-5); gap: var(--space-3); overflow-y: auto; }
+  .pcIcon { width: auto; }
+  .pcWindow, .pcWindow.small, .pcWindow.large { width: 100%; height: 100%; max-height: 100%; border-radius: 0; margin: 0 !important; }
+  .pcBody { padding: var(--space-5); }
+  .ckApp, .mkApp { grid-template-columns: minmax(0, 1fr); }
+  /* (the cart is above the shelves, not at the far end of them) */
+  .mkHead { order: -2; }
+  .mkCart { position: static; order: -1; }
+  .cdWeek { grid-template-columns: minmax(0, 1fr); }
+  .cdDay { min-height: 0; }
+  .pcTabs, .pcNoiseText { display: none; }
+  .pcNoise { min-width: calc(60 * var(--px)); flex: 1; }
+  .cwRow { grid-template-columns: repeat(5, calc(40 * var(--px))); }
+  .cwTile { height: calc(40 * var(--px)); }
+}
+@container stage (max-height: 460px) {
+  .pcDesktop { grid-template-rows: repeat(2, auto); gap: var(--space-2) var(--space-5); padding: var(--space-4); }
+  .pcIconPicture { font-size: calc(28 * var(--px)); }
+  .pcWindow, .pcWindow.small, .pcWindow.large { max-height: 100%; }
+  .ckBoard { max-width: calc(250 * var(--px)); }
+  .cwRow { grid-template-columns: repeat(5, calc(30 * var(--px))); }
+  .cwTile { height: calc(30 * var(--px)); font-size: var(--fs-2); }
+  .cwKeys { grid-template-columns: repeat(14, calc(30 * var(--px))); }
+  .cwKey { height: calc(30 * var(--px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pcWindow, .pcToast { animation: none; }
+}
+/* a finger is wider than a pointer */
+body.touch :is(.pcLogOff, .pcButton, .pcTray, .pcIcon, .cwKey) { min-height: var(--touch); }
+body.touch .pcTray { width: var(--touch); }
+body.touch .pcClose { width: var(--touch); height: var(--touch); }

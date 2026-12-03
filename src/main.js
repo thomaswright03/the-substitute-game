@@ -43,6 +43,7 @@ import { updateCulprit } from './culprit.js';
 import { buildGun, setupGun, updateGun } from './gun.js';
 import { buildAlarm, setupAlarm } from './alarm.js';
 import { setupChecklist, updateChecklist } from './checklist.js';
+import { setupComputer, updateComputer } from './computer/computer.js';
 import { buildChair, buildDeskItems, setupDeskside, updateDeskside } from './deskside.js';
 import { buildPhone, setupPhone, updatePhone } from './phone.js';
 import { updateFiesta } from './fiesta.js';
@@ -172,6 +173,7 @@ function step(now) {
   updatePromptAndActions();
   updateAttendancePanel();
   updateChecklist();
+  updateComputer();
   updateSpeech();
   // a line stays up for a few seconds of play, and of anything that takes the period over (a
   // visitor, the principal's business); only a menu holds it
@@ -260,6 +262,7 @@ async function init() {
   buildPhone();
   setupAlarm();
   setupChecklist();
+  setupComputer();
   setupTripleT();
   setupAsides();
   setupSolo();

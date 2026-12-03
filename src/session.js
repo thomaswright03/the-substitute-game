@@ -62,6 +62,7 @@ export const S = {
   lifted: new Map(),
   keypadOpen: false, // the emergency panel's keypad is up
   phoneOpen: false, // the phone on the teacher's desk is in their hand: its six lines are up (phone.js)
+  computerOpen: false, // the teacher is at the computer on their desk (computer/computer.js): the class carries on behind the screen
   checklistUp: false, // the checklist is up in front of the teacher's face (checklist.js): the class carries on behind it
   show: false, // a performance is on: the class is held still to watch it (solo.js)
   chairLocked: false, // ...and the teacher stays in their chair for it

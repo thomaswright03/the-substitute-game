@@ -28,6 +28,7 @@ import { resetGun } from './gun.js';
 import { clearAliens } from './aliens.js';
 import { resetAlarm } from './alarm.js';
 import { resetChecklist } from './checklist.js';
+import { closeComputer, resetComputer } from './computer/computer.js';
 import { resetPrincipal } from './principal.js';
 import { resetSolo } from './solo.js';
 import { resetDeskside } from './deskside.js';
@@ -226,6 +227,7 @@ function resetVisuals() {
   clearAliens();
   resetAlarm();
   resetChecklist();
+  resetComputer();
   resetDeskside();
   resetPhone();
   resetGas();
@@ -343,6 +345,8 @@ export function endRound(outcome) {
   if (outcome.reason === 'lost' && !watched(outcome)) return;
   const game = S.game;
   S.running = false;
+  // (whoever was at the computer looks up from it)
+  closeComputer();
   // (ended from a pause, or from the bell's question: what the pause had stopped is not let go
   // on over the summary. Ended in full flight, the room's last sounds ring out as they always did)
   if (S.paused) dropPeriodSounds();

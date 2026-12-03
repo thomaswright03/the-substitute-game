@@ -44,11 +44,19 @@ describe('students', () => {
   });
 });
 
+// Every module of the game: the ones in src/, and the ones in its folders (the computer's), but
+// not the translations, which are tables and not code.
+function modules(dir = '') {
+  return readdirSync(new URL('src/' + dir, root), { withFileTypes: true }).flatMap((entry) => {
+    if (entry.isDirectory()) return entry.name === 'i18n' ? [] : modules(dir + entry.name + '/');
+    return entry.name.endsWith('.js') ? [dir + entry.name] : [];
+  });
+}
+
 describe('the string table', () => {
   test('every key the game asks for exists', () => {
     const missing = [];
-    for (const file of readdirSync(new URL('src/', root))) {
-      if (!file.endsWith('.js')) continue;
+    for (const file of modules()) {
       const src = read('src/' + file);
       for (const m of src.matchAll(/\bt\('([\w.]+)'/g)) {
         if (m[1].endsWith('.')) continue; // a prefix completed at run time (e.g. 'students.' + id)
@@ -79,7 +87,7 @@ describe('the string table', () => {
       }
     };
     walk(ENGLISH, []);
-    const corpus = readdirSync(new URL('src/', root)).filter((f) => f.endsWith('.js') && f !== 'strings.js')
+    const corpus = modules().filter((f) => f !== 'strings.js')
       .map((f) => read('src/' + f)).join('\n') + read('index.html')
       + read('src/strings.js').split('let table = EN;')[1]; // the helpers after the table
     const quoted = new Set([...corpus.matchAll(/['"`]([\w.]+)['"`]/g)].map((m) => m[1]));

@@ -17,7 +17,10 @@ describe('imports', () => {
   });
 
   test('no module in src/ imports itself back through others', () => {
-    const files = readdirSync(src).filter((f) => f.endsWith('.js')).map((f) => join(src, f));
+    // (the modules in src/, and the ones in its folders)
+    const list = (dir) => readdirSync(dir, { withFileTypes: true })
+      .flatMap((entry) => (entry.isDirectory() ? list(join(dir, entry.name)) : entry.name.endsWith('.js') ? [join(dir, entry.name)] : []));
+    const files = list(src);
     const graph = importGraph(files);
     // the graph really is being read: main.js imports most of the game
     assert.ok(graph.get(join(src, 'main.js')).length > 10);

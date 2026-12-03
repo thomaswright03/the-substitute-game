@@ -15,6 +15,7 @@ import { toggleWindow, windowThings } from './crowd.js';
 import { boardThings, callOn, drawItUp, handUp } from './hangman.js';
 import { openPhone, phoneThings } from './phone.js';
 import { petThings } from './monster.js';
+import { openComputer } from './computer/computer.js';
 
 const INTERACT_RANGE = 3.3;
 const INTERACT_COS = 0.82;
@@ -99,7 +100,7 @@ export function updateAim() {
 
 // What E / F would act on right now, or null. The same object is reused on every call (this
 // runs every frame), so read it straight away.
-/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'panel' | 'chair' | 'window' | 'board' | 'guess' | 'seated' | 'coming' | 'visitor' | 'take' | 'show' | 'phone' | 'pet'} ContextKind */
+/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'panel' | 'chair' | 'window' | 'board' | 'guess' | 'seated' | 'coming' | 'visitor' | 'take' | 'show' | 'phone' | 'computer' | 'pet'} ContextKind */
 /** @type {{kind: ContextKind, id: string}} */
 const context = { kind: 'calm', id: '' };
 /**
@@ -124,6 +125,8 @@ export function currentContext() {
   if (thing && thing.startsWith('take')) return ctx('take', thing.slice(4));
   // (the phone on the desk, from the chair or standing by it)
   if (thing === 'phone') return ctx('phone', '');
+  // (the computer on it, too)
+  if (thing === 'computer') return ctx('computer', '');
   if (desk && !S.seatChartOpen) return ctx(desk.kind, desk.id);
   // (a window's id is which one it is, counting from the board)
   if (thing === 'window') return ctx('window', String(aimedWindow));
@@ -155,6 +158,7 @@ export function primaryAction() {
     case 'window': toggleWindow(Number(ctx.id)); break;
     case 'board': drawItUp(); break;
     case 'phone': openPhone(); break;
+    case 'computer': openComputer(); break;
     case 'guess': callOn(ctx.id); break;
     // the class pet, in its tank: it gets the first thing the teacher is carrying
     case 'pet': R.feedPet(S.game); break;

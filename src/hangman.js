@@ -614,7 +614,8 @@ export function setupHangman() {
   input.addEventListener('keyup', (e) => e.stopPropagation());
   // Enter starts typing the word (unless there is a student at the desk to be typed to)
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || state.stage !== 'ask' || !S.running || frozen() || document.activeElement === input) return;
+    // (...or the teacher is at their computer: Enter is the computer's)
+    if (e.key !== 'Enter' || state.stage !== 'ask' || !S.running || frozen() || S.computerOpen || document.activeElement === input) return;
     e.preventDefault();
     input.focus();
   });

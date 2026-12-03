@@ -347,6 +347,10 @@ export function updatePromptAndActions() {
         parts.push({ key: keyLabel('help'), text: t('prompt.usePhone') });
         primary = t('actions.phone');
         break;
+      case 'computer':
+        parts.push({ key: keyLabel('help'), text: t('prompt.useComputer') });
+        primary = t('actions.computer');
+        break;
       case 'chair':
         parts.push({ key: keyLabel('help'), text: t('prompt.sit') });
         primary = t('actions.sit');

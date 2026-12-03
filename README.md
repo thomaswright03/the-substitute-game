@@ -202,6 +202,35 @@ and they walk up to the front and stand at your desk. "Go sit down" (without a m
 again) sends them back, and so does getting up (E, or walking off). A student at your desk is
 no trouble, but the rest of the class carries on behind them.
 
+**The computer on your desk.** Look at its screen from close by and press E, and its desktop
+fills the screen, with a mouse pointer to click with. **The class does not wait while you are on
+it**: the bar along the bottom keeps the time and a meter of how loud Room 204 has got, and what
+the room does comes up as a notice ("Meanwhile, in Room 204…"). Esc, or *Log off*, gets you up;
+what you left open is still open when you sit down again that period. On it:
+- **Checkers**, against a program that has never lost. The rules are the usual ones (men move
+  forward, kings both ways, a jump must be taken and goes on while it can, a man crowned on the
+  far row stops there). It looks a long way ahead; and when that is not enough it cheats, in the
+  open, and says so: a man crowned where he stands, a taken piece that "was only resting", one of
+  yours confiscated, two turns in a row, or reinforcements from the supply closet. You can lose or
+  draw. You cannot win (`src/computer/checkers.js`; `test/unit/checkers.test.js` plays it against
+  better players than itself and it still does not lose).
+- **Chalkword**: a five-letter word in six tries, chalked on a board. Each letter of a try is
+  boxed in blue (right letter, right place), ringed in orange (in the word, somewhere else) or
+  rubbed out (not in it). The answers are from a list of common words put together for this game
+  (`src/computer/words.js`); any five letters count as a try.
+- **A folder called `hidden`**, with `private` in it, then `stop`, `dont open`, `are you stupid`,
+  `dude seriously`, `STOP!!!` and `LAST CHANCE`, and at the bottom of them a **"dark web
+  marketplace"**: a parody shop of things that do not exist (a forged hall pass, one kidney
+  (bean), a haunted stapler), with a cart and a *Buy it all* button that never buys anything.
+  **The listings are one data file, `src/computer/listings.js`** (name, description and price
+  for each, in English, Spanish and French): edit that file to change the shop.
+- **Weather**, **Wi-Fi** and **Calendar**, which know what day of the school week it is (the
+  calendar marks today), and a **Calculator** that works (the keyboard types into it).
+- **wright-ai-solutions.com**: the one site the school's filter lets through. The site itself
+  refuses to be shown inside another page (`frame-ancestors 'none'`), so the icon opens the real
+  site in a new browser tab; in the desktop application it opens in the system's browser. The
+  game pauses while its window is not the one in front, so the class waits for you.
+
 **The phone on your desk.** Look at it and press E (from your chair, or standing by the desk)
 and it shows its six lines, each with a label: press its number, or click it, to call. The call
 rings, and a few seconds later whoever answers that line is in the room. Each line is good for
@@ -275,6 +304,7 @@ D). Points come off for hits taken, heavy discipline and close calls.
 | Help / pick up / give card | E | action button |
 | Discipline | F, then 1–5 | Discipline button |
 | The phone on your desk | E (looking at it), then 1–6; N cuts short a visit you have seen before | action button, then tap a line |
+| The computer on your desk | E (looking at its screen), then the mouse; Esc logs off | action button, then tap |
 | Slap / throw | G (close) / T | Slap / Throw buttons |
 | Fire the pistol (once you have it) | X | Fire button |
 | Seating chart | R (Tab / Enter to pick seats) | Seats button |
@@ -553,6 +583,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `desktop/`, `scripts/desktop-*.mjs` | The desktop application: Electron's main process, the bridge to the page, Steam, icons; fetching the speech model, packaging, and the check that tries it all |
 | `src/deskside.js` | The teacher's desk: the chair, what is on the desk for the taking, calling a student up and sending them back |
 | `src/checklist.js` | The checklist the substitute carries: what is on it today (from the day's features and its own lines in `src/week.js`), how each job is known to be done, and the paper that is pulled up and put away |
+| `src/computer/` | The computer on the teacher's desk. `computer.js` is the shell (sitting down at it and getting up, the desktop, windows, the bar); `app-checkers.js`, `app-words.js`, `app-shop.js` (the folders and the marketplace) and `app-small.js` (weather, calculator, Wi-Fi, calendar, the site) are what is in the windows. The rules behind them touch no page and are unit-tested: `checkers.js` (the rules, the search, and the cheating that keeps the machine from losing), `wordgame.js` with `words.js`, `calc.js`, and the shop's shelves in `listings.js`. Its styles are `css/computer.css` |
 | `src/phone.js`, `src/visits.js` | The phone on the teacher's desk: the model, its six lines, the call and the wait; and the list of who each line brings (one module to a visit: `start`, `update`, `finished`, `skip`, `reset`), which is all the phone knows of them |
 | `src/gas.js`, `src/haze.js` | What the buffet does to whoever eats from it: the puffs of green gas, who doubles over and who leans away, what they say; and how thick the haze in the room is for the number of them and the windows (the timing of the bouts is `eat` and `updateGas` in the rules) |
 | `src/fiesta.js` | Line 2, "Order food": the mariachi band, the caterers and their buffet, the man with the sombreros, and what they leave behind (the tables, the piñata, a sombrero on every head and the brim of the teacher's own) |

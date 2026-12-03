@@ -11,6 +11,7 @@
 <link rel="preload" href="assets/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/computer.css">
 </head>
 <body>
 <main class="cabinet" id="cabinet">
@@ -434,6 +435,9 @@
         <button class="linkBtn discCancel" id="discCancel" type="button" data-i18n="discipline.cancel">Never mind (Esc)</button>
       </div>
     </div>
+
+    <!-- the computer on the teacher's desk: its desktop fills the screen (src/computer/computer.js builds what is in it) -->
+    <div class="overlay computer" id="computerOverlay" role="dialog" aria-modal="true" aria-label="The teacher’s computer" data-i18n-attr="aria-label:computer.label" hidden></div>
 
     <!-- the keypad on the emergency panel -->
     <div class="overlay" id="keypadOverlay" role="dialog" aria-modal="true" aria-labelledby="keypadTitle" hidden>

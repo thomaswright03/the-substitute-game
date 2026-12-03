@@ -84,8 +84,8 @@ function buildClipboard() {
 /* ---------------- the computer ---------------- */
 
 // A desktop computer, at the wall end of the desk: a monitor on its stand, turned to face the
-// chair, with the keyboard in front of it and the mouse beside that. It is only furniture. It
-// stands clear of the attendance sheet, to the side of everything the
+// chair, with the keyboard in front of it and the mouse beside that. Looked at from close by, it
+// can be used (computer/computer.js). It stands clear of the attendance sheet, to the side of everything the
 // teacher looks at from the chair (the class is the other way), and its top is below a seated
 // teacher's eyes.
 const COMPUTER = /** @type {const} */ ({
@@ -93,6 +93,9 @@ const COMPUTER = /** @type {const} */ ({
   keyboard: { x: -0.32, z: -0.28, turn: 0.12 },
   mouse: { x: -0.05, z: -0.27 },
 });
+
+/** The screen, to look at and use (computer/computer.js): the middle of it. @type {Thing} */
+const SCREEN = { id: 'computer', position: new THREE.Vector3(TEACHER_DESK.x + COMPUTER.monitor.x, DESK_TOP + 0.262, TEACHER_DESK.z + COMPUTER.monitor.z) };
 
 /** What is on the screen: a desktop, a window left open, a taskbar. No words. @type {import('./textures.js').Draw} */
 function drawScreen(ctx, w, h) {
@@ -239,9 +242,9 @@ function takeable(place) {
   return DESK_ITEMS[place] !== 'book' || !DESK_ITEMS.some((item, i) => i > place && item === 'book' && desk[i]);
 }
 
-/** What the teacher can look at and use here: the chair (while nobody is in it), and whatever is on the desk for the taking. */
+/** What the teacher can look at and use here: the chair (while nobody is in it), the computer, and whatever is on the desk for the taking. */
 export function deskThings() {
-  const things = TAKE.filter((_, i) => takeable(i));
+  const things = [SCREEN, ...TAKE.filter((_, i) => takeable(i))];
   return player.seated ? things : [CHAIR, ...things];
 }
 

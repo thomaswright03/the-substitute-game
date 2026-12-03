@@ -16,7 +16,10 @@ function idsLookedUp(source) {
 }
 
 describe('page elements', () => {
-  const files = readdirSync(new URL('src/', root)).filter((f) => f.endsWith('.js'));
+  // (the modules in src/, and the ones in its folders)
+  const list = (dir = '') => readdirSync(new URL('src/' + dir, root), { withFileTypes: true })
+    .flatMap((entry) => (entry.isDirectory() ? list(dir + entry.name + '/') : entry.name.endsWith('.js') ? [dir + entry.name] : []));
+  const files = list();
 
   test('the lookup finds the ids the game uses', () => {
     const all = files.flatMap((f) => idsLookedUp(read('src/' + f)));
