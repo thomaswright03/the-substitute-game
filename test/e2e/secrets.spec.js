@@ -208,7 +208,8 @@ test('in the corridor: the bat, a long quiet, one frightened voice, four seconds
   // and from their last word, four full seconds of silence: not a drum, not a heartbeat. Then the door
   expect(at.door - at.said).toBeGreaterThanOrEqual(5.1);
   expect(at.door - at.said).toBeLessThanOrEqual(7.6);
-  expect(at.crash).toBe(at.door);
+  // (blown off its hinges: the explosion, and the sting, on the moment it goes)
+  expect(at.doorBlast).toBe(at.door);
   expect(at.stinger).toBe(at.door);
   expect(beats.filter((t) => t < at.said).length).toBeGreaterThan(8);
   expect(beats.filter((t) => t > at.door - 3.9 && t < at.door)).toEqual([]);
