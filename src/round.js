@@ -317,7 +317,9 @@ function describeWin(game) {
   if (removed.length) sentences.push(t('end.wonRemoved', { names: listNames(removed) }));
   if (shot.length) sentences.push(t('end.wonShot', { names: listNames(shot) }));
   if (eaten.length) sentences.push(t('end.wonEaten', { names: listNames(eaten) }));
-  if (!escaped.length && !removed.length && !shot.length && !eaten.length) sentences.push(t('end.wonAllStayed'));
+  const thrown = R.thrownStudents(game).map(name);
+  if (thrown.length) sentences.push(t('end.wonThrown', { names: listNames(thrown) }));
+  if (!escaped.length && !removed.length && !shot.length && !eaten.length && !thrown.length) sentences.push(t('end.wonAllStayed'));
   if (detainedIds.length === 1) {
     const who = student(detainedIds[0]);
     sentences.push(t('end.wonDetainedOne', { name: name(who.id), possessive: t('pronoun.' + who.pronoun + '.possessive') }));

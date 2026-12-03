@@ -308,9 +308,15 @@ test('Thursday: a protest that drowns the voice, lightning, a speaker who comes 
   // 9:25: he comes, though nobody rang, and when he has gone there is a hole in the back wall
   await hooks(page, (s) => s.fastForward(79 - s.game.elapsed));
   expect(await hooks(page, (s) => s.breach().open)).toBe(false);
+  // (he takes three questions: the dice are loaded here so that the one he answers with a window
+  // is not among them, and the class is still all there for what this test goes on to. The
+  // window is guru.spec.js's business, and the rule's own test is in test/unit/week.test.js)
+  await hooks(page, (s) => { let n = 0; s.guruLuck(() => [0.99, 0.99, 0][n++ % 3]); });
   await hooks(page, (s) => s.fastForward(2));
   await expect(page.locator('#log')).toContainText('Nobody rang for this. It was booked: Motivational speaker.');
   await hooks(page, (s) => s.runVisit());
+  expect(await hooks(page, (s) => ({ asked: s.guru().script.filter((b) => b.by === 'student').map((b) => b.question), thrown: s.guru().thrown, said: s.guru().said, here: s.game.roster.every((r) => !s.game.students[r.id].removed) })))
+    .toEqual({ asked: [4, 3, 0], thrown: null, said: 5, here: true });
   expect(await hooks(page, (s) => [s.game.phone.visit, s.breach().open, s.breach().tapeShown])).toEqual([null, true, true]);
 
   // whoever bolts now does not go out through it: it is taped off, and they leave as they would

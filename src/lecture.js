@@ -1,23 +1,72 @@
-// The motivational speaker's lecture, as far as it can be worked out without a classroom
-// (guru.js gives it): which lines he says this time, how long each takes him, and where in his
-// music the car has to start for the right bar to land on the wall.
-
-/** One line of it: the string-table key of the list it is in, and which of that list. @typedef {{key: string, line: number}} Line */
+// The motivational speaker's session, as far as it can be worked out without a classroom
+// (guru.js gives it): what is said this time and by whom, how long each line takes, and where in
+// his music the car has to start for the right bar to land on the wall.
+// He says his piece, takes three questions, and says what he thinks of them. The questions are
+// the class's, three of the five drawn afresh each visit; each has a student who asks it when
+// they are in the room (so that it is one voice's line), and somebody else asks it when they are
+// not. He answers four of them. The other one he does not answer: he throws whoever asked it
+// out of a window.
 
 /**
- * What he says on one visit. Always the same first line and the same last; before the last,
- * always the one it answers ("So fix your lives..." / "Because if you don't..."); and between
- * the first and that, three drawn from the pool, no line twice.
- * @param {number} pool how many lines there are to draw from
- * @param {() => number} [rng]
- * @returns {Line[]}
+ * The questions, in the order of `guru.questions` in the string tables: who asks each, and which
+ * of `guru.answers` he gives (null: none. He throws them out).
+ * @type {readonly {asker: string, answer: number | null}[]}
  */
-export function lectureScript(pool, rng = Math.random) {
-  const left = Array.from({ length: pool }, (_, i) => i);
-  /** @type {Line[]} */
-  const drawn = [];
-  while (drawn.length < 3 && left.length) drawn.push({ key: 'guru.pool', line: left.splice(Math.min(left.length - 1, Math.floor(rng() * left.length)), 1)[0] });
-  return [{ key: 'guru.open', line: 0 }, ...drawn, { key: 'guru.fix', line: 0 }, { key: 'guru.close', line: 0 }];
+export const QUESTIONS = [
+  { asker: 'steve', answer: 0 }, // how to become like him
+  { asker: 'hughJass', answer: 1 }, // he seems like kind of a bad guy
+  { asker: 'benDover', answer: null }, // has he ever been arrested
+  { asker: 'gabeIches', answer: 2 }, // his best advice
+  { asker: 'moeLester', answer: 3 }, // how to become more of a man
+];
+/** How many of them he takes in one visit. */
+export const TAKES = 3;
+
+/**
+ * One thing that happens in the session: he says a line (`key`, `line`: where it is in the string
+ * tables); a student asks a question; or he throws whoever asked the question before out of a window.
+ * @typedef {{by: 'speaker', key: string, line: number} | {by: 'student', question: number} | {by: 'throw', question: number}} Beat
+ */
+
+/**
+ * What happens on one visit: his opening; three of the questions, drawn afresh, each followed by
+ * his answer (or, for the one he does not care for, by what he does instead); and his verdict.
+ * @param {() => number} [rng]
+ * @returns {Beat[]}
+ */
+export function sessionScript(rng = Math.random) {
+  const left = QUESTIONS.map((_, i) => i);
+  /** @type {Beat[]} */
+  const beats = [{ by: 'speaker', key: 'guru.intro', line: 0 }];
+  for (let n = 0; n < TAKES && left.length; n++) {
+    const question = left.splice(Math.min(left.length - 1, Math.floor(rng() * left.length)), 1)[0];
+    const answer = QUESTIONS[question].answer;
+    beats.push({ by: 'student', question });
+    beats.push(answer === null ? { by: 'throw', question } : { by: 'speaker', key: 'guru.answers', line: answer });
+  }
+  beats.push({ by: 'speaker', key: 'guru.outro', line: 0 });
+  return beats;
+}
+
+/**
+ * Who asks a question: the student whose question it is, if they are in the room; if not, the
+ * first of those who are that has not asked one already this visit. Null with nobody to ask it.
+ * @param {number} question
+ * @param {readonly string[]} here everybody in the room who can speak
+ * @param {readonly (string | null)[]} asked who has asked one already
+ * @returns {string | null}
+ */
+export function askerOf(question, here, asked) {
+  const own = QUESTIONS[question].asker;
+  if (here.includes(own) && !asked.includes(own)) return own;
+  // (not somebody whose own question is still to come, if anybody else will do)
+  const spare = here.filter((id) => !asked.includes(id));
+  return spare.find((id) => !QUESTIONS.some((q) => q.asker === id)) || spare[0] || null;
+}
+
+/** How long a student takes over a question, in seconds. @param {string} text */
+export function askSeconds(text) {
+  return Math.max(1.8, 0.8 + text.trim().split(/\s+/).filter(Boolean).length * 0.3);
 }
 
 /**

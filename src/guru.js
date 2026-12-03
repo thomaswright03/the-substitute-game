@@ -15,19 +15,21 @@ import * as THREE from 'three';
 import './three-setup.js';
 import * as R from './rules.js';
 import { BREACH, ROOM, STUDENTS } from './data.js';
-import { S } from './session.js';
+import { S, name } from './session.js';
 import { flashPose, holdPose, scene, world } from './world.js';
 import { buildCharacter, characterData, partsOf, setWalking } from './characters.js';
 import { applyExpression } from './face.js';
 import { walkAlong } from './principal.js';
 import { player } from './player.js';
-import { onTheirFeet, shove } from './roam.js';
+import { flingOut, isRoaming, onTheirFeet, shove } from './roam.js';
 import { openBreach, resetBreach, tapeBreach, updateBreach } from './breach.js';
-import { visitorSays } from './shout.js';
+import { studentSays, visitorSays } from './shout.js';
+import { guruAskSlot } from './clips.js';
+import { emit } from './bus.js';
 import { pushLog } from './log.js';
 import { lookup, t } from './strings.js';
 import { heard, play, seekLoop, setLoop, stopLoop } from './audio.js';
-import { lectureScript, lineSeconds, paceLine, themeStart } from './lecture.js';
+import { QUESTIONS, askSeconds, askerOf, lineSeconds, paceLine, sessionScript, themeStart } from './lecture.js';
 import { speaking } from './voice.js';
 
 // The music in his car: "Hitman" by Kevin MacLeod (THIRD_PARTY_NOTICES.md), as cut for the game
@@ -48,12 +50,20 @@ const DOOR_AT = { x: CAR.x - CAR.wide / 2 - 0.5, z: PARKED - 0.35 }; // where he
 const FRONT = { x: 0, z: -4.75 }; // where he lectures from
 const AISLE = (ROOM.colsX[0] + ROOM.colsX[1]) / 2;
 const SECONDS = { coming: 10, revs: 1.4, burst: 1.0, out: 0.9, in: 0.7, away: 2.2 }; // (`coming`: long enough for the music to be heard on its way; `revs`: how long before the wall the engine is given some)
+const HEAVE = 0.75; // seconds from his hands going down to a student to the student leaving them
 const STRUT = 2.7; // metres a second
 const WHEEL = 0.31; // metres: the radius of one
 const JUMP_WITHIN = 3.7; // metres from where the car stops: whoever is this near jumps
 
 /** @typedef {'coming' | 'burst' | 'out' | 'walkIn' | 'lecture' | 'walkOut' | 'in' | 'away' | 'gone'} Phase */
-/** @type {{phase: Phase, t: number, clock: number, said: number, path: {x: number, z: number}[], script: import('./lecture.js').Line[], starts: number[], long: number, revved: boolean, waited: number} | null} */
+/**
+ * (`script`: what happens in the session this time, and `beat` which of it is happening now;
+ * `pace`: the clock of that beat, held while whoever is speaking has not finished; `end`: when it
+ * is over on that clock; `talker`: who is speaking; `askers`: who has asked each question so far;
+ * `toss`: the student he is throwing out, and how far he has got with it; `said`: how many turns
+ * of his own he has taken: his opening, each answer (or throw), and his verdict.)
+ * @type {{phase: Phase, t: number, clock: number, said: number, path: {x: number, z: number}[], script: import('./lecture.js').Beat[], beat: number, begun: boolean, pace: {t: number, waited: number}, end: number, talker: string | null, askers: (string | null)[], toss: {id: string, stage: 'go' | 'heave' | 'back', t: number} | null, thrown: string | null, revved: boolean} | null}
+ */
 let visit = null;
 /** @type {{car: THREE.Group, wheels: THREE.Object3D[], door: THREE.Object3D, man: THREE.Object3D, ember: THREE.MeshStandardMaterial} | null} */
 let cast = null;
@@ -251,11 +261,7 @@ function lines(key) {
 
 function start() {
   const c = theCast();
-  // what he will say this time, and when in the lecture each line starts
-  const script = lectureScript(lines('guru.pool').length);
-  const starts = [0];
-  for (const line of script) starts.push(starts[starts.length - 1] + lineSeconds(lines(line.key)[line.line] || ''));
-  visit = { phase: 'coming', t: 0, clock: 0, said: 0, path: [], script, starts, long: /** @type {number} */ (starts.pop()), revved: false, waited: 0 };
+  visit = { phase: 'coming', t: 0, clock: 0, said: 0, path: [], script: sessionScript(luck), beat: 0, begun: false, pace: { t: 0, waited: 0 }, end: 0, talker: null, askers: [], toss: null, thrown: null, revved: false };
   c.car.visible = true;
   c.man.visible = false;
   c.door.rotation.y = 0;
@@ -320,17 +326,156 @@ function crash() {
   }
 }
 
-/** One line of the lecture: he says it, and the class takes it. @param {number} line */
-function say(line) {
+/** The words of one beat of the session ('' for the one that has none). @param {import('./lecture.js').Beat} beat */
+function wordsOf(beat) {
+  if (beat.by === 'speaker') return lines(beat.key)[beat.line] || '';
+  return beat.by === 'student' ? lines('guru.questions')[beat.question] || '' : '';
+}
+
+/** Everybody who could put a hand up and ask him something: in the room, in their seat, and able to speak. */
+function couldAsk() {
+  return STUDENTS.filter((s) => {
+    const st = S.game.students[s.id];
+    return !st.removed && !st.detained && !st.atDesk && world.students[s.id].visible && !S.floored.has(s.id) && !isRoaming(s.id);
+  }).map((s) => s.id);
+}
+
+// The next thing in the session begins: he speaks (and the class takes it), a hand goes up and
+// its owner asks, or he sets off down the room toward whoever has just asked the wrong thing.
+function beginBeat() {
   const v = visit;
   if (!v) return;
-  v.said = line + 1;
-  const { key, line: which } = v.script[line];
-  // (the bubble stays up for as long as the line takes him)
-  visitorSays(SPEAKER, key, which, v.starts[line + 1] === undefined ? v.long - v.starts[line] : v.starts[line + 1] - v.starts[line]);
+  const beat = v.script[v.beat], c = theCast();
+  v.begun = true;
+  v.pace.t = v.pace.waited = 0;
+  v.talker = null;
+  if (beat.by === 'speaker') {
+    v.end = lineSeconds(wordsOf(beat));
+    v.talker = SPEAKER.id;
+    v.said++;
+    // (the bubble stays up for as long as the line takes him)
+    visitorSays(SPEAKER, beat.key, beat.line, v.end);
+    R.shame(S.game, S.game.tuning.lectureShame);
+    return;
+  }
+  if (beat.by === 'student') {
+    const who = askerOf(beat.question, couldAsk(), v.askers);
+    v.askers.push(who);
+    if (!who) {
+      // (nobody is left to ask it: he goes without the question, and without answering it)
+      v.beat += 2;
+      v.begun = false;
+      return;
+    }
+    v.end = askSeconds(wordsOf(beat));
+    v.talker = who;
+    flashPose(who, 'hand', v.end + 0.5);
+    // (it is recorded in the voice of the student whose question it is: anybody else is the placeholder voice)
+    studentSays(who, 'guru.questions', beat.question, { slot: who === QUESTIONS[beat.question].asker ? guruAskSlot(beat.question) : null });
+    return;
+  }
+  // the question he does not answer: he goes to whoever asked it
+  const who = v.askers[v.askers.length - 1];
+  v.said++;
   R.shame(S.game, S.game.tuning.lectureShame);
-  // (they sink at his first word, and stay sunk until he has done: the slump the hangman's groan gives them)
-  if (line === 0) for (const id of listeners()) flashPose(id, 'deflated', v.long + 0.8);
+  v.end = Infinity;
+  if (!who || S.game.students[who].removed) {
+    v.beat++;
+    v.begun = false;
+    return;
+  }
+  const at = world.students[who].position;
+  // (beside their desk, on the side toward the middle of the room)
+  const beside = at.x + (at.x > 0 ? -0.62 : 0.62);
+  v.toss = { id: who, stage: 'go', t: 0 };
+  v.path = [{ x: beside, z: FRONT.z + 0.6 }, { x: beside, z: at.z }];
+  setWalking(c.man, true);
+}
+
+// He throws a student out: down the room to them, both hands, up and over, and back to the front.
+/** @param {NonNullable<typeof visit>} v @param {number} dt */
+function toss(v, dt) {
+  const tz = v.toss, c = theCast();
+  if (!tz) return;
+  const J = partsOf(c.man).joints, g = world.students[tz.id];
+  tz.t += dt;
+  if (tz.stage === 'go') {
+    if (!walkAlong(c.man, v.path, STRUT * 1.15, dt)) return;
+    setWalking(c.man, false);
+    face(c.man, g.position.x, g.position.z);
+    flashPose(tz.id, 'dread', HEAVE + 0.3);
+    tz.stage = 'heave';
+    tz.t = 0;
+  } else if (tz.stage === 'heave') {
+    const k = Math.min(1, tz.t / HEAVE), up = k < 0.45 ? 0 : (k - 0.45) / 0.55;
+    for (const [side, way] of /** @type {[string, number][]} */ ([['L', 1], ['R', -1]])) {
+      J['UpperArm' + side].rotation.set(-0.9 - up * 2.0, 0, way * 0.25);
+      J['LowerArm' + side].rotation.set(-0.6 + up * 0.5, 0, 0);
+    }
+    J.Spine.rotation.x = 0.35 * (1 - up);
+    if (k < 1) return;
+    J.Spine.rotation.x = 0;
+    // out of his hands: through the air to the nearest window, and through it
+    if (R.throwOut(S.game, tz.id)) {
+      flingOut(tz.id, { x: g.position.x, z: g.position.z });
+      v.thrown = tz.id;
+      pushLog(t('log.guruThrows', { name: name(tz.id) }));
+      emit('rulesChanged');
+    }
+    tz.stage = 'back';
+    tz.t = 0;
+    setWalking(c.man, true);
+    v.path = [{ x: c.man.position.x, z: FRONT.z + 0.6 }, { ...FRONT }];
+  } else if (walkAlong(c.man, v.path, STRUT, dt)) {
+    setWalking(c.man, false);
+    c.man.rotation.y = 0; // facing the class again, as if nothing had happened
+    v.toss = null;
+    v.beat++;
+    v.begun = false;
+  }
+}
+
+// The session, every frame of it: whatever is happening now goes on, and when it is over the
+// next thing begins. Returns true once he has said his last word.
+/** @param {NonNullable<typeof visit>} v @param {number} dt */
+function session(v, dt) {
+  while (!v.begun && v.beat < v.script.length) beginBeat();
+  if (v.beat >= v.script.length) return true;
+  const beat = v.script[v.beat], c = theCast(), J = partsOf(c.man).joints;
+  // the class sinks at his first word, and stays sunk for as long as he keeps them: all but
+  // whoever has a hand up, and whoever is on their way out of a window
+  for (const id of listeners()) if (id !== v.talker && id !== v.thrown && !(v.toss && v.toss.id === id)) holdPose(id, 'deflated', 0.8);
+  if (beat.by === 'throw') {
+    toss(v, dt);
+    return false;
+  }
+  // (each line is said to its end before the next thing starts: lecture.js)
+  paceLine(v.pace, dt, v.end, !!v.talker && speaking(v.talker));
+  if (beat.by === 'student' && v.talker) {
+    // he points at whoever has their hand up, and hears them out
+    const g = world.students[v.talker];
+    face(c.man, g.position.x, g.position.z);
+    J.UpperArmR.rotation.set(-1.35, 0, -0.05);
+    J.LowerArmR.rotation.set(-0.1, 0, 0);
+  } else if (beat.by === 'speaker' && beat.key === 'guru.outro') {
+    // the last of it is for the class, about the teacher: he turns, and points
+    face(c.man, player.x, player.z);
+    J.UpperArmR.rotation.set(-1.5, 0, -0.05);
+    J.LowerArmR.rotation.set(-0.05, 0, 0);
+  } else {
+    // counting it off on the air, one hand and then the other
+    c.man.rotation.y = 0;
+    const count = Math.sin(v.t * 5.2);
+    J.UpperArmR.rotation.set(-0.9 - Math.max(0, count) * 0.5, 0, -0.25);
+    J.LowerArmR.rotation.set(-1.1 + Math.max(0, count) * 0.6, 0, 0);
+    J.UpperArmL.rotation.set(-0.5 - Math.max(0, -count) * 0.4, 0, 0.3);
+    J.LowerArmL.rotation.set(-1.2 + Math.max(0, -count) * 0.5, 0, 0);
+  }
+  if (v.pace.t >= v.end) {
+    v.beat++;
+    v.begun = false;
+  }
+  return false;
 }
 
 /** @param {number} dt */
@@ -344,12 +489,7 @@ function update(dt) {
   }
   const c = theCast();
   const J = partsOf(c.man).joints;
-  // (the lecture's clock waits at the end of a line's time for him to finish saying it: the
-  // recording of a line runs longer than the guess at it, and he is not a man to be cut off;
-  // the class stays sunk for as long as he keeps them)
-  if (v.phase === 'lecture' && v.said > 0) {
-    if (paceLine(v, dt, v.starts[v.said] ?? v.long, speaking(SPEAKER.id))) for (const id of listeners()) holdPose(id, 'deflated', 1.2);
-  } else v.t += dt;
+  v.t += dt;
   v.clock += dt;
   updateBreach(dt);
   partsOf(c.man).mixer.update(dt);
@@ -406,24 +546,7 @@ function update(dt) {
       next('lecture');
     }
   } else if (v.phase === 'lecture') {
-    let line = 0;
-    while (line < v.script.length - 1 && v.t >= v.starts[line + 1]) line++;
-    if (line >= v.said) say(line);
-    const last = line === v.script.length - 1;
-    if (last) {
-      // the last of it is for the class, about the teacher: he turns, and points
-      face(c.man, player.x, player.z);
-      J.UpperArmR.rotation.set(-1.5, 0, -0.05);
-      J.LowerArmR.rotation.set(-0.05, 0, 0);
-    } else {
-      // counting it off on the air, one hand and then the other
-      const beat = Math.sin(v.t * 5.2);
-      J.UpperArmR.rotation.set(-0.9 - Math.max(0, beat) * 0.5, 0, -0.25);
-      J.LowerArmR.rotation.set(-1.1 + Math.max(0, beat) * 0.6, 0, 0);
-      J.UpperArmL.rotation.set(-0.5 - Math.max(0, -beat) * 0.4, 0, 0.3);
-      J.LowerArmL.rotation.set(-1.2 + Math.max(0, -beat) * 0.5, 0, 0);
-    }
-    if (v.t >= v.long) {
+    if (session(v, dt)) {
       pushLog(t('log.guruDone'));
       setWalking(c.man, true);
       v.path = [{ x: AISLE, z: -4.2 }, { x: AISLE, z: 3.3 }, { ...DOOR_AT }];
@@ -475,8 +598,11 @@ function leave() {
 function skip() {
   if (!visit || visit.phase === 'gone') return;
   openBreach(true);
-  for (let line = visit.said; line < visit.script.length; line++) R.shame(S.game, S.game.tuning.lectureShame);
-  visit.said = visit.script.length;
+  // (what he had still to say is taken as said; nobody else is thrown anywhere)
+  const turns = visit.script.filter((beat) => beat.by !== 'student').length;
+  for (let turn = visit.said; turn < turns; turn++) R.shame(S.game, S.game.tuning.lectureShame);
+  visit.said = turns;
+  visit.toss = null;
   leave();
 }
 
@@ -502,14 +628,26 @@ export const guru = {
   reset,
 };
 
+/** The dice that pick which questions he is asked (a test may load them). */
+let luck = Math.random;
+
+/** Loads the dice (for tests): which three questions come up, and in what order. @param {() => number} rng */
+export function guruLuck(rng) {
+  luck = rng;
+}
+
 /** For tests and diagnostics. */
 export function guruNow() {
   const c = cast;
   return {
     phase: visit ? visit.phase : null,
     said: visit ? visit.said : 0,
-    script: visit ? visit.script.map((line) => lines(line.key)[line.line]) : [],
-    lecture: visit ? { starts: [...visit.starts], long: visit.long } : null,
+    // (the session: each thing that happens in it, which of them is happening now, who has asked what, and who has gone out of a window)
+    script: visit ? visit.script.map((beat) => ({ by: beat.by, question: 'question' in beat ? beat.question : null, text: wordsOf(beat) })) : [],
+    beat: visit ? visit.beat : 0,
+    askers: visit ? [...visit.askers] : [],
+    thrown: visit ? visit.thrown : null,
+    tossing: visit && visit.toss ? visit.toss.stage : null,
     // the music in the car: where in its recording it is meant to be, and the bar that lands on the wall
     theme: { at: themeAt(), burst: BURST_AT, start: themeStart(BURST_AT, SECONDS.coming), coming: SECONDS.coming },
     car: c ? { visible: c.car.visible, x: c.car.position.x, z: c.car.position.z, door: c.door.rotation.y } : null,

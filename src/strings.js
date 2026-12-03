@@ -319,6 +319,7 @@ const EN = {
     wonRemoved: '{names} spent the rest of the period in the principal’s office. Everyone else made it through in one piece.',
     wonShot: '{names} spent the rest of the period on the floor.',
     wonEaten: 'The class pet ate {names}.',
+    wonThrown: '{names} left by a window: a visitor threw them out of it.',
     wonEscaped: '{names} left early: by a window, by the door or by a hole in the wall.',
     wonDetainedOne: '{name} sat out a timeout in the corner.',
     wonDetainedMany: '{names} sat out timeouts in the corner.',
@@ -397,6 +398,7 @@ const EN = {
     slimedOut: 'slimed out',
     eaten: 'eaten',
     sentToOffice: 'sent to office',
+    thrownOut: 'thrown out',
   },
   where: {
     ahead: 'straight ahead',
@@ -536,24 +538,24 @@ const EN = {
   // the motivational speaker (guru.js): his lecture, line by line
   guru: {
     tape: 'CAUTION',
-    // (the owner's script, word for word: always `open` first; then three of `pool`, drawn afresh
-    // each visit; then `fix`; then `close`, said pointing at the teacher)
-    open: ['Listen up. Look around you. Every single one of you is financially pathetic.'],
-    pool: [
-      'I arrived here in a $400,000 supercar. You arrived here in a vehicle that stops every 200 feet to pick up strangers.',
-      'It’s third period. Three hours into the day. And not one of you has closed a business deal. Disgusting.',
-      'Winners wake up at 4 AM. Champions take ice baths. You lot can’t even stay awake through algebra.',
-      'Your father has a job. Your grandfather had a job. And somehow you’ve managed to inherit absolutely none of their ambition.',
-      'You have 17 missing assignments. I have 17 businesses. We are not the same.',
-      'You ask your mother for money. I ask my accountant why there is only 8 million in my account.',
-      'The only thing you’re grinding is your pencil against that worksheet.',
-      'You think you’re tired? I’ve been awake for 38 hours negotiating with billionaires.',
-      'Your teacher says you have potential. Potential is what poor people call excuses.',
-      'I don’t believe in homework. I believe in home ownership.',
-      'Look at this classroom. Not one person here looks like they’ve ever had a tax attorney.',
+    // (the owner's script, word for word in English. `intro` and `outro` are said every visit;
+    // three of the five `questions` are asked, each by a student; `answers` are his, in the order
+    // lecture.js pairs them with the questions: the third question gets none, only a window)
+    intro: ['I’ll keep this short because I don’t have time for you little shits. I’m rich, I get loads of women, and everyone knows who I am. I’ve forgotten more about being a G than you’ll ever know. Questions?'],
+    questions: [
+      'What can I do to become like you some day?',
+      'I don’t know, you seem like kind of a bad guy.',
+      'Have you ever been arrested?',
+      'What’s your best advice?',
+      'What can I do to become more of a man?',
     ],
-    fix: ['So fix your lives. Starting now. Delete TikTok. Fire your parents. Buy a Lamborghini.'],
-    close: ['Because if you don’t, you’ll end up exactly like that man over there. A substitute teacher. No Bugatti. No business empire. No women. And worst of all... hourly wages.'],
+    answers: [
+      'You have absolutely no chance. Next question.',
+      'What color is your Bugatti?',
+      'Cut off your day ones.',
+      'Do whatever you’ve been doing, but the opposite.',
+    ],
+    outro: ['Those were easily the most unintelligent questions I’ve ever been asked, and to be honest you guys sound like children. You’re on a trajectory to end up like your teacher! No women, no Bugatti, and no money. Do better.'],
   },
   // "Order food" (fiesta.js): who speaks, and the little they say
   fiesta: {
@@ -855,6 +857,7 @@ const EN = {
       pet: 'Going up to the class pet (Steve)',
       guessLead: 'At hangman, before the letter',
       letter: 'At hangman, the letter',
+      guruAsk: 'A question for the motivational speaker',
       tripleT: 'When Triple T is at the door',
       gas: 'When the buffet disagrees with them',
       gasNear: 'When it disagrees with the student next to them',
@@ -888,6 +891,7 @@ const EN = {
     guruCrash: 'A supercar comes through the back wall. Nobody is hurt. The wall is.',
     guruOut: 'The motivational speaker gets out, and takes the room in. He is not impressed.',
     guruDone: 'He has said his piece. The class has gone very quiet.',
+    guruThrows: 'He does not answer that one. He walks down the room, picks {name} up in both hands, and throws {name} out of the window.',
     guruGone: 'The motivational speaker reverses out the way he came in. The hole stays, with caution tape strung across it.',
     phoneCalled: 'You call “{line}”. It rings…',
     phoneNoAnswer: 'You call “{line}”. It rings and rings. Nobody picks up.',

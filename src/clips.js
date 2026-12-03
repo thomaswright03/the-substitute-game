@@ -7,6 +7,7 @@
 //   * a file in assets/voices/, listed in assets/voices/manifest.json (see scripts/voices.mjs).
 // Among the recordings that fit a line, the student's own beats the whole class's, and an upload
 // beats a file from the game's folder.
+import { QUESTIONS } from './lecture.js';
 import { STUDENTS } from './data.js';
 import { currentLanguage, lookup } from './strings.js';
 
@@ -27,7 +28,7 @@ export const GUNMAN_VOICE = 'gunman';
  */
 export const VISITOR_VOICES = ['guru', 'chief', 'caterer', 'hatMan', 'hypnotist'];
 /** The lists in the string tables that each of them speaks from. @type {Record<string, string[]>} */
-const VISITOR_LISTS = { guru: ['guru.open', 'guru.pool', 'guru.fix', 'guru.close'], chief: ['chief.lines'], caterer: ['fiesta.enjoy'], hatMan: ['fiesta.forTeacher'], hypnotist: ['hypno.lines'] };
+const VISITOR_LISTS = { guru: ['guru.intro', 'guru.answers', 'guru.outro'], chief: ['chief.lines'], caterer: ['fiesta.enjoy'], hatMan: ['fiesta.forTeacher'], hypnotist: ['hypno.lines'] };
 /** The biggest recording accepted, in bytes. */
 export const MAX_CLIP_BYTES = 6 * 1024 * 1024;
 /** The extensions scripts/voices.mjs picks up from the assets/voices folder. */
@@ -46,7 +47,7 @@ export const PET_FRIEND = 'steve';
 
 export const SITUATIONS = [
   'active', 'warn', 'calm', 'talk', 'detention', 'principal', 'zapFear', 'zap', 'afterNote', 'slap', 'pelt', 'caught', 'hit',
-  'called', 'shouted', 'wrongStudent', 'nearlyLost', 'tripleT', 'pet', 'gas', 'gasNear', 'guessLead', 'letter', 'rollcall',
+  'called', 'shouted', 'wrongStudent', 'nearlyLost', 'tripleT', 'pet', 'guruAsk', 'gas', 'gasNear', 'guessLead', 'letter', 'rollcall',
 ];
 
 /**
@@ -123,6 +124,25 @@ function afterNoteLines(id) {
     });
   }
   return out;
+}
+
+/**
+ * The questions one student asks the motivational speaker (guru.js): each question has one
+ * student whose line it is, as slot 'guruAsk.<which question>'.
+ * @param {string} id
+ * @returns {LineInfo[]}
+ */
+function guruAskLines(id) {
+  const list = lookup('guru.questions');
+  return QUESTIONS.flatMap((question, index) => {
+    const text = Array.isArray(list) ? list[index] : null;
+    return question.asker === id && typeof text === 'string' ? [{ slot: guruAskSlot(index), situation: 'guruAsk', behaviour: null, index, text }] : [];
+  });
+}
+
+/** The slot of a question put to the motivational speaker. @param {number} question which of `guru.questions` */
+export function guruAskSlot(question) {
+  return 'guruAsk.' + question;
 }
 
 /** The slot of a line said after a note. @param {string} list 'sub', 'brag' or 'back' @param {number} line */
@@ -204,6 +224,11 @@ export function lineCatalogue(who) {
   for (const situation of SITUATIONS) {
     // what is said when a note has been read out is its author's own (or, of a roast, its
     // target's): each student's lines for it are theirs alone, and the whole class has none
+    // a question for the motivational speaker is the line of the student who asks it (lecture.js)
+    if (situation === 'guruAsk') {
+      if (own) groups.push({ situation, behaviour: null, lines: guruAskLines(own.id) });
+      continue;
+    }
     if (situation === 'afterNote') {
       if (own) groups.push({ situation, behaviour: null, lines: afterNoteLines(own.id) });
       continue;

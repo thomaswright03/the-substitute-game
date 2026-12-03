@@ -3,63 +3,88 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { LINE_PATIENCE, lectureScript, lineSeconds, paceLine, themeStart } from '../../src/lecture.js';
+import { LINE_PATIENCE, QUESTIONS, TAKES, askSeconds, askerOf, lineSeconds, paceLine, sessionScript, themeStart } from '../../src/lecture.js';
+import { STUDENTS } from '../../src/data.js';
 import { LANGUAGES } from '../../src/strings.js';
 import { seeded } from './helpers.js';
 
 const EN = LANGUAGES.en.table.guru;
 
 describe('the motivational speaker’s script', () => {
-  test('the owner’s lines are all there, word for word where it matters', () => {
-    assert.deepEqual(EN.open, ['Listen up. Look around you. Every single one of you is financially pathetic.']);
-    assert.deepEqual(EN.fix, ['So fix your lives. Starting now. Delete TikTok. Fire your parents. Buy a Lamborghini.']);
-    assert.equal(EN.close.length, 1);
-    assert.ok(EN.close[0].startsWith('Because if you don’t, you’ll end up exactly like that man over there. A substitute teacher.'));
-    assert.ok(EN.close[0].endsWith('And worst of all... hourly wages.'));
-    // twelve in the pool he draws from, of which "So fix your lives" is kept apart as the fourth line
-    assert.equal(EN.pool.length, 11);
-    assert.equal(new Set(EN.pool).size, 11);
+  test('the owner’s lines are all there, word for word', () => {
+    assert.deepEqual(EN.intro, ['I’ll keep this short because I don’t have time for you little shits. I’m rich, I get loads of women, and everyone knows who I am. I’ve forgotten more about being a G than you’ll ever know. Questions?']);
+    assert.deepEqual(EN.questions, ['What can I do to become like you some day?', 'I don’t know, you seem like kind of a bad guy.', 'Have you ever been arrested?', 'What’s your best advice?', 'What can I do to become more of a man?']);
+    assert.deepEqual(EN.answers, ['You have absolutely no chance. Next question.', 'What color is your Bugatti?', 'Cut off your day ones.', 'Do whatever you’ve been doing, but the opposite.']);
+    assert.deepEqual(EN.outro, ['Those were easily the most unintelligent questions I’ve ever been asked, and to be honest you guys sound like children. You’re on a trajectory to end up like your teacher! No women, no Bugatti, and no money. Do better.']);
+    // (the old lecture is gone, in every language)
     for (const { table } of Object.values(LANGUAGES)) {
-      assert.deepEqual([table.guru.open.length, table.guru.pool.length, table.guru.fix.length, table.guru.close.length], [1, 11, 1, 1]);
+      assert.deepEqual([table.guru.intro.length, table.guru.questions.length, table.guru.answers.length, table.guru.outro.length], [1, 5, 4, 1]);
+      assert.deepEqual(Object.keys(table.guru).sort(), ['answers', 'intro', 'outro', 'questions', 'tape']);
     }
   });
 
-  test('a visit: the opener, three from the pool with no line twice, "So fix your lives", and the closer', () => {
-    const seen = new Set();
+  test('each question is one student’s, four of them have an answer, and the one about being arrested has none', () => {
+    assert.equal(QUESTIONS.length, EN.questions.length);
+    assert.equal(new Set(QUESTIONS.map((q) => q.asker)).size, QUESTIONS.length, 'five different students');
+    for (const q of QUESTIONS) assert.ok(STUDENTS.some((s) => s.id === q.asker), q.asker);
+    assert.deepEqual(QUESTIONS.map((q) => q.answer), [0, 1, null, 2, 3]);
+    assert.equal(EN.questions[QUESTIONS.findIndex((q) => q.answer === null)], 'Have you ever been arrested?');
+    assert.deepEqual(QUESTIONS.filter((q) => q.answer !== null).map((q) => q.answer), EN.answers.map((_, i) => i));
+  });
+
+  test('a visit: his opening, three of the five questions each with what follows it, and his verdict', () => {
+    const seen = new Set(), orders = new Set();
     for (let seed = 1; seed <= 300; seed++) {
-      const script = lectureScript(EN.pool.length, seeded(seed));
-      assert.equal(script.length, 6);
-      assert.deepEqual(script[0], { key: 'guru.open', line: 0 });
-      assert.deepEqual(script[4], { key: 'guru.fix', line: 0 });
-      assert.deepEqual(script[5], { key: 'guru.close', line: 0 });
-      const drawn = script.slice(1, 4);
-      for (const line of drawn) {
-        assert.equal(line.key, 'guru.pool');
-        assert.ok(Number.isInteger(line.line) && line.line >= 0 && line.line < EN.pool.length);
-        seen.add(line.line);
+      const script = sessionScript(seeded(seed));
+      assert.equal(script.length, 2 + 2 * TAKES);
+      assert.deepEqual(script[0], { by: 'speaker', key: 'guru.intro', line: 0 });
+      assert.deepEqual(script.at(-1), { by: 'speaker', key: 'guru.outro', line: 0 });
+      const asked = [];
+      for (let i = 1; i < script.length - 1; i += 2) {
+        const ask = script[i], then = script[i + 1];
+        assert.equal(ask.by, 'student');
+        asked.push(ask.question);
+        // he answers it with its own answer; or, the one question, with a window
+        const answer = QUESTIONS[ask.question].answer;
+        assert.deepEqual(then, answer === null ? { by: 'throw', question: ask.question } : { by: 'speaker', key: 'guru.answers', line: answer });
       }
-      assert.equal(new Set(drawn.map((line) => line.line)).size, 3, 'seed ' + seed + ' repeats a line');
+      assert.equal(new Set(asked).size, TAKES, 'seed ' + seed + ' asks one twice');
+      for (const q of asked) seen.add(q);
+      orders.add(asked.join(','));
     }
-    // every line in the pool comes up sooner or later, and not always the same three
-    assert.equal(seen.size, EN.pool.length);
-    const first = (seed) => lectureScript(EN.pool.length, seeded(seed)).slice(1, 4).map((l) => l.line).join(',');
-    assert.ok(new Set(Array.from({ length: 30 }, (_, i) => first(i + 1))).size > 20);
-    // (a draw at the very top of the range is still a line that exists; a short pool gives what it has)
-    assert.deepEqual(lectureScript(11, () => 0.999999).slice(1, 4).map((l) => l.line), [10, 9, 8]);
-    assert.deepEqual(lectureScript(11, () => 1).slice(1, 4).map((l) => l.line), [10, 9, 8]);
-    assert.deepEqual(lectureScript(2, () => 0).map((l) => l.key), ['guru.open', 'guru.pool', 'guru.pool', 'guru.fix', 'guru.close']);
+    // every question comes up sooner or later, and not always the same three
+    assert.equal(seen.size, QUESTIONS.length);
+    assert.ok(orders.size > 20);
+    // (a draw at the very top of the range is still a question that exists)
+    assert.deepEqual(sessionScript(() => 1).filter((b) => b.by === 'student').map((b) => b.question), [4, 3, 2]);
+    assert.deepEqual(sessionScript(() => 0).filter((b) => b.by === 'student').map((b) => b.question), [0, 1, 2]);
   });
 
-  test('a longer line takes him longer, and no line is rushed', () => {
+  test('a question is asked by its own student when they are in the room, and by somebody else when they are not', () => {
+    const all = STUDENTS.map((s) => s.id);
+    assert.equal(askerOf(2, all, []), 'benDover');
+    assert.equal(askerOf(0, all, ['benDover']), 'steve');
+    // Ben is not here: somebody with no question of their own asks it
+    const without = all.filter((id) => id !== 'benDover');
+    const stand = askerOf(2, without, []);
+    assert.ok(stand && !QUESTIONS.some((q) => q.asker === stand), String(stand));
+    // (nobody asks twice in a visit; and with nobody left, nobody asks)
+    assert.notEqual(askerOf(2, without, [stand]), stand);
+    assert.equal(askerOf(0, ['steve'], ['steve']), null);
+    assert.equal(askerOf(3, [], []), null);
+  });
+
+  test('a longer line takes him longer, no line is rushed, and a question is quicker', () => {
     assert.equal(lineSeconds('Sleep!'), 3.2);
     assert.equal(lineSeconds(''), 3.2);
-    const short = lineSeconds(EN.open[0]), long = lineSeconds(EN.close[0]);
+    const short = lineSeconds(EN.answers[1]), long = lineSeconds(EN.intro[0]);
     assert.ok(long > short);
-    assert.ok(long > 8 && long < 11, 'the closer: ' + long);
+    assert.ok(long > 10 && long < 16, 'the opening: ' + long);
     // (about three words a second, which is what the fallback voice manages)
-    for (const line of [...EN.open, ...EN.pool, ...EN.fix, ...EN.close]) {
-      const words = line.split(/\s+/).length;
-      assert.ok(lineSeconds(line) >= words / 3.3, line);
+    for (const line of [...EN.intro, ...EN.answers, ...EN.outro]) assert.ok(lineSeconds(line) >= line.split(/\s+/).length / 3.3, line);
+    for (const line of EN.questions) {
+      assert.ok(askSeconds(line) >= 1.8 && askSeconds(line) < lineSeconds(EN.intro[0]), line);
+      assert.ok(askSeconds(line) >= line.split(/\s+/).length / 3.4, line);
     }
   });
 });

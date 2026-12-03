@@ -29,6 +29,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  * @property {boolean} escaped lost it and left: out of a window, out of the door, or through the wall
  * @property {boolean} shot out for the period, flat on the floor where they fell (they count as gone from the class, like one who has been removed, but they are still lying there)
  * @property {boolean} eaten gone for the period, down the class pet
+ * @property {boolean} thrown gone for the period, out of a window, and not by choice (a visitor threw them)
  * @property {boolean} atDesk called up to the teacher's desk (on their way there, or standing at it)
  * @property {number} activatedAt game time they started acting up
  * @property {number} warnedUntil the phone warning lasts until this game time
@@ -99,6 +100,7 @@ export const DISCIPLINE_OPTIONS = ['talk', 'detention', 'principal', 'zap', 'rea
  *   | {type: 'gas', id: string, quiet: boolean}
  *   | {type: 'petFed', item: import('./data.js').ItemId, by: 'hand' | 'throw', fed: number, state: PetState}
  *   | {type: 'eaten', id: string, count: number}
+ *   | {type: 'thrownOut', id: string}
  *   | {type: 'bell'}
  *   | {type: 'over', outcome: Outcome}} RuleEvent
  */
@@ -215,6 +217,7 @@ export function createGame(options = {}) {
       escaped: false,
       shot: false,
       eaten: false,
+      thrown: false,
       atDesk: false,
       activatedAt: 0,
       warnedUntil: -1,
@@ -1636,7 +1639,32 @@ export function report(game) {
 
 /** @param {Game} game */
 export function removedStudents(game) {
-  return game.roster.filter((s) => game.students[s.id].removed && !game.students[s.id].escaped && !game.students[s.id].shot && !game.students[s.id].eaten).map((s) => s.id);
+  return game.roster.filter((s) => game.students[s.id].removed && !game.students[s.id].escaped && !game.students[s.id].shot && !game.students[s.id].eaten && !game.students[s.id].thrown).map((s) => s.id);
+}
+
+/** Who a visitor threw out of a window. @param {Game} game */
+export function thrownStudents(game) {
+  return game.roster.filter((s) => game.students[s.id].thrown).map((s) => s.id);
+}
+
+/**
+ * A visitor has thrown a student out of a window (the motivational speaker, asked the wrong
+ * question: guru.js). They are gone for the period. It is not an escape: they did not choose it,
+ * and on a day of the school week it does not lose the day (though the class is no longer whole).
+ * @param {Game} game
+ * @param {string} id
+ */
+export function throwOut(game, id) {
+  const st = game.students[id];
+  if (game.phase === 'over' || !st || st.removed) return false;
+  calm(game, id);
+  st.atDesk = false;
+  st.removed = true;
+  st.thrown = true;
+  emit(game, { type: 'thrownOut', id });
+  lose(game, id, 'thrown');
+  resolveAttendanceForRemoved(game, id);
+  return true;
 }
 
 /** Who the class pet ate. @param {Game} game */

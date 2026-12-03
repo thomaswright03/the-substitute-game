@@ -254,10 +254,14 @@ with N. Four lines are labelled so far (*Motivational speaker*, *Order food*, *C
 *Hypnotist*); the other two are out of order.
 - *Motivational speaker* (1): a supercar comes through the back wall, between the emergency
   panel and the bookshelf, and stops among the rubble. A bald man in sunglasses, with a cigar,
-  gets out, walks to the front and tells the class in six lines how financially pathetic they
-  are: always the same opener, then three lines drawn afresh each visit from a pool of eleven,
-  then "So fix your lives...", and last "Because if you don't...", said pointing at you. Every
-  line takes 14% off everybody who is acting up, and the class slumps in its seats for as long
+  gets out, walks to the front, tells the class what he thinks of it, and takes three questions:
+  three of five, drawn afresh each visit, each asked by a student with a hand up (each question
+  has a student whose it is; somebody else asks it when they are not in their seat). Four of the
+  five he answers in a sentence. Whoever asks whether he has ever been arrested is not answered:
+  he walks down the room, picks them up and throws them out of the nearest window (they are out
+  for the period; on a school day that is not an escape, so the day goes on, without its gold
+  star). Then his verdict, said pointing at you. Every turn of his takes 14% off everybody who is
+  acting up (five turns in all), and the class slumps in its seats for as long
   as he talks. Then he reverses out. The hole in the wall, and the rubble, stay for the rest of
   the period, with caution tape strung across the hole: nobody leaves by it. His car has music on ("Hitman" by Kevin MacLeod, credited in
   `THIRD_PARTY_NOTICES.md` and at the foot of the How to play sheet): heard from the corridor

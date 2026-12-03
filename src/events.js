@@ -233,6 +233,8 @@ function handleEvent(e) {
       petFedNow(e);
       break;
     case 'eaten': renderSeatChart(); break;
+    // (out of a window, by a visitor's hand: guru.js has seen to the rest)
+    case 'thrownOut': renderSeatChart(); break;
     // the phone on the teacher's desk (phone.js): a call made, and answered in person
     case 'phoneCalled': phoneRings(e.line); break;
     case 'visitArrived': visitArrives(e.line, e.booked); break;

@@ -4,25 +4,16 @@ import { activate, fakeSpeech, freezeRandomness, hooks, lastLog, noShippedVoices
 // Line 1 of the phone (src/guru.js): the motivational speaker, his supercar, and the hole it
 // leaves in the back wall (src/breach.js).
 
-// His script (the owner's): always the opener; then three from the pool, drawn afresh each visit;
-// then "So fix your lives"; then the closer, said pointing at the teacher.
-const OPEN = 'Listen up. Look around you. Every single one of you is financially pathetic.';
-const POOL = [
-  'I arrived here in a $400,000 supercar. You arrived here in a vehicle that stops every 200 feet to pick up strangers.',
-  'It’s third period. Three hours into the day. And not one of you has closed a business deal. Disgusting.',
-  'Winners wake up at 4 AM. Champions take ice baths. You lot can’t even stay awake through algebra.',
-  'Your father has a job. Your grandfather had a job. And somehow you’ve managed to inherit absolutely none of their ambition.',
-  'You have 17 missing assignments. I have 17 businesses. We are not the same.',
-  'You ask your mother for money. I ask my accountant why there is only 8 million in my account.',
-  'The only thing you’re grinding is your pencil against that worksheet.',
-  'You think you’re tired? I’ve been awake for 38 hours negotiating with billionaires.',
-  'Your teacher says you have potential. Potential is what poor people call excuses.',
-  'I don’t believe in homework. I believe in home ownership.',
-  'Look at this classroom. Not one person here looks like they’ve ever had a tax attorney.',
-];
-const FIX = 'So fix your lives. Starting now. Delete TikTok. Fire your parents. Buy a Lamborghini.';
-const CLOSE = 'Because if you don’t, you’ll end up exactly like that man over there. A substitute teacher. No Bugatti. No business empire. No women. And worst of all... hourly wages.';
-// the music in his car: how it is heard from the corridor, at its top, and under his voice
+// His script (the owner's): his opening; three of the class's five questions, each asked by a
+// student and answered (all but the one about being arrested: whoever asks that goes out of a
+// window); and his verdict, said pointing at the teacher.
+const INTRO = 'I’ll keep this short because I don’t have time for you little shits. I’m rich, I get loads of women, and everyone knows who I am. I’ve forgotten more about being a G than you’ll ever know. Questions?';
+const QUESTIONS = ['What can I do to become like you some day?', 'I don’t know, you seem like kind of a bad guy.', 'Have you ever been arrested?', 'What’s your best advice?', 'What can I do to become more of a man?'];
+const ANSWERS = ['You have absolutely no chance. Next question.', 'What color is your Bugatti?', 'Cut off your day ones.', 'Do whatever you’ve been doing, but the opposite.'];
+const OUTRO = 'Those were easily the most unintelligent questions I’ve ever been asked, and to be honest you guys sound like children. You’re on a trajectory to end up like your teacher! No women, no Bugatti, and no money. Do better.';
+// (who asks each, when they are in their seat to ask it)
+const ASKERS = ['steve', 'hughJass', 'benDover', 'gabeIches', 'moeLester'];
+
 const MUSIC = { outside: 0.11, muffled: 520, top: 0.85, under: 0.17, clear: 20000 };
 // ...and where in its recording it has to be: the downbeat that lands on the wall, 11.73 s into
 // the cut the game ships, with ten seconds of lead-in before it
@@ -45,6 +36,8 @@ async function begin(page, recordings = {}) {
     s.game.phase = 'lesson';
     s.game.spawnTimer = Infinity;
     s.holdTime();
+    // (the dice loaded: the first three questions come up, in order, the third of them the one he does not answer)
+    s.guruLuck(() => 0);
   });
   // (the frame that was already on its way plays, and from here on no time passes by itself)
   await hooks(page, (s) => s.advance(1));
@@ -144,36 +137,74 @@ test('line 1: a supercar comes through the back wall, the motivational speaker l
   expect(front.man).toMatchObject({ x: front.spots.front.x, z: front.spots.front.z, yaw: 0, walking: false });
   expect(front.man.z).toBeLessThan(-4);
 
-  // six lines, each one said aloud in a bubble over his head, each one taking the class down a peg
+  // his opening, three questions and his verdict: every turn of his takes the class down a peg
   const shame = await hooks(page, (s) => s.tuning.lectureShame);
   const script = await hooks(page, (s) => s.guru().script);
-  expect(script).toHaveLength(6);
-  expect([script[0], script[4], script[5]]).toEqual([OPEN, FIX, CLOSE]);
-  for (const line of script.slice(1, 4)) expect(POOL).toContain(line);
-  expect(new Set(script.slice(1, 4)).size).toBe(3);
-  const LINES = script;
-  for (let i = 0; i < LINES.length; i++) {
-    await until(page, { said: i + 1 });
-    const now = await hooks(page, (s) => ({
-      shout: s.shout(), said: s.voice.lines().filter((l) => l.id === 'guru').map((l) => l.text), who: document.getElementById('shoutName').textContent,
-      steve: s.game.students.steve.escalation, g: s.guru(),
-    }));
-    expect(now.shout).toEqual({ id: 'guru', text: LINES[i] });
-    expect(now.who).toBe('Motivational speaker');
-    expect(now.said).toEqual(LINES.slice(0, i + 1));
-    expect(now.steve).toBeCloseTo(90 - shame * (i + 1), 5);
-    expect(now.g.phase).toBe('lecture');
-    // under his voice the music is much quieter, and still there
+  expect(script.map((b) => b.by)).toEqual(['speaker', 'student', 'speaker', 'student', 'speaker', 'student', 'throw', 'speaker']);
+  expect(script.map((b) => b.text)).toEqual([INTRO, QUESTIONS[0], ANSWERS[0], QUESTIONS[1], ANSWERS[1], QUESTIONS[2], '', OUTRO]);
+  const LINES = script.filter((b) => b.by === 'speaker').map((b) => b.text);
+  const said = () => hooks(page, (s) => ({
+    shout: s.shout(), guru: s.voice.lines().filter((l) => l.id === 'guru').map((l) => l.text), who: document.getElementById('shoutName').textContent,
+    steve: s.game.students.steve.escalation, g: s.guru(),
+  }));
+  let turns = 0, asked = 0, thrown = null;
+  for (const beat of script) {
+    if (beat.by === 'speaker') {
+      await until(page, { said: ++turns });
+      const now = await said();
+      expect(now.shout).toEqual({ id: 'guru', text: beat.text });
+      expect(now.who).toBe('Motivational speaker');
+      expect(now.guru).toEqual(LINES.slice(0, now.guru.length));
+      expect(now.guru.at(-1)).toBe(beat.text);
+      expect(now.steve).toBeCloseTo(Math.max(0, 90 - shame * turns), 5);
+      expect(now.g.phase).toBe('lecture');
+    } else if (beat.by === 'student') {
+      // a hand goes up, he points at whoever it belongs to, and they ask
+      await hooks(page, (s, n) => s.runVisit(() => s.guru().askers.length > n), asked);
+      const now = await said();
+      const who = now.g.askers[asked++];
+      expect(who).not.toBe(null);
+      expect(now.shout).toEqual({ id: who, text: beat.text });
+      // (it is the line of the student whose question it is, when they are in their seat to ask it)
+      const seated = await hooks(page, (s, id) => !s.game.students[id].removed && !s.game.students[id].up, ASKERS[beat.question]);
+      if (seated) expect(who).toBe(ASKERS[beat.question]);
+      const pointing = await hooks(page, (s, id) => { s.runVisit((t) => t > 0.2); const g = s.world.students[id].position, m = s.guru().man; return { yaw: m.yaw, want: Math.atan2(g.x - m.x, g.z - m.z), arm: m.arm }; }, who);
+      expect(pointing.yaw).toBeCloseTo(pointing.want, 5);
+      expect(pointing.arm).toBeLessThan(-1.2);
+    } else {
+      // "Have you ever been arrested?" He does not answer it: he goes down the room to whoever
+      // asked, picks them up, and throws them out of the nearest window
+      const who = (await said()).g.askers[asked - 1];
+      await until(page, { said: ++turns });
+      expect((await said()).steve).toBeCloseTo(Math.max(0, 90 - shame * turns), 5);
+      await hooks(page, (s) => s.runVisit(() => s.guru().thrown !== null));
+      thrown = (await said()).g.thrown;
+      expect(thrown).toBe(who);
+      await expect(lastLog(page)).toContainText('He does not answer that one. He walks down the room, picks');
+      expect(await hooks(page, (s, id) => { const st = s.game.students[id]; return [st.removed, st.thrown, st.escaped]; }, thrown)).toEqual([true, true, false]);
+      expect(await hooks(page, (s) => s.game.phase)).toBe('lesson');
+      // through the air, and through the glass: by the time he is back at the front they are gone
+      await hooks(page, (s) => { s.fastForward(0); s.stepStudents(0.05, 4); });
+      expect(await hooks(page, (s) => s.getaways().leaving.map((g) => [g.id, g.kind]))).toEqual([[thrown, 'window']]);
+      await hooks(page, (s) => { for (let i = 0; i < 80; i++) s.stepStudents(0.05, 1); });
+      expect(await hooks(page, (s, id) => s.world.students[id].visible, thrown)).toBe(false);
+      await hooks(page, (s) => s.runVisit(() => s.guru().tossing === null));
+      const back = await hooks(page, (s) => s.guru());
+      expect(back.man).toMatchObject({ x: back.spots.front.x, z: back.spots.front.z, yaw: 0, walking: false });
+    }
+    // under his voice (and theirs) the music is much quieter, and still there
     const under = await theme(page);
     expect(under.loop).toMatchObject({ gain: MUSIC.under, cutoff: MUSIC.clear });
   }
+  expect(turns).toBe(5);
+  expect(thrown).not.toBe(null);
   expect(MUSIC.under / MUSIC.top).toBeCloseTo(0.2, 5);
   // (with no recording of any of them, every one went to the fallback voice)
-  expect(await page.evaluate(() => window.__said.map((u) => u.text))).toEqual(expect.arrayContaining(LINES));
+  expect(await page.evaluate(() => window.__said.map((u) => u.text))).toEqual(expect.arrayContaining([...LINES, QUESTIONS[0], QUESTIONS[1], QUESTIONS[2]]));
   expect(await hooks(page, (s) => s.voice.lines().filter((l) => l.id === 'guru').every((l) => l.source === 'speech'))).toBe(true);
   expect(await hooks(page, (s) => ['hughJass', 'benDover'].map((id) => s.game.students[id].active))).toEqual([false, false]);
   // the class has sunk: heads down
-  const slumped = await hooks(page, (s) => { s.stepStudents(0.1, 6); return ['mikeHunt', 'dixieNormous', 'steve'].map((id) => s.headForward(id)[1]); });
+  const slumped = await hooks(page, (s, gone) => { s.stepStudents(0.1, 6); return ['mikeHunt', 'dixieNormous', 'mikeOxlong'].filter((id) => id !== gone).map((id) => s.headForward(id)[1]); }, thrown);
   for (const y of slumped) expect(y).toBeLessThan(-0.3);
   // the last line is said about the teacher: he has turned to them, and is pointing
   await hooks(page, (s) => { s.player.x = 2.6; s.player.z = -2.2; s.runVisit((t) => t > 0.3); });
@@ -203,7 +234,7 @@ test('line 1: a supercar comes through the back wall, the motivational speaker l
   expect((await theme(page)).loop).toBe(null);
   await expect(lastLog(page)).toHaveText('The motivational speaker reverses out the way he came in. The hole stays, with caution tape strung across it.');
   const after = await hooks(page, (s) => ({ g: s.guru(), breach: s.breach(), phone: s.game.phone, wall: s.scene.getObjectByName('wallBack').geometry.type, rubble: s.scene.getObjectByName('breach').visible }));
-  expect(after.g).toMatchObject({ phase: 'gone', said: 6, car: { visible: false }, man: { visible: false }, footprint: null });
+  expect(after.g).toMatchObject({ phase: 'gone', said: 5, car: { visible: false }, man: { visible: false }, footprint: null });
   // ...and now that he has gone there is caution tape across the hole
   expect(after.breach).toMatchObject({ open: true, settled: true, taped: true, tapeShown: true });
   expect(await hooks(page, (s) => s.scene.getObjectByName('breachTape').children.length)).toBe(3);
@@ -241,35 +272,37 @@ test('nobody is under the car when it stops, and a lecture cut short still count
   await page.keyboard.press('n');
   await expect(lastLog(page)).toHaveText('You wave them off. They take it well.');
   const cut = await hooks(page, async (s) => { await s.advance(0); await s.advance(0); return { g: s.guru(), breach: s.breach(), phone: s.game.phone, steve: s.game.students.steve.escalation }; });
-  expect(cut.g).toMatchObject({ phase: 'gone', said: 6, car: { visible: false }, man: { visible: false }, footprint: null });
+  expect(cut.g).toMatchObject({ phase: 'gone', said: 5, car: { visible: false }, man: { visible: false }, footprint: null });
   expect(cut.breach).toMatchObject({ open: true, settled: true });
   expect(cut.phone).toEqual({ called: [1], ringing: null, visit: null });
-  expect(cut.steve).toBeCloseTo(95 - 6 * shame, 5);
+  expect(cut.steve).toBeCloseTo(95 - 5 * shame, 5);
+  // (and nobody was thrown anywhere: what he had still to do is taken as said, not done)
+  expect(cut.g.thrown).toBe(null);
+  expect(await hooks(page, (s) => s.game.roster.every((r) => !s.game.students[r.id].removed))).toBe(true);
   // (and what was left of his music is on its way out with him)
   expect(await hooks(page, (s) => s.loop('guruTheme'))).toBe(null);
 });
 
 test('a line of his that has a recording is said with it, and the rest by the fallback voice', async ({ page }) => {
-  // (two of his lines have recordings: the opener, and the one he always says fourth)
-  await begin(page, { 'en/guru/open.0': 'en/guru/open.0.mp3', 'en/guru/fix.0': 'en/guru/fix.0.mp3' });
+  // (two of his lines have recordings: his opening, and his verdict. Any sound will do for a test)
+  await begin(page, { 'en/guru/intro.0': 'en/steve/talk.0.mp3', 'en/guru/outro.0': 'en/steve/talk.1.mp3' });
   await call(page);
-  // his first line: the recording is what plays (once it has been read), and the fallback voice
+  // his opening: the recording is what plays (once it has been read), and the fallback voice
   // is never asked for it
   await until(page, { said: 1 });
-  expect(await hooks(page, (s) => s.voice.lines().filter((l) => l.id === 'guru'))).toEqual([{ id: 'guru', text: OPEN, source: 'file' }]);
-  await expect.poll(() => hooks(page, (s) => s.voice.clips()), { timeout: 30_000 }).toContain('en/guru/open.0');
-  // his second has none
+  expect(await hooks(page, (s) => s.voice.lines().filter((l) => l.id === 'guru'))).toEqual([{ id: 'guru', text: INTRO, source: 'file' }]);
+  await expect.poll(() => hooks(page, (s) => s.voice.clips()), { timeout: 30_000 }).toContain('en/guru/intro.0');
+  // his first answer has none
   await until(page, { said: 2 });
   const two = await hooks(page, (s) => s.voice.lines().filter((l) => l.id === 'guru'));
   expect(two).toHaveLength(2);
-  expect(two[1].source).toBe('speech');
-  expect(POOL).toContain(two[1].text);
+  expect(two[1]).toEqual({ id: 'guru', text: ANSWERS[0], source: 'speech' });
   const spoken = await page.evaluate(() => window.__said.map((u) => u.text));
-  expect(spoken).not.toContain(OPEN);
-  expect(spoken).toContain(two[1].text);
+  expect(spoken).not.toContain(INTRO);
+  expect(spoken).toContain(ANSWERS[0]);
   // (the bubble over his head shows the words either way, with no direction in them)
-  expect(await hooks(page, (s) => s.shout())).toEqual({ id: 'guru', text: two[1].text });
+  expect(await hooks(page, (s) => s.shout())).toEqual({ id: 'guru', text: ANSWERS[0] });
   await until(page, { said: 5 });
-  const fifth = await hooks(page, (s) => s.voice.lines().filter((l) => l.id === 'guru').at(-1));
-  expect(fifth).toEqual({ id: 'guru', text: FIX, source: 'file' });
+  const last = await hooks(page, (s) => s.voice.lines().filter((l) => l.id === 'guru').at(-1));
+  expect(last).toEqual({ id: 'guru', text: OUTRO, source: 'file' });
 });

@@ -4,7 +4,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   callName, createGame, discipline, disciplineMenu, eat, eatStudent, escalationRate, feedPet, fire, guessed, handOutGun, has, hushed, jolt,
-  noteLaidOut, noteVisitor, openBuffet, petFed, petFood, phoneCall, phoneLine, rattle, reloadGun, runClock, setHands, takeGun, tick, visitOver, wholeClass,
+  noteLaidOut, noteVisitor, openBuffet, petFed, petFood, phoneCall, phoneLine, rattle, reloadGun, removedStudents, runClock, setHands, takeGun, thrownStudents, throwOut, tick, visitOver, wholeClass,
 } from '../../src/rules.js';
 import { DAYS, DAY_IDS, canPlay, clockAt, dayOf, dayToPlay, passDay, readProgress, weekNow } from '../../src/week.js';
 import { TUNING } from '../../src/data.js';
@@ -192,6 +192,26 @@ describe('a day of the week, by the rules', () => {
     assert.equal(wholeClass(game), false, 'no gold star for it');
     // (nobody who was booked for the day turned up while he had it)
     assert.equal(eventsOf(game, 'uninvited').length, 0);
+  });
+
+  test('a student a visitor throws out of a window is gone for the period: not an escape, so the day goes on, without its gold star', () => {
+    const game = newDay(thursday(), { tuning: QUIET });
+    finishAttendance(game);
+    actUp(game, 'benDover', 40);
+    assert.equal(throwOut(game, 'benDover'), true);
+    const st = game.students.benDover;
+    assert.deepEqual([st.removed, st.thrown, st.escaped, st.active], [true, true, false, false]);
+    assert.deepEqual(eventsOf(game, 'thrownOut').map((e) => e.id), ['benDover']);
+    assert.equal(eventsOf(game, 'escaped').length, 0);
+    assert.notEqual(game.phase, 'over', 'the day is not lost by it');
+    assert.deepEqual(thrownStudents(game), ['benDover']);
+    assert.deepEqual(removedStudents(game), [], 'and he is not counted as sent to the office');
+    assert.equal(wholeClass(game), false);
+    // (nobody is thrown out twice, and nobody after the bell)
+    assert.equal(throwOut(game, 'benDover'), false);
+    for (let t = 0; t < game.tuning.period + 1 && game.phase !== 'over'; t += 0.5) tick(game, 0.5);
+    assert.deepEqual(game.outcome, { won: true, reason: 'bell' });
+    assert.equal(throwOut(game, 'steve'), false);
   });
 
   test('...and lost at the bell with the roll untaken', () => {

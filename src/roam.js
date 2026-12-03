@@ -12,6 +12,7 @@ import { DECOR_COLLIDERS, WINDOWS } from './decor.js';
 const WALK = 1.15; // metres a second, wandering
 const HURRY = 1.9; // making for an exit, or being sent back to their seat
 const SPRINT = 3.7; // gone: nobody is going to stop them now
+const FLUNG = 7.5; // ...and thrown, by somebody much bigger: through the air, at this speed
 /** Seconds it takes to go through each kind of way out, once they are at it. */
 const THROUGH = { window: 0.8, door: 0.55, portal: 1.0 };
 const LINGER = 1.2; // seconds a way out is remembered after it has been taken (the door slams, the hole closes)
@@ -30,6 +31,7 @@ const ACROSS = [-4.0, BETWEEN, ROOM.rowsZ[1] + 1.35, 3.6];
  * Where a student is, off their seat.
  * @typedef {object} Roaming
  * @property {'wander' | 'escape' | 'return' | 'gone' | 'called' | 'staged' | 'timeout' | 'grazing' | 'petting'} mode ('petting': up to the class pet, to make friends with it; 'gone': they have lost it, and are leaving for good; 'called': up to the teacher's desk; 'staged': up to the front of the class; 'timeout': to the chair in the corner, and on it; 'grazing': up at the buffet, if there is one)
+ * @property {number} [flung] thrown out, not leaving on their own feet: how many metres they have to fly to the window
  * @property {Point} pos
  * @property {number} yaw the way they face
  * @property {Point[]} path the points still to walk to
@@ -486,7 +488,20 @@ function seatedInCorner(r) {
 function standing(r) {
   const e = r.exit;
   let x = r.pos.x, z = r.pos.z, y = 0, lean = 0;
-  if (e && (r.climb > 0 || r.through > 0)) {
+  if (e && r.flung) {
+    // thrown: flat out through the air to the window, head first, and through the glass without
+    // touching the sill, and down the far side
+    const left = r.path.length ? Math.hypot(e.at.x - r.pos.x, e.at.z - r.pos.z) : 0;
+    const flown = 1 - Math.min(1, left / (r.flung || 1));
+    const u = Math.min(1, r.through), far = Math.hypot(e.out.x - e.at.x, e.out.z - e.at.z);
+    const leap = Math.min(1, u / GLASS), fall = Math.max(0, (u - GLASS) / (1 - GLASS));
+    y = Math.max(0, 0.75 + Math.sin(flown * Math.PI * 0.5) * 0.55 - fall * fall * 1.5);
+    lean = 1.45;
+    const along = far * 0.6 * leap + fall * 1.7;
+    x += ((e.out.x - e.at.x) / far) * along;
+    z += ((e.out.z - e.at.z) / far) * along;
+    if (!r.path.length) r.yaw = Math.atan2(e.out.x - e.at.x, e.out.z - e.at.z);
+  } else if (e && (r.climb > 0 || r.through > 0)) {
     const k = r.climb, u = Math.min(1, r.through);
     const far = Math.hypot(e.out.x - e.at.x, e.out.z - e.at.z);
     const ux = (e.out.x - e.at.x) / far, uz = (e.out.z - e.at.z) / far;
@@ -533,6 +548,27 @@ export function beginExit(id, chair, rnd = Math.random) {
   if (!onTheirWay) r.path = wayBetween(r.pos, r.exit.at);
   r.mode = 'gone';
   return r.exit.kind;
+}
+
+/**
+ * A student has been thrown out, by somebody a good deal bigger than they are: from where they
+ * were, through the air to the nearest window, and through it (getaway.js breaks the glass).
+ * @param {string} id
+ * @param {Point} from where they were let go of
+ * @returns {number} which window
+ */
+export function flingOut(id, from) {
+  const windows = EXITS.filter((e) => e.kind === 'window');
+  const exit = windows.sort((a, b) => Math.hypot(a.at.x - from.x, a.at.z - from.z) - Math.hypot(b.at.x - from.x, b.at.z - from.z))[0];
+  const r = getsUp(from, Math.random);
+  r.mode = 'gone';
+  r.exit = exit;
+  r.path = [{ ...exit.at }];
+  r.yaw = Math.atan2(exit.at.x - from.x, exit.at.z - from.z);
+  // (how far they have to fly: what the arc of it is measured against)
+  r.flung = Math.max(0.5, Math.hypot(exit.at.x - from.x, exit.at.z - from.z));
+  roaming.set(id, r);
+  return exit.index;
 }
 
 /** Whether a student is on their way out for good (and can still be seen going). @param {string} id */
@@ -605,7 +641,7 @@ export function stepRoam(id, want, chair, dt, leaving, rnd = Math.random, panic 
   // gone: at a run to their way out, through it, and that is the last of them
   if (r.mode === 'gone') {
     r.goneFor += dt;
-    walk(r, SPRINT * dt);
+    walk(r, (r.flung ? FLUNG : SPRINT) * dt);
     if (!r.path.length && r.exit) {
       if (r.through < 1) r.through = Math.min(1, r.through + dt / THROUGH[r.exit.kind]);
       else r.after += dt;

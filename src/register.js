@@ -40,6 +40,7 @@ function fate(id) {
   if (!st) return null;
   if (st.shot) return 'attendance.slimedOut';
   if (st.eaten) return 'attendance.eaten';
+  if (st.thrown) return 'attendance.thrownOut';
   return st.removed && !st.escaped ? 'attendance.sentToOffice' : null;
 }
 

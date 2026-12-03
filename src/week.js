@@ -29,7 +29,7 @@
  * sent to the principal (who does not send them back). Only the first of them loses a day (the
  * owner's ruling, 1 December 2026: a student who is shot, eaten, put in the pit, laid out by
  * Triple T or abducted does not start the day again; they cost the day its gold star instead).
- * @typedef {'escaped' | 'shot' | 'eaten' | 'sacrificed'} Loss
+ * @typedef {'escaped' | 'shot' | 'eaten' | 'sacrificed' | 'thrown'} Loss
  */
 
 /**

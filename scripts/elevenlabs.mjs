@@ -96,6 +96,7 @@ const MOOD = {
   nearlyLost: 'panicking',
   tripleT: 'scared',
   pet: 'delighted',
+  guruAsk: 'curious',
   guessLead: 'hopeful',
   letter: 'hopeful',
   call: 'questioning',
@@ -113,6 +114,8 @@ const LINE_MOOD = {
   'principal.3': 'begging', 'principal.4': 'pleading', 'principal.5': 'resigned',
   'zap.3': 'dazed', 'zap.4': 'panicking', 'zap.5': 'amazed',
   'slap.3': 'outraged',
+  // the questions put to the motivational speaker, each in its own way
+  'guruAsk.0': 'eager', 'guruAsk.1': 'doubtful', 'guruAsk.2': 'blunt curious', 'guruAsk.3': 'eager', 'guruAsk.4': 'earnest',
   'pelt.3': 'outraged', 'pelt.4': 'wincing', 'pelt.5': 'indignant',
 };
 // The men outside. A sign is shouted or chanted, each in its own way (in the order of
@@ -124,26 +127,20 @@ const GUNMAN_MOOD = { sure: 'nonchalant', reload: 'gruff', full: 'amused' };
 // Whoever the phone brings (visits.js). These are acted sentence by sentence: each entry is one
 // line, and each string in it the directions for one sentence of that line, in order (a line
 // that has more sentences in another language says the rest as it was already saying them).
-// The speaker is arrogance itself, and enjoying it. The chief is solemn, calm and slow: his
+// The speaker is bored by the room, pleased with himself and in a hurry to be gone. The chief is solemn, calm and slow: his
 // directions are of mood and pace only, and his voice is played straight. The hypnotist is a
 // showman with a soft voice.
 /** @type {Record<string, Record<string, string[]>>} */
 const VISITOR_DIRECTION = {
   guru: {
-    'open.0': ['arrogant', 'condescending', 'pause mocking'],
-    'pool.0': ['arrogant smug', 'pause mocking'],
-    'pool.1': ['arrogant', 'condescending', 'mocking', 'pause scoffs'],
-    'pool.2': ['arrogant', 'smug', 'pause condescending'],
-    'pool.3': ['arrogant', 'condescending', 'pause mocking'],
-    'pool.4': ['arrogant', 'smug', 'pause condescending'],
-    'pool.5': ['condescending', 'pause smug'],
-    'pool.6': ['arrogant mocking'],
-    'pool.7': ['scoffs mocking', 'arrogant'],
-    'pool.8': ['condescending', 'pause smug'],
-    'pool.9': ['arrogant', 'pause smug'],
-    'pool.10': ['arrogant', 'laughs condescending'],
-    'fix.0': ['arrogant', 'condescending', 'smug', 'smug', 'pause arrogant'],
-    'close.0': ['condescending', 'mocking', 'scoffs', 'smug', 'smug', 'arrogant', 'pause laughs mocking'],
+    // (bored, smug, quick and contemptuous from his first word to his last: never warm, and
+    // never for one moment inspirational. One direction for each sentence of each line)
+    'intro.0': ['bored fast', 'smug', 'contemptuous smug', 'flat impatient'],
+    'answers.0': ['flat contemptuous', 'bored fast'],
+    'answers.1': ['smug deadpan'],
+    'answers.2': ['bored flat'],
+    'answers.3': ['contemptuous dry'],
+    'outro.0': ['contemptuous bored', 'scornful fast', 'smug counting', 'flat dismissive'],
   },
   chief: {
     'lines.0': ['solemn calm', 'pause measured'],

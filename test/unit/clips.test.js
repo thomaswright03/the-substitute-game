@@ -159,13 +159,13 @@ describe('which recording a line uses', () => {
 
   test('the count says how many of a student’s own lines are recorded', () => {
     const { own } = recordedCount('en', 'steve');
-    // (Moe has no note of his own to answer for, and Dixie only passes them)
-    const total = recordedCount('en', 'moeLester').total;
+    // (Dixie only passes notes, and has no question for the motivational speaker)
+    const total = recordedCount('en', 'dixieNormous').total;
     assert.equal(total, 110);
-    assert.equal(recordedCount('en', 'dixieNormous').total, total);
-    assert.equal(recordedCount('en', 'hughJass').total, total + 2, 'what he says when his note about the substitute is read out');
-    assert.equal(recordedCount('en', 'benDover').total, total + 4, 'two notes of his: one about the substitute, and a boast');
-    assert.equal(recordedCount('en', 'steve').total, total + 5, 'his note, his answer to the one about his forehead, and his word to the class pet');
+    assert.equal(recordedCount('en', 'moeLester').total, total + 1, 'his question for the motivational speaker');
+    assert.equal(recordedCount('en', 'hughJass').total, total + 3, 'his question, and what he says when his note about the substitute is read out');
+    assert.equal(recordedCount('en', 'benDover').total, total + 5, 'his question, and two notes of his: one about the substitute, and a boast');
+    assert.equal(recordedCount('en', 'steve').total, total + 6, 'his question, his note, his answer to the one about his forehead, and his word to the class pet');
     assert.ok(own >= 1);
     assert.equal(clipKey('en', 'steve', 'talk.0'), 'en/steve/talk.0');
   });
@@ -408,13 +408,13 @@ describe('whoever the phone brings', () => {
   test('each of the five who speak has their lines in the catalogue, named after where they come from', () => {
     setLanguage('en');
     assert.deepEqual(VISITOR_VOICES, ['guru', 'chief', 'caterer', 'hatMan', 'hypnotist']);
-    assert.equal(visitorSlot('guru.pool', 3), 'pool.3');
+    assert.equal(visitorSlot('guru.answers', 3), 'answers.3');
     assert.equal(visitorSlot('chief.lines', 0), 'lines.0');
     // the speaker: the opener, the pool he draws from, "So fix your lives" and the closer
     const guru = visitorLines('guru');
-    assert.deepEqual(guru.map((l) => l.slot), ['open.0', ...Array.from({ length: 11 }, (_, i) => 'pool.' + i), 'fix.0', 'close.0']);
-    assert.equal(guru[0].text, ENGLISH.guru.open[0]);
-    assert.equal(guru[13].text, ENGLISH.guru.close[0]);
+    assert.deepEqual(guru.map((l) => l.slot), ['intro.0', 'answers.0', 'answers.1', 'answers.2', 'answers.3', 'outro.0']);
+    assert.equal(guru[0].text, ENGLISH.guru.intro[0]);
+    assert.equal(guru[5].text, ENGLISH.guru.outro[0]);
     assert.deepEqual(visitorLines('chief').map((l) => l.slot), ['lines.0', 'lines.1', 'lines.2', 'lines.3', 'lines.4', 'lines.5']);
     assert.deepEqual(visitorLines('caterer'), [{ slot: 'enjoy.0', text: 'All yours. Enjoy!' }]);
     assert.deepEqual(visitorLines('hatMan'), [{ slot: 'forTeacher.0', text: 'And one for the teacher!' }]);
@@ -434,15 +434,16 @@ describe('whoever the phone brings', () => {
   test('a recording of one of their lines is picked up from the folder, and one of somebody else’s line is not', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'visitors-'));
     try {
-      for (const [who, name] of [['guru', 'pool.4.mp3'], ['guru', 'close.0.mp3'], ['chief', 'lines.5.mp3'], ['caterer', 'enjoy.0.mp3'], ['hatMan', 'forTeacher.0.mp3'], ['chief', 'pool.4.mp3'], ['guru', 'pool.11.mp3']]) {
+      for (const [who, name] of [['guru', 'answers.2.mp3'], ['guru', 'outro.0.mp3'], ['chief', 'lines.5.mp3'], ['caterer', 'enjoy.0.mp3'], ['hatMan', 'forTeacher.0.mp3'], ['chief', 'answers.2.mp3'], ['guru', 'pool.4.mp3']]) {
         await mkdir(join(dir, 'en', who), { recursive: true });
         await writeFile(join(dir, 'en', who, name), 'x');
       }
       const { clips, problems } = await scanVoices(dir);
-      assert.deepEqual(Object.keys(clips).sort(), ['en/caterer/enjoy.0', 'en/chief/lines.5', 'en/guru/close.0', 'en/guru/pool.4', 'en/hatMan/forTeacher.0']);
+      assert.deepEqual(Object.keys(clips).sort(), ['en/caterer/enjoy.0', 'en/chief/lines.5', 'en/guru/answers.2', 'en/guru/outro.0', 'en/hatMan/forTeacher.0']);
       assert.equal(problems.length, 2);
-      assert.match(problems.join('\n'), /en\/chief\/pool\.4\.mp3/);
-      assert.match(problems.join('\n'), /en\/guru\/pool\.11\.mp3/);
+      assert.match(problems.join('\n'), /en\/chief\/answers\.2\.mp3/);
+      // (a recording of his old lecture is nobody's line any more)
+      assert.match(problems.join('\n'), /en\/guru\/pool\.4\.mp3/);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -450,7 +451,7 @@ describe('whoever the phone brings', () => {
 
   test('the cast: the speaker and the chief have the voices the owner chose, each at a pace of their own; the other two get one of ElevenLabs’ own that nobody has', () => {
     // (a recording run writes each voice's name on the account back into the file, beside the id)
-    assert.deepEqual([cast.guru.id, cast.guru.speed], ['5OSluWlAJntR1KG2pWaB', 1.1]);
+    assert.deepEqual([cast.guru.id, cast.guru.speed], ['4VsqlGHtAzpCa3Xa8rQ4', 1.1]);
     assert.deepEqual([cast.chief.id, cast.chief.speed], ['iRc49NKOKzEg1DVxmcRs', 0.9]);
     // ...and the hypnotist his, a little slow and deliberate
     assert.deepEqual([cast.hypnotist.id, cast.hypnotist.speed], ['bwCXcoVxWNYMlC6Esa8u', 0.95]);
@@ -462,7 +463,7 @@ describe('whoever the phone brings', () => {
       { id: 'stock-two', name: 'River - Stock', category: 'premade', labels: { gender: 'male', age: 'young' } },
     ];
     const settled = fillCast(structuredClone(cast), voices);
-    assert.deepEqual(settled.guru, { name: cast.guru.name || 'Added 5OSl', id: '5OSluWlAJntR1KG2pWaB', speed: 1.1 });
+    assert.deepEqual(settled.guru, { name: cast.guru.name || 'Added 4Vsq', id: '4VsqlGHtAzpCa3Xa8rQ4', speed: 1.1 });
     assert.deepEqual(settled.chief, { name: cast.chief.name || 'Added iRc4', id: 'iRc49NKOKzEg1DVxmcRs', speed: 0.9 });
     assert.deepEqual(settled.hypnotist, { name: cast.hypnotist.name || 'Added bwCX', id: 'bwCXcoVxWNYMlC6Esa8u', speed: 0.95 });
     assert.deepEqual([settled.caterer.id, settled.hatMan.id], ['stock-one', 'stock-two']);
@@ -478,14 +479,17 @@ describe('whoever the phone brings', () => {
     const env = { ...process.env, ELEVENLABS_API_KEY: '' };
     setLanguage('en');
     const lines = VISITOR_VOICES.reduce((sum, who) => sum + visitorLines(who).length, 0);
-    assert.equal(lines, 26);
+    assert.equal(lines, 18);
     const dry = spawnSync(process.execPath, [script, '--dry-run', '--force', '--directed', '--model', 'eleven_v4', '--who', 'visitors'], { encoding: 'utf8', env });
     assert.equal(dry.status, 0, dry.stderr);
-    assert.match(dry.stdout, /^26 of 26 lines to record/);
+    assert.match(dry.stdout, /^18 of 18 lines to record/);
     // the speaker: several directions to a line, each where the turn comes
-    assert.ok(dry.stdout.includes('en/guru/pool.4: [arrogant] You have 17 missing assignments. [smug] I have 17 businesses. [pause] [condescending] We are not the same.'));
-    assert.ok(dry.stdout.includes('en/guru/close.0: [condescending] Because if you don’t, you’ll end up exactly like that man over there. [mocking] A substitute teacher.'));
-    assert.ok(dry.stdout.includes('[arrogant] And worst of all... [pause] [laughs] [mocking] hourly wages.'));
+    assert.ok(dry.stdout.includes('en/guru/answers.0: [flat] [contemptuous] You have absolutely no chance. [bored] [fast] Next question.'));
+    assert.ok(dry.stdout.includes('en/guru/intro.0: [bored] [fast] I’ll keep this short because I don’t have time for you little shits. [smug] I’m rich, I get loads of women, and everyone knows who I am.'));
+    assert.ok(dry.stdout.includes('[smug] [counting] No women, no Bugatti, and no money. [flat] [dismissive] Do better.'));
+    // (bored, smug, quick and contemptuous: never warm, never inspirational)
+    const guruTags = new Set([...dry.stdout.matchAll(/en\/guru\/[^\n]*/g)].flatMap((m) => [...m[0].matchAll(/\[([a-z]+)\]/g)].map((t) => t[1])));
+    for (const tag of guruTags) assert.ok(['bored', 'fast', 'smug', 'contemptuous', 'flat', 'impatient', 'deadpan', 'dry', 'scornful', 'counting', 'dismissive'].includes(tag), tag);
     // the chief: mood and pace, and nothing else
     assert.ok(dry.stdout.includes('en/chief/lines.2: [solemn] It was taken from them. [pause] [slow] This valley. [pause] This town. [pause] [measured] This school.'));
     const chiefTags = new Set([...dry.stdout.matchAll(/en\/chief\/[^\n]*/g)].flatMap((m) => [...m[0].matchAll(/\[([a-z]+)\]/g)].map((t) => t[1])));
@@ -503,9 +507,10 @@ describe('whoever the phone brings', () => {
     const all = spawnSync(process.execPath, [script, '--dry-run', '--force', '--directed', '--model', 'eleven_v4', '--who', 'guru,chief', '--lang', 'es,fr'], { encoding: 'utf8', env });
     assert.equal(all.status, 0, all.stderr);
     const sent = all.stdout.split('\n').filter((l) => /^ {2}(es|fr)\//.test(l));
-    assert.equal(sent.length, 40);
+    assert.equal(sent.length, 24);
     for (const l of sent) assert.match(l, /: \[[a-z]+\]/, l);
-    assert.ok(all.stdout.includes('de 400.000 dólares. [pause] [mocking] Vosotros'));
+    assert.ok(all.stdout.includes('es/guru/answers.1: [smug] [deadpan] ¿De qué color es tu Bugatti?'));
+    assert.ok(all.stdout.includes('fr/guru/answers.0: [flat] [contemptuous] Tu n’as absolument aucune chance. [bored] [fast] Question suivante.'));
     // without --directed nothing is put in
     const plain = spawnSync(process.execPath, [script, '--dry-run', '--force', '--who', 'chief'], { encoding: 'utf8', env });
     assert.match(plain.stdout, /^6 of 6 lines/);

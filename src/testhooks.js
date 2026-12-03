@@ -45,7 +45,7 @@ import { yellNow } from './yell.js';
 import { culpritNow } from './culprit.js';
 import { phoneNow } from './phone.js';
 import { VISITS, setVisit } from './visits.js';
-import { guruNow } from './guru.js';
+import { guruLuck, guruNow } from './guru.js';
 import { fiestaNow } from './fiesta.js';
 import { chiefNow } from './chief.js';
 import { hypnoNow } from './hypno.js';
@@ -164,6 +164,7 @@ export function exposeTestHooks() {
     phone: phoneNow,
     setVisit,
     guru: guruNow,
+    guruLuck,
     fiesta: fiestaNow,
     chief: chiefNow,
     hypno: hypnoNow,
