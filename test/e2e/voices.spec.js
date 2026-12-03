@@ -20,7 +20,7 @@ test('being yelled at gets a grunt, a sigh and a line said aloud over the studen
   // the bubble names who said it
   await expect(page.locator('#shoutBubble')).toBeVisible();
   await expect(page.locator('#shoutName')).toHaveText('Steve');
-  const talkLines = ['Ugh. Fine.', 'Okay, okay, jeez.', 'Whatever.'];
+  const talkLines = ['Ugh. Fine.', 'Okay, okay, jeez.', 'Whatever.', 'Ow, my ears!', 'You don’t have to SCREAM!', 'I think I’ve gone deaf.'];
   expect(talkLines).toContain(await page.locator('#shoutText').textContent());
 
   const cues = await hooks(page, (s) => s.audio.cues());

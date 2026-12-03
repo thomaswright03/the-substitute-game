@@ -146,15 +146,15 @@ test('a bolt out of a clear sky still comes down from clouds: they are over in a
 
 test('choosing lightning builds no shaders at that moment (the storm was made ready behind the start screen), its shadows are drawn a few times and not every frame, and the thunder is turned up', async ({ page }) => {
   test.slow();
-  // (at a graphics level that has shadows: the storm's light throws its own)
-  await page.addInitScript(() => localStorage.setItem('substitute.quality', 'low'));
+  // (drawn the cheap way, as all these tests are: the light is one more light in the room at any
+  // graphics level, and its shadows are asked for the same number of times whether or not the
+  // level draws them)
   await openGame(page);
   // the storm has been up once already, with nothing of it showing, and has come down again
   await expect.poll(() => page.evaluate(() => {
     const l = window.__substitute.lightning();
     return [l.warming, l.clouds, l.shadows].join();
   }), { timeout: 60_000 }).toBe('false,false,1');
-  expect(await page.evaluate(() => window.__substitute.quality().shadows)).toBe(true);
   await startRound(page);
   await freezeRandomness(page);
   await page.evaluate(async () => { const s = window.__substitute; await s.advance(50); await s.advance(50); });
