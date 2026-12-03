@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { faceStudent, fakeSpeech, freezeRandomness, hooks, lastLog, openGame, shippedVoices, startRound } from './helpers.js';
+import { faceStudent, fakeSpeech, freezeRandomness, hooks, lastLog, noShippedVoices, openGame, shippedVoices, startRound } from './helpers.js';
 
 // Hangman with the class (src/hangman.js): next on the plan after Steve's solo. The teacher types
 // a word, draws it up on the chalkboard, and calls on the hands that go up.
@@ -104,7 +104,10 @@ const STUDENT_IDS = ['dixieNormous', 'benDover', 'moeLester', 'steve', 'hughJass
 const RECORDED = Object.fromEntries(STUDENT_IDS.flatMap((id) => [[`en/${id}/guessLead.0`, 'en/steve/talk.0.mp3'], [`en/${id}/letter.E`, 'en/steve/talk.1.mp3']]));
 
 test.beforeEach(async ({ page }, testInfo) => {
+  // (every other test here is of the game as it is with no recording of a guess: the class's
+  // guesses are all recorded now, and would otherwise never reach the fallback voice these tests listen to)
   if (testInfo.title.includes('own recordings')) await shippedVoices(page, RECORDED);
+  else await noShippedVoices(page);
   await fakeSpeech(page);
   await openGame(page);
   await startRound(page);
@@ -437,7 +440,8 @@ test('after Steve’s solo the class plays hangman, and gets the word', async ({
   expect(solved).toMatchObject({ stage: 'won', shown: ['T', 'E', 'A'], misses: [], hands: [], marks: 11, reactions: { hit: 2, won: 1, miss: 0, lost: 0 } });
   expect((await heard(page)).slice(-2)).toEqual(['chalk', 'cheer']);
   await expect(pill).toHaveText('They got it: TEA!');
-  await expect(lastLog(page)).toHaveText('The class got it: TEA!');
+  // (the checklist ticks hangman off in the same moment, on the line after it)
+  await expect(page.locator('#log')).toContainText('The class got it: TEA!');
   const joy = solved.reaction.poses;
   expect(solved.reaction.moment).toBe('won');
   expect(Object.keys(joy).sort()).toEqual(everybody);
