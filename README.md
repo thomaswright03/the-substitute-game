@@ -124,8 +124,12 @@ The rest of this section describes a period of Free Play: one 3rd-period class, 
    - *Read the note to the class* (5, only for the note-passer): settles her for good and puts the note
      up on screen, read aloud in the teacher's voice, but the class howls (+8% to the others acting up).
      She was only passing it along: each note has an author, and what follows the reading is
-     theirs (`src/notes.js`). The author of one about the substitute says it again, worse; the
-     author of a boast owns every word; and a roast's target fires back. Nobody is embarrassed.
+     that note's own scene (`src/notes.js`), one thing at a time, each line said to its end.
+     The author of one about the substitute says it again, worse; the author of a boast owns
+     every word; and a roast's target fires back. Two are Steve's, and are not so lucky: his
+     crush on the teacher turns every head in the room to him, wherever he is, to laugh; and
+     his love letter to the girl caught holding it gets three seconds of silence, her answer,
+     and a short laugh from the class.
 
 6. **Get hands-on.** Your own hands are in view the whole time, and you can use them:
    - *Slap* (G, up close): settles a student who was acting up, but the class is shocked and

@@ -630,7 +630,9 @@ function blinkAt(t, seed) {
  * `side` the way they step out of the seat or reach (1 toward the room's +x, -1 the other way)
  * and `beat` their own time in it. 'tranced' and 'chicken' are what a hypnotist makes of them;
  * 'queasy' is what the buffet does, and 'recoil' what that does to whoever is `side` of them.
- * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'throwing' | 'smacked' | 'dread' | 'fried' | 'tranced' | 'chicken' | 'queasy' | 'recoil' | 'after' | import('./reactions.js').Reaction, type: Behaviour | null, argueReady: boolean, age: number, span?: number, side?: number, beat?: number, standing?: boolean, moving?: boolean, lean?: number}} PoseState
+ * 'gawk' is turned round to look at one of the class (`toward`, who is `yaw` radians round from the
+ * way this one faces: anticlockwise seen from above), and with `laugh`, laughing at them.
+ * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'throwing' | 'smacked' | 'dread' | 'fried' | 'tranced' | 'chicken' | 'queasy' | 'recoil' | 'after' | 'gawk' | import('./reactions.js').Reaction, type: Behaviour | null, argueReady: boolean, age: number, span?: number, side?: number, beat?: number, standing?: boolean, moving?: boolean, lean?: number, toward?: string | null, yaw?: number, laugh?: boolean}} PoseState
  */
 
 /**
@@ -791,6 +793,8 @@ function raiseRightArm(p, lift, bend) {
 
 // t is the animation clock and dt the time since the last pose, both in seconds.
 const SPIN_SPEED = 4.8; // radians a second
+// turned to look at somebody (radians): as far round as anybody gets, and how much of it is the back
+const GAWK = { most: 2.2, back: 1.25 };
 const FOLD = 0.4; // radians each arm is swung in from where it rests, to bring the hands together
 const _fold = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
 const _qa = new THREE.Quaternion(), _qb2 = new THREE.Quaternion(); // an arm as it was, and as a pose would have it
@@ -856,6 +860,23 @@ export function poseCharacter(group, state, t, dt) {
       swingArm(p, arm, -1.5 + Math.sin(age * 15) * 0.07, 0, side * 0.9, k);
       swingArm(p, arm + 1, -0.12, 0, 0, k);
       applyExpression(face, { jawOpen: 0.75 * k, browDown_L: 0.8 * k, browDown_R: 0.8 * k, mouthFrown_L: 0.4 * k, mouthFrown_R: 0.4 * k, eyeWide_L: 0.3 * k, eyeWide_R: 0.3 * k });
+      return;
+    }
+    case 'gawk': {
+      // turned to look at one of the class, wherever they are (asides.js): round in the seat as
+      // far as a back goes, and the head the rest of the way; laughing at them, or just looking
+      const age = state.age || 0, k = inAndOut(age, state.span || 1, 0.3, 0.4);
+      const yaw = Math.max(-GAWK.most, Math.min(GAWK.most, state.yaw || 0));
+      const back = Math.max(-GAWK.back, Math.min(GAWK.back, yaw * 0.6));
+      p.joints.Spine.rotation.y = back * k;
+      p.head.rotation.y = p.headRest.y + (yaw - back) * k;
+      if (state.laugh) {
+        // (shaking with it)
+        const ha = Math.sin(age * 13 + group.id);
+        p.joints.Spine.rotation.x = (0.1 + ha * 0.05) * k;
+        p.head.rotation.x = p.headRest.x - (0.1 + ha * 0.06) * k;
+        applyExpression(face, { mouthSmile_L: k, mouthSmile_R: k, jawOpen: (0.55 + ha * 0.25) * k, eyeSquint_L: 0.7 * k, eyeSquint_R: 0.7 * k });
+      } else applyExpression(face, { browDown_L: 0.7 * k, browDown_R: 0.7 * k, mouthFrown_L: 0.6 * k, mouthFrown_R: 0.6 * k, eyeSquint_L: 0.3 * k, eyeSquint_R: 0.3 * k });
       return;
     }
     case 'shake':

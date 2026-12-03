@@ -37,7 +37,8 @@ describe('the words the desktop application listens for', () => {
 
   test('the lines the teacher reads out are on it a clause at a time, and their words singly', () => {
     assert.ok(english.includes('i put goofies on stretchers'));
-    assert.ok(english.includes('i suggest jestermaxing tbh'));
+    assert.ok(english.includes('do you want to hang out sometime'));
+    assert.ok(!english.includes('i suggest jestermaxing tbh'));
     assert.ok(english.includes('go sit down'));
     for (const note of ENGLISH.note.texts) assert.ok(canBeHeard(english, note), note);
   });

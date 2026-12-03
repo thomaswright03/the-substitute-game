@@ -120,6 +120,22 @@ const LINE_MOOD = {
   // the boy who thinks Chief Sunfire may be his father: asking it, pressing it, and shouting after him
   'chiefAsk.0': 'hesitant hopeful', 'chiefAsk.1': 'earnest', 'chiefAsk.2': 'shouting furious',
   'pelt.0': 'outraged', 'pelt.1': 'wincing', 'pelt.2': 'indignant', 'pelt.3': 'pained',
+  // what Gabe says when one of his notes has been read out: the swiss cheese, the T-shirt, the plane, the stretchers
+  'afterNote.swiss.0': 'boasting', 'afterNote.swiss.1': 'menacing smug',
+  'afterNote.shirt.0': 'menacing',
+  'afterNote.plane.0': 'mocking', 'afterNote.plane.1': 'smug',
+  'afterNote.brag.0': 'menacing boasting', 'afterNote.brag.1': 'smug',
+  // Steve, with the whole class laughing at him
+  'afterNote.crush.0': 'hurt whining',
+};
+// ...and the lines whose mood depends on whose they are (`<who>/<slot>`): Hugh's answer for his
+// note about the substitute is not Gabe's, and Steve's love letter to Dixie has two sides
+/** @type {Record<string, string>} */
+const OWN_MOOD = {
+  'hughJass/afterNote.sub.0': 'shouting defiant',
+  'dixieNormous/afterNote.love.0': 'disgusted',
+  'dixieNormous/afterNote.love.1': 'hesitating scornful',
+  'steve/afterNote.love.0': 'crushed pleading',
 };
 // The men outside. A sign is shouted or chanted, each in its own way (in the order of
 // protest.signs in the string tables, the same in every language); the man with the pistol is
@@ -194,7 +210,7 @@ function directed(who, slot, text) {
   const [kind, index] = slot.split('.');
   const tag = PROTESTER_VOICES.includes(who) ? SIGN_MOOD[Number(index)] || 'shouting'
     : who === GUNMAN_VOICE ? GUNMAN_MOOD[/** @type {keyof typeof GUNMAN_MOOD} */ (kind)] || 'gruff'
-      : LINE_MOOD[slot] || MOOD[/** @type {keyof typeof MOOD} */ (kind)] || CHARACTER[who];
+      : OWN_MOOD[who + '/' + slot] || LINE_MOOD[slot] || MOOD[/** @type {keyof typeof MOOD} */ (kind)] || CHARACTER[who];
   return tag ? `[${tag}] ${text}` : text;
 }
 

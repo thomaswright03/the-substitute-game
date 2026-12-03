@@ -1,44 +1,88 @@
-// The notes Dixie is caught passing. She is only passing them along: each has an author, and
-// what happens when the teacher reads one out to the class depends on what kind of note it is.
-//  - 'sub': it is about the substitute. Its author is not embarrassed: they say it again, worse,
-//    and the class howls.
-//  - 'brag': its author owns every word of it, proudly.
-//  - 'roast': it is aimed at another student (`target`), who fires back.
-// The notes are listed in the order of `note.texts` in the string tables (the same in every
-// language), and what is said afterwards is in `note.after` there. Only the sums are here, so
-// that they can be tested without a classroom.
+// The notes Dixie passes: what each one is, who wrote it, and what happens in the room once it
+// has been read out. She is only the one caught with it. The words are `note.texts` in the
+// string tables, in this order; what is said afterwards is `note.after.<list>.<student id>`.
+// Nobody is embarrassed by one about the substitute or by a boast: its author doubles down. A
+// roast is answered by whoever it was about. Steve's two are another matter.
 
-/** @typedef {'sub' | 'brag' | 'roast'} NoteKind */
-/** @typedef {{kind: NoteKind, author: string, target?: string}} Note */
+/**
+ * 'sub': about the substitute. 'brag': a boast. 'roast': about another student (`target`).
+ * 'crush': a confession, about the teacher. 'love': a love letter, to another student (`target`).
+ * @typedef {'sub' | 'brag' | 'roast' | 'crush' | 'love'} NoteKind
+ */
+/**
+ * One thing that happens after a note has been read out. A scene is a list of them, and each is
+ * over before the next begins: a line is said to its end.
+ *  - `say`: that student says a line of `note.after.<list>.<their id>`: the one numbered `line`,
+ *    or any of them. With `to`, they turn to that student to say it.
+ *  - `wait`: nobody says anything, for this many seconds.
+ *  - `laugh`: the class laughs: `sound` is the laugh, of the ones the game has; `at` is the
+ *    student they all turn to look at, wherever in the room that is (nobody, if it is just a
+ *    laugh); and it is `seconds` before the next thing (0: the next thing comes over the laugh).
+ * @typedef {{say: string, list: string, line?: number, to?: string}
+ *   | {wait: number}
+ *   | {laugh: 'laughClass' | 'laughBig', at?: string, seconds: number}} Beat
+ */
+/**
+ * @typedef {object} Note
+ * @property {NoteKind} kind
+ * @property {string} author
+ * @property {string} [target] who it is about, or to: they have to be in the room as well
+ * @property {Beat[]} scene what happens when it has been read out
+ */
 
-/** @type {readonly Note[]} */
+/** Its author says one of the things they have to say about it, `list` of theirs. @param {string} author @param {string} list @returns {Beat[]} */
+const owns = (author, list) => [{ say: author, list }];
+
+/** @type {Note[]} */
 export const NOTES = [
-  { kind: 'brag', author: 'mikeOxlong' }, // the fourth law of motion
-  { kind: 'sub', author: 'benDover' }, // swiss cheese
-  { kind: 'sub', author: 'hughJass' }, // on a T-shirt
-  { kind: 'sub', author: 'gabeIches' }, // jestermaxing
-  { kind: 'roast', author: 'moeLester', target: 'steve' }, // the forehead
-  { kind: 'sub', author: 'mikeHunt' }, // shampoo
-  { kind: 'brag', author: 'benDover' }, // NPC
-  { kind: 'sub', author: 'steve' }, // when the plane lands
-  { kind: 'brag', author: 'gabeIches' }, // goofies
+  { kind: 'sub', author: 'gabeIches', scene: owns('gabeIches', 'swiss') }, // swiss cheese
+  { kind: 'sub', author: 'gabeIches', scene: owns('gabeIches', 'shirt') }, // on a T-shirt
+  { kind: 'roast', author: 'hughJass', target: 'steve', scene: owns('steve', 'back') }, // the forehead
+  { kind: 'sub', author: 'hughJass', scene: owns('hughJass', 'sub') }, // shampoo
+  { kind: 'sub', author: 'gabeIches', scene: owns('gabeIches', 'plane') }, // when the plane lands
+  { kind: 'brag', author: 'gabeIches', scene: owns('gabeIches', 'brag') }, // goofies
+  // a crush on the teacher: the whole class turns to look at him, wherever he is, and laughs
+  {
+    kind: 'crush',
+    author: 'steve',
+    scene: [{ laugh: 'laughBig', at: 'steve', seconds: 3.4 }, { say: 'steve', list: 'crush', line: 0 }],
+  },
+  // a love letter to the one caught holding it: three seconds of nothing, and then she answers
+  {
+    kind: 'love',
+    author: 'steve',
+    target: 'dixieNormous',
+    scene: [
+      { wait: 3 },
+      { say: 'dixieNormous', list: 'love', line: 0, to: 'steve' },
+      { say: 'steve', list: 'love', line: 0 },
+      { say: 'dixieNormous', list: 'love', line: 1, to: 'steve' },
+      { laugh: 'laughClass', at: 'steve', seconds: 2.2 },
+    ],
+  },
 ];
 
 /**
- * Who has something to say when a note has been read out, and from which list of `note.after`:
- * its author for one about the substitute ('sub') or a boast ('brag'), and whoever a roast was
- * aimed at ('back').
+ * Everybody a note's scene needs: whoever speaks in it, is turned to, or is laughed at. With
+ * any of them gone from the room there is no scene.
  * @param {Note} note
- * @returns {{id: string, list: 'sub' | 'brag' | 'back'}}
+ * @returns {string[]} their ids
  */
-export function answers(note) {
-  return note.kind === 'roast' && note.target ? { id: note.target, list: 'back' } : { id: note.author, list: note.kind === 'roast' ? 'brag' : note.kind };
+export function castOf(note) {
+  const cast = new Set();
+  for (const beat of note.scene) {
+    if ('say' in beat) {
+      cast.add(beat.say);
+      if (beat.to) cast.add(beat.to);
+    } else if ('laugh' in beat && beat.at) cast.add(beat.at);
+  }
+  return [...cast];
 }
 
 /**
- * Which note it is this time: one whose author is in the room to enjoy it (and, for a roast,
- * whoever it is about), and not the one that was read last if there is another. With nobody
- * left who wrote any of them, any note at all.
+ * Which note it is this time: one whose author is in the room to enjoy it (and whoever it is
+ * about, or to), and not the one that was read last if there is another. With nobody left who
+ * wrote any of them, any note at all.
  * @param {(id: string) => boolean} here whether a student is in the room
  * @param {() => number} [rnd]
  * @param {number} [last] the note read last time

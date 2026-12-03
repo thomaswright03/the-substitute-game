@@ -335,16 +335,32 @@ function placeInSeat(group, seat) {
 // plays at the same speed at any frame rate, and it stands still while the game is paused.
 let animT = 0;
 
-/** @type {Record<string, {kind: PoseState['kind'], from: number, until: number, side: number, beat: number}>} a short pose, by student id */
+/** @type {Record<string, {kind: PoseState['kind'], from: number, until: number, side: number, beat: number, toward: string | null, laugh: boolean}>} a short pose, by student id */
 const flashPoses = {};
 /**
  * @param {string} id
  * @param {PoseState['kind']} kind
  * @param {number} seconds
- * @param {{side?: number, beat?: number}} [how] for the class's reactions at hangman (reactions.js): which way, and on what beat
+ * @param {{side?: number, beat?: number, toward?: string, laugh?: boolean}} [how] for the class's
+ *   reactions at hangman (reactions.js): which way, and on what beat. For 'gawk' (asides.js):
+ *   the student who is turned to and looked at, and whether it is to laugh at them
  */
 export function flashPose(id, kind, seconds, how = {}) {
-  flashPoses[id] = { kind, from: animT, until: animT + seconds, side: how.side || 0, beat: how.beat || 0 };
+  flashPoses[id] = { kind, from: animT, until: animT + seconds, side: how.side || 0, beat: how.beat || 0, toward: how.toward || null, laugh: !!how.laugh };
+}
+
+/**
+ * How far round somebody has to turn to face one of the class, wherever in the room that one
+ * is: radians, anticlockwise seen from above, between a half turn one way and a half turn the other.
+ * @param {THREE.Object3D} g who is turning
+ * @param {number} facing the way they face now (their yaw)
+ * @param {string | null | undefined} at the student to face
+ */
+function turnToward(g, facing, at) {
+  const other = at ? world.students[at] : null;
+  if (!other) return 0;
+  const turn = Math.atan2(other.position.x - g.position.x, other.position.z - g.position.z) - facing;
+  return Math.atan2(Math.sin(turn), Math.cos(turn));
 }
 
 /**
@@ -405,7 +421,9 @@ function pose(kind, type = null, argueReady = false, age = 0, span = 0) {
   poseState.argueReady = argueReady;
   poseState.age = age;
   poseState.span = span;
-  poseState.side = poseState.beat = 0;
+  poseState.side = poseState.beat = poseState.yaw = 0;
+  poseState.toward = null;
+  poseState.laugh = false;
   return poseState;
 }
 
@@ -424,6 +442,8 @@ function poseStateFor(s, st, now) {
     const flash = pose(f.kind, null, false, now - f.from, f.until - f.from);
     flash.side = f.side;
     flash.beat = f.beat;
+    flash.toward = f.toward;
+    flash.laugh = f.laugh;
     return flash;
   }
   if (game.throw && game.throw.id === s.id) {
@@ -600,6 +620,8 @@ export function updateStudents(dt) {
         }
       }
       const state = poseStateFor(s, st, now);
+      // (turned to look at somebody: how far round that is from here, as they sit or stand now)
+      if (state.kind === 'gawk') state.yaw = turnToward(g, up ? up.yaw : Math.PI, state.toward);
       state.standing = !!up && !up.sitting;
       state.moving = !!up && up.moving && !floored;
       state.lean = up ? up.lean : 0;

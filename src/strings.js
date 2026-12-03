@@ -703,34 +703,31 @@ const EN = {
   note: {
     title: 'The note says',
     texts: [
-      'The way I’m moving.... if Newton knew about me there’d be a fourth law of motion',
       'This sub actin like I won’t swiss cheese him rn',
       'word to everything I love, I will really put this substitute teacher on a T-shirt',
-      'the teacher is lowk subhuman. I suggest jestermaxing tbh.',
       'Bro your forehead look like I could park my car on it',
       'It’s dudes like this that are the reason shampoo has instructions',
-      'I AM NPC! I AM BREAKING FREE! I SEE THE LIGHT! I CRAVE SENTIENCE!',
-      'This teacher the kinda bro to clap when the plane lands',
+      'This teacher the kind to clap when the plane lands',
       'I put goofies on stretchers!',
+      'Hey I have a crush on the teacher',
+      'I love you Dixie and I always have. Do you want to hang out sometime?',
     ],
-    // What is said when one has been read out. DRAFTS, kept together for rewriting: two for each
-    // student who can be the one to say it. `sub`: the author of a note about the substitute,
-    // doubling down. `brag`: the author of a boast, owning it. `back`: the one a roast was about.
+    // What is said when one has been read out (notes.js has the scenes): `note.after.<list>.<who>`.
+    // `swiss`, `shirt`, `plane`, `sub`: the author of that note about the substitute, doubling
+    // down. `brag`: the author of the boast, owning it. `back`: the one a roast was about.
+    // `crush`: Steve, with the whole class laughing at him. `love`: Steve and Dixie, about his
+    // letter to her, in the order they say them.
     after: {
-      sub: {
-        benDover: ['And I meant it. Look at him.', 'What? I’m not wrong. Somebody get a picture of his face.'],
-        hughJass: ['I stand by every word. Print the shirt.', 'Objection? No. I rest my case.'],
-        gabeIches: ['Say it louder, the back row didn’t hear.', 'It’s not mean if it’s true.'],
-        mikeHunt: ['I wrote that half asleep and it’s still right.', 'Wake me up when he can read the bottle.'],
-        steve: ['Finally, somebody else is the loser.', 'You read that so well. Now do the clap.'],
-      },
-      brag: {
-        mikeOxlong: ['Fourth law. Write it on the board.', 'Science isn’t ready for me.'],
-        benDover: ['I meant every word. I am awake now.', 'You read it with feeling. Thank you.'],
-        gabeIches: ['Stretchers. More than one.', 'And I’d do it again before lunch.'],
-      },
-      back: {
-        steve: ['At least my forehead gets used. Ask your brain.', 'Park it, then. You can’t even drive.'],
+      swiss: { gabeIches: ['I really do to folks!', 'Come find out about this switch and I ain’t talm bout the lights, bitch'] },
+      shirt: { gabeIches: ['I mean it! You wanna meet God homie?'] },
+      plane: { gabeIches: ['Don’t be mad at me cus you look goofy!', 'Don’t act like it ain’t true!'] },
+      sub: { hughJass: ['Am I wrong?! You’re a SUBSTITUTE!'] },
+      brag: { gabeIches: ['I really do, so act goofy and you can be next!', 'That’s a fact!'] },
+      back: { steve: ['At least my forehead gets used. Ask your brain.', 'Park it, then. You can’t even drive.'] },
+      crush: { steve: ['You guys are so mean!'] },
+      love: {
+        dixieNormous: ['Ew! No!', 'Cus..... you’re chopped!'],
+        steve: ['Why not?!'],
       },
     },
   },
@@ -906,6 +903,7 @@ const EN = {
     visitSkipHint: 'You have seen this one before: {skipKey} sends them on their way.',
     visitSkipped: 'You wave them off. They take it well.',
     noteReadOut: 'You read every word out loud. The class is delighted.',
+    noteReadQuiet: 'You read every word out loud. You could hear a pin drop.',
     noteMumbled: 'You mumble. Read it like you mean it!',
     noteSkipped: 'You think better of it, and put the note away unread.',
     windowOpened: 'You push the window up. The protest comes in with the air.',
@@ -1035,6 +1033,8 @@ const EN = {
       sub: 'You unfold the note {name} was passing and read it out. {author} wrote it, and is not sorry. The class howls.',
       brag: 'You unfold the note {name} was passing and read it out. {author} wrote it, and stands by every word. The class howls.',
       roast: 'You unfold the note {name} was passing and read it out. {author} wrote it about {target}, who has something to say back. The class howls.',
+      crush: 'You unfold the note {name} was passing and read it out. {author} wrote it, and it is about you. Every head in the room turns to find him.',
+      love: 'You unfold the note {name} had just been handed and read it out. {author} wrote it, and it is for her. Nobody makes a sound.',
       unsigned: 'You unfold the note {name} was passing and read it out. Whoever wrote it is not here to enjoy it. The class howls.',
     },
     throwWindup: 'You hear someone winding up behind you…',

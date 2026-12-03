@@ -166,13 +166,16 @@ describe('which recording a line uses', () => {
 
   test('the count says how many of a student’s own lines are recorded', () => {
     const { own } = recordedCount('en', 'steve');
-    // (Dixie only passes notes, and has no question for the motivational speaker)
-    const total = recordedCount('en', 'dixieNormous').total;
+    // (Mike Hunt wrote none of the notes, and has no question for the motivational speaker)
+    const total = recordedCount('en', 'mikeHunt').total;
     assert.equal(total, 103);
-    assert.equal(recordedCount('en', 'moeLester').total, total + 4, 'his question for the motivational speaker, and the three things he says to Chief Sunfire');
-    assert.equal(recordedCount('en', 'hughJass').total, total + 3, 'his question, and what he says when his note about the substitute is read out');
-    assert.equal(recordedCount('en', 'benDover').total, total + 5, 'his question, and two notes of his: one about the substitute, and a boast');
-    assert.equal(recordedCount('en', 'steve').total, total + 6, 'his question, his note, his answer to the one about his forehead, and his word to the class pet');
+    assert.equal(recordedCount('en', 'mikeOxlong').total, total);
+    assert.equal(recordedCount('en', 'dixieNormous').total, total + 2, 'the two things she says to Steve about his letter');
+    assert.equal(recordedCount('en', 'benDover').total, total + 1, 'his question for the motivational speaker');
+    assert.equal(recordedCount('en', 'moeLester').total, total + 4, 'his question, and the three things he says to Chief Sunfire');
+    assert.equal(recordedCount('en', 'hughJass').total, total + 2, 'his question, and what he says when his note about the substitute is read out');
+    assert.equal(recordedCount('en', 'gabeIches').total, total + 8, 'his question, and what he says for each of his four notes: two things, but one for the T-shirt');
+    assert.equal(recordedCount('en', 'steve').total, total + 6, 'his question, his word to the class pet, his two answers about his forehead, and one line in each of his own two notes');
     assert.ok(own >= 1);
     assert.equal(clipKey('en', 'steve', 'talk.0'), 'en/steve/talk.0');
   });

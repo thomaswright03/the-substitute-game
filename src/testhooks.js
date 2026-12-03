@@ -26,7 +26,7 @@ import { aliensNow } from './aliens.js';
 import { alarmState } from './alarm.js';
 import { checklistNow, resetChecklist, setChecklist } from './checklist.js';
 import { computerNow, computerTest } from './computer/computer.js';
-import { asideNow } from './asides.js';
+import { asideNow, noteSceneNow } from './asides.js';
 import { calling, callsByVoice, micWatchNow } from './call.js';
 import { updatePrincipal } from './principal.js';
 import { breakdownNow } from './breakdown.js';
@@ -144,6 +144,7 @@ export function exposeTestHooks() {
     aliens: aliensNow,
     alarm: alarmState,
     aside: asideNow,
+    noteScene: noteSceneNow,
     breakdown: breakdownNow,
     crowd: crowdNow,
     // (a protester shot, without the shooting: which man, from 0)

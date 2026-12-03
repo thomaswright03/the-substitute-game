@@ -668,34 +668,33 @@ export default {
   note: {
     title: 'Le mot dit',
     texts: [
-      'Vu comment je bouge.... si Newton me connaissait il y aurait une quatrième loi du mouvement',
       'Ce remplaçant fait genre je vais pas le transformer en gruyère là tout de suite',
       'sur tout ce que j’aime, ce prof remplaçant je vais vraiment le mettre sur un T-shirt',
-      'le prof est grave sous-humain. Je suggère de faire le bouffon à fond, franchement.',
       'Frérot, ton front on dirait que je pourrais garer ma voiture dessus',
       'C’est à cause de mecs comme lui que le shampoing a un mode d’emploi',
-      'JE SUIS UN PNJ ! JE ME LIBÈRE ! JE VOIS LA LUMIÈRE ! JE VEUX UNE CONSCIENCE !',
-      'Ce prof c’est le genre de gars à applaudir quand l’avion atterrit',
+      'Ce prof c’est le genre à applaudir quand l’avion atterrit',
       'Moi, les guignols, je les mets sur des civières !',
+      'Hé, j’ai un crush sur le prof',
+      'Je t’aime Dixie, depuis toujours. Tu veux qu’on traîne ensemble un de ces jours ?',
     ],
-    // What is said when one has been read out. DRAFTS, kept together for rewriting: two for each
-    // student who can be the one to say it. `sub`: the author of a note about the substitute,
-    // doubling down. `brag`: the author of a boast, owning it. `back`: the one a roast was about.
+    // What is said when one has been read out (notes.js has the scenes): `note.after.<list>.<who>`.
+    // `swiss`, `shirt`, `plane`, `sub`: the author of that note about the substitute, doubling
+    // down. `brag`: the author of the boast, owning it. `back`: the one a roast was about.
+    // `crush`: Steve, with the whole class laughing at him. `love`: Steve and Dixie, about his
+    // letter to her, in the order they say them.
     after: {
-      sub: {
-        benDover: ['Et je le pensais. Regardez-le.', 'Quoi ? J’ai pas tort. Que quelqu’un prenne sa tête en photo.'],
-        hughJass: ['Je maintiens chaque mot. Imprimez le T-shirt.', 'Objection ? Non. Je n’ai rien à ajouter.'],
-        gabeIches: ['Plus fort, le fond de la classe n’a pas entendu.', 'C’est pas méchant si c’est vrai.'],
-        mikeHunt: ['J’ai écrit ça à moitié endormi et c’est toujours vrai.', 'Réveillez-moi quand il saura lire le flacon.'],
-        steve: ['Enfin, le perdant c’est quelqu’un d’autre.', 'Vous l’avez si bien lu. Maintenant, applaudissez.'],
+      swiss: {
+        gabeIches: ['Je le fais vraiment aux gens, moi !', 'Venez voir ce que c’est que cet interrupteur, et je parle pas de la lumière, connard'],
       },
-      brag: {
-        mikeOxlong: ['Quatrième loi. Écrivez-la au tableau.', 'La science n’est pas prête pour moi.'],
-        benDover: ['Je pensais chaque mot. Je suis éveillé, maintenant.', 'Vous l’avez lu avec émotion. Merci.'],
-        gabeIches: ['Des civières. Au pluriel.', 'Et je recommence avant midi.'],
-      },
-      back: {
-        steve: ['Mon front, au moins, il sert. Demande à ton cerveau.', 'Gare-toi, alors. Tu sais même pas conduire.'],
+      shirt: { gabeIches: ['Je rigole pas ! Vous voulez rencontrer Dieu, mon pote ?'] },
+      plane: { gabeIches: ['Vous fâchez pas contre moi parce que vous avez l’air d’un guignol !', 'Faites pas comme si c’était pas vrai !'] },
+      sub: { hughJass: ['J’ai tort ?! Vous êtes un REMPLAÇANT !'] },
+      brag: { gabeIches: ['Je le fais vraiment, alors faites le guignol et vous êtes le prochain !', 'C’est un fait !'] },
+      back: { steve: ['Mon front, au moins, il sert. Demande à ton cerveau.', 'Gare-toi, alors. Tu sais même pas conduire.'] },
+      crush: { steve: ['Vous êtes trop méchants !'] },
+      love: {
+        dixieNormous: ['Beurk ! Non !', 'Parce que..... t’es cheum !'],
+        steve: ['Mais pourquoi ?!'],
       },
     },
   },
@@ -865,6 +864,7 @@ export default {
     visitSkipHint: 'Vous avez déjà vu celle-ci : {skipKey} les renvoie d’où ils viennent.',
     visitSkipped: 'Vous leur faites signe que ça ira. Ils le prennent bien.',
     noteReadOut: 'Vous lisez chaque mot à voix haute. La classe est ravie.',
+    noteReadQuiet: 'Vous lisez tout à voix haute, mot pour mot. On entendrait une mouche voler.',
     noteMumbled: 'Vous marmonnez. Lisez-le avec conviction !',
     noteSkipped: 'Vous vous ravisez et rangez le mot sans le lire.',
     windowOpened: 'Vous remontez la fenêtre. La manifestation entre avec l’air.',
@@ -994,6 +994,8 @@ export default {
       sub: 'Vous dépliez le mot que faisait passer {name} et vous le lisez à voix haute. Il est de {author}, qui ne regrette rien. La classe hurle de rire.',
       brag: 'Vous dépliez le mot que faisait passer {name} et vous le lisez à voix haute. Il est de {author}, qui en assume chaque mot. La classe hurle de rire.',
       roast: 'Vous dépliez le mot que faisait passer {name} et vous le lisez à voix haute. {author} l’a écrit sur {target}, qui a de quoi répondre. La classe hurle de rire.',
+      crush: 'Vous dépliez le mot que faisait passer {name} et vous le lisez à voix haute. Il est de {author}, et il parle de vous. Toutes les têtes se tournent pour le trouver.',
+      love: 'Vous dépliez le mot qu’on venait de passer à {name} et vous le lisez à voix haute. Il est de {author}, et il est pour elle. Plus un bruit.',
       unsigned: 'Vous dépliez le mot que faisait passer {name} et vous le lisez à voix haute. Son auteur n’est pas là pour en profiter. La classe hurle de rire.',
     },
     throwWindup: 'Vous entendez quelqu’un prendre son élan dans votre dos…',

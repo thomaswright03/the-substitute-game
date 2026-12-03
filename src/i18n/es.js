@@ -668,34 +668,33 @@ export default {
   note: {
     title: 'La nota dice',
     texts: [
-      'Tal como me muevo.... si Newton me conociera habría una cuarta ley del movimiento',
       'Este suplente va como si no lo fuera a dejar como un queso gruyer ahora mismo',
       'por todo lo que quiero, que a este profe suplente lo pongo en una camiseta',
-      'el profe es bastante infrahumano, en plan. Yo sugiero hacer el bufón a tope, la verdad.',
       'Tío, en esa frente tuya podría aparcar el coche',
       'Por tíos como este el champú trae instrucciones',
-      '¡SOY UN PNJ! ¡ME ESTOY LIBERANDO! ¡VEO LA LUZ! ¡ANSÍO TENER CONCIENCIA!',
       'Este profe es de los que aplauden cuando aterriza el avión',
       '¡Yo a los payasos los mando en camilla!',
+      'Oye, estoy colado por el profe',
+      'Te quiero, Dixie, y siempre te he querido. ¿Quieres quedar algún día?',
     ],
-    // What is said when one has been read out. DRAFTS, kept together for rewriting: two for each
-    // student who can be the one to say it. `sub`: the author of a note about the substitute,
-    // doubling down. `brag`: the author of a boast, owning it. `back`: the one a roast was about.
+    // What is said when one has been read out (notes.js has the scenes): `note.after.<list>.<who>`.
+    // `swiss`, `shirt`, `plane`, `sub`: the author of that note about the substitute, doubling
+    // down. `brag`: the author of the boast, owning it. `back`: the one a roast was about.
+    // `crush`: Steve, with the whole class laughing at him. `love`: Steve and Dixie, about his
+    // letter to her, in the order they say them.
     after: {
-      sub: {
-        benDover: ['Y lo decía en serio. Miradlo.', '¿Qué? No me equivoco. Que alguien le haga una foto a la cara.'],
-        hughJass: ['Mantengo cada palabra. Imprimid la camiseta.', '¿Protesta? No. No tengo nada más que añadir.'],
-        gabeIches: ['Dilo más alto, que al fondo no se ha oído.', 'No es cruel si es verdad.'],
-        mikeHunt: ['Lo escribí medio dormido y sigue siendo verdad.', 'Despertadme cuando sepa leer el bote.'],
-        steve: ['Por fin el pringado es otro.', 'Qué bien lo has leído. Ahora aplaude.'],
+      swiss: {
+        gabeIches: ['¡Que yo a la gente se lo hago de verdad!', 'Ven a enterarte de qué va este interruptor, y no hablo del de la luz, cabrón'],
       },
-      brag: {
-        mikeOxlong: ['Cuarta ley. Apúntala en la pizarra.', 'La ciencia no está preparada para mí.'],
-        benDover: ['Iba en serio, palabra por palabra. Ya he despertado.', 'Lo has leído con sentimiento. Gracias.'],
-        gabeIches: ['Camillas. Más de una.', 'Y lo repetiría antes de comer.'],
-      },
-      back: {
-        steve: ['Mi frente por lo menos se usa. Pregúntale a tu cerebro.', 'Pues aparca. Si no sabes ni conducir.'],
+      shirt: { gabeIches: ['¡Va en serio! ¿Quieres conocer a Dios, colega?'] },
+      plane: { gabeIches: ['¡No te enfades conmigo porque tengas pinta de payaso!', '¡No hagas como si no fuera verdad!'] },
+      sub: { hughJass: ['¡¿Me equivoco?! ¡Eres un SUPLENTE!'] },
+      brag: { gabeIches: ['Lo hago de verdad, así que haz el payaso y serás el siguiente.', '¡Es un hecho!'] },
+      back: { steve: ['Mi frente por lo menos se usa. Pregúntale a tu cerebro.', 'Pues aparca. Si no sabes ni conducir.'] },
+      crush: { steve: ['¡Qué malos sois!'] },
+      love: {
+        dixieNormous: ['¡Puaj! ¡No!', 'Porque..... ¡eres un cardo!'],
+        steve: ['¡¿Por qué no?!'],
       },
     },
   },
@@ -865,6 +864,7 @@ export default {
     visitSkipHint: 'Esta ya la has visto: {skipKey} los manda por donde han venido.',
     visitSkipped: 'Les dices que ya está bien. Se lo toman bien.',
     noteReadOut: 'Lees cada palabra en voz alta. La clase está encantada.',
+    noteReadQuiet: 'Lo lees todo en voz alta, palabra por palabra. No se oye ni una mosca.',
     noteMumbled: 'Farfullas. ¡Léela con ganas!',
     noteSkipped: 'Te lo piensas mejor y guardas la nota sin leerla.',
     windowOpened: 'Subes la ventana. La protesta entra con el aire.',
@@ -994,6 +994,8 @@ export default {
       sub: 'Abres la nota que estaba pasando {name} y la lees en voz alta. Es de {author}, que no lo siente nada. La clase se parte de risa.',
       brag: 'Abres la nota que estaba pasando {name} y la lees en voz alta. Es de {author}, que mantiene cada palabra. La clase se parte de risa.',
       roast: 'Abres la nota que estaba pasando {name} y la lees en voz alta. La escribió {author} sobre {target}, que tiene algo que contestar. La clase se parte de risa.',
+      crush: 'Abres la nota que estaba pasando {name} y la lees en voz alta. Es de {author}, y habla de ti. Todas las cabezas se giran a buscarlo.',
+      love: 'Abres la nota que acababan de pasarle a {name} y la lees en voz alta. Es de {author}, y es para ella. No se oye ni una mosca.',
       unsigned: 'Abres la nota que estaba pasando {name} y la lees en voz alta. Quien la escribió no está aquí para disfrutarlo. La clase se parte de risa.',
     },
     throwWindup: 'Oyes que alguien toma impulso a tu espalda…',

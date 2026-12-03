@@ -1,25 +1,33 @@
 // The moment in a lesson when the teacher has to say something out loud that isn't a name: a
 // confiscated note, read to the class word for word, in the teacher's own voice.
 // A card on screen shows the note. With a microphone the teacher reads it out themselves
-// (call.js); without one, the game's voice reads it for them.
+// (call.js); without one, the game's voice reads it for them. Then comes what the note sets off
+// in the room: a line from whoever wrote it, or a short scene (notes.js says which).
 import { ROOM, STUDENTS } from './data.js';
+import * as R from './rules.js';
 import { S } from './session.js';
 import { el, setText } from './dom.js';
 import { currentLanguage, lookup, t } from './strings.js';
 import { pushLog } from './log.js';
 import { play } from './audio.js';
-import { speak } from './voice.js';
+import { speak, speaking } from './voice.js';
 import { TEACHER_VOICE } from './clips.js';
 import { callsByVoice, onCallKey, onPhrase } from './call.js';
 import { shareSaid } from './hearing.js';
 import { studentSays } from './shout.js';
-import { NOTES, answers } from './notes.js';
+import { NOTES, castOf } from './notes.js';
 import { afterNoteSlot } from './clips.js';
+import { LINE_PATIENCE, askSeconds } from './lecture.js';
+import { flashPose } from './world.js';
 import { keyLabelsVersion } from './keys.js';
 import { emit } from './bus.js';
 
 const WAIT = 14; // seconds of play the card waits for the teacher
 const READ_ENOUGH = 0.7; // the share of a note's words that counts as having read it
+// What a note sets off, in seconds: the longest the room waits for the teacher's own voice to
+// finish the reading; the least a line is given; the breath between one line and the next; and
+// how long after the last of a scene the class stays quiet.
+const SCENE = { reading: 6, least: 0.6, breath: 0.3, hush: 0.5 };
 
 /**
  * @typedef {object} Aside
@@ -80,30 +88,116 @@ function settle(a, linger) {
 // the middle of the desks: where the class as a whole is heard from
 const DESKS = { x: 0, z: (ROOM.rowsZ[0] + ROOM.rowsZ[ROOM.rowsZ.length - 1]) / 2 };
 
-// The class laughing, from where they sit.
-function laughter() {
-  if (!STUDENTS.some((s) => !S.game.students[s.id].removed)) return;
-  play('laughClass', { from: DESKS });
+/** Whether a student is still in the room. @param {string} id */
+function here(id) {
+  const st = S.game.students[id];
+  return !!st && !st.removed;
+}
+
+/**
+ * The class laughing, from where they sit: `sound` is which laugh, and `seconds` how much of it
+ * (the whole of it, if it is no longer than that).
+ * @param {'laughClass' | 'laughBig'} [sound]
+ * @param {number} [seconds]
+ */
+function laughter(sound = 'laughClass', seconds = 0) {
+  if (!STUDENTS.some((s) => here(s.id))) return;
+  play(sound, { from: DESKS, ...(seconds > 0 ? { dur: seconds, fadeOut: Math.min(0.8, seconds / 3) } : {}) });
+}
+
+/* ---------------- what the note sets off ---------------- */
+
+/**
+ * A note's scene, as it is played (notes.js has what is in it): one thing at a time, and a line
+ * is said to its end before the next thing begins.
+ * @typedef {object} Scene
+ * @property {number} index which note
+ * @property {import('./notes.js').Beat[]} beats
+ * @property {number} beat which of them is going on (-1: it has not begun)
+ * @property {number} at game time it was last looked at
+ * @property {number} t seconds into the beat that is going on
+ * @property {number} end when that one is over, in seconds of its own
+ * @property {string | null} talker who is saying it, while their voice is still to be waited for
+ */
+/** @type {Scene | null} */
+let scene = null;
+
+// The note has been read out, and now the room has its say: the author of one about the
+// substitute doubles down, the author of a boast owns it, the one a roast was about fires back,
+// and Steve's two are scenes of their own (notes.js). With anybody the scene needs no longer in
+// the room, nothing is said.
+/** @param {Aside} a @returns {boolean} whether there is a scene */
+function afterNote(a) {
+  const note = NOTES[a.index];
+  if (!note || !castOf(note).every(here)) return false;
+  scene = { index: a.index, beats: note.scene, beat: -1, at: S.game.elapsed, t: 0, end: 0, talker: null };
+  playScene();
+  return true;
+}
+
+/** Whether a note's scene has laughter of its own in it. @param {number} index */
+function laughsItself(index) {
+  const note = NOTES[index];
+  return !!note && note.scene.some((beat) => 'laugh' in beat) && castOf(note).every(here);
+}
+
+/** The next thing in the scene begins. @param {Scene} sc @param {import('./notes.js').Beat} beat */
+function beginBeat(sc, beat) {
+  sc.t = 0;
+  sc.end = 0;
+  sc.talker = null;
+  if ('wait' in beat) {
+    sc.end = beat.wait;
+    return;
+  }
+  if ('laugh' in beat) {
+    laughter(beat.laugh, beat.laugh === 'laughBig' ? beat.seconds + 0.6 : 0);
+    // (every head in the room turns to whoever it is, wherever they are, for as long as the laugh)
+    const at = beat.at;
+    if (at) for (const s of STUDENTS) if (s.id !== at && here(s.id) && !R.entranced(S.game, s.id)) flashPose(s.id, 'gawk', beat.seconds + 0.6, { toward: at, laugh: true });
+    sc.end = beat.seconds;
+    return;
+  }
+  const key = 'note.after.' + beat.list + '.' + beat.say;
+  const lines = list(key);
+  if (!lines.length) return;
+  const line = beat.line !== undefined ? Math.min(lines.length - 1, beat.line) : Math.min(lines.length - 1, Math.floor(Math.random() * lines.length));
+  // (in a scene of several things a line is not to be talked over; a lone answer is as it always was)
+  studentSays(beat.say, key, line, { priority: sc.beats.length > 1 ? 3 : 2, yell: true, slot: afterNoteSlot(beat.list, line) });
+  sc.end = askSeconds(lines[line]);
+  // (if they are saying it aloud, it is their voice that says when it is over)
+  sc.talker = speaking(beat.say) ? beat.say : null;
+  if (beat.to) flashPose(beat.say, 'gawk', sc.end + 0.8, { toward: beat.to });
+}
+
+// The scene moves on: every frame.
+function playScene() {
+  const sc = scene, game = S.game;
+  if (!sc) return;
+  const dt = Math.max(0, game.elapsed - sc.at);
+  sc.at = game.elapsed;
+  sc.t += dt;
+  // while a scene of several things lasts, nobody else makes a sound
+  if (sc.beats.length > 1) R.hush(game, SCENE.hush);
+  if (sc.talker) {
+    // (their voice takes as long as it takes: it is waited for, though not for ever)
+    if (speaking(sc.talker) && sc.t < sc.end + LINE_PATIENCE) return;
+    sc.end = Math.max(SCENE.least, sc.t + SCENE.breath);
+    sc.talker = null;
+  }
+  while (sc.beat < 0 || sc.t >= sc.end) {
+    sc.beat++;
+    const beat = sc.beats[sc.beat];
+    // (somebody it needs has been taken out of the room meanwhile: it stops where it is)
+    if (!beat || !castOf(/** @type {import('./notes.js').Note} */ (NOTES[sc.index])).every(here)) {
+      scene = null;
+      return;
+    }
+    beginBeat(sc, beat);
+  }
 }
 
 /* ---------------- the note ---------------- */
-
-// The note has been read out, and whoever it concerns has something to say: the author of one
-// about the substitute doubles down, the author of a boast owns it, and the one a roast was about
-// fires back (notes.js says which, and the lines are `note.after` in the string tables). Nobody
-// is embarrassed. One who is no longer in the room says nothing.
-/** @param {Aside} a */
-function afterNote(a) {
-  const note = NOTES[a.index];
-  if (!note) return;
-  const who = answers(note), st = S.game.students[who.id];
-  if (!st || st.removed) return;
-  const key = 'note.after.' + who.list + '.' + who.id;
-  const count = list(key).length;
-  if (!count) return;
-  const line = Math.min(count - 1, Math.floor(Math.random() * count));
-  studentSays(who.id, key, line, { priority: 2, yell: true, slot: afterNoteSlot(who.list, line) });
-}
 
 /**
  * A note somebody was caught passing goes up for everyone to see. With a microphone the teacher
@@ -130,11 +224,18 @@ function readByTheGame(a, text) {
   settle(a, 8);
 }
 
+/** Whether a note's scene opens on a silence. @param {number} index */
+function opensQuiet(index) {
+  const note = NOTES[index];
+  return !!note && 'wait' in note.scene[0] && castOf(note).every(here);
+}
+
 /** The teacher read it out themselves. @param {Aside} a */
 function readByTheTeacher(a) {
-  pushLog(t('log.noteReadOut'));
+  pushLog(t(opensQuiet(a.index) ? 'log.noteReadQuiet' : 'log.noteReadOut'));
+  // (the class laughs, unless the note's own scene says when they do)
+  if (!laughsItself(a.index)) laughter();
   afterNote(a);
-  laughter();
   settle(a, 4);
 }
 
@@ -193,15 +294,18 @@ export function asideWaiting() {
 export function updateAsides() {
   const game = S.game;
   if (!S.running || game.phase === 'over') {
+    scene = null;
     if (aside) {
       aside = null;
       draw();
     }
     return;
   }
+  playScene();
   const a = aside;
   if (a) {
-    if (a.reactAt !== null && game.elapsed >= a.reactAt) {
+    // (read by the game: what follows waits for the teacher's voice to get to the end of it)
+    if (a.reactAt !== null && game.elapsed >= a.reactAt && !(speaking(TEACHER_VOICE) && game.elapsed < a.reactAt + SCENE.reading)) {
       a.reactAt = null;
       afterNote(a);
     }
@@ -217,6 +321,7 @@ export function updateAsides() {
 /** A new period. */
 export function clearAsides() {
   aside = null;
+  scene = null;
   draw();
 }
 
@@ -229,6 +334,11 @@ export function refreshAside() {
 /** What is on the card (for the tests). */
 export function asideNow() {
   return aside && { id: aside.id, index: aside.index, settled: aside.settled, text: cardText(aside), note: NOTES[aside.index] || null };
+}
+
+/** What a note that has been read out has set off, and how far it has got (for the tests). */
+export function noteSceneNow() {
+  return scene && { index: scene.index, beat: scene.beat, beats: scene.beats.length };
 }
 
 export function setupAsides() {
