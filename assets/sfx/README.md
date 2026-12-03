@@ -59,7 +59,8 @@ faster or slower for whose voice it is) and `lava` (what is under the floor: a l
 as long as the floor is open and louder the nearer the teacher stands; the game fades its end
 into its beginning). Triple T: `heartbeat` is ONE beat (half a second), played beat by beat at
 whatever rate the scene wants, and `doorBlast` is the door coming off (about two seconds).
-`boo` is the class booing Steve, under `laughBig`.
+`boo` is the class booing Steve, under `laughBig`. (`sizzle.mp3` is still in the folder and is
+no longer played: the lava is heard for as long as the floor is open, and nothing hisses over it.)
 
 The buffet's revenge: `fart` (under a second each; list several and one is picked each time, so a
 run of them is not one sound over and over).

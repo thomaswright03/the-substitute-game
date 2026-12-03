@@ -210,7 +210,9 @@ test('in the corridor: the bat, a long quiet, one frightened voice, four seconds
   expect(at.door - at.said).toBeLessThanOrEqual(7.6);
   // (blown off its hinges: the explosion, and the sting, on the moment it goes)
   expect(at.doorBlast).toBe(at.door);
-  expect(at.stinger).toBe(at.door);
+  // (one sound for the door, not three: no synthesized crash under it, and no sting)
+  expect(at.crash).toBe(undefined);
+  expect(at.stinger).toBe(undefined);
   expect(beats.filter((t) => t < at.said).length).toBeGreaterThan(8);
   expect(beats.filter((t) => t > at.door - 3.9 && t < at.door)).toEqual([]);
   expect(Math.max(...beats.filter((t) => t < at.door))).toBeLessThan(at.door - 3.9);
@@ -472,7 +474,8 @@ test('saying the words brings Triple T through the door, and nobody is left stan
     for (let i = 0; i < 70 && s.tripleT().act === 'knock'; i++) await s.advance(250);
   });
   // (the door is blown off its hinges; and the heartbeat is turned up)
-  expect(await hooks(page, (s) => s.audio.cues())).toEqual(expect.arrayContaining(['batDrag', 'doorBlast', 'stinger']));
+  expect(await hooks(page, (s) => s.audio.cues())).toEqual(expect.arrayContaining(['batDrag', 'doorBlast']));
+  expect(await hooks(page, (s) => s.audio.cues().filter((cue) => cue === 'crash' || cue === 'stinger'))).toEqual([]);
   expect(await hooks(page, (s) => s.audio.level('heartbeat'))).toBe(1.6);
   // the teacher can still look about (and run), though there is nowhere to go
   const yaw = await hooks(page, (s) => s.player.yaw);
@@ -526,7 +529,8 @@ test('saying the words brings Triple T through the door, and nobody is left stan
   expect(await hooks(page, (s) => s.audio.level('breathing'))).toBe(0.5);
   // and then he is right there, the bat lands, and the floor comes up
   await playToTheEnd(page);
-  expect(await hooks(page, (s) => s.audio.cues().slice(-3))).toEqual(['stinger', 'batHit', 'hit']);
+  // (the sting as his eyes come back, and the bat: the recording is the blow, with nothing synthesized under it)
+  expect(await hooks(page, (s) => s.audio.cues().slice(-2))).toEqual(['stinger', 'batHit']);
   expect(await hooks(page, (s) => s.camera.position.y)).toBeLessThan(0.6);
   await expect(page.locator('#endTitle')).toHaveText('Triple T Was in the House');
   await expect(page.locator('#endText')).toHaveText('The door never stood a chance, and neither did anyone else. Another classroom falls to Tung, tung, tung Sahur.');

@@ -440,8 +440,9 @@ export function updatePrincipal(dt) {
     if (there) {
       setWalking(p, false);
       face(p, MID.x, MID.z);
+      // (his magic, and then what is under the floor: the lava is heard from the moment it gives.
+      // The rumble that used to go with the spell is gone)
       play('spell', { from: pitAt });
-      play('rumble', { from: pitAt });
       next('open');
     }
   } else if (seq.phase === 'open') {
@@ -480,7 +481,7 @@ export function updatePrincipal(dt) {
     kick(g, seq.clock);
     if (k >= 1) {
       g.visible = false;
-      play('sizzle', { from: pitAt });
+      // (under, with the lava still bubbling over them: no hiss on top of it. Then the floor is shut)
       play('spell', { from: pitAt, delay: 0.5 });
       next('close');
     }

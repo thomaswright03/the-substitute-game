@@ -368,6 +368,15 @@ a content hash for every file, and `404.html`. Every URL in the game is relative
 under the `/the-substitute-game/` sub-path. To try the published build locally, run
 `npm run preview` and open <http://localhost:8080/the-substitute-game/>.
 
+**A new build on a returning player's machine.** The service worker answers for every file it
+knows by name out of its own cache, and until a new build's worker has taken over, the old one
+is in charge: so the first visit after a deploy used to be the build before it (old scripts,
+old sounds) under a new page. The new worker now has every open page loaded again the moment it
+replaces an older one. A page of a build that knows about this says it will see to it itself
+(`src/offline.js`): at once on the start menu, and otherwise when the period in play is over; a
+page that says nothing is simply reloaded. `test/unit/sw.test.js` plays a deploy through with a
+made-up cache and network.
+
 **The 404 page.** GitHub Pages answers an address that isn't part of the site with the site's
 `404.html`, from any depth, so that page can't use relative links. `scripts/404.html` is a
 self-contained page in the game's chalkboard-and-glass look, in English, Spanish and French, and the
