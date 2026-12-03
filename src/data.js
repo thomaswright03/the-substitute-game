@@ -55,7 +55,7 @@ export const STUDENTS = [
     type: 'argue', rate: 4.6, fail: 'LEAVE', row: 1, col: 0, friend: null, loud: true,
   },
   {
-    id: 'mikeHunt', name: 'Mike Hunt', pronoun: 'he',
+    id: 'mikeHunt', name: 'Mike Hunt', pronoun: 'she',
     type: 'sleep', rate: 2.6, fail: 'LEAVE', row: 1, col: 1, friend: null,
   },
   {

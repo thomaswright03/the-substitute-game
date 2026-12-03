@@ -125,7 +125,7 @@ export function paceLine(clock, dt, end, speaking) {
  * scene it is (his lines are recorded in his voice, clips.js), and the others stand in for him
  * when he is not in his seat to play it.
  */
-export const SONS = ['moeLester', 'hughJass', 'benDover', 'mikeHunt', 'gabeIches', 'steve'];
+export const SONS = ['moeLester', 'hughJass', 'benDover', 'gabeIches', 'steve'];
 
 /**
  * Who puts a hand up in the middle of the land acknowledgement: the boy whose scene it is, or
