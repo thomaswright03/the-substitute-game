@@ -175,12 +175,16 @@ test('calling the principal marches the student out', async ({ page }) => {
   expect(await hooks(page, (s) => s.runCutscene())).toBe(true);
   // (shut again: no more of it)
   expect(await hooks(page, (s) => s.loop('lava'))).toBe(null);
-  // one sound for each thing: his magic twice (open, and shut), one scream, and none of the
-  // rumble or the hiss that used to go with them
+  // one sound for each thing: his magic twice (open, and shut), one scream on the way down, one
+  // sizzle as the student goes into the lava (after the scream, before the floor is shut), and
+  // none of the synthesized rumble that used to go with the spell
   const heard = await hooks(page, (s) => s.audio.cues());
   expect(heard.filter((cue) => cue === 'spell')).toHaveLength(2);
   expect(heard.filter((cue) => cue === 'pitScream')).toHaveLength(1);
-  expect(heard.filter((cue) => cue === 'rumble' || cue === 'sizzle')).toEqual([]);
+  expect(heard.filter((cue) => cue === 'sizzle')).toHaveLength(1);
+  expect(heard.filter((cue) => cue === 'rumble')).toEqual([]);
+  expect(heard.indexOf('sizzle')).toBeGreaterThan(heard.indexOf('pitScream'));
+  expect(heard.indexOf('sizzle')).toBeLessThan(heard.lastIndexOf('spell'));
   // ...and no made-up yelp as he picks the student up: nothing is played for the grab or the carry
   expect(heard.filter((cue) => ['yelp', 'grunt', 'sigh', 'gasp', 'groan'].includes(cue))).toEqual([]);
   expect(heard.indexOf('knock')).toBeLessThan(heard.indexOf('spell'));

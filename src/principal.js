@@ -31,7 +31,8 @@ const SECONDS = { grab: 0.45, hoist: 0.7, open: 2.6, toss: 0.95, sink: 0.8, clos
 const OFF_THE_TRAP = 1.4; // metres from the pit's middle nobody may stand within, once he is on his way to it
 const TOO_CLOSE = 2.6; // ...and within this of it, while it is open, the teacher is rooted to the spot
 const LAVA = 'lava'; // what is under the floor, heard for as long as the floor is open (a recording that goes round)
-const LAVA_LEVEL = 1; // ...this loud right beside it, with the floor fully open
+const LAVA_LEVEL = 1; // ...this loud right beside it, once the floor has begun to give
+const SIZZLE_AT = 0.8; // how far into their sinking the student reaches the lava (of 1): where the sizzle comes
 const GLANCE = 1.2; // seconds of his visit the teacher's eyes are turned to him
 const TURN = 3.2; // how fast the teacher's eyes are turned to follow him, per second
 
@@ -477,12 +478,17 @@ export function updatePrincipal(dt) {
     // down the shaft, and under
     const k = Math.min(1, seq.t / SECONDS.sink);
     showPit(1, seq.clock);
+    // (into the lava: it sizzles as they go in. The scream is over by now)
+    if (k >= SIZZLE_AT && !seq.sizzled) {
+      seq.sizzled = true;
+      play('sizzle', { from: pitAt });
+    }
     g.position.y = 0.2 - k * k * (PIT.depth + 0.9);
     g.rotateX(dt * 6);
     kick(g, seq.clock);
     if (k >= 1) {
       g.visible = false;
-      // (under, with the lava still bubbling over them: no hiss on top of it. Then the floor is shut)
+      // (under, and still sizzling, with the lava bubbling over them. Then the floor is shut)
       play('spell', { from: pitAt, delay: 0.5 });
       next('close');
     }

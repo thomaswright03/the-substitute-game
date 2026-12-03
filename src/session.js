@@ -29,6 +29,7 @@ import { createGame } from './rules.js';
  * @property {number} startZ
  * @property {{x: number, z: number}[]} path the points he has still to walk to
  * @property {{x: number, y: number, z: number}} from where the student was when they were last picked up or let go
+ * @property {boolean} [sizzled] they have reached the lava, and it has been heard
  */
 
 /** @typedef {{mesh: import('three').Object3D, from: import('three').Vector3}} Projectile */
