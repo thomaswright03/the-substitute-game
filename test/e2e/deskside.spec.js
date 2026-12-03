@@ -73,7 +73,8 @@ test('the teacher sits down and calls a student up by name; they stand at the de
   await page.keyboard.down('w');
   await expect.poll(() => hooks(page, (s) => s.desk().seated)).toBe(false);
   await page.keyboard.up('w');
-  expect(await hooks(page, (s) => s.camera.position.y)).toBeGreaterThan(1.3);
+  // (the view rises out of the chair over the frames that follow)
+  await expect.poll(() => hooks(page, (s) => s.camera.position.y)).toBeGreaterThan(1.3);
   expect(sent).toEqual([]);
 });
 

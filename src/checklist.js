@@ -143,15 +143,20 @@ let firstLook = false; // the paper came up by itself, at the first bell, and ha
 function mark(line) {
   const span = document.createElement('span');
   span.className = 'checkMark';
-  span.setAttribute('aria-hidden', 'true');
   if (line.kind === 'task') {
+    // (said, for whoever cannot see the tick)
+    span.setAttribute('role', 'img');
+    span.setAttribute('aria-label', t(line.done ? 'checklist.done' : 'checklist.toDo'));
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     path.setAttribute('d', 'M4 12.5l5.5 6L21 3.5');
     svg.append(path);
     span.append(svg);
-  } else span.textContent = line.kind === 'warning' ? '!' : '•';
+  } else {
+    span.setAttribute('aria-hidden', 'true');
+    span.textContent = line.kind === 'warning' ? '!' : '•';
+  }
   return span;
 }
 
@@ -182,13 +187,6 @@ function render(lines = linesNow()) {
     text.className = 'checkText';
     text.textContent = line.text;
     li.append(mark(line), text);
-    if (line.kind === 'task') {
-      // (said, for whoever cannot see the tick)
-      const state = document.createElement('span');
-      state.className = 'srOnly';
-      state.textContent = ' ' + t(line.done ? 'checklist.done' : 'checklist.toDo');
-      li.append(state);
-    }
     if (line.options && line.options.length) {
       const options = document.createElement('ul');
       for (const option of line.options) {

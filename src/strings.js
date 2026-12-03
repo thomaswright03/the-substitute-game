@@ -583,8 +583,8 @@ const EN = {
     name: 'Checklist',
     putAway: '{checklistKey} puts it away, and brings it back whenever you want it. The class won’t wait while you read.',
     putAwayTouch: 'Tap the paper to put it away. The Checklist button brings it back. The class won’t wait while you read.',
-    done: '(done)',
-    toDo: '(still to do)',
+    done: 'done',
+    toDo: 'still to do',
   },
   alarm: {
     kicker: 'Emergency Use Only',

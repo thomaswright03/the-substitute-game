@@ -149,7 +149,8 @@ test('a job is ticked and crossed out the moment it is done, and a warning never
   await play(page, 0.5);
   await expect(line(page, 'roll')).toHaveClass(/\bdone\b/);
   expect(await struck('roll')).toBe('line-through');
-  await expect(line(page, 'roll')).toContainText('(done)');
+  await expect(line(page, 'roll').locator('.checkMark')).toHaveAttribute('aria-label', 'done');
+  await expect(line(page, 'solo').locator('.checkMark')).toHaveAttribute('aria-label', 'still to do');
   await expect(page.locator('#log')).toContainText('Checked off your list: Take attendance');
   expect((await list(page))[0]).toBe('[x] Take attendance');
   // nothing else is

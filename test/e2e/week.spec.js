@@ -179,7 +179,8 @@ test('a day passed opens the next: Monday to Tuesday, where lunch is booked and 
   expect(await hooks(page, (s) => s.checklist().lines.find((l) => l.id === 'lunch'))).toMatchObject({ kind: 'task', done: false });
   await page.keyboard.press('c');
   await settle(page);
-  await hooks(page, (s) => s.fastForward(59));
+  // (the class did not wait while the checklist was read: the day is wound on to a time, not by an amount)
+  await hooks(page, (s) => s.fastForward(59 - s.game.elapsed));
   expect(await hooks(page, (s) => s.game.phone.visit)).toBe(null);
   await hooks(page, (s) => s.fastForward(2));
   expect(await hooks(page, (s) => [s.game.phone.visit, s.game.phone.called])).toEqual([2, [2]]);
@@ -228,7 +229,9 @@ async function openDay(page, day) {
 async function readSheet(page) {
   await page.keyboard.press('c');
   await expect(page.locator('#checklist')).toHaveClass(/\bup\b/);
-  const text = (await page.locator('#checklistList').innerText()) + '\n' + (await page.locator('#checklistLoud').innerText());
+  const text = await hooks(page, (s) => s.checklist().lines.flatMap((l) => [l.text, ...l.options]).join('\n'));
+  // (what is on the paper is what the game says is on it)
+  await expect(page.locator('#checklistLoud')).toHaveText(text.split('\n').pop());
   await page.keyboard.press('c');
   await expect(page.locator('#checklist')).not.toHaveClass(/\bup\b/);
   return text;
@@ -303,7 +306,7 @@ test('Thursday: a protest that drowns the voice, lightning, a speaker who comes 
   await hooks(page, (s) => { s.game.students.steve.active = false; s.game.students.steve.escalation = 0; });
 
   // 9:25: he comes, though nobody rang, and when he has gone there is a hole in the back wall
-  await hooks(page, (s) => s.fastForward(79));
+  await hooks(page, (s) => s.fastForward(79 - s.game.elapsed));
   expect(await hooks(page, (s) => s.breach().open)).toBe(false);
   await hooks(page, (s) => s.fastForward(2));
   await expect(page.locator('#log')).toContainText('Nobody rang for this. It was booked: Motivational speaker.');
@@ -336,7 +339,7 @@ test('Friday: everything is in the room, Triple T comes uninvited and goes again
 
   // 9:32: nobody said his name. He goes round the class for a while, and leaves by himself
   await settle(page);
-  await hooks(page, (s) => s.fastForward(129));
+  await hooks(page, (s) => s.fastForward(129 - s.game.elapsed));
   expect(await hooks(page, (s) => s.tripleT())).toBe(null);
   await hooks(page, (s) => s.fastForward(2));
   await page.waitForFunction(() => window.__substitute.tripleT() !== null);

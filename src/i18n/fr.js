@@ -555,8 +555,8 @@ export default {
     name: 'Liste',
     putAway: '{checklistKey} la range, et la ressort quand vous voulez. La classe n’attend pas pendant que vous lisez.',
     putAwayTouch: 'Touchez la feuille pour la ranger. Le bouton Liste la ressort. La classe n’attend pas pendant que vous lisez.',
-    done: '(fait)',
-    toDo: '(à faire)',
+    done: 'fait',
+    toDo: 'à faire',
   },
   alarm: {
     kicker: 'En cas d’urgence seulement',

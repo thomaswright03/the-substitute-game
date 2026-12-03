@@ -555,8 +555,8 @@ export default {
     name: 'Lista',
     putAway: '{checklistKey} la guarda, y la vuelve a sacar cuando quieras. La clase no espera mientras lees.',
     putAwayTouch: 'Toca el papel para guardarlo. El botón Lista lo vuelve a sacar. La clase no espera mientras lees.',
-    done: '(hecho)',
-    toDo: '(pendiente)',
+    done: 'hecho',
+    toDo: 'pendiente',
   },
   alarm: {
     kicker: 'Solo para emergencias',
