@@ -780,8 +780,17 @@ export function shove(id, dx, dz) {
 }
 
 // Students on their feet don't stand in the same spot: any two that have run into each other
-// step apart, and each a little to their own side as well, so that two who meet head on go
-// round each other and on their way (and don't stand there pushing).
+// are stepped apart. Who makes the room is settled, so that it is always made:
+//  - one who is going somewhere keeps their line, and one who is standing about makes all the
+//    room for them, stepping to the side as well (so that they are walked past, and not pushed
+//    along in front);
+//  - of two who are both going somewhere, the one who has been up the longer keeps their line and
+//    the other makes all the room, stepping round them;
+//  - two standing about make room for each other, half each.
+// (It used to be half each whoever they were. Two walking to the same spot, or to two spots less
+// than a body apart, then pushed each other back exactly as far as each had just stepped forward,
+// and the step to the side turned that into a circle: round and round each other they went, at a
+// run, and neither ever got there. Sent to four places at a buffet, most of a class did it.)
 export function keepApart() {
   const up = [...roaming.values()].filter(solid);
   for (let i = 0; i < up.length; i++) {
@@ -792,11 +801,15 @@ export function keepApart() {
       if (d >= BODY) continue;
       // (standing on the very same spot: one goes one way and one the other)
       if (d < 1e-4) { dx = 1; dz = 0; } else { dx /= d; dz /= d; }
-      const half = (BODY - d) / 2;
-      // (only somebody who is going somewhere steps round: two standing still just make room)
-      const round = a.path.length || b.path.length ? half * SIDESTEP : 0;
-      shift(a, -dx * half - dz * round, -dz * half + dx * round);
-      shift(b, dx * half + dz * round, dz * half - dx * round);
+      const room = BODY - d;
+      const aGoes = a.path.length > 0, bGoes = b.path.length > 0;
+      if (!aGoes && !bGoes) {
+        shift(a, -dx * room / 2, -dz * room / 2);
+        shift(b, dx * room / 2, dz * room / 2);
+      } else if (aGoes) {
+        // (`a` keeps their line: they are going somewhere and `b` is not, or both are and `a` was up first)
+        shift(b, dx * room + dz * room * SIDESTEP, dz * room - dx * room * SIDESTEP);
+      } else shift(a, -dx * room - dz * room * SIDESTEP, -dz * room + dx * room * SIDESTEP);
     }
   }
 }

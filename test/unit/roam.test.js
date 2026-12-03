@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { PORTALS, atBuffet, beginExit, doorPushed, getaways, inTimeout, isDashing, isLeaving, isRoaming, keepApart, onTheirFeet, reachedDesk, reachedStage, resetRoam, shove, stepRoam, wayBetween } from '../../src/roam.js';
+import { PORTALS, atBuffet, beginExit, doorPushed, getaways, inTimeout, isDashing, isLeaving, isRoaming, keepApart, onTheirFeet, reachedDesk, reachedStage, resetRoam, setOpenWays, shove, stepRoam, wayBetween } from '../../src/roam.js';
 import { callOff, charging, newHunt, stepHunt } from '../../src/hunt.js';
 import { BUFFET, DESK_SPOT, ROOM, STAGE, TEACHER_DESK, TIMEOUT } from '../../src/data.js';
 import { DECOR_COLLIDERS } from '../../src/decor.js';
@@ -208,7 +208,9 @@ describe('students on their feet are solid', () => {
       stepRoam('down', 'seat', bottom, 1 / 30, 0, rnd);
       keepApart();
       const [p, q] = onTheirFeet();
-      if (!p || !q) break;
+      if (!p) break;
+      // (the one who kept their line sits down first; the one who stepped round them a moment later)
+      if (!q) continue;
       const apart = Math.hypot(p.x - q.x, p.z - q.z);
       closest = Math.min(closest, apart);
       if (apart < 0.62) stuck += 1 / 30;
@@ -217,6 +219,102 @@ describe('students on their feet are solid', () => {
     assert.ok(closest > 0.55, 'never inside each other');
     assert.ok(stuck < 1.5, `not left pushing at each other (${stuck.toFixed(1)} s together)`);
     assert.deepEqual(onTheirFeet(), [], 'and both get where they were going, and sit down');
+    resetRoam();
+  });
+
+  // A dice that gives the same throws every time.
+  const dice = (seed) => {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  const seats = ROOM.rowsZ.flatMap((z) => ROOM.colsX.map((x) => ({ x, z: z + 0.5 })));
+  // Steps the whole class for a while, each wanting what `want` says, and says how far each of
+  // those still on their feet walked in the last five seconds of it.
+  const classFor = (seconds, want, luck) => {
+    const walked = {}, last = {};
+    for (let t = 0; t < seconds; t += 1 / 60) {
+      seats.forEach((seat, i) => stepRoam('s' + i, want(i, t), seat, 1 / 60, 0, luck));
+      keepApart();
+      if (t < seconds - 5) continue;
+      for (const o of onTheirFeet()) {
+        if (last[o.id]) walked[o.id] = (walked[o.id] || 0) + Math.hypot(o.x - last[o.id].x, o.z - last[o.id].z);
+        last[o.id] = { x: o.x, z: o.z };
+      }
+    }
+    return Object.values(walked);
+  };
+
+  test('two walking to the very same spot both get there: neither goes round and round the other', () => {
+    // (they used to: each pushed the other back as far as it had just stepped, and the step to
+    // the side made a circle of it)
+    for (const [first, second] of [[1, 2], [0, 3], [5, 6]]) {
+      resetRoam();
+      const walked = {}, last = {};
+      for (let t = 0; t < 20; t += 1 / 60) {
+        stepRoam('a', 'desk', seats[first], 1 / 60, 0, rnd);
+        stepRoam('b', 'desk', seats[second], 1 / 60, 0, rnd);
+        keepApart();
+        if (t < 15) continue;
+        for (const o of onTheirFeet()) {
+          if (last[o.id]) walked[o.id] = (walked[o.id] || 0) + Math.hypot(o.x - last[o.id].x, o.z - last[o.id].z);
+          last[o.id] = { x: o.x, z: o.z };
+        }
+      }
+      assert.ok(reachedDesk('a') && reachedDesk('b'), 'both arrived');
+      assert.deepEqual(Object.values(walked).map((m) => Math.round(m * 100)), [0, 0], 'and stand still');
+      const [a, b] = onTheirFeet();
+      // one on the spot or beside it, the other a body's width from them
+      assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 0.6 - 1e-6);
+      for (const o of [a, b]) assert.ok(Math.hypot(o.x - DESK_SPOT.x, o.z - DESK_SPOT.z) < 0.75, 'at the spot, or beside it');
+    }
+    resetRoam();
+  });
+
+  test('a whole class sent to the buffet gets there, and stands at it: nobody is left circling', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      resetRoam();
+      const walked = classFor(40, () => 'buffet', dice(seed));
+      assert.equal(seats.filter((_, i) => atBuffet('s' + i)).length, 8, 'all eight have arrived (seed ' + seed + ')');
+      assert.ok(walked.every((m) => m < 0.01), 'and are standing still: ' + walked.map((m) => m.toFixed(1)).join(' '));
+      // nobody inside anybody else
+      const up = onTheirFeet();
+      for (const a of up) for (const b of up) if (a.id < b.id) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 0.6 - 1e-6);
+      // ...and sent back to their seats, every one of them sits down
+      classFor(35, () => 'seat', dice(seed));
+      assert.deepEqual(onTheirFeet(), [], 'all sat down again (seed ' + seed + ')');
+    }
+    resetRoam();
+  });
+
+  test('everybody up and wandering, then all told to sit at once: they all get back to their own seats', () => {
+    for (const seed of [11, 12, 13]) {
+      resetRoam();
+      classFor(25, () => 'wander', dice(seed));
+      assert.equal(onTheirFeet().length, 8);
+      classFor(40, () => 'seat', dice(seed));
+      assert.deepEqual(onTheirFeet(), [], 'all sat down (seed ' + seed + ')');
+    }
+    resetRoam();
+  });
+
+  test('two making for the same open window both get to it, and neither is left walking', () => {
+    resetRoam();
+    setOpenWays({ windows: [true, false, false] });
+    let moving = 0;
+    for (let t = 0; t < 25; t += 1 / 60) {
+      const a = stepRoam('a', 'escape', seats[0], 1 / 60, 0.5, rnd), b = stepRoam('b', 'escape', seats[5], 1 / 60, 0.5, rnd);
+      keepApart();
+      moving = (a && a.moving ? 1 : 0) + (b && b.moving ? 1 : 0);
+    }
+    setOpenWays(null);
+    assert.equal(moving, 0);
+    // both are at it, getting ready to go (the one who was there first on the spot, the other beside them)
+    assert.deepEqual(getaways().map((g) => [g.kind, g.index, g.open > 0]), [['window', 0, true], ['window', 0, true]]);
     resetRoam();
   });
 

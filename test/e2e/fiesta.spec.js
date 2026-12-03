@@ -309,7 +309,8 @@ test('whoever eats from the buffet pays for it: gas, a line about it now and the
       // (the sound of it is the last thing played, and its puff is in the air)
       if (went.length && s.audio.cues().at(-1) === 'fart' && s.gas().pending > 0) puffed++;
     }
-    s.stepStudents(0.1, 10);
+    // (whoever was up when the spell took them walks back to their seat first: however long that takes them)
+    s.stepStudents(0.1, 150);
     return { seen, spoke: JSON.stringify(s.voice.lines().at(-1)) !== last, puffed, under: s.rules.entranced(s.game, 'steve'), spine: s.world.students.steve.userData.parts.joints.Spine.rotation.x };
   });
   expect(quiet.under).toBe('under');
