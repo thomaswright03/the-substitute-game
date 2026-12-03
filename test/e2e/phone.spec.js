@@ -84,10 +84,6 @@ test('a phone stands on the teacher’s desk, clear of everything else on it, an
   // standing by the desk: looking at it offers the help key
   await faceThePhone(page);
   await expect(page.locator('#prompt')).toHaveText('EUse the phone');
-  // (the instructions beside it are still themselves)
-  await hooks(page, async (s) => { s.lookAt(-3.13, 0.765, -4.65, -3.13, -3.6); await s.advance(100); await s.advance(100); });
-  expect(await hooks(page, (s) => s.context()?.kind)).toBe('note');
-  // (deskside.spec.js looks at the attendance sheet, while there is one to pick up)
 
   // sitting at the desk: the same
   await hooks(page, (s) => s.lookAt(-3.15, 0.8, -5.47, -1.9, -5.3));

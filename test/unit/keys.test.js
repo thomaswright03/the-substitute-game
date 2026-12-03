@@ -224,7 +224,8 @@ describe('what the keys are called', () => {
     assert.match(t('hud.hintKeys'), /^OKL; move · U\/I or mouse turn · .*Space throw · .*B seats/);
     assert.doesNotMatch(t('hud.hintKeys'), /WASD|←|T throw/);
     assert.equal(t('log.handsFull'), 'Both your hands are full. Throw something (Space) to free one.');
-    assert.equal(t('attendance.firstHint'), 'The sheet is on the teacher’s desk, at the front by the board. Look at it and press B to read it.');
+    rebind('checklist', 'KeyV');
+    assert.equal(t('checklist.putAway'), 'V puts it away, and brings it back whenever you want it. The class won’t wait while you read.');
     for (const { table } of Object.values(LANGUAGES)) {
       const rows = table.controls.keyboard.map(([key]) => key);
       assert.ok(rows.includes('{moveKeys} / ↑↓') && rows.some((key) => key.startsWith('{turnKeys}')) && rows.includes('{peltKey}'), rows.join(' | '));

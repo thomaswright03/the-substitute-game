@@ -82,6 +82,8 @@ export function setSeatChart(open, focusFirst = false) {
   el.seatChart.hidden = !open;
   el.banner.hidden = true;
   if (open) {
+    // (the checklist, if it was up, is put away: checklist.js)
+    S.checklistUp = false;
     releaseLook();
     stopHoverLook();
     renderSeatChart();

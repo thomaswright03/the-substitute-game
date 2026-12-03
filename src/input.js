@@ -6,13 +6,14 @@ import { applyLookDelta, joy, keys, look, releaseKeys } from './player.js';
 import { mouseFactor } from './looking.js';
 import { topDialog } from './dialogs.js';
 import { justPausedByEsc, requestLook, setupPointerLock, stopHoverLook, takeSkipNextMove } from './pointer.js';
-import { currentContext, disciplineAction, peltAction, primaryAction, slapAction } from './aim.js';
+import { disciplineAction, peltAction, primaryAction, slapAction } from './aim.js';
 import { fireAction } from './gun.js';
 import { startCalling, stopCalling } from './call.js';
 import { skipNote } from './asides.js';
 import { setSeatChart, toggleSeatChart } from './seating.js';
 import { chooseDiscipline, closeDiscipline } from './discipline.js';
-import { closeInstructions, closeKeypad, keypadKey, openInstructions } from './alarm.js';
+import { closeKeypad, keypadKey } from './alarm.js';
+import { setChecklist, toggleChecklist } from './checklist.js';
 import { summonTripleT } from './triplet.js';
 import { choosePhoneLine, closePhone, skipVisit } from './phone.js';
 import { refreshButtonLabels, setPaused } from './round.js';
@@ -193,11 +194,6 @@ function onKeyDown(e) {
     else if (code === 'Escape' || action === 'help') { e.preventDefault(); closePhone(); }
     return;
   }
-  if (top === el.sheetOverlay) {
-    // the sheet of instructions, held up: the key that picked it up puts it down, and so do Esc and E
-    if (code === 'Escape' || action === 'seats' || action === 'help') { e.preventDefault(); closeInstructions(); }
-    return;
-  }
   if (top === el.confirmOverlay) {
     if (code === 'Escape') { e.preventDefault(); cancelConfirm(); }
     return;
@@ -229,6 +225,7 @@ function onKeyDown(e) {
   if (e.repeat) return;
   if (code === 'Escape') {
     if (S.seatChartOpen) setSeatChart(false);
+    else if (S.checklistUp) setChecklist(false);
     else if (!justPausedByEsc()) setPaused(true);
     e.preventDefault();
     return;
@@ -239,13 +236,8 @@ function onKeyDown(e) {
     case 'slap': slapAction(); break;
     case 'pelt': peltAction(); break;
     case 'fire': fireAction(); break;
-    case 'seats': {
-      // (looking at the sheet on the teacher's desk, the same key picks it up to read)
-      const ctx = currentContext();
-      if (ctx && ctx.kind === 'note') openInstructions();
-      else toggleSeatChart(true); // keyboard users land on the chart's first seat
-      break;
-    }
+    case 'seats': toggleSeatChart(true); break; // keyboard users land on the chart's first seat
+    case 'checklist': toggleChecklist(); break;
     case 'rollCall': startCalling(); break; // held to mute the microphone (or, without one, pressed to speak): see keyup
     case 'pause': setPaused(true); break;
     case 'mute': setMuted(!audioPrefs().muted); break;

@@ -62,9 +62,7 @@ export const S = {
   lifted: new Map(),
   keypadOpen: false, // the emergency panel's keypad is up
   phoneOpen: false, // the phone on the teacher's desk is in their hand: its six lines are up (phone.js)
-  sheetOpen: false, // the regular teacher's instructions are being read, held up close
-  instructionsRead: false, // ...and have been, this period (the first thing to do: see hud.js)
-  sheetInHand: false, // the attendance sheet has been picked up off the desk (the second: nobody is marked without it)
+  checklistUp: false, // the checklist is up in front of the teacher's face (checklist.js): the class carries on behind it
   show: false, // a performance is on: the class is held still to watch it (solo.js)
   chairLocked: false, // ...and the teacher stays in their chair for it
   /** @type {string | null} the student who has been called up to the front, not to the teacher's desk */
@@ -89,7 +87,7 @@ export const TEST_MODE = new URLSearchParams(window.location.search).has('test')
 
 // The class is frozen while a menu, the keypad, the phone's lines or the principal's visit is on screen.
 export function frozen() {
-  return S.paused || S.disciplineTarget !== null || S.principalSeq !== null || S.cutscene !== null || S.keypadOpen || S.phoneOpen || S.show || S.sheetOpen;
+  return S.paused || S.disciplineTarget !== null || S.principalSeq !== null || S.cutscene !== null || S.keypadOpen || S.phoneOpen || S.show;
 }
 
 // Whether the teacher can walk and look about. They can whenever the class isn't frozen, and
@@ -101,7 +99,7 @@ export function teacherFree() {
   if (S.show && !S.paused && S.disciplineTarget === null && S.principalSeq === null && S.cutscene === null && !S.keypadOpen && !S.phoneOpen) return true;
   // (the principal's visit holds the class too, but the teacher can walk about and watch it from
   // wherever they like: principal.js stops them if they come too near the pit)
-  if (S.principalSeq !== null && !S.paused && S.disciplineTarget === null && S.cutscene === null && !S.keypadOpen && !S.phoneOpen && !S.show && !S.sheetOpen) return true;
+  if (S.principalSeq !== null && !S.paused && S.disciplineTarget === null && S.cutscene === null && !S.keypadOpen && !S.phoneOpen && !S.show) return true;
   return S.cutscene === 'tripleT' && !S.pinned && !S.paused && S.disciplineTarget === null && S.principalSeq === null && !S.keypadOpen && !S.phoneOpen;
 }
 

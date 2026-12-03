@@ -94,17 +94,18 @@ test('Monday: only what Monday has is in the room, and the day is lost the momen
   }));
   expect(room).toEqual({ day: 'monday', period: 180, phone: false, crowd: false, crowdHeard: 0 });
 
-  // the regular teacher's sheet says what there is today, and what the week is about
-  await hooks(page, (s) => s.lookAt(-3.13, 0.765, -4.65, -3.13, -3.7));
-  await expect(page.locator('#prompt')).toContainText('Read');
-  await page.keyboard.press('r');
-  await expect(page.locator('#sheetOverlay')).toBeVisible();
-  await expect(page.locator('#sheetList')).toContainText('Let Steve perform his flute solo');
-  await expect(page.locator('#sheetList')).not.toContainText('lightning');
-  await expect(page.locator('#sheetList')).not.toContainText('protesters');
-  await expect(page.locator('#sheetList')).not.toContainText('Emergency code');
-  await expect(page.locator('#sheetLoud')).toHaveText('DO NOT LET ANYONE LEAVE');
-  await page.locator('#sheetClose').click();
+  // the regular teacher's checklist says what there is today, and what the week is about
+  await page.keyboard.press('c');
+  await expect(page.locator('#checklist')).toHaveClass(/\bup\b/);
+  await expect(page.locator('#checklistList')).toContainText('Let Steve perform his flute solo');
+  await expect(page.locator('#checklistList')).toContainText('Nobody leaves the room before the bell. Nobody.');
+  await expect(page.locator('#checklistList')).not.toContainText('lightning');
+  await expect(page.locator('#checklistList')).not.toContainText('protesters');
+  await expect(page.locator('#checklistList')).not.toContainText('hangman');
+  await expect(page.locator('#checklistList')).not.toContainText('Emergency code');
+  await expect(page.locator('#checklistLoud')).toHaveText('DO NOT LET ANYONE LEAVE');
+  await page.keyboard.press('c');
+  await expect(page.locator('#checklist')).not.toHaveClass(/\bup\b/);
 
   // what Monday has no use for is not on the menu
   await activate(page, 'steve', 30);
@@ -171,13 +172,12 @@ test('a day passed opens the next: Monday to Tuesday, where lunch is booked and 
   expect(await hooks(page, (s) => s.phone().lines.map((l) => l.label + (l.can ? '+' : '-')))).toEqual(['Not connected-', 'Order food-', 'Not connected-', 'Not connected-', 'Out of order-', 'Out of order-']);
   expect(room.hazeRate).toBeGreaterThan(0);
 
-  // the sheet says when; and at 9:20 it comes, though nobody rang
-  await hooks(page, (s) => s.lookAt(-3.13, 0.765, -4.65, -3.13, -3.7));
-  await expect(page.locator('#prompt')).toContainText('Read');
-  await page.keyboard.press('r');
-  await expect(page.locator('#sheetList')).toContainText('I’ve ordered lunch in for the class. It comes at 9:20.');
-  await expect(page.locator('#sheetList')).not.toContainText('flute solo');
-  await page.locator('#sheetClose').click();
+  // the checklist says when; and at 9:20 it comes, though nobody rang
+  await page.keyboard.press('c');
+  await expect(page.locator('#checklistList')).toContainText('I’ve ordered lunch in for the class. It comes at 9:20.');
+  await expect(page.locator('#checklistList')).not.toContainText('flute solo');
+  expect(await hooks(page, (s) => s.checklist().lines.find((l) => l.id === 'lunch'))).toMatchObject({ kind: 'task', done: false });
+  await page.keyboard.press('c');
   await settle(page);
   await hooks(page, (s) => s.fastForward(59));
   expect(await hooks(page, (s) => s.game.phone.visit)).toBe(null);
@@ -224,14 +224,13 @@ async function openDay(page, day) {
   await startDay(page, day);
 }
 
-// What the regular teacher's sheet says today (and puts it down again).
+// What the regular teacher's checklist says today (pulled up, read, and put away again).
 async function readSheet(page) {
-  await hooks(page, (s) => s.lookAt(-3.13, 0.765, -4.65, -3.13, -3.7));
-  await expect(page.locator('#prompt')).toContainText('Read');
-  await page.keyboard.press('r');
-  await expect(page.locator('#sheetOverlay')).toBeVisible();
-  const text = (await page.locator('#sheetList').innerText()) + '\n' + (await page.locator('#sheetLoud').innerText());
-  await page.locator('#sheetClose').click();
+  await page.keyboard.press('c');
+  await expect(page.locator('#checklist')).toHaveClass(/\bup\b/);
+  const text = (await page.locator('#checklistList').innerText()) + '\n' + (await page.locator('#checklistLoud').innerText());
+  await page.keyboard.press('c');
+  await expect(page.locator('#checklist')).not.toHaveClass(/\bup\b/);
   return text;
 }
 

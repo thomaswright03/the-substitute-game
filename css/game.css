@@ -96,7 +96,7 @@
 
 /* Sizes are multiples of --px. They are declared again on each HUD layer so that there they
    follow the HUD's larger --px; a custom property takes its value where it is declared. */
-:root, .hud, .studentLayer, .topStack, .crosshair, .prompt, .heardPill, .micNote, .deskSayBox, .showPill, .culpritTag, .ammoPill, .threatCue, .speechBubble, .noteCard, .dirArrow, .bottomBar, .overlay {
+:root, .hud, .studentLayer, .topStack, .crosshair, .prompt, .heardPill, .micNote, .deskSayBox, .showPill, .culpritTag, .ammoPill, .threatCue, .speechBubble, .noteCard, .dirArrow, .checklist, .bottomBar, .overlay {
   /* type scale: five steps, nothing below 12px (plus --fs-6 and --fs-7 for headings, above) */
   --fs-1: calc(12 * var(--px));
   --fs-2: calc(14 * var(--px));
@@ -126,7 +126,7 @@
 
 /* The HUD was laid out for a stage about 1100px wide (a 1280x720 window). On wider stages it
    grows in proportion, up to twice its size; on narrower ones, phones included, it keeps it. */
-.hud, .studentLayer, .topStack, .crosshair, .prompt, .heardPill, .micNote, .deskSayBox, .showPill, .culpritTag, .ammoPill, .threatCue, .speechBubble, .noteCard, .dirArrow, .bottomBar, .overlay {
+.hud, .studentLayer, .topStack, .crosshair, .prompt, .heardPill, .micNote, .deskSayBox, .showPill, .culpritTag, .ammoPill, .threatCue, .speechBubble, .noteCard, .dirArrow, .checklist, .bottomBar, .overlay {
   --px: clamp(1px, 100cqw / 1100, 2px);
 }
 
@@ -755,7 +755,7 @@ body.touch .pausePanel .hint { display: none; }
   body:not(.touch) .attKicker { display: none; }
   body:not(.touch) .attQuestion { margin: 0; font-size: var(--fs-2); font-weight: 500; white-space: nowrap; }
   body:not(.touch) .attHint, body:not(.touch) .attAnswer { margin: 0; font-size: var(--fs-1); text-wrap: balance; text-align: left; }
-  body:not(.touch) .attendancePanel.firstTask .attHint, body:not(.touch) .attendancePanel.byVoice .attHint { display: none; }
+  body:not(.touch) .attendancePanel.byVoice .attHint { display: none; }
   body:not(.touch) .attPips { margin: 0; gap: var(--space-1); }
   body:not(.touch) .attPip { width: calc(7 * var(--px)); height: calc(12 * var(--px)); border-radius: 2px; }
   body:not(.touch) .showPill { top: calc(var(--hud-bottom, 56px) + var(--space-6)); font-size: var(--fs-2); padding: var(--space-3) var(--space-7); }
@@ -773,6 +773,7 @@ body.touch .pausePanel .hint { display: none; }
   body:not(.touch) .log div:last-child { font-weight: 600; padding-left: var(--space-6); }
   body:not(.touch) .handSlots { grid-area: hands; display: flex; gap: var(--space-4); align-items: end; }
   body:not(.touch) .ammoPill { display: none; }
+  body:not(.touch) #actChecklist { display: none; }
   body:not(.touch) .heardPill { top: auto; bottom: var(--gutter); font-size: var(--fs-1); padding: var(--space-3) var(--space-6); max-width: 24%; text-wrap: balance; }
   body:not(.touch) .heardPill.idle { display: block; color: var(--chalk-faint); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chalk) 12%, transparent); background: color-mix(in srgb, var(--board-deep) 60%, transparent); }
 }
@@ -809,12 +810,12 @@ body.touch .pausePanel .hint { display: none; }
 @keyframes hitPulse { 0% { opacity: 1; } 100% { opacity: 0; } }
 .stage.hit { animation: hitShake 0.3s ease-out; }
 /* while the saucer is overhead there is nothing to press and nobody to aim at */
-.stage.cutscene :is(.attendancePanel, .actions, .hint, .crosshair, .prompt, .threatCue) { visibility: hidden; }
+.stage.cutscene :is(.attendancePanel, .actions, .hint, .crosshair, .prompt, .threatCue, .checklist) { visibility: hidden; }
 /* ...unless the visitor is one that can be shot at, and there is a pistol to do it with */
 .stage.cutscene.fightBack :is(.crosshair, #actFire) { visibility: visible; }
 .stage.cutscene.throwBack :is(.crosshair, #actPelt) { visibility: visible; }
 /* and when even the lights have gone, there is nothing to read either */
-.stage.blackout :is(.hud, .bottomBar, .topStack, .studentLayer, .speechBubble, .noteCard, .heardPill, .micNote) { visibility: hidden; }
+.stage.blackout :is(.hud, .bottomBar, .topStack, .studentLayer, .speechBubble, .noteCard, .heardPill, .micNote, .checklist) { visibility: hidden; }
 @keyframes hitShake {
   0% { transform: translate(0, 0); } 20% { transform: translate(-5px, 3px); }
   40% { transform: translate(4px, -3px); } 60% { transform: translate(-3px, -2px); }
@@ -856,7 +857,7 @@ body.touch .pausePanel .hint { display: none; }
 .loadingCard .apple { width: calc(72 * var(--px)); height: calc(72 * var(--px)); }
 
 /* behind the start menu there is only the classroom: the HUD waits until the period starts */
-.stage:has(.menuScreen:not([hidden])) :is(.hud, .bottomBar, .topStack, .studentLayer, .crosshair, .prompt, .threatCue) { visibility: hidden; }
+.stage:has(.menuScreen:not([hidden])) :is(.hud, .bottomBar, .topStack, .studentLayer, .crosshair, .prompt, .threatCue, .checklist) { visibility: hidden; }
 
 /* the start menu: the title and what to play on the left, the classroom left in view on the right */
 .menuScreen {
@@ -1126,24 +1127,58 @@ body.touch .pausePanel .hint { display: none; }
 .discPanel .kicker { color: var(--marker-red-bright); }
 .discPanel h2 { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-5); margin: var(--space-1) 0 var(--space-7); }
 .discOptions { display: flex; flex-direction: column; gap: var(--space-4); }
-/* the regular teacher's sheet of instructions, held up to read (alarm.js) */
-.paperSheet {
-  margin: auto; background: var(--paper); color: var(--paper-ink); text-align: left; width: 100%; max-width: calc(600 * var(--px));
-  padding: var(--space-9) var(--space-9) var(--space-8); border-radius: var(--radius-s); rotate: -1deg; animation: sheetIn 0.32s var(--ease);
+/* ================= the checklist ================= */
+/* The paper the substitute carries (checklist.js). Put away, it is below the bottom of the screen;
+   pulled up, it is in front of their face, a little askew. It is not a dialog: the class carries on
+   behind it, and the mouse stays where it was. */
+.checklist {
+  position: absolute; left: 50%; top: 50%; z-index: 8; pointer-events: none;
+  width: min(calc(440 * var(--px)), calc(100% - 2 * var(--gutter))); max-height: calc(100% - 2 * var(--gutter)); overflow: hidden auto; overscroll-behavior: contain;
+  padding: var(--space-8) var(--space-8) var(--space-6) var(--space-11); border-radius: calc(4 * var(--px));
+  background: linear-gradient(90deg, transparent calc(33 * var(--px)), color-mix(in srgb, var(--marker-red) 35%, transparent) calc(33 * var(--px)), color-mix(in srgb, var(--marker-red) 35%, transparent) calc(35 * var(--px)), transparent calc(35 * var(--px))), var(--paper);
+  color: var(--paper-ink); text-align: left; font-family: var(--font-display); font-size: var(--fs-3); line-height: 1.35;
   box-shadow: 0 18px 50px color-mix(in srgb, var(--shadow) 60%, transparent), inset 0 0 0 1px var(--paper-deep);
-  font-family: var(--font-display); font-size: var(--fs-4); line-height: 1.4;
+  transform: translate(-50%, 80cqh) rotate(9deg); visibility: hidden;
+  transition: transform 0.4s var(--ease), visibility 0s 0.4s;
 }
-.paperSheet h2 { font-weight: 700; font-size: var(--fs-5); margin: 0 0 var(--space-6); }
-.sheetList { margin: 0 0 var(--space-7); padding-left: var(--space-8); }
-.sheetList li { margin-bottom: var(--space-3); }
-.sheetList ul { padding-left: var(--space-8); font-size: var(--fs-3); color: var(--muted-ink); }
-.sheetList .sheetCode { font-weight: 700; }
-.sheetNever { margin: 0; }
-.sheetLoud { margin: 0 0 var(--space-7); font-weight: 700; font-size: var(--fs-5); color: var(--marker-red-dark); text-decoration: underline double; text-underline-offset: 4px; }
-.sheetClose {
-  font-family: var(--font-body); font-size: var(--fs-2); font-weight: 700; color: var(--paper-ink); background: var(--paper-deep); border: 0; border-radius: var(--radius-s);
-  min-height: var(--touch); padding: 0 var(--space-8); cursor: pointer;
+.checklist.up { transform: translate(-50%, -50%) rotate(-1.2deg); visibility: visible; transition: transform 0.4s var(--ease); }
+/* (on a touch screen a tap on the paper puts it away) */
+body.touch .checklist.up { pointer-events: auto; }
+.checklist h2 { font-weight: 700; font-size: var(--fs-4); margin: 0 0 var(--space-5); }
+.checklistList { list-style: none; margin: 0 0 var(--space-5); padding: 0; }
+.check { display: grid; grid-template-columns: calc(20 * var(--px)) minmax(0, 1fr); column-gap: var(--space-5); align-items: start; margin-bottom: var(--space-3); }
+.check ul { grid-column: 2; margin: var(--space-1) 0 0; padding-left: var(--space-7); font-size: var(--fs-2); color: var(--muted-ink); }
+.checkMark { display: grid; place-items: center; width: calc(18 * var(--px)); height: calc(18 * var(--px)); margin-top: var(--space-1); font-weight: 700; line-height: 1; }
+/* a job has a box, and a tick drawn through it when it is done; the words are crossed out */
+.check.task .checkMark { border-radius: calc(3 * var(--px)); box-shadow: inset 0 0 0 2px var(--paper-ink); }
+.check.task .checkMark svg { width: 150%; height: 150%; overflow: visible; translate: 14% -16%; fill: none; stroke: var(--calm-green); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 34; stroke-dashoffset: 34; }
+.check.task.done .checkMark svg { stroke-dashoffset: 0; }
+.check.task.done .checkText { color: var(--muted-ink); text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--marker-red); }
+.check.task.fresh .checkMark svg { animation: tickIn 0.4s ease-out; }
+.check.task.fresh .checkText { animation: struckIn 0.5s ease-out; }
+@keyframes tickIn { from { stroke-dashoffset: 34; } }
+@keyframes struckIn { from { color: var(--paper-ink); text-decoration-color: transparent; } }
+/* a warning is not a job: it is never ticked */
+.check.warning .checkMark { color: var(--marker-red-dark); font-size: var(--fs-4); }
+.check.note .checkMark { color: var(--muted-ink); }
+.check[data-line="code"] .checkText { font-weight: 700; }
+.checklistNever { margin: 0; }
+.checklistLoud { margin: 0 0 var(--space-5); font-weight: 700; font-size: var(--fs-4); color: var(--marker-red-dark); text-decoration: underline double; text-underline-offset: 4px; }
+.checklistFoot { margin: 0; font-family: var(--font-body); font-size: var(--fs-1); color: var(--muted-ink); text-align: center; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* a short screen: the paper is all of its height, and the choices of discipline are left off it */
+@container stage (max-height: 460px) {
+  .checklist { font-size: var(--fs-2); padding-top: var(--space-5); padding-bottom: var(--space-4); }
+  .checklist h2, .checklistLoud { font-size: var(--fs-3); margin-bottom: var(--space-3); }
+  .check { margin-bottom: var(--space-1); }
+  .check ul { display: none; }
+  .checklistList { margin-bottom: var(--space-3); }
 }
+/* the paper's own place among what the hands hold: its key, and a flash of green when a job is ticked off it */
+.checklistChip { border: 0; cursor: pointer; pointer-events: auto; }
+.checklistChip[aria-pressed="true"], #actChecklist[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--pencil-yellow); }
+.checklistChip.ticked { animation: chipTick 1.6s ease-out; }
+@keyframes chipTick { 0%, 55% { background: var(--calm-green); color: var(--ink); } }
 /* the keypad on the emergency panel */
 .keypadPanel { max-width: calc(340 * var(--px)); }
 .keypadPanel h2 { margin-bottom: var(--space-5); }
@@ -1261,7 +1296,7 @@ body.touch .pausePanel .hint { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .stage.hit, .hitVignette.dread, .tag.critical .ring-wrap, .threatCue, .badge.chaos.hot::before, .loadingCard .apple, .overlay, .panel, .discPanel, .sheet,
-  .attendancePanel, .showPill, .seatChart, .log div:last-child, .speechBubble .bubbleText, .endPanel .apple, .reportCard .grade,
+  .attendancePanel, .showPill, .seatChart, .check.task.fresh .checkMark svg, .check.task.fresh .checkText, .checklistChip.ticked, .log div:last-child, .speechBubble .bubbleText, .endPanel .apple, .reportCard .grade,
   .breakdown li.on, .breakdown li.landed strong, .breakdown li.rolling, .breakdown li.finale.landed, .culpritTag { animation: none; }
   .final-bell .stage::after { animation: none; opacity: 0.9; }
   * { transition-duration: 0.01ms !important; }

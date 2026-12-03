@@ -168,26 +168,10 @@ function distanceTo(id) {
 
 // A name has been said: during attendance it calls a student who is still to be marked;
 // otherwise (or for one already marked) it is their name across the room, and they answer to it.
-// The roll is taken off the attendance sheet, and the sheet is on the teacher's desk until it
-// is picked up (after the instructions lying beside it have been read): until then a name is
-// just a name.
-let toldAt = -Infinity, toldWhat = '';
-function needsTheSheet() {
-  if (S.sheetInHand) return false;
-  // (said once, not for every name tried)
-  const what = S.instructionsRead ? 'log.needSheet' : 'log.readFirst';
-  if (what !== toldWhat || performance.now() - toldAt > 4000) {
-    toldAt = performance.now();
-    toldWhat = what;
-    pushLog(t(what));
-  }
-  return true;
-}
 
 /** @param {string} id */
 function say(id) {
   const game = S.game;
-  if (game.phase === 'attendance' && game.attendance.remaining.includes(id) && needsTheSheet()) return;
   // (somebody else may have a use for a name: the teacher at their desk, calling a student up)
   if (nameListeners.some((fn) => fn(id))) {
     emit('rulesChanged');
@@ -205,7 +189,7 @@ function sayByKey() {
   if (keyListeners.some((fn) => fn())) return;
   if (game.phase === 'attendance') {
     const id = R.nextName(game);
-    if (!id || !R.canCall(game) || needsTheSheet()) return;
+    if (!id || !R.canCall(game)) return;
     speak(TEACHER_VOICE, t('attendance.callOut', { name: name(id) }), { priority: 2, slot: 'call.' + id });
     say(id);
   } else if (S.aim.studentId && R.canShout(game)) {
@@ -273,7 +257,7 @@ function onHeard(all, final) {
   if (!final) {
     // somebody else may be waiting for these words
     if (listenedIn(readings, false, idle)) sentence.taken = true;
-    if (sentence.taken || !idle || !roll || !S.sheetInHand) return;
+    if (sentence.taken || !idle || !roll) return;
     // names read off the sheet are called as they are said, without waiting for the end of the sentence
     for (const reading of readings) {
       const who = whoWasCalled(reading, STUDENTS);

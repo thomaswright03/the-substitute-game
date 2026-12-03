@@ -251,7 +251,7 @@ function place(hand, target, ease, halfW, halfH) {
 export function updateHands(dt) {
   if (!rig || !right || !left) return;
   // (the rules are told about the attendance sheet: it takes up a hand, see R.freeHands)
-  S.game.sheetHeld = S.sheetInHand;
+  S.game.sheetHeld = true;
   rig.visible = S.running && !teacherTaken();
   if (!S.running) return;
   const game = S.game;
@@ -277,7 +277,7 @@ export function updateHands(dt) {
   // the left hand: the sheet while attendance lasts, lifted to read while a name is called (and
   // brought out again, whenever it is, to cross off somebody who has been shot: for that moment
   // whatever else the hand was carrying is tucked out of sight)
-  const crossingOff = S.sheetInHand && registerHeldUp();
+  const crossingOff = registerHeldUp();
   const sheet = holds.left === 'sheet' || crossingOff;
   if (carried.left.model) carried.left.model.visible = !crossingOff;
   target = sheet ? (calling.held || crossingOff ? SHEET_UP : SHEET_LOW) : left.rest;

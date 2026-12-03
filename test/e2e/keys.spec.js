@@ -20,7 +20,8 @@ test('the settings list every action with its key; a click and a key press chang
   test.slow();
   await openGame(page);
   await openSettings(page);
-  await expect(page.locator('#keyList [data-action]')).toHaveCount(16);
+  await expect(page.locator('#keyList [data-action]')).toHaveCount(17);
+  await expect(keyButton(page, 'checklist')).toHaveText('C');
   await expect(keyButton(page, 'forward')).toHaveText('W');
   await expect(keyButton(page, 'turnLeft')).toHaveText('←');
   await expect(keyButton(page, 'pelt')).toHaveText('T');
@@ -179,9 +180,8 @@ test('in the game the new keys do the work, the old ones do nothing, and the scr
   await expect(page.locator('#hint')).toContainText('OKL; move · U/I or mouse turn');
   await expect(page.locator('#hint')).toContainText('Space throw');
   await expect(page.locator('#hint')).toContainText('B seats');
-  // and so does the job in hand at the top of the screen (reading the instructions is on the seats key)
-  await hooks(page, (s) => s.unreadInstructions());
-  await expect(page.locator('#attQuestion')).toHaveText('BRead the instructions on your desk');
+  // and the checklist's own key is on the list too
+  await expect(page.locator('#hint')).toContainText('C checklist');
 });
 
 test('the microphone pill names the key that mutes it, whichever key that is', async ({ page }) => {

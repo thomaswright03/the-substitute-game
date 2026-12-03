@@ -6,7 +6,7 @@
 // The player can give any action another key (the settings have the list: settings.js). The
 // choice is kept in the browser, and everything on screen that names a key follows it.
 
-/** @typedef {'forward' | 'left' | 'back' | 'right' | 'turnLeft' | 'turnRight' | 'help' | 'discipline' | 'seats' | 'rollCall' | 'slap' | 'pelt' | 'fire' | 'pause' | 'mute' | 'skip'} Action */
+/** @typedef {'forward' | 'left' | 'back' | 'right' | 'turnLeft' | 'turnRight' | 'help' | 'discipline' | 'seats' | 'rollCall' | 'slap' | 'pelt' | 'fire' | 'pause' | 'mute' | 'skip' | 'checklist'} Action */
 
 // action -> the physical key it is bound to (named after the key in the US layout), as the game comes
 /** @type {Readonly<Record<Action, string>>} */
@@ -27,11 +27,12 @@ export const DEFAULT_BINDINGS = Object.freeze({
   pause: 'KeyP',
   mute: 'KeyM',
   skip: 'KeyN', // "never mind": puts away a note the teacher was about to read out
+  checklist: 'KeyC', // pulls the checklist up in front of the teacher's face, and puts it away (checklist.js)
 });
 
 /** Every action that has a key, in the order the settings list them. */
 export const ACTIONS = /** @type {Action[]} */ ([
-  'forward', 'back', 'left', 'right', 'turnLeft', 'turnRight', 'help', 'discipline', 'slap', 'pelt', 'fire', 'seats', 'rollCall', 'skip', 'pause', 'mute',
+  'forward', 'back', 'left', 'right', 'turnLeft', 'turnRight', 'help', 'discipline', 'slap', 'pelt', 'fire', 'seats', 'checklist', 'rollCall', 'skip', 'pause', 'mute',
 ]);
 
 // ...and as the player has it now. (Read it each time it is needed: it changes under rebind().)
@@ -255,6 +256,7 @@ export function keyNames() {
     pauseKey: keyLabel('pause'),
     muteKey: keyLabel('mute'),
     skipKey: keyLabel('skip'),
+    checklistKey: keyLabel('checklist'),
   };
 }
 

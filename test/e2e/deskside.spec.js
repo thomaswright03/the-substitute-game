@@ -145,18 +145,15 @@ test('without a microphone, the call key calls up whoever is looked at, and gett
   expect(await hooks(page, (s) => s.desk().seated)).toBe(true);
 });
 
-test('a computer stands on the teacher’s desk, clear of the instructions and the clipboard and out of the way of the class', async ({ page }) => {
+test('a computer stands on the teacher’s desk, clear of where the clipboard is put down and out of the way of the class', async ({ page }) => {
   await openGame(page);
   await startRound(page);
   await freezeRandomness(page);
-  await hooks(page, async (s) => { s.holdTime(); s.unreadInstructions(); await s.advance(100); await s.advance(100); });
+  await hooks(page, async (s) => { s.holdTime(); await s.advance(100); await s.advance(100); });
   const desk = { x: -3.15, z: -4.75, halfWidth: 0.75, halfDepth: 0.38, top: 0.76 };
   const found = await hooks(page, (s) => {
     const box = (o) => { const b = new s.THREE.Box3().setFromObject(o); return { minX: b.min.x, maxX: b.max.x, minY: b.min.y, maxY: b.max.y, minZ: b.min.z, maxZ: b.max.z }; };
     const computer = s.scene.getObjectByName('teacherComputer');
-    // (the sheet of instructions is the one page of its size lying in the room)
-    let note = null;
-    s.scene.traverse((o) => { if (o.isMesh && o.geometry.parameters && o.geometry.parameters.width === 0.3 && o.geometry.parameters.height === 0.42) note = o; });
     const meshes = [];
     computer.traverse((o) => { if (o.isMesh) meshes.push(o); });
     return {
@@ -164,8 +161,7 @@ test('a computer stands on the teacher’s desk, clear of the instructions and t
       parts: computer.children.map((part) => box(part)),
       meshes: meshes.length,
       lit: meshes.some((m) => m.material.emissiveMap && m.material.emissiveIntensity > 0),
-      note: box(note),
-      clipboard: { ...box(s.scene.getObjectByName('attendanceSheet')), visible: s.scene.getObjectByName('attendanceSheet').visible },
+      clipboard: box(s.scene.getObjectByName('attendanceSheet')),
     };
   });
   // a monitor on its stand, a keyboard and a mouse: all of it on the desk top, none of it hanging over an edge
@@ -183,13 +179,9 @@ test('a computer stands on the teacher’s desk, clear of the instructions and t
   expect(mouse.maxY - desk.top).toBeLessThan(0.05);
   // a seated teacher's eyes (1.2 m up) are above the top of it
   expect(monitor.maxY).toBeLessThan(1.2);
-  // none of it lies on the instructions or on the attendance sheet beside them
+  // none of it lies where the attendance sheet is put down once the roll is taken
   const apart = (a, b) => a.maxX <= b.minX || b.maxX <= a.minX || a.maxZ <= b.minZ || b.maxZ <= a.minZ;
-  expect(found.clipboard.visible).toBe(true);
-  for (const part of found.parts) {
-    expect(apart(part, found.note), 'clear of the instructions').toBe(true);
-    expect(apart(part, found.clipboard), 'clear of the clipboard').toBe(true);
-  }
+  for (const part of found.parts) expect(apart(part, found.clipboard), 'clear of the clipboard').toBe(true);
 
   // from the chair: as the teacher sits down (facing the room), and turned to take in the whole
   // class, nobody is behind the computer; and turned to the class, every one of them is in view
@@ -221,11 +213,4 @@ test('a computer stands on the teacher’s desk, clear of the instructions and t
     expect(inFrame(head), head.id + ' is in view from the chair').toBe(true);
     expect(hidden(turned, head), head.id + ' is not hidden by the computer').toBe(false);
   }
-  // the instructions and the clipboard can still be looked at and used from where the teacher stands to read them
-  await page.keyboard.press('e');
-  await expect.poll(() => hooks(page, (s) => s.desk().seated)).toBe(false);
-  await hooks(page, async (s) => { s.lookAt(-3.13, 0.765, -4.65, -3.13, -3.6); await s.advance(100); await s.advance(100); });
-  expect(await hooks(page, (s) => s.context()?.kind)).toBe('note');
-  await hooks(page, async (s) => { s.lookAt(-2.79, 0.8, -4.6, -2.79, -3.6); await s.advance(100); await s.advance(100); });
-  expect(await hooks(page, (s) => s.context()?.kind)).toBe('clipboard');
 });

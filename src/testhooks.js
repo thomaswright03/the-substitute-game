@@ -24,6 +24,7 @@ import { tripleTNow } from './triplet.js';
 import { getawaysNow, updateGetaways } from './getaway.js';
 import { aliensNow } from './aliens.js';
 import { alarmState } from './alarm.js';
+import { checklistNow, resetChecklist, setChecklist } from './checklist.js';
 import { asideNow } from './asides.js';
 import { calling, callsByVoice, micWatchNow } from './call.js';
 import { updatePrincipal } from './principal.js';
@@ -122,10 +123,10 @@ export function exposeTestHooks() {
     tripleT: tripleTNow,
     getaways: getawaysNow,
     desk: deskNow,
-    // The sheet on the teacher's desk is still to be read (a real period starts that way; the tests
-    // start with it read, so that attendance is the first thing they see).
-    // (the period as a player finds it: the instructions unread, the attendance sheet still on the desk)
-    unreadInstructions() { S.instructionsRead = false; S.sheetInHand = false; },
+    // The checklist the teacher carries: what it shows; pulling it up and putting it away; and
+    // the period as a player finds it, with the paper up in front of them from the first bell
+    // (the tests start with it away, so that the classroom is the first thing they see).
+    checklist: Object.assign(checklistNow, { set: setChecklist, firstLook: () => resetChecklist(true) }),
     solo: soloNow,
     // Plays Steve's solo on, by its own clock and without waiting for frames, until it reaches
     // `stage`, or for `seconds` of it at most.

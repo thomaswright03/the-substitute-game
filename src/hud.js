@@ -204,11 +204,10 @@ function touchable(ctx) {
 function handsKey(ctx, game) {
   // (the call button's label goes by the phase of the period and by whether the microphone is in use)
   const speaking = game.phase + (callsByVoice() ? 'v' : 'k') + '|';
-  // (picking something up, or holding the instructions up to read, takes a free hand)
+  // (picking something up takes a free hand)
   const free = R.freeHands(game);
-  if (ctx && (ctx.kind === 'note' || ctx.kind === 'panel')) return speaking + free + alarmState().code + alarmState().unlocked;
+  if (ctx && ctx.kind === 'panel') return speaking + free + alarmState().code + alarmState().unlocked;
   if (ctx && ctx.kind === 'take') return speaking + free + game.desk.join(',');
-  if (ctx && ctx.kind === 'clipboard') return speaking + free + S.instructionsRead;
   if (ctx && ctx.kind === 'pet') return speaking + game.pet.state + game.stash.join(',');
   // (and what there is to be done with the pistol: asking for it, and how many rounds are in it)
   const armed = gunKey() + '|';
@@ -250,8 +249,7 @@ const handRight = /** @type {HTMLElement} */ (document.getElementById('handRight
 let handsShown = '';
 
 // What each hand holds (rules.js: one thing to a hand), and the key that uses it: the fire key on
-// the pistol, the throw key on whatever is thrown next. The instructions, while they are held up
-// to be read, are in whichever hand was free to pick them up.
+// the pistol, the throw key on whatever is thrown next.
 function updateHands() {
   const game = S.game;
   const holds = S.running ? R.hands(game) : { left: null, right: null };
@@ -266,10 +264,6 @@ function updateHands() {
     return { text: '', key: '' };
   };
   const left = slot('left'), right = slot('right');
-  if (S.running && S.sheetOpen) {
-    const free = !left.text ? left : !right.text ? right : null;
-    if (free) free.text = t('hud.instructions');
-  }
   const sig = [left.text, left.key, right.text, right.key, S.isTouch].join('|');
   if (sig === handsShown) return;
   handsShown = sig;
@@ -337,20 +331,9 @@ export function updatePromptAndActions() {
       case 'detained':
         parts.push({ key: null, text: t('prompt.detainedStudent', { name: n }) });
         break;
-      case 'note':
-        if (R.freeHands(game) < 1) { parts.push({ key: null, text: t('prompt.handsFull') }); break; }
-        parts.push({ key: keyLabel('seats'), text: t('prompt.readSheet') });
-        primary = t('actions.read');
-        break;
       case 'panel':
         parts.push({ key: keyLabel('help'), text: t(alarmState().unlocked ? 'prompt.panelOpen' : 'prompt.panelLocked') });
         primary = t(alarmState().unlocked ? 'actions.alarm' : 'actions.keypad');
-        break;
-      case 'clipboard':
-        // (the instructions beside it come first)
-        if (S.instructionsRead && R.freeHands(game) < 1) { parts.push({ key: null, text: t('prompt.handsFull') }); break; }
-        parts.push(S.instructionsRead ? { key: keyLabel('help'), text: t('prompt.takeSheet') } : { key: null, text: t('prompt.sheetAfterReading') });
-        if (S.instructionsRead) primary = t('actions.take');
         break;
       case 'take': {
         const item = game.desk[Number(ctx.id)];
@@ -474,8 +457,8 @@ export function setupActionButtons() {
 
 /* ---------------- attendance panel ---------------- */
 
-/** @type {{valid: boolean, remaining: number, answer: string | null, pips: string, calling: number, language: string | null, first: 'read' | 'sheet' | null | undefined, touch: boolean, keys: number}} */
-const attShown = { valid: false, remaining: -1, answer: null, pips: '', calling: -1, language: null, first: undefined, touch: false, keys: -1 };
+/** @type {{valid: boolean, remaining: number, answer: string | null, pips: string, calling: number, language: string | null}} */
+const attShown = { valid: false, remaining: -1, answer: null, pips: '', calling: -1, language: null };
 export function invalidateAttendancePanel() {
   attShown.valid = false;
 }
@@ -485,32 +468,7 @@ export function updateAttendancePanel() {
   const a = S.running && game.phase === 'attendance' && !S.seatChartOpen ? game.attendance : null;
   el.attPanel.hidden = !a;
   if (!a) return;
-  // first things first: the regular teacher left instructions on the desk, and the attendance
-  // sheet beside them. Until the one has been read and the other picked up, in that order, that
-  // is the job in hand, and nobody is marked
-  const first = !S.instructionsRead ? 'read' : !S.sheetInHand ? 'sheet' : null;
-  if (attShown.first !== first || (first && attShown.language !== currentLanguage())) {
-    attShown.first = first;
-    attShown.valid = false;
-    el.attPanel.classList.toggle('firstTask', !!first);
-    setText(el.attKicker, t(first === 'read' ? 'attendance.firstKicker' : first === 'sheet' ? 'attendance.sheetKicker' : 'attendance.kicker'));
-  }
-  if (first) {
-    if (attShown.valid && attShown.language === currentLanguage() && attShown.touch === S.isTouch && attShown.keys === keyLabelsVersion()) return;
-    Object.assign(attShown, { valid: true, language: currentLanguage(), touch: S.isTouch, remaining: -1, keys: keyLabelsVersion() });
-    el.attPips.textContent = '';
-    el.attAnswer.hidden = true;
-    el.attPanel.classList.remove('listening');
-    // one line: the key, and the job (the long version is the hint, for narrow screens and screen readers)
-    if (first === 'read') {
-      keyedLabel(el.attQuestion, keyLabel('seats'), t('attendance.firstShort'));
-      setText(el.attHint, t(S.isTouch ? 'attendance.firstHintTouch' : 'attendance.firstHint', { seatsKey: keyLabel('seats') }));
-    } else {
-      keyedLabel(el.attQuestion, keyLabel('help'), t('attendance.sheetShort'));
-      setText(el.attHint, t(S.isTouch ? 'attendance.sheetHintTouch' : 'attendance.sheetHint', { helpKey: keyLabel('help') }));
-    }
-    return;
-  }
+  if (!attShown.valid) setText(el.attKicker, t('attendance.kicker'));
   const speech = S.speech;
   const answerNow = speech ? speech.answer : null;
   // one pip for each name on the sheet: marked present, or still to call

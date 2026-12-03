@@ -62,11 +62,16 @@ in `test/unit/week.test.js`.
 
 The rest of this section describes a period of Free Play: one 3rd-period class, 9:05 to 9:50 on the clock, two minutes of real time on Standard, four on Relaxed.
 
-1. **Take attendance first, out loud.** The regular teacher left two things on the desk at
-   the front: a sheet of instructions and the attendance sheet. Read the instructions (look at
-   them and press **R**), then pick the attendance sheet up (look at it and press **E**): nobody
-   is marked present until it is in your hand, and it is not yours to pick up until the
-   instructions have been read. Then read a name off it into your microphone: the student who hears their name puts a hand up,
+1. **Take attendance first, out loud.** You walk in with two things from the regular teacher:
+   the attendance sheet on its clipboard, in your left hand, and a **checklist** of what they
+   want done today. The checklist comes up in front of your face by itself at the first bell;
+   **C** puts it away and brings it back whenever you like (on a phone, the Checklist button, and
+   a tap on the paper to put it away). The class does not wait while you read it. Each job on it
+   (take attendance, Steve's solo, hangman, whoever is booked to visit, keeping the peace until
+   the bell) is ticked and crossed out the moment it is done, and the log says so; its warnings
+   ("do not mention him", "the class pet does NOT need feeding") are never ticked, and the code
+   for the emergency button is on it too. Nothing has to be read or picked up at the desk first:
+   read a name off the attendance sheet into your microphone, and the student who hears their name puts a hand up,
    answers, and is ticked off the sheet. Everyone must be marked before the bell. Otherwise the
    period doesn't count and you lose.
    - **The class hears everything you say**, for as long as a period is running: there is no
@@ -106,7 +111,8 @@ The rest of this section describes a period of Free Play: one 3rd-period class, 
      timeout sends the first student back to their desk and gives the newcomer the chair.
      Two per period.
    - *Call the principal*: the student is marched out and the room sobers up (−20% to
-     others). Once per period, and it costs report points. You can walk about and watch from
+     others). Once per period, and it costs report points. Their name is crossed off the
+     attendance sheet in blue pen, with "sent to office" beside it. You can walk about and watch from
      wherever you like while he works, but go near the pit while it is open and you are rooted
      to the spot until it closes.
    - *Zap*: you raise a hand and a storm cloud gathers over the student, who has a second and
@@ -162,7 +168,7 @@ hungry. Look into the tank from close by with something in your hand and E feeds
 pistol is not food); anything you throw that hits the tank is eaten too. Every feed makes it
 bigger. The fourth cracks the glass, and the fifth is one too many: the tank bursts and it is
 loose. From then on it goes for whoever is nearest, you included, and eats whoever it reaches.
-A student it eats is gone for the period (crossed off the sheet as "eaten", 20 report points
+A student it eats is gone for the period (crossed off the attendance sheet as "eaten", 20 report points
 each), and each one makes it bigger and a little faster: it starts at less than half your
 speed and never quite reaches it. The class runs from it, and nobody acts up while it is loose.
 Nothing stops it: a round from the pistol or a thrown thing only rocks it back for a moment.
@@ -172,9 +178,9 @@ menu, the principal or another visitor has the room, and the bell still comes.
 **A student's name.** Say a student's name, any time after they have answered the roll,
 and they answer: "Yes?" (one who was acting up stops in their tracks instead). Without a
 microphone, look at a student and press Q. Be careful what else you
-say out loud: the sheet on your desk has a name on it that should never be mentioned.
+say out loud: your checklist has a name on it that should never be mentioned.
 
-**Steve's flute solo** is next on the instructions once attendance is done, and the whole class
+**Steve's flute solo** is next on the checklist once attendance is done, and the whole class
 is wanted for it: it will not start while anybody still in the room is acting up or out of their
 seat. Settle them, say "Steve, come on up", and sit down at your desk to watch.
 
@@ -272,6 +278,7 @@ D). Points come off for hits taken, heavy discipline and close calls.
 | Slap / throw | G (close) / T | Slap / Throw buttons |
 | Fire the pistol (once you have it) | X | Fire button |
 | Seating chart | R (Tab / Enter to pick seats) | Seats button |
+| The checklist | C pulls it up and puts it away | Checklist button; tap the paper to put it away |
 | Talk to the class | just say it; hold Q to mute your microphone (without one: press Q for the next name) | hold the button to mute |
 | Pause | Esc or P | pause button |
 | Sound on / off | M, or the speaker button | speaker button (on a narrow phone, the start and pause screens) |
@@ -284,7 +291,7 @@ from AZERTY names otherwise, and pressing a key corrects its name.
 
 The keys in the table are the ones the game comes with. Settings has a **Keys** list where each
 action (walking, stepping, turning, help, discipline, slap, throw, fire, the seating chart, the
-microphone key, putting a note away, pause, sound) can be given another key: click it, press the
+checklist, the microphone key, putting a note away, pause, sound) can be given another key: click it, press the
 new key. A key another action has swaps with it; Esc, Enter, Tab, the menu digits 1–6, Shift, the
 up and down arrows and Page Up / Page Down are kept by the game and cannot be given away. "Reset
 to defaults" puts them back. The choice is kept in the browser, and everything on screen that
@@ -545,6 +552,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/platform.js` | What the game asks of whatever it runs on: achievements, a score, the overlay, full screen. Nothing on the web page; Steam in the desktop application |
 | `desktop/`, `scripts/desktop-*.mjs` | The desktop application: Electron's main process, the bridge to the page, Steam, icons; fetching the speech model, packaging, and the check that tries it all |
 | `src/deskside.js` | The teacher's desk: the chair, what is on the desk for the taking, calling a student up and sending them back |
+| `src/checklist.js` | The checklist the substitute carries: what is on it today (from the day's features and its own lines in `src/week.js`), how each job is known to be done, and the paper that is pulled up and put away |
 | `src/phone.js`, `src/visits.js` | The phone on the teacher's desk: the model, its six lines, the call and the wait; and the list of who each line brings (one module to a visit: `start`, `update`, `finished`, `skip`, `reset`), which is all the phone knows of them |
 | `src/gas.js`, `src/haze.js` | What the buffet does to whoever eats from it: the puffs of green gas, who doubles over and who leans away, what they say; and how thick the haze in the room is for the number of them and the windows (the timing of the bouts is `eat` and `updateGas` in the rules) |
 | `src/fiesta.js` | Line 2, "Order food": the mariachi band, the caterers and their buffet, the man with the sombreros, and what they leave behind (the tables, the piñata, a sombrero on every head and the brim of the teacher's own) |

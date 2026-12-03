@@ -10,7 +10,7 @@ const hands = (page) => hooks(page, (s) => ({ rules: s.rules.hands(s.game), show
 const frames = (page) => hooks(page, async (s) => { await s.advance(100); await s.advance(100); });
 
 // Where the things on the teacher's desk are, and where to stand to look at each of them.
-const MUG = [-2.53, 0.8, -4.8], APPLE = [-2.5, 0.8, -4.4], NOTE = [-3.13, 0.765, -4.65], SHEET = [-2.79, 0.8, -4.6];
+const MUG = [-2.53, 0.8, -4.8], APPLE = [-2.5, 0.8, -4.4];
 async function lookAtDesk(page, [x, y, z]) {
   await hooks(page, (s, at) => s.lookAt(at.x, at.y, at.z, at.x, -3.6), { x, y, z });
   await frames(page);
@@ -25,7 +25,7 @@ test('the sheet has the left hand and one thing more fits in the right; with bot
   await freezeRandomness(page);
   await hooks(page, (s) => s.holdTime());
   await frames(page);
-  // (the browser tests start with the attendance sheet already picked up)
+  // (the teacher walks in with the attendance sheet in their hand)
   expect(await hands(page)).toEqual({ rules: { left: 'sheet', right: null }, shown: { left: 'sheet', right: null }, free: 1 });
 
   await lookAtDesk(page, MUG);
@@ -46,26 +46,17 @@ test('the sheet has the left hand and one thing more fits in the right; with bot
   await expect(fullLines(page)).toHaveCount(1);
   expect(await hooks(page, (s) => ({ stash: s.game.stash, apple: s.game.desk[4] }))).toEqual({ stash: ['mug'], apple: 'apple' });
 
-  // and the instructions are not picked up to be read
-  await lookAtDesk(page, NOTE);
-  await expect(page.locator('#prompt')).toHaveText('Your hands are full');
-  await page.keyboard.press('r');
-  await expect(fullLines(page)).toHaveCount(2);
-  await expect(page.locator('#sheetOverlay')).toBeHidden();
-  await expect(page.locator('#seatChart')).toBeHidden();
+  // (the checklist takes no hand: it can be looked at with both of them full)
+  await page.keyboard.press('c');
+  await expect(page.locator('#checklist')).toHaveClass(/\bup\b/);
+  await page.keyboard.press('c');
+  await expect(fullLines(page)).toHaveCount(1);
 
   // throwing what the right hand has frees it
   await faceStudent(page, 'steve');
   await page.keyboard.press('t');
   await frames(page);
   expect(await hands(page)).toEqual({ rules: { left: 'sheet', right: null }, shown: { left: 'sheet', right: null }, free: 1 });
-  await lookAtDesk(page, NOTE);
-  await expect(page.locator('#prompt')).toHaveText(/R\s*Read the instructions/);
-  await page.keyboard.press('r');
-  await expect(page.locator('#sheetOverlay')).toBeVisible();
-  // (held up to read, they are in the hand that was free)
-  await expect(page.locator('#handRight')).toHaveText('Instructions');
-  await page.keyboard.press('Escape');
   await expect(page.locator('#handRight')).toBeHidden();
 
   // with attendance over the sheet is put away: two things can be carried, the second in the left hand
@@ -87,48 +78,6 @@ test('the sheet has the left hand and one thing more fits in the right; with bot
   expect(await hands(page)).toEqual({ rules: { left: 'book', right: 'apple' }, shown: { left: 'book', right: 'apple' }, free: 0 });
   await expect(page.locator('#handLeft')).toHaveText('Book');
   await expect(page.locator('#handRight')).toHaveText('TApple');
-});
-
-test('a full pair of hands does not pick the attendance sheet up either', async ({ page }) => {
-  test.slow();
-  await openGame(page);
-  await startRound(page);
-  await freezeRandomness(page);
-  await hooks(page, (s) => {
-    s.holdTime();
-    s.unreadInstructions();
-  });
-  await frames(page);
-  expect(await hands(page)).toEqual({ rules: { left: null, right: null }, shown: { left: null, right: null }, free: 2 });
-  // read the instructions, then fill both hands
-  await lookAtDesk(page, NOTE);
-  await page.keyboard.press('r');
-  await expect(page.locator('#sheetOverlay')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await lookAtDesk(page, MUG);
-  await page.keyboard.press('e');
-  await lookAtDesk(page, APPLE);
-  await page.keyboard.press('e');
-  await frames(page);
-  expect(await hands(page)).toEqual({ rules: { left: 'apple', right: 'mug' }, shown: { left: 'apple', right: 'mug' }, free: 0 });
-
-  await lookAtDesk(page, SHEET);
-  expect(await hooks(page, (s) => s.context().kind)).toBe('clipboard');
-  await expect(page.locator('#prompt')).toHaveText('Your hands are full');
-  await page.keyboard.press('e');
-  await expect(fullLines(page)).toHaveCount(1);
-  expect(await hooks(page, (s) => s.scene.getObjectByName('attendanceSheet').visible)).toBe(true);
-  await expect(page.locator('#attKicker')).toHaveText('Next');
-
-  // one thrown away, and the sheet goes in the left hand: what was there is now in the right
-  await faceStudent(page, 'steve');
-  await page.keyboard.press('t');
-  await lookAtDesk(page, SHEET);
-  await expect(page.locator('#prompt')).toHaveText(/E\s*Pick up the attendance sheet/);
-  await page.keyboard.press('e');
-  await frames(page);
-  expect(await hands(page)).toEqual({ rules: { left: 'sheet', right: 'apple' }, shown: { left: 'sheet', right: 'apple' }, free: 0 });
-  await expect(page.locator('#attKicker')).toHaveText('Taking Attendance');
 });
 
 test('the pistol takes the right hand: what was in it moves to the left, and a second thing is let go of', async ({ page }) => {

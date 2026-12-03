@@ -128,11 +128,19 @@
     <div class="speechBubble shout" id="shoutBubble" hidden><div class="bubbleText"><span class="bubbleName" id="shoutName"></span> <span id="shoutText"></span></div></div>
     <aside class="noteCard" id="noteCard" role="status" hidden><div class="noteKicker" id="noteKicker"></div><p id="noteText"></p><div class="noteHint" id="noteHint" hidden></div></aside>
     <div class="dirArrow" id="dirArrow" aria-hidden="true" hidden><span id="dirArrowGlyph">➜</span></div>
+    <!-- the checklist the substitute carries (checklist.js): pulled up in front of their face, and put away again -->
+    <aside class="checklist" id="checklist" aria-labelledby="checklistTitle" aria-hidden="true" hidden>
+      <h2 id="checklistTitle"></h2>
+      <ul class="checklistList" id="checklistList"></ul>
+      <p class="checklistNever" id="checklistNever"></p>
+      <p class="checklistLoud" id="checklistLoud"></p>
+      <p class="checklistFoot" id="checklistFoot"></p>
+    </aside>
 
     <div class="bottomBar" id="bottomBar">
       <div class="joystick" id="joystick" aria-hidden="true"><div class="knob" id="knob"></div></div>
       <div class="log" id="log" role="log" aria-live="polite"></div>
-      <div class="handSlots" id="handSlots"><div class="handSlot" id="handLeft" hidden></div><div class="handSlot" id="handRight" hidden></div></div>
+      <div class="handSlots" id="handSlots"><button class="handSlot checklistChip" id="checklistChip" type="button" aria-pressed="false" hidden></button><div class="handSlot" id="handLeft" hidden></div><div class="handSlot" id="handRight" hidden></div></div>
       <div class="actions" id="actions">
         <button class="actBtn primary" id="actPrimary" type="button" hidden></button>
         <button class="actBtn danger" id="actDiscipline" type="button" hidden></button>
@@ -141,6 +149,7 @@
         <button class="actBtn danger" id="actFire" type="button" hidden></button>
         <button class="actBtn rollCall" id="actRollCall" type="button" hidden></button>
         <button class="actBtn" id="actSeats" type="button" hidden></button>
+        <button class="actBtn" id="actChecklist" type="button" aria-pressed="false" hidden></button>
       </div>
     </div>
 
@@ -168,8 +177,8 @@
         </div>
         <div class="modePane" id="freePane" role="tabpanel" aria-labelledby="modeFree">
           <ol class="steps">
-            <li data-i18n="start.step1">Check your desk for the class instructions</li>
-            <li data-i18n="start.step2">Pick up the attendance sheet and call every name on it</li>
+            <li data-i18n="start.step1">Your checklist says what to do today: look at it whenever you like</li>
+            <li data-i18n="start.step2">Call every name on your attendance sheet</li>
             <li data-i18n="start.step3">Keep the peace until the bell</li>
           </ol>
           <div class="difficulty" role="radiogroup" aria-labelledby="difficultyLabel">
@@ -427,16 +436,6 @@
     </div>
 
     <!-- the keypad on the emergency panel -->
-    <div class="overlay" id="sheetOverlay" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
-      <div class="paperSheet">
-        <h2 id="sheetTitle"></h2>
-        <ul class="sheetList" id="sheetList"></ul>
-        <p class="sheetNever" id="sheetNever"></p>
-        <p class="sheetLoud" id="sheetLoud"></p>
-        <button class="sheetClose" id="sheetClose" type="button"></button>
-      </div>
-    </div>
-
     <div class="overlay" id="keypadOverlay" role="dialog" aria-modal="true" aria-labelledby="keypadTitle" hidden>
       <div class="discPanel keypadPanel">
         <div class="kicker" data-i18n="alarm.kicker">Emergency Use Only</div>

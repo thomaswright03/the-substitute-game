@@ -27,6 +27,7 @@ import { clearCulprit } from './culprit.js';
 import { resetGun } from './gun.js';
 import { clearAliens } from './aliens.js';
 import { resetAlarm } from './alarm.js';
+import { resetChecklist } from './checklist.js';
 import { resetPrincipal } from './principal.js';
 import { resetSolo } from './solo.js';
 import { resetDeskside } from './deskside.js';
@@ -206,9 +207,6 @@ export function bellNow() {
 
 function resetVisuals() {
   going = null;
-  // (the sheet on the desk is still to be read; the browser tests start with it read, and say so when they want it otherwise)
-  S.instructionsRead = TEST_MODE;
-  S.sheetInHand = TEST_MODE;
   cancelBreakdown();
   clearCulprit();
   resetYell();
@@ -227,6 +225,7 @@ function resetVisuals() {
   resetGun();
   clearAliens();
   resetAlarm();
+  resetChecklist();
   resetDeskside();
   resetPhone();
   resetGas();
@@ -254,6 +253,9 @@ function startRound() {
   // (the menu's music stops here and now: class has started)
   syncMusic();
   el.canvas.focus({ preventScroll: true });
+  // (the checklist comes up by itself, once, so that it is seen before its key is known; the
+  // browser tests start with it away, and pull it up when they want it)
+  resetChecklist(!TEST_MODE);
   pushLog(t('log.bell'));
   play('bell');
   lastTick = null;

@@ -55,12 +55,10 @@ const TAKE = DESK_ITEMS.map((item, i) => ({
   position: new THREE.Vector3(TEACHER_DESK.x + PLACES[i].x, DESK_TOP + PLACES[i].y + 0.04, TEACHER_DESK.z + PLACES[i].z),
 }));
 
-// The attendance sheet, on its clipboard, lies on the desk beside the instructions until the
-// teacher picks it up (which is not before the instructions have been read), and again once
-// every name has been called.
+// The attendance sheet, on its clipboard. The teacher walks in with it in their hand; once every
+// name has been called it is put down on the desk, and lies there (unless it is out again, to
+// cross somebody off).
 const SHEET_AT = { x: TEACHER_DESK.x + 0.36, z: TEACHER_DESK.z + 0.15 };
-/** @type {Thing} */
-const SHEET = { id: 'clipboard', position: new THREE.Vector3(SHEET_AT.x, DESK_TOP + 0.04, SHEET_AT.z) };
 /** @type {THREE.Object3D | null} */
 let clipboard = null;
 
@@ -87,7 +85,7 @@ function buildClipboard() {
 
 // A desktop computer, at the wall end of the desk: a monitor on its stand, turned to face the
 // chair, with the keyboard in front of it and the mouse beside that. It is only furniture. It
-// stands clear of the instructions and the attendance sheet, to the side of everything the
+// stands clear of the attendance sheet, to the side of everything the
 // teacher looks at from the chair (the class is the other way), and its top is below a seated
 // teacher's eyes.
 const COMPUTER = /** @type {const} */ ({
@@ -241,10 +239,9 @@ function takeable(place) {
   return DESK_ITEMS[place] !== 'book' || !DESK_ITEMS.some((item, i) => i > place && item === 'book' && desk[i]);
 }
 
-/** What the teacher can look at and use here: the chair (while nobody is in it), the attendance sheet until it is picked up, and whatever is on the desk for the taking. */
+/** What the teacher can look at and use here: the chair (while nobody is in it), and whatever is on the desk for the taking. */
 export function deskThings() {
   const things = TAKE.filter((_, i) => takeable(i));
-  if (!S.sheetInHand && S.game.phase === 'attendance') things.push(SHEET);
   return player.seated ? things : [CHAIR, ...things];
 }
 
@@ -294,7 +291,7 @@ function callUp(id) {
   const game = S.game;
   // someone whose name is still on the attendance sheet answers to it first (if they can hear
   // it), and then comes
-  if (game.phase === 'attendance' && game.attendance.remaining.includes(id) && R.canCall(game) && S.sheetInHand) {
+  if (game.phase === 'attendance' && game.attendance.remaining.includes(id) && R.canCall(game)) {
     const g = world.students[id];
     R.callName(game, id, Math.hypot(g.position.x - player.x, g.position.z - player.z));
   }
@@ -348,21 +345,11 @@ export function deskContext() {
 
 /**
  * The main action, looked at the chair or something on the desk, or sitting down.
- * @param {'chair' | 'seated' | 'coming' | 'visitor' | 'take' | 'show' | 'clipboard'} kind
+ * @param {'chair' | 'seated' | 'coming' | 'visitor' | 'take' | 'show'} kind
  * @param {string} id for 'take': the place on the desk
  */
 export function deskAction(kind, id) {
-  if (kind === 'clipboard') {
-    // (first things first: the instructions beside it)
-    if (!S.instructionsRead) pushLog(t('log.readFirst'));
-    // (it takes a hand to hold it: the left one)
-    else if (!S.sheetInHand && R.freeHands(S.game) < 1) pushLog(t('log.handsFull'));
-    else if (!S.sheetInHand) {
-      S.sheetInHand = true;
-      S.game.sheetHeld = true;
-      pushLog(t('log.sheetPicked'));
-    }
-  } else if (kind === 'take') {
+  if (kind === 'take') {
     const item = S.game.desk[Number(id)];
     if (item && R.takeFromDesk(S.game, Number(id))) pushLog(t('log.pickedUp', { item: t('items.' + item) }));
     else if (item && R.freeHands(S.game) < 1) pushLog(t('log.handsFull'));
@@ -391,9 +378,9 @@ export function resetDeskside() {
 export function updateDeskside() {
   // what has been taken off the desk is no longer on it
   onDesk.forEach((model, i) => { if (model) model.visible = !!S.game.desk[i]; });
-  // the sheet lies on the desk until it is picked up, and is put back there once attendance is
-  // done (unless the teacher has it out again, to cross somebody off)
-  if (clipboard) clipboard.visible = !S.sheetInHand || (S.game.phase !== 'attendance' && !registerHeldUp());
+  // the sheet is in the teacher's hand while attendance lasts, and on the desk once it is done
+  // (unless the teacher has it out again, to cross somebody off)
+  if (clipboard) clipboard.visible = S.game.phase !== 'attendance' && !registerHeldUp();
   if (!S.running) return;
   const game = S.game;
   // whatever takes the period over takes the teacher out of their chair too

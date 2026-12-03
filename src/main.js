@@ -42,6 +42,7 @@ import { updateYell } from './yell.js';
 import { updateCulprit } from './culprit.js';
 import { buildGun, setupGun, updateGun } from './gun.js';
 import { buildAlarm, setupAlarm } from './alarm.js';
+import { setupChecklist, updateChecklist } from './checklist.js';
 import { buildChair, buildDeskItems, setupDeskside, updateDeskside } from './deskside.js';
 import { buildPhone, setupPhone, updatePhone } from './phone.js';
 import { updateFiesta } from './fiesta.js';
@@ -154,7 +155,7 @@ function step(now) {
   updateCalling();
   updateDeskside();
   // (whoever the phone has brought is here for as long as the period is being played: a menu holds them still)
-  updatePhone(S.paused || S.disciplineTarget !== null || S.keypadOpen || S.phoneOpen || S.sheetOpen ? 0 : Math.min(realDt, CUTSCENE_MAX_DT));
+  updatePhone(S.paused || S.disciplineTarget !== null || S.keypadOpen || S.phoneOpen ? 0 : Math.min(realDt, CUTSCENE_MAX_DT));
   updateFiesta(S.paused ? 0 : realDt);
   updateTrance(S.paused || frozen() ? 0 : realDt);
   updateGas(S.paused || S.disciplineTarget !== null ? 0 : realDt);
@@ -170,6 +171,7 @@ function step(now) {
   updateTags();
   updatePromptAndActions();
   updateAttendancePanel();
+  updateChecklist();
   updateSpeech();
   // a line stays up for a few seconds of play, and of anything that takes the period over (a
   // visitor, the principal's business); only a menu holds it
@@ -257,6 +259,7 @@ async function init() {
   buildDeskItems();
   buildPhone();
   setupAlarm();
+  setupChecklist();
   setupTripleT();
   setupAsides();
   setupSolo();

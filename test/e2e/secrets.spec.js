@@ -16,21 +16,19 @@ test('the code on the desk opens the emergency panel, and the button ends the pe
   await startRound(page);
   await freezeRandomness(page);
 
-  // the sheet of instructions on the teacher's desk has this period's code on it
+  // the checklist the teacher carries has this period's code on it
   await hooks(page, async (s) => {
     s.holdTime();
-    s.lookAt(-3.13, 0.765, -4.65, -3.13, -3.7);
     await s.advance(100);
   });
   const code = await hooks(page, (s) => s.alarm().code);
   expect(code).toMatch(/^\d{4}$/);
-  // picked up to read (R), the whole page is there, the code on it
-  await expect(page.locator('#prompt')).toContainText('Read the instructions');
-  await page.keyboard.press('r');
-  await expect(page.locator('#sheetOverlay')).toBeVisible();
-  await expect(page.locator('#sheetList')).toContainText('Emergency code: ' + code);
-  await page.keyboard.press('r');
-  await expect(page.locator('#sheetOverlay')).toBeHidden();
+  // pulled up to read (C), the whole page is there, the code on it
+  await page.keyboard.press('c');
+  await expect(page.locator('#checklist')).toHaveClass(/\bup\b/);
+  await expect(page.locator('#checklistList')).toContainText('Emergency code: ' + code);
+  await page.keyboard.press('c');
+  await expect(page.locator('#checklist')).not.toHaveClass(/\bup\b/);
 
   // the panel on the back wall wants it
   await hooks(page, async (s) => {

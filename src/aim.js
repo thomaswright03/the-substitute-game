@@ -9,7 +9,7 @@ import { characterData } from './characters.js';
 import { emit } from './bus.js';
 import { pickSeat } from './seating.js';
 import { openDiscipline } from './discipline.js';
-import { alarmState, alarmThings, openInstructions, openKeypad, pressAlarm } from './alarm.js';
+import { alarmState, alarmThings, openKeypad, pressAlarm } from './alarm.js';
 import { deskAction, deskContext, deskThings } from './deskside.js';
 import { toggleWindow, windowThings } from './crowd.js';
 import { boardThings, callOn, drawItUp, handUp } from './hangman.js';
@@ -18,7 +18,7 @@ import { petThings } from './monster.js';
 
 const INTERACT_RANGE = 3.3;
 const INTERACT_COS = 0.82;
-const THING_RANGE = 2.3; // the note on the desk and the panel on the wall are used from close by
+const THING_RANGE = 2.3; // what is on the desk and the panel on the wall are used from close by
 const THING_COS = 0.9;
 const SEATED_COS = 0.985;
 const tmpV = new THREE.Vector3();
@@ -40,7 +40,7 @@ function nearestStudent() {
   return best;
 }
 
-// The note, the panel, the teacher's chair or a window, when the teacher is close and looking straight at it.
+// The panel, the teacher's chair, something on the desk or a window, when the teacher is close and looking straight at it.
 let aimedWindow = -1; // which window, when it is one
 function nearestThing() {
   // (sitting behind the desk, everything on it is close and in front: from there only what is
@@ -99,7 +99,7 @@ export function updateAim() {
 
 // What E / F would act on right now, or null. The same object is reused on every call (this
 // runs every frame), so read it straight away.
-/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'note' | 'panel' | 'chair' | 'window' | 'board' | 'guess' | 'seated' | 'coming' | 'visitor' | 'take' | 'show' | 'clipboard' | 'phone' | 'pet'} ContextKind */
+/** @typedef {'swap' | 'help' | 'caught' | 'detained' | 'calm' | 'panel' | 'chair' | 'window' | 'board' | 'guess' | 'seated' | 'coming' | 'visitor' | 'take' | 'show' | 'phone' | 'pet'} ContextKind */
 /** @type {{kind: ContextKind, id: string}} */
 const context = { kind: 'calm', id: '' };
 /**
@@ -122,15 +122,12 @@ export function currentContext() {
   const thing = S.aim.thing;
   // something on the teacher's desk, there for the taking ('take' and its place on the desk)
   if (thing && thing.startsWith('take')) return ctx('take', thing.slice(4));
-  // (the attendance sheet, until it has been picked up)
-  if (thing === 'clipboard') return ctx('clipboard', '');
   // (the phone on the desk, from the chair or standing by it)
   if (thing === 'phone') return ctx('phone', '');
-  // (except to read the sheet lying on it)
-  if (desk && !S.seatChartOpen && thing !== 'note') return ctx(desk.kind, desk.id);
+  if (desk && !S.seatChartOpen) return ctx(desk.kind, desk.id);
   // (a window's id is which one it is, counting from the board)
   if (thing === 'window') return ctx('window', String(aimedWindow));
-  if (thing === 'note' || thing === 'panel' || thing === 'chair' || thing === 'board' || thing === 'pet') return ctx(thing, '');
+  if (thing === 'panel' || thing === 'chair' || thing === 'board' || thing === 'pet') return ctx(thing, '');
   if (!id) return null;
   // a hand up in a game of hangman: they have a guess, and are waiting to be called on
   if (handUp(id)) return ctx('guess', id);
@@ -154,8 +151,7 @@ export function primaryAction() {
       if (alarmState().unlocked) pressAlarm();
       else openKeypad();
       break;
-    case 'note': openInstructions(); break;
-    case 'chair': case 'seated': case 'coming': case 'visitor': case 'take': case 'show': case 'clipboard': deskAction(ctx.kind, ctx.id); break;
+    case 'chair': case 'seated': case 'coming': case 'visitor': case 'take': case 'show': deskAction(ctx.kind, ctx.id); break;
     case 'window': toggleWindow(Number(ctx.id)); break;
     case 'board': drawItUp(); break;
     case 'phone': openPhone(); break;
