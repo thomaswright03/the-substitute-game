@@ -18,6 +18,9 @@ const state = (page) => hooks(page, (s) => ({
   // (what is heard as it lands on a student: the owner's thud, once for each hit, and never the synthesized thunk that used to be)
   thuds: s.audio.cues().filter((cue) => cue === 'thud').length,
   bonks: s.audio.cues().filter((cue) => cue === 'bonk').length,
+  // (...and as it first lands on anything that is not somebody: one of the owner's two drops, never the footstep that used to be)
+  drops: s.audio.cues().filter((cue) => cue === 'drop').length,
+  steps: s.audio.cues().filter((cue) => cue === 'footstep').length,
 }));
 
 async function quietRound(page) {
@@ -65,7 +68,8 @@ test('thrown at nobody, it flies where the teacher is looking, lies where it lan
   expect(Math.abs(apple.x)).toBeLessThan(0.6);
   expect(apple.z).toBeGreaterThan(-1.7);
   expect(apple.z).toBeLessThan(1);
-  expect(down).toMatchObject({ floor: [{ id: null, item: 'apple' }], pelts: 0, upset: [], thuds: 0, bonks: 0 });
+  // (one drop for it, as it first touched the floor: none for the bounces after)
+  expect(down).toMatchObject({ floor: [{ id: null, item: 'apple' }], pelts: 0, upset: [], thuds: 0, bonks: 0, drops: 1, steps: 0 });
   await expect(page.locator('#log')).toContainText('You throw an apple. It hits nobody, and lies where it lands.');
   await expect(page.locator('#log')).not.toContainText('You pelt');
 
@@ -102,7 +106,8 @@ test('thrown at a wall or a desk it bounces off, or lands on top, and nobody min
   expect(first.lying.length).toBe(1);
   expect(first.lying[0].x).toBeLessThan(-2.4);
   expect(first.lying[0].x).toBeGreaterThanOrEqual(-4.6);
-  expect(first).toMatchObject({ pelts: 0, upset: [], flying: [] });
+  // (off the wall: the drop, once)
+  expect(first).toMatchObject({ pelts: 0, upset: [], flying: [], thuds: 0, drops: 1, steps: 0 });
 
   // dropped on to the teacher's own desk from right in front of it, it stays up there
   await hooks(page, (s) => {
@@ -119,6 +124,8 @@ test('thrown at a wall or a desk it bounces off, or lands on top, and nobody min
   expect(book.y).toBeLessThan(0.8);
   expect(Math.abs(book.x + 3.15)).toBeLessThan(0.76);
   expect(second.pelts).toBe(0);
+  // (...and on to the desk: once more)
+  expect(second).toMatchObject({ thuds: 0, drops: 2, steps: 0 });
   // ...and is picked up from where the teacher can stand, an arm's length off (once they have stepped away and back)
   await hooks(page, (s) => { s.player.z = -1; });
   await frames(page);
@@ -146,7 +153,8 @@ test('a student in its way is hit as before, from any distance, and what hit the
   expect(await state(page)).toMatchObject({ pelts: 0, stash: [] });
   await play(page, 3);
   const hit = await state(page);
-  expect(hit).toMatchObject({ pelts: 1, upset: ['gabeIches'], thuds: 1, bonks: 0, flying: [], floor: [{ id: null, item: 'apple' }] });
+  // (the thud for the student it hit, and nothing for the floor it fell to afterwards)
+  expect(hit).toMatchObject({ pelts: 1, upset: ['gabeIches'], thuds: 1, bonks: 0, drops: 0, steps: 0, flying: [], floor: [{ id: null, item: 'apple' }] });
   expect(hit.lying.length).toBe(1);
   await expect(page.locator('#log')).toContainText('You pelt Gabe Iches with an apple. Bonk!');
   await expect(page.locator('#log')).toContainText('Gabe Iches wasn’t even doing anything and is not happy.');

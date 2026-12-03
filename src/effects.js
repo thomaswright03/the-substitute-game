@@ -333,8 +333,10 @@ export function updateHandsOn(dt) {
     }
     // a student in its way takes it as they always have (events.js has the thud and the stars)
     else if (hit && R.pelt(S.game, hit, f.item)) f.hit = true;
-    // the first thing it lands on or bounces off: a knock
-    else if (!before && f.body.bounces) play('footstep', { from: { x: f.body.x, z: f.body.z }, loud: 0.3, rate: 1.7 });
+    // the first thing it lands on or bounces off that is not somebody: the floor, a desk, a wall.
+    // A small thing dropping (one of two recordings the owner picked, whichever comes up), heard
+    // from where it landed
+    else if (!before && f.body.bounces) play('drop', { from: { x: f.body.x, z: f.body.z } });
     if (!f.body.resting) continue;
     flights.splice(i, 1);
     comeToRest(f);

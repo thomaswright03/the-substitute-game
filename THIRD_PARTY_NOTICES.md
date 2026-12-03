@@ -299,6 +299,14 @@ Sounds of 2026-12-03.
   high-quality MP3 preview: its first 2.2 seconds, saved in mono, with its peaks (which ran
   over full scale) held 1.5 dB under it and its last moment faded. The game plays it at 1.8
   times that level, over everything else. No credit is required; the uploader is named anyway.
+- `drop-1.mp3`, `drop-2.mp3` (something the teacher threw landing on the floor, a desk or a
+  wall: one of the two, drawn each time): two of the drops in "Small Items Drop to Carpet fall
+  falling" (https://freesound.org/s/721026/), uploader bowlingballout. Creative Commons 0
+  (https://creativecommons.org/publicdomain/zero/1.0/), read on its page that day by the
+  repository owner's assistant; the two chosen by the repository owner from fifteen cut from
+  the page's high-quality MP3 preview. Each whole (0.72 and 1.05 seconds), its lead-in of
+  silence taken off, saved in mono and made louder. No credit is required; the uploader is
+  named anyway.
 - `thud.mp3` (something the teacher threw landing on a student): the repository owner's own
   file, `thud_1.wav`, which he had generated for this game with an AI model (in his words,
   "another opus generated sound"). It is not from a sound library and carries no third party's

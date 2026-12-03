@@ -53,6 +53,7 @@
     "pitShut": ["pitShut.mp3"],
     "tripleTMusic": ["tripleTMusic.mp3"],
     "thud": ["thud.mp3"],
-    "jumpscare": ["jumpscare.mp3"]
+    "jumpscare": ["jumpscare.mp3"],
+    "drop": ["drop-1.mp3", "drop-2.mp3"]
   }
 }

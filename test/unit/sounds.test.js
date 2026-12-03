@@ -109,4 +109,14 @@ describe('the sounds of 3 December', () => {
     // the scream is the pit's, played from where the student is as the bat lands
     assert.match(triplet, /play\('pitScream', \{ from: world\.students\[found\.down\]\.position, who: found\.down, pitch, rate: [^}]+\}\);\n {6}play\('batHit'\);/);
   });
+
+  test('something thrown landing on the floor, a desk or a wall is one of the owner’s two drops, and no footstep', () => {
+    assert.deepEqual(listed.drop, ['drop-1.mp3', 'drop-2.mp3']);
+    for (const file of listed.drop) assert.ok(statSync(new URL('assets/sfx/' + file, root)).size > 5000, file);
+    assert.ok(notices.includes('"Small Items Drop to Carpet fall falling" (https://freesound.org/s/721026/), uploader bowlingballout. Creative Commons 0'));
+    const effects = read('src/effects.js');
+    assert.match(effects, /else if \(!before && f\.body\.bounces\) play\('drop', \{ from: \{ x: f\.body\.x, z: f\.body\.z \} \}\);/);
+    assert.doesNotMatch(effects, /play\('footstep'/);
+    assert.match(read('src/audio.js'), /\n {2}drop\(a, dest, at\) \{\n {4}CUES\.footstep\(a, dest, at, \{ loud: 0\.3 \}\);/);
+  });
 });

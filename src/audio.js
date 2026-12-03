@@ -641,6 +641,11 @@ const CUES = {
     tone(a, dest, at, { freq: 330, to: 150, dur: 0.16, peak: 0.55 });
     noise(a, dest, at, { dur: 0.05, peak: 0.3, freq: 900, q: 2 });
   },
+  // something the teacher threw lands on the floor, a desk or a wall (effects.js): recordings
+  // (assets/sfx/drop-1.mp3, drop-2.mp3, one drawn each time); without them, a light footfall
+  drop(a, dest, at) {
+    CUES.footstep(a, dest, at, { loud: 0.3 });
+  },
   // something the teacher threw reaches a student: a recording the owner had made for it
   // (assets/sfx/thud.mp3), played the moment it lands on them; without it, the thunk
   thud(a, dest, at) {
