@@ -34,7 +34,7 @@ test('yelling at a student blows them out of their chair with a gust of wind, an
   expect(await hooks(page, (s) => ({ talks: s.game.counters.talks, escalation: s.game.students.steve.escalation, active: s.game.students.steve.active })))
     .toEqual({ talks: 1, escalation: 0, active: false });
   await expect(page.locator('#shoutName')).toHaveText('Steve');
-  expect(['Ugh. Fine.', 'Okay, okay, jeez.', 'Whatever.']).toContain(await page.locator('#shoutText').textContent());
+  expect(['Ugh. Fine.', 'Okay, okay, jeez.', 'Whatever.', 'Ow, my ears!', 'You don’t have to SCREAM!', 'I think I’ve gone deaf.']).toContain(await page.locator('#shoutText').textContent());
 
   // the wind is blowing, from the teacher toward him: there are streaks in the air between them
   await hooks(page, (s) => s.advance(250));

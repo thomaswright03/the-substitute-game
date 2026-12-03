@@ -10,11 +10,19 @@
 // The rules decide when it lands (zapStrike, at the end of the build-up): the leader sets out so
 // as to arrive at that moment. With "Flashing lights" off (Settings), or a device that asks for
 // less motion, nothing flickers: the light swells once, gently, and fades (flashes.js).
+//
+// What it costs. The bolt's light is one more light in the room, with shadows of its own, and a
+// renderer builds a different shader for every material in the room for every different set of
+// lights it is drawn under: the first storm of a visit used to stop the game for as long as that
+// took, at the moment lightning was chosen. So the storm is put up once behind the start screen,
+// with nothing of it showing (warmLightning), and the shaders are built there; after that the
+// renderer has them. And the light's shadows, which are the whole room drawn six more times, are
+// drawn again only when the light has moved, not on every frame it shines.
 import * as THREE from 'three';
 import { ROOM } from './data.js';
 import { el, restartAnimation } from './dom.js';
 import { flashPose, scene, setExposureScale, world } from './world.js';
-import { characterData, setSooty, setXray } from './characters.js';
+import { characterData, setSooty, setXray, struckSamples } from './characters.js';
 import { play } from './audio.js';
 import { darken } from './dark.js';
 import { STRIKE, boltSegments, boltShape, flickerLevel, leaderReach, strokeLevel } from './bolt.js';
@@ -28,6 +36,10 @@ import { leanGraphics } from './lean.js';
  * (assets/sfx/thunder.mp3 has a twentieth of a second of quiet before its crack.)
  */
 const THUNDER_CRACK_AT = 0.05;
+/** How loud the thunder is played, as a share of its recording (the owner: louder). */
+const THUNDER_LEVEL = 1.7;
+/** Frames the storm is kept up, unseen, while its shaders are built (see the top of this file). */
+const WARM_FRAMES = 3;
 
 const FRIED_SECONDS = 2.6;
 const SOOT_SECONDS = 9;
@@ -118,15 +130,21 @@ function glowMaterial(power) {
 }
 
 const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+// (each puff of smoke wears a copy of this, to fade by itself; this one is never thrown away, so
+// the shader they share is kept from one strike to the next)
+const smokeMat = new THREE.MeshBasicMaterial({ color: 0x55585e, transparent: true, opacity: 0.55, depthWrite: false });
 const glowMat = glowMaterial(1.6);
 const haloMat = glowMaterial(2.6);
 
 /**
  * The storm overhead, shared by every strike: the clouds, the dark above them, and the one light
  * the bolt (or a flicker in the cloud) throws.
- * @type {{deck: THREE.InstancedMesh, lid: THREE.Mesh, light: THREE.PointLight, puffs: Puff[], up: boolean, cover: number, level: number} | null}
+ * (`lit`: whether the light was shining last frame; `shadows`: how many times its shadows have been drawn)
+ * @type {{deck: THREE.InstancedMesh, lid: THREE.Mesh, light: THREE.PointLight, puffs: Puff[], up: boolean, cover: number, level: number, lit: boolean, shadows: number} | null}
  */
 let sky = null;
+/** @type {{left: number, things: THREE.Object3D[]} | null} the storm is up only to have its shaders built: frames still to go, and what else is in the room for it */
+let warming = null;
 
 function buildSky() {
   // puffs on a loose grid over the whole ceiling, wall to wall, each hanging a little differently
@@ -171,7 +189,7 @@ function buildSky() {
   light.shadow.radius = 1;
   // (its shadows are drawn only while it shines: see below)
   light.shadow.autoUpdate = false;
-  return { deck, lid, light, puffs, up: false, cover: 0, level: 0 };
+  return { deck, lid, light, puffs, up: false, cover: 0, level: 0, lit: false, shadows: 0 };
 }
 
 /** The storm is in the room (`up`), or has gone. @param {boolean} up */
@@ -186,6 +204,8 @@ function raiseSky(up) {
   else {
     scene.remove(sky.deck, sky.lid, sky.light);
     sky.cover = sky.level = 0;
+    sky.light.intensity = 0;
+    sky.lit = false;
   }
 }
 
@@ -373,7 +393,7 @@ function soundThunder(storm, early) {
   storm.thunder = true;
   // (late in starting it: the recording is picked up further in, and the crack still lands)
   const skip = Math.max(0, THUNDER_CRACK_AT - early);
-  play('thunder', skip > 0.02 ? { skip } : {});
+  play('thunder', skip > 0.02 ? { skip, level: THUNDER_LEVEL } : { level: THUNDER_LEVEL });
 }
 
 // The bolt connects: the return stroke.
@@ -421,7 +441,7 @@ export function strike(id) {
 /** @param {Storm} storm */
 function puff(storm) {
   const head = headOf(storm.id);
-  const mesh = new THREE.Mesh(puffGeo, new THREE.MeshBasicMaterial({ color: 0x55585e, transparent: true, opacity: 0.55, depthWrite: false }));
+  const mesh = new THREE.Mesh(puffGeo, smokeMat.clone());
   mesh.position.set(head.x + (Math.random() - 0.5) * 0.16, head.y + 0.16, head.z + (Math.random() - 0.5) * 0.16);
   mesh.scale.setScalar(0.04);
   mesh.userData.noAO = true;
@@ -540,7 +560,8 @@ export function updateLightning(dt) {
     const g = world.students[id];
     if (g) setSooty(g, false);
   }
-  if (!sky || !sky.up) return;
+  // (up only to have its shaders built: nothing of it is drawn, and it comes down by itself)
+  if (!sky || !sky.up || (warming && !storms.length)) return;
   // the last of the clouds has gone (whoever was under them may be smoking yet)
   if (cover <= 0 && !storms.some((s) => s.s < 0)) {
     calmSky();
@@ -560,10 +581,65 @@ export function updateLightning(dt) {
   // the bolt's light: hard, from where the channel is, and with it the shadows of everything
   // in the room (drawn only while it shines)
   if (lamp && lamp.power > 0.02) {
+    // (the shadows are the room drawn six times over: again only when the light has come on, or
+    // moved, and nothing in the room moves far in the tenth of a second a stroke lasts)
+    const moved = !sky.lit || P.set(lamp.x, lamp.y, lamp.z).distanceToSquared(sky.light.position) > 0.0004;
     sky.light.position.set(lamp.x, lamp.y, lamp.z);
     sky.light.intensity = lamp.power;
-    sky.light.shadow.needsUpdate = true;
-  } else sky.light.intensity = 0;
+    sky.lit = true;
+    if (moved) {
+      sky.light.shadow.needsUpdate = true;
+      sky.shadows++;
+    }
+  } else {
+    sky.light.intensity = 0;
+    sky.lit = false;
+  }
+}
+
+/* ---------------- ahead of time ---------------- */
+
+/**
+ * Puts the storm up with nothing of it showing, for a few frames: the clouds at no size, the
+ * light at no brightness, and one of everything a strike draws (the bolt's three layers, a bone,
+ * soot). Every shader a strike needs is built in those frames, the room's own for the extra
+ * light included, and its shadows are drawn once: all of it where a stall is not seen (behind
+ * the start screen, or just after the graphics level has changed), not when lightning is chosen.
+ */
+export function warmLightning() {
+  if (warming || (sky && sky.up)) return;
+  raiseSky(true);
+  const s = /** @type {NonNullable<typeof sky>} */ (sky);
+  drawSky(0, 0, []);
+  s.light.intensity = 0;
+  s.light.shadow.needsUpdate = true;
+  s.shadows++;
+  const smoke = new THREE.Mesh(puffGeo, smokeMat);
+  smoke.scale.setScalar(1e-5);
+  smoke.frustumCulled = false;
+  smoke.raycast = () => {};
+  const things = [rods(coreMat, 1), rods(glowMat, 1), rods(haloMat, 1), struckSamples(), smoke];
+  M.compose(P.set(0, SKY.top, 0), Q.identity(), SC.set(0, 0, 0));
+  for (const thing of things) {
+    if (thing instanceof THREE.InstancedMesh) thing.setMatrixAt(0, M);
+    else {
+      thing.position.set(0, SKY.top, 0);
+      scene.add(thing);
+    }
+  }
+  warming = { left: WARM_FRAMES, things };
+}
+
+/** Every frame, whatever is on screen: counts the frames of a warm-up, and takes the storm down again after it. */
+export function stepWarmup() {
+  if (!warming || --warming.left > 0) return;
+  for (const thing of warming.things) {
+    scene.remove(thing);
+    if (thing instanceof THREE.InstancedMesh) thing.dispose();
+  }
+  warming = null;
+  // (unless a real one has started meanwhile)
+  if (!storms.length) raiseSky(false);
 }
 
 /** The storm is over: the room's own light back as it was, and the clouds out of it. */
@@ -581,7 +657,8 @@ export function clearLightning() {
     if (g) setSooty(g, false);
   }
   sooty.clear();
-  if (sky && sky.up) calmSky();
+  // (a storm that is up only to be made ready is left to come down by itself)
+  if (sky && sky.up && !warming) calmSky();
   else setExposureScale(1);
 }
 
@@ -600,6 +677,9 @@ export function lightningNow() {
     cover: sky ? sky.cover : 0,
     level: sky ? sky.level : 0,
     light: sky && sky.up ? sky.light.intensity : 0,
+    // (how many times the bolt's light has had its shadows drawn, and whether the storm is up only to be made ready)
+    shadows: sky ? sky.shadows : 0,
+    warming: !!warming,
     // how far the clouds reach, wall to wall (the edge of the outermost puffs)
     deck: puffs.length ? {
       puffs: puffs.length,

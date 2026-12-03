@@ -34,6 +34,8 @@ const listeners = [];
 
 /** @type {string[]} The names of the cues played so far this session, newest last (for tests and diagnostics). */
 export const playedCues = [];
+/** @type {Map<string, number>} how loud each cue was last asked for (`level`: see CueOptions), for tests */
+export const cueLevels = new Map();
 
 /* ---------------- where sounds come from ---------------- */
 
@@ -521,7 +523,8 @@ function voiced(a, dest, at, { pitch, contour, dur, vowel = [640, 1190], peak = 
 
 /**
  * `ui`: a sound of the interface's own, not of the period in play: it is made even while the game is paused.
- * @typedef {{long?: boolean, pitch?: number, delay?: number, loud?: number, rate?: number, dur?: number, loop?: boolean, fadeIn?: number, fadeOut?: number, ui?: boolean, skip?: number}} CueOptions
+ * `level`: how loud this one is played, as a share of the cue's own loudness (1 when not given).
+ * @typedef {{long?: boolean, pitch?: number, delay?: number, loud?: number, rate?: number, dur?: number, loop?: boolean, fadeIn?: number, fadeOut?: number, ui?: boolean, skip?: number, level?: number}} CueOptions
  */
 /** @typedef {(a: Engine, dest: AudioNode, at: number, options: CueOptions) => void} Cue */
 /** @type {Record<string, Cue>} */
@@ -1004,11 +1007,13 @@ const CUES = {
 export function play(name, { pan = 0, from = null, who = null, ...opts } = {}) {
   playedCues.push(name);
   if (playedCues.length > 50) playedCues.shift();
+  cueLevels.set(name, opts.level ?? 1);
   // (while the game is paused only the interface makes a sound, and it has a graph of its own)
   const a = held ? (opts.ui ? interfaceEngine() : null) : engine;
   if (held && !opts.ui) refused++;
   if (!a || (a === engine && !sounding(a)) || prefs.muted || !CUES[name]) return () => {};
   const cut = a.ctx.createGain();
+  if (opts.level !== undefined) cut.gain.value = opts.level;
   const mine = period;
   const sound = () => {
     // (not if the period it was for has gone meanwhile; one a pause has caught waits the pause out)

@@ -4,7 +4,7 @@ import { STUDENTS, TEACHER, TUNING } from './data.js';
 import * as R from './rules.js';
 import { applyStaticStrings, setStrings } from './strings.js';
 import { S } from './session.js';
-import { camera, ensurePrincipal, renderState, scene, updateStudents, world } from './world.js';
+import { camera, ensurePrincipal, renderState, scene, shaderCount, updateStudents, world } from './world.js';
 import { onQualityChange, qualitySetting } from './quality.js';
 import { leanGraphics } from './lean.js';
 import { micSettingsNow } from './micsettings.js';
@@ -16,7 +16,7 @@ import { drainEvents } from './events.js';
 import { renderControlsLists } from './input.js';
 import { deskNow, tellVisitor } from './deskside.js';
 import { soloNow, updateSolo } from './solo.js';
-import { audioStarted, audioState, bedsNow, heard, loopNow, playedCues } from './audio.js';
+import { audioStarted, audioState, bedsNow, cueLevels, heard, loopNow, playedCues } from './audio.js';
 import { playedClips, spokenLines } from './voice.js';
 import { currentShout } from './shout.js';
 import { lightningNow, stormsNow } from './lightning.js';
@@ -116,11 +116,12 @@ export function exposeTestHooks() {
     camera,
     get scene() { return scene; },
     context: currentContext,
-    audio: { started: audioStarted, state: audioState, beds: bedsNow, cues: () => [...playedCues], hears: (/** @type {string} */ id) => heard(world.students[id].position, id) },
+    audio: { started: audioStarted, state: audioState, beds: bedsNow, cues: () => [...playedCues], level: (/** @type {string} */ cue) => cueLevels.get(cue) ?? null, hears: (/** @type {string} */ id) => heard(world.students[id].position, id) },
     voice: { lines: () => spokenLines.map((l) => ({ ...l })), clips: () => [...playedClips] },
     shout: currentShout,
     storms: stormsNow,
     lightning: lightningNow,
+    shaders: shaderCount,
     tripleT: tripleTNow,
     getaways: getawaysNow,
     desk: deskNow,

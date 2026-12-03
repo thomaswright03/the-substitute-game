@@ -157,7 +157,7 @@ describe('the string table', () => {
       assert.deepEqual(Object.keys(table.asides).sort(), ['readHint', 'readHintTouch', 'readProgress'], code);
       assert.equal(Object.keys(table.log).some((key) => key.startsWith('prank')), false, code);
       assert.equal(table.alarm.sheetMore.length, 2, code);
-      assert.equal(table.note.texts.length, 3, code);
+      assert.equal(table.note.texts.length, 9, code);
     }
   });
 

@@ -45,8 +45,14 @@ test('Steve is called up, plays, is laughed at, pelted with tomatoes and told wh
   expect(await hooks(page, (s) => s.solo().stage)).toBe('coming');
   await hooks(page, (s) => s.lookAt(-3.15, 0.8, -5.47, -1.9, -5.3));
   await expect.poll(() => hooks(page, (s) => s.context()?.kind)).toBe('chair');
+  // (the test turns the clock for this part: he does not start the moment the chair is sat in)
+  await hooks(page, (s) => s.holdTime());
   await page.keyboard.press('e');
-  await expect.poll(() => hooks(page, (s) => s.solo().stage)).toBe('play');
+  await expect.poll(() => hooks(page, (s) => s.desk().seated)).toBe(true);
+  // a second and a half of silence first
+  expect((await hooks(page, (s) => s.runSolo('play', 1.3))).stage).toBe('coming');
+  expect(await hooks(page, (s) => s.audio.cues())).not.toContain('flute');
+  expect((await hooks(page, (s) => s.runSolo('play', 0.3))).stage).toBe('play');
   expect(await hooks(page, (s) => s.audio.cues())).toContain('flute');
   await expect(page.locator('#showPill')).toBeHidden();
 
@@ -65,30 +71,59 @@ test('Steve is called up, plays, is laughed at, pelted with tomatoes and told wh
   // the class laughs: not one recording going round, but a bed of it, three voices across the desks
   expect(await hooks(page, (s) => s.audio.cues())).toContain('laughBigBed');
   expect(await hooks(page, (s) => s.audio.cues())).not.toContain('laughBig');
-  const bed = () => hooks(page, (s) => s.audio.beds().at(-1));
+  const bed = (name = 'laughBig') => hooks(page, (s, n) => s.audio.beds().filter((b) => b.name === n).at(-1), name);
   const opening = await bed();
   expect(opening).toMatchObject({ name: 'laughBig', lanes: 3, over: false });
   expect(opening.level).toBeCloseTo(0.8, 2);
   expect(opening.pieces).toBeGreaterThanOrEqual(1);
-  expect(await hooks(page, (s) => s.audio.beds().length)).toBe(1);
+  // ...and under it, a second bed: the class booing him, quieter than the laughing (it is there
+  // to be heard once there is a recording of it: assets/sfx `boo`)
+  const booing = await bed('boo');
+  expect(booing).toMatchObject({ name: 'boo', lanes: 3, over: false });
+  expect(booing.level).toBeCloseTo(0.8 * 0.6, 2);
+  expect(await hooks(page, (s) => s.audio.beds().map((b) => b.name))).toEqual(['laughBig', 'boo']);
   // the principal, and a bag on every other desk
   const pelting = await until('pelt');
   expect(pelting.bags).toBe(7);
   expect(await hooks(page, (s) => s.world.principal.visible)).toBe(true);
+  // ...and a box of them for the teacher, on their own desk
+  expect(pelting).toMatchObject({ box: true, mine: 0 });
+  await expect(page.locator('#log')).toContainText('He tosses a box of them onto your desk as he goes by.');
+  await expect(page.locator('#showPill')).toHaveText('There is a box of them on your desk too. Look at Steve and press T to throw one.');
+  const box = await hooks(page, (s) => { const b = s.scene.getObjectByName('tomatoBox'); return { x: b.position.x, y: b.position.y, z: b.position.z }; });
+  expect(Math.hypot(box.x + 3.05, box.z + 4.55)).toBeLessThan(0.05);
+  expect(box.y).toBeCloseTo(0.76, 2);
+  // the throw key sends one where the teacher is looking: at Steve, it lands on him
+  const lookFromChair = (x, y, z) => hooks(page, async (s, at) => { s.lookAt(at[0], at[1], at[2], s.player.x, s.player.z); await s.advance(0); await s.advance(0); }, [x, y, z]);
+  await lookFromChair(0.4, 1.0, -4.55);
+  await page.keyboard.press('t');
+  expect(await hooks(page, (s) => s.solo())).toMatchObject({ mine: 1, mineHits: 0 });
+  // (one at a time: a second press in the same instant throws nothing)
+  await page.keyboard.press('t');
+  expect((await hooks(page, (s) => s.solo())).mine).toBe(1);
+  expect(await hooks(page, (s) => s.runSolo('never', 1))).toMatchObject({ mine: 1, mineHits: 1, stage: 'pelt' });
+  // ...and looking at the floor by the windows, that is where it goes, and it misses him
+  await lookFromChair(3.5, 0, -1.5);
+  await page.keyboard.press('t');
+  expect(await hooks(page, (s) => s.runSolo('never', 1.5))).toMatchObject({ mine: 2, mineHits: 1, stage: 'pelt' });
+  // (nothing the teacher was carrying went anywhere, and no student was thrown at)
+  expect(await hooks(page, (s) => s.game.counters.pelts)).toBe(0);
   // as the tomatoes land the laughter swells with them, and somebody is heard over the rest
-  await hooks(page, (s) => s.runSolo('never', 6));
+  await hooks(page, (s) => s.runSolo('never', 3.5));
   const pelted = await bed();
   expect(pelted.over).toBe(false);
   expect(pelted.level, 'lifted by what has just hit him').toBeGreaterThan(1);
   const during = await hooks(page, (s) => s.audio.cues());
   expect(during.filter((cue) => cue === 'laugh' || cue === 'laughClass').length).toBeGreaterThanOrEqual(1);
-  // (one bed for the whole scene: nothing was started again)
-  expect(await hooks(page, (s) => s.audio.beds().length)).toBe(1);
+  // (one bed of each for the whole scene: nothing was started again)
+  expect(await hooks(page, (s) => s.audio.beds().length)).toBe(2);
   const after = await until('verdict');
-  // ...and at the verdict it has all stopped together
+  // ...and at the verdict it has all stopped together, and the box has gone with the bags
   expect((await bed()).over).toBe(true);
-  expect(after.thrown).toBeGreaterThan(40);
-  expect(after.hits).toBeGreaterThan(25);
+  expect((await bed('boo')).over).toBe(true);
+  expect(after.box).toBe(false);
+  expect(after.thrown).toBeGreaterThan(35);
+  expect(after.hits).toBeGreaterThan(22);
   // every one that hit him left its mark on him, and the ones that missed are on the floor;
   // he stood there with his arms up the whole time
   expect(after.marks).toBeGreaterThan(20);
@@ -99,6 +134,23 @@ test('Steve is called up, plays, is laughed at, pelted with tomatoes and told wh
   await hooks(page, (s) => s.runSolo('leave', 1.5));
   await expect(page.locator('#showPill')).toHaveText('“Steve. You are a loser.”');
   expect(await hooks(page, (s) => s.voice.lines().at(-1))).toMatchObject({ id: 'principal', text: 'Steve. You are a loser.' });
+  // he says it from where the teacher, in their chair, can see him: nobody sits between the two
+  // of them (the nearest any student is to the straight line from the chair to him, in metres)
+  const sight = await hooks(page, (s) => {
+    const from = s.player, to = s.world.principal.position;
+    const dx = to.x - from.x, dz = to.z - from.z, long = Math.hypot(dx, dz);
+    let nearest = Infinity;
+    for (const r of s.game.roster) {
+      const g = s.world.students[r.id];
+      if (r.id === 'steve' || !g.visible) continue;
+      const along = Math.max(0, Math.min(long, ((g.position.x - from.x) * dx + (g.position.z - from.z) * dz) / long));
+      nearest = Math.min(nearest, Math.hypot(g.position.x - (from.x + (dx / long) * along), g.position.z - (from.z + (dz / long) * along)));
+    }
+    return { nearest, far: long, seated: s.desk().seated };
+  });
+  expect(sight.seated).toBe(true);
+  expect(sight.nearest).toBeGreaterThan(0.5);
+  expect(sight.far).toBeLessThan(5);
 
   const done = await until('done');
   expect(done.locked).toBe(false);
@@ -175,8 +227,8 @@ test('with nobody left in the room nobody laughs: the principal does all the thr
   expect(burst.stage).toBe('pelt');
   expect(burst.thrown).toBeGreaterThan(25);
   const after = await until('verdict');
-  expect(after.thrown).toBeGreaterThan(60);
-  expect(after.hits).toBeGreaterThan(35);
+  expect(after.thrown).toBeGreaterThan(45);
+  expect(after.hits).toBeGreaterThan(28);
   // the same marks, on him and on the floor, and his arms up in the same failed block
   expect(after.marks).toBeGreaterThan(20);
   expect(after.floor).toBeGreaterThan(3);

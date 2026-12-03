@@ -498,6 +498,7 @@ select:hover { border-color: color-mix(in srgb, var(--chalk) 45%, transparent); 
   background: color-mix(in srgb, var(--board-deep) 88%, transparent); color: var(--pencil-yellow); padding: var(--space-4) var(--space-8); border-radius: var(--radius-s);
   animation: taskGlow 1.5s ease-in-out infinite alternate;
 }
+.showPill.tap { pointer-events: auto; cursor: pointer; }
 /* over the head of a student caught throwing (culprit.js): who did it, readable from across the room */
 .culpritTag {
   position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); z-index: 7; pointer-events: none; white-space: nowrap;

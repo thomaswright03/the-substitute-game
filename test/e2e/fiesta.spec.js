@@ -1,10 +1,14 @@
 import { test, expect } from '@playwright/test';
-import { activate, fakeSpeech, freezeRandomness, hooks, openGame, startRound } from './helpers.js';
+import { activate, fakeSpeech, freezeRandomness, hooks, noShippedVoices, openGame, startRound } from './helpers.js';
 
 // Line 2 of the phone (src/fiesta.js): "Order food". A mariachi band, three caterers with a
 // buffet, and a man with a sombrero for every head in the room.
 
 async function begin(page) {
+  // (these tests wind the visit on by its own clock, which a recording would not keep up with:
+  // each of their lines waits for the one before it to be said, and a recording is said in real
+  // time. The test at the foot of the file plays the recordings, at their own pace)
+  await noShippedVoices(page);
   await fakeSpeech(page);
   await openGame(page);
   await startRound(page);
@@ -226,10 +230,30 @@ test('whoever eats from the buffet pays for it: gas, a line about it now and the
     const pending = s.gas().pending;
     s.stepStudents(0.1, 6);
     const spine = s.world.students[id].userData.parts.joints.Spine.rotation.x;
+    // they rock in their seat with it: what is on their desk does not rock with them
+    const g = s.world.students[id], items = g.userData.parts.deskItems;
+    const upright = new s.THREE.Vector3(), turn = new s.THREE.Quaternion(), where = new s.THREE.Vector3();
+    const desk = { seated: items.parent === g, rocked: 0, tilted: 0, moved: 0 };
+    /** @type {any} */
+    let lay = null;
+    for (let i = 0; i < 12; i++) {
+      s.stepStudents(0.05, 1);
+      g.updateMatrixWorld(true);
+      desk.rocked = Math.max(desk.rocked, Math.abs(g.rotation.z));
+      upright.set(0, 1, 0).applyQuaternion(items.getWorldQuaternion(turn));
+      desk.tilted = Math.max(desk.tilted, Math.acos(Math.min(1, upright.y)));
+      items.getWorldPosition(where);
+      if (lay) desk.moved = Math.max(desk.moved, where.distanceTo(lay));
+      else lay = where.clone();
+    }
     await s.advance(300);
     await s.advance(300);
-    return { count: s.game.students[id].gas.count, cues: cues() - had, pending, spine, shown: s.gas().puffs, affected: s.gas().affected, noted: s.gas().noted };
+    return { count: s.game.students[id].gas.count, cues: cues() - had, pending, spine, desk, shown: s.gas().puffs, affected: s.gas().affected, noted: s.gas().noted };
   }, first.id);
+  expect(bout.desk.seated).toBe(true);
+  expect(bout.desk.rocked).toBeGreaterThan(0.01);
+  expect(bout.desk.tilted).toBeLessThan(0.001);
+  expect(bout.desk.moved).toBeLessThan(0.001);
   expect(bout.count).toBeGreaterThanOrEqual(1);
   expect(bout.cues).toBeGreaterThanOrEqual(1);
   expect(bout.pending).toBeGreaterThanOrEqual(6);
@@ -304,4 +328,65 @@ test('whoever eats from the buffet pays for it: gas, a line about it now and the
   const fresh = await hooks(page, async (s) => { await s.advance(0); return { g: s.gas(), eaten: s.game.roster.filter((r) => s.game.students[r.id].gas).length, tally: s.game.tally.gassed }; });
   expect(fresh.g).toMatchObject({ haze: 0, hazeShown: false, puffs: 0, affected: [], noted: [] });
   expect(fresh).toMatchObject({ eaten: 0, tally: 0 });
+});
+
+// (played in real time, with the recordings that ship)
+test('“And one for the teacher!” is said to its end before “All yours. Enjoy!” starts (or the other way about)', async ({ page }) => {
+  test.setTimeout(180_000);
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await hooks(page, (s) => {
+    s.game.attendance.remaining = [];
+    s.game.attendance.delivered = s.game.roster.length;
+    s.game.phase = 'lesson';
+    s.game.spawnTimer = Infinity;
+  });
+  // how long each of the two recordings runs
+  const lengths = await page.evaluate(async () => {
+    const ctx = new AudioContext();
+    const out = {};
+    for (const [id, file] of [['hatMan', 'hatMan/forTeacher.0'], ['caterer', 'caterer/enjoy.0']]) {
+      const data = await (await fetch(`assets/voices/en/${file}.mp3`)).arrayBuffer();
+      out[id] = (await ctx.decodeAudioData(data)).duration;
+    }
+    await ctx.close();
+    return out;
+  });
+  expect(lengths.hatMan).toBeGreaterThan(0.8);
+  expect(lengths.caterer).toBeGreaterThan(0.8);
+
+  await call(page);
+  // nothing is wound on until one of them speaks. The moment one does, the visit is wound on to
+  // where the other has their line ready too (so that it comes up while the first is still being
+  // said, as it sometimes does by itself); from there it plays at its own pace again, and is timed
+  const heard = await page.evaluate(() => new Promise((resolve) => {
+    const s = window.__substitute;
+    const theirs = () => s.voice.lines().filter((l) => l.id === 'hatMan' || l.id === 'caterer');
+    /** @type {number[]} */
+    const at = [];
+    let unsaid = 0;
+    const started = performance.now();
+    const timer = setInterval(() => {
+      const mine = theirs();
+      if (mine.length === 1 && !at.length) {
+        at.push(performance.now() / 1000);
+        s.runVisit(() => s.fiesta().unsaid > 0, 30);
+        unsaid = s.fiesta().unsaid;
+      }
+      if (mine.length === 2 && at.length === 1) at.push(performance.now() / 1000);
+      if (at.length === 2 || performance.now() - started > 90_000) {
+        clearInterval(timer);
+        resolve({ at, unsaid, held: s.fiesta().held, said: mine.map((l) => [l.id, l.text, l.source]) });
+      }
+    }, 20);
+  }));
+  expect(heard.said.map((l) => l[1]).sort()).toEqual(['All yours. Enjoy!', 'And one for the teacher!']);
+  expect(heard.said.map((l) => l[2])).toEqual(['file', 'file']);
+  // the second came up while the first was still being said, and waited for it
+  expect(heard.unsaid).toBe(1);
+  expect(heard.held).toBeGreaterThan(0.3);
+  const first = lengths[heard.said[0][0]], gap = heard.at[1] - heard.at[0];
+  expect(gap, `the first line was given ${gap.toFixed(2)} s of the ${first.toFixed(2)} s it runs`).toBeGreaterThan(first - 0.2);
+  expect(gap, `the second line was kept waiting ${gap.toFixed(2)} s for one that runs ${first.toFixed(2)} s`).toBeLessThan(first + 2.5);
 });

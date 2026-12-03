@@ -4,6 +4,11 @@
 // a long quiet, one frightened voice, and a longer quiet. Then no door. A wooden fellow
 // with a bat and eyes like coals comes through where it was, the class scatters in the dark,
 // and he lays everyone out one by one, the teacher last. There is no winning this period.
+// There is no stopping it either: from the moment his name is said the game cannot be paused or
+// started again, and the period's clock goes on running under him. It ends with the teacher on
+// the floor, or with the bell, whichever comes first (and a period that gets to its bell is a
+// period that got to its bell). On a day of the school week when he comes unasked he is only
+// passing through, and none of that holds: unless he is named while he is there, or shot at.
 // He is made here, in code, like everyone else.
 import * as THREE from 'three';
 import './three-setup.js';
@@ -36,6 +41,7 @@ const STARES = 12; // he stands where he is and looks at you, eyes lit
 const WINDS_DOWN = 3; // the eyes run down like a generator with its fuel cut
 const FOOTSTEPS = [3, 4, 5, 6, 7]; // somebody walking, unhurried, and not away
 const BREATHING = 7; // somebody breathing, nearer than the footsteps were: five seconds of it
+const BREATH_LEVEL = 0.5; // ...at half the loudness of the recording, which was too much of it
 const DARK = 15; // (the last three seconds of it are silence)
 const EYES_BACK = STARES + DARK; // and then two eyes, a hand's breadth from yours
 const EYES = 1; // how brightly they burn. No brighter: past this the screen turns a hot red to orange, and they are red
@@ -56,6 +62,8 @@ const HUSH = 4; // ...and after their last word, nothing at all for this long: n
 /**
  * @typedef {object} Visit
  * @property {'knock' | 'hunting' | 'teacher' | 'done' | 'leaving'} act ('leaving': on a day of the school week he goes again by himself, the way he came)
+ * @property {boolean} named his name was said (or he has been shot at): he is here for the teacher, he is not leaving, the clock runs and nothing pauses it
+ * @property {boolean} refused a pause has been asked for, and the teacher told there is none
  * @property {number} hunted seconds he has been going round the class
  * @property {Record<string, number>} near seconds he has spent near each student still on their feet
  * @property {number} t seconds into this act
@@ -147,16 +155,33 @@ function build() {
   return { body: g, batArm, legs, eyes, glow, torch };
 }
 
-/** He is on his way: the words were said (or, with no microphone, his name was drummed out on the keys). */
-export function summonTripleT() {
+/**
+ * He is on his way: the words were said (or, with no microphone, his name was drummed out on the
+ * keys); or, `uninvited`, it is the day of the school week when he comes whether they are or not.
+ * Said while he is already here unasked, they change his mind about leaving.
+ * @param {boolean} [uninvited]
+ */
+export function summonTripleT(uninvited = false) {
   owed = false;
+  if (visit) {
+    if (!uninvited && !visit.named && S.cutscene === 'tripleT' && S.running) {
+      visit.named = true;
+      // (on his way out: he turns round)
+      if (visit.act === 'leaving') {
+        visit.act = 'hunting';
+        visit.t = 0;
+      }
+      pushLog(t('log.tripleTNamed'));
+    }
+    return;
+  }
   // (on the days of the school week before he is heard of, his name is only a name)
-  if (visit || !S.running || S.cutscene || !R.has(S.game, 'tripleT')) return;
+  if (!S.running || S.cutscene || !R.has(S.game, 'tripleT')) return;
   const made = build();
   made.body.position.set(ROOM.doorX, 0, ROOM.backZ + 1.2);
   made.body.rotation.y = Math.PI;
   scene.add(made.body);
-  visit = { act: 'knock', t: 0, was: -1, beat: 0, lit: 0, gasp: 2, pulse: 0, kick: Infinity, hunt: null, ...made, swing: 0, flinch: 0, glance: 0, drum: 0, door: null, hunted: 0, near: {} };
+  visit = { act: 'knock', named: !uninvited, refused: false, t: 0, was: -1, beat: 0, lit: 0, gasp: 2, pulse: 0, kick: Infinity, hunt: null, ...made, swing: 0, flinch: 0, glance: 0, drum: 0, door: null, hunted: 0, near: {} };
   S.cutscene = 'tripleT';
   R.noteVisitor(S.game, 'tripleT'); // (the breakdown at the end of the period counts him)
   S.dreading = true; // nobody moves
@@ -229,6 +254,9 @@ function omen(v, dt) {
   v.t = 0;
   v.lit = 0.45;
   v.hunt = newHunt(v.body.position.x, v.body.position.z); // (with a moment in the doorway first, to be looked at)
+  // (on a day of the school week he is in the room for a quarter of a minute, and gets to two or
+  // three of them: the rest do not stand and watch him do it. They run for as long as he is there)
+  v.hunt.threat.restless = S.game.tuning.tripleTStays > 0;
   S.dreading = false;
   if (leaf) {
     leaf.rotation.y = 0;
@@ -272,7 +300,7 @@ function lastOne(v) {
     if (left <= 0) v.body.visible = false;
     // and in the dark: footsteps, about a second apart; then breathing; then nothing at all
     FOOTSTEPS.forEach((at, i) => { if (reached(STARES + at)) play('footstep', { loud: (i + 1) / FOOTSTEPS.length }); });
-    if (reached(STARES + BREATHING)) play('breathing');
+    if (reached(STARES + BREATHING)) play('breathing', { level: BREATH_LEVEL });
     return;
   }
   if (reached(EYES_BACK)) {
@@ -398,7 +426,8 @@ export function updateTripleT(dt) {
   }
   if (h) {
     // (on a day of the school week he does not stay for all of them: a while of it, and he goes)
-    const stays = S.game.tuning.tripleTStays;
+    // (...unless his name has been said: then he stays for all of them, and for the teacher)
+    const stays = v.named ? 0 : S.game.tuning.tripleTStays;
     if (stays > 0) {
       v.hunted += dt;
       for (const up of standing()) if (Math.hypot(up.x - h.x, up.z - h.z) < NEAR) v.near[up.id] = (v.near[up.id] || 0) + dt;
@@ -508,6 +537,8 @@ export function shootTripleT() {
   v.flinch = FLINCH;
   v.lit = Math.max(v.lit, 0.2); // (the hit is seen)
   restartAnimation(el.stage, 'hit');
+  // (whatever he came for, he is here for the teacher now)
+  v.named = true;
   if (v.act !== 'hunting') return false;
   if (v.hunt) callOff(v.hunt);
   v.act = 'teacher';
@@ -518,6 +549,22 @@ export function shootTripleT() {
   if (v.hunt) v.hunt.threat.z = v.hunt.z = v.body.position.z;
   play('stinger');
   return true;
+}
+
+/**
+ * Whether this is his period now: his name has been said (or he has been shot at), and until he
+ * has finished with the teacher, or the bell goes, the clock runs and there is no pausing the
+ * game and no starting it again (main.js, round.js).
+ */
+export function tripleTHolds() {
+  return !!visit && visit.named && S.cutscene === 'tripleT' && S.running && S.game.phase !== 'over';
+}
+
+/** A pause was asked for and not given: the teacher is told why, once. */
+export function pauseRefused() {
+  if (!visit || visit.refused) return;
+  visit.refused = true;
+  pushLog(t('log.tripleTNoPause'));
 }
 
 /** Where he is, while he is in the room to be hit by something thrown (effects.js): null otherwise. */
@@ -587,7 +634,12 @@ export function setupTripleT() {
   // checklist held up to read (it has his name on it), the paper is put away and he is at the door.
   // While something else has the room (a menu, the principal, a show) he waits for it to be over.
   onPhrase((heard) => {
-    if (!saidTripleT(heard) || visit || !S.running) return false;
+    if (!saidTripleT(heard) || !S.running) return false;
+    // (said while he is here unasked: he is not leaving now)
+    if (visit) {
+      summonTripleT();
+      return true;
+    }
     S.checklistUp = false;
     if (frozen()) owed = true;
     else summonTripleT();
@@ -600,5 +652,5 @@ export function tripleTNow() {
   if (!visit) return null;
   const at = visit.body.position, leaf = doorObject();
   const door = visit.door ? 'flying' : leaf && leaf.userData.broken ? 'down' : 'hung';
-  return { act: visit.act, floored: [...S.floored], at: { x: at.x, z: at.z }, after: visit.hunt ? visit.hunt.target : null, dashing: STUDENTS.filter((s) => isDashing(s.id)).map((s) => s.id), door };
+  return { act: visit.act, named: visit.named, holds: tripleTHolds(), floored: [...S.floored], at: { x: at.x, z: at.z }, after: visit.hunt ? visit.hunt.target : null, dashing: STUDENTS.filter((s) => isDashing(s.id)).map((s) => s.id), door };
 }

@@ -4,7 +4,10 @@
 // laughs at him, and goes on laughing. Then the principal comes in with a bag of rotten tomatoes
 // for every student, and they all let him have it, the principal too: Steve puts his arms up,
 // for all the good it does, and every tomato leaves its mark where it lands, on him or on the
-// floor. The principal gathers the bags, stops at the door, tells Steve what he is, and leaves.
+// floor. There is a box of them for the teacher too, tossed onto their desk as he comes in: for
+// as long as the class is throwing, the throw key sends one wherever the teacher is looking.
+// The principal gathers the bags, stops at the end of the row (in plain sight of the
+// teacher's chair), tells Steve what he is, and leaves.
 // Steve goes back to his seat splattered, and stays that way.
 // It doesn't start until everybody who is still in the room is in their seat and behaving: the
 // whole class is wanted for it.
@@ -14,14 +17,15 @@
 // gun, before he tells Steve what he is and goes.
 import * as THREE from 'three';
 import * as R from './rules.js';
-import { ROOM, STAGE, STUDENTS } from './data.js';
+import { ROOM, STAGE, STUDENTS, TEACHER_DESK } from './data.js';
 import { S, name } from './session.js';
-import { ensurePrincipal, scene, world } from './world.js';
+import { camera, ensurePrincipal, scene, world } from './world.js';
 import { deskPosition } from './scene.js';
 import { partsOf, setWalking } from './characters.js';
 import { onTheirFeet, reachedStage } from './roam.js';
 import { walkAlong } from './principal.js';
-import { player } from './player.js';
+import { camForward, player } from './player.js';
+import { handAction } from './hands.js';
 import { callsByVoice, onCallKey, onPhrase } from './call.js';
 import { play, startBed } from './audio.js';
 import { bedSize } from './bed.js';
@@ -36,20 +40,36 @@ import { emit } from './bus.js';
 
 const WHO = 'steve';
 /** Seconds each part of it lasts (the walks take as long as they take). */
-const SECONDS = { play: 8, hush: 5, laugh: 6, pelt: 18, verdict: 3.6 };
+const SECONDS = { play: 8, hush: 5, laugh: 6, pelt: 13.5, verdict: 3.6 };
+// The teacher is in their chair and he is at the front: this much silence, and then he plays.
+const BREATH = 1.5;
 // with nobody else in the room, the principal on his own: a shorter burst, and a great deal faster
-const ALONE = { pelt: 7, every: 0.085, perFrame: 4 };
+const ALONE = { pelt: 5.25, every: 0.085, perFrame: 4 };
 const BETWEEN_ROWS = (ROOM.rowsZ[0] + 0.65 + ROOM.rowsZ[1] - 0.36) / 2;
 const DOOR = { x: ROOM.doorX, z: ROOM.backZ - 0.3 };
 const DESKS = { x: 0, z: (ROOM.rowsZ[0] + ROOM.rowsZ[1]) / 2 };
 const THROW_FROM = { x: 3.3, z: STAGE.z + 1.5 }; // where the principal plants himself to throw
-const VERDICT_AT = { x: DOOR.x + 0.2, z: ROOM.backZ - 1.6 };
+// Where he stops to tell Steve what he is: at the wall end of the aisle between the rows, where
+// he has just picked up the last bag. From the teacher's chair that is a clear look down the side
+// of the room, with no desk and nobody's head between (by the door, where he used to say it, he
+// stood behind the whole of the first column).
+const VERDICT_AT = { x: -ROOM.halfWidth + 0.7, z: BETWEEN_ROWS };
+const AISLE_BY_WALL = { x: -ROOM.halfWidth + 0.75, z: ROOM.backZ - 2.6 }; // ...and his way from there to the door
 // about how long the principal takes to get the bags round (he walks it at 3.2 m/s)
 // The class goes on laughing from the end of the silence until the principal has his say: one
 // continuous bed of it (audio.js), which breathes with the scene. How loud it is at each stage,
 // as a share of full; how much a tomato landing on him lifts it, and for how long; and how long
 // between one student's laugh ringing out over the rest and the next.
 const LAUGH = { opens: 0.8, bags: 0.86, pelt: [0.86, 1], collect: 0.92, lift: 0.28, swell: 0.4, dies: 0.9, burst: [1.3, 2.4] };
+// The class boos him as well as laughing: a second bed under the first, this loud beside it (it
+// rises and falls with the laughter, and ends with it). There is no booing until there is a
+// recording of some (assets/sfx: `boo`).
+const BOO = 0.6;
+// The teacher's own box, on their desk (this far from the middle of its top), and their throwing:
+// how long the box is in the air on its way there, how soon after one tomato the next can go, and
+// how near Steve the line of the throw has to pass to count as on him.
+const BOX_AT = { x: TEACHER_DESK.x + 0.1, y: 0.76, z: TEACHER_DESK.z + 0.2 };
+const MINE = { flight: 0.7, every: 0.3, wide: 0.45, from: 0.35, low: 0.22 };
 const TOMATOES = 30; // in the air at once, at most
 const MARKS = 48; // splash marks that stay on him
 const FLOOR_MARKS = 40; // ...and on the floor round him
@@ -57,7 +77,7 @@ const MISSES = 0.24; // the share of tomatoes that go wide
 const SAUCE = new THREE.Color(0xb3160e);
 
 /** @typedef {'off' | 'offer' | 'coming' | 'play' | 'hush' | 'laugh' | 'bags' | 'pelt' | 'collect' | 'verdict' | 'leave' | 'done'} Stage */
-/** A tomato in the air (`by`: who threw it). @typedef {{mesh: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3, t: number, dur: number, zone: Zone | null, by: string}} Flying */
+/** A tomato in the air (`by`: who threw it: a student's id, 'principal' or 'teacher'). @typedef {{mesh: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3, t: number, dur: number, zone: Zone | null, by: string}} Flying */
 /** Where on him a tomato lands. @typedef {'head' | 'chest' | 'legs' | 'left' | 'right'} Zone */
 /** How he holds his arms up against them: how far forward and how far apart his upper arms are, how bent his elbows, how hunched he is. @typedef {{up: number, out: number, bend: number, hunch: number, side: number}} Guard */
 
@@ -75,6 +95,7 @@ const show = {
   stage: 'off',
   t: 0, // seconds into this stage
   clock: 0, // seconds into the show
+  quiet: 0, // seconds the teacher has been in their chair with him waiting at the front, before he starts
   /** @type {{x: number, z: number}[]} the principal's path */
   path: [],
   /** @type {Map<string, number>} when each thrower throws next (seconds into the pelting), by id ('principal' for him) */
@@ -93,6 +114,16 @@ const show = {
   flinch: 0,
   /** @type {import('./audio.js').Bed | null} the class laughing, for as long as it does */
   laughs: null,
+  /** @type {import('./audio.js').Bed | null} ...and booing, under it */
+  boos: null,
+  // the teacher's box: seconds since the principal let go of it (-1: there is none), where he threw
+  // it from, how many the teacher has thrown out of it and how many of those were on him, and
+  // when (by the show's clock) the next can go
+  box: -1,
+  boxFrom: new THREE.Vector3(),
+  mine: 0,
+  mineHits: 0,
+  mineAt: 0,
   loud: 0, // how loud a full laugh is with this many of them in the room
   excite: 0, // how worked up they are by what has just landed on him, 0 to 1
   burstAt: 0, // when (by the show's clock) somebody's laugh may next ring out over the rest
@@ -101,7 +132,7 @@ const show = {
 
 /* ---------------- the props ---------------- */
 
-/** @type {{flute: THREE.Object3D, tomatoes: THREE.Mesh[], bags: Map<string, THREE.Object3D>, marks: THREE.Mesh[], floor: THREE.Mesh[], splashes: THREE.Material[], disc: THREE.BufferGeometry} | null} */
+/** @type {{flute: THREE.Object3D, tomatoes: THREE.Mesh[], bags: Map<string, THREE.Object3D>, box: THREE.Group, marks: THREE.Mesh[], floor: THREE.Mesh[], splashes: THREE.Material[], disc: THREE.BufferGeometry} | null} */
 let props = null;
 
 // A splash of sauce: a ragged blot with arms and drips flung out of it, a different one each time.
@@ -181,7 +212,41 @@ function build() {
     color: SAUCE, roughness: 0.35, map: splashTexture(), transparent: true, alphaTest: 0.4, depthWrite: false,
     side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
   }));
-  return { flute, tomatoes, bags: new Map(), marks: [], floor: [], splashes, disc: new THREE.CircleGeometry(1, 20) };
+  return { flute, tomatoes, bags: new Map(), box: buildBox(red, tomatoGeo), marks: [], floor: [], splashes, disc: new THREE.CircleGeometry(1, 20) };
+}
+
+// The teacher's box: a shallow crate, open at the top and heaped, with the same label as the bags
+// on the two long sides.
+/** @param {THREE.Material} red @param {THREE.BufferGeometry} tomatoGeo */
+function buildBox(red, tomatoGeo) {
+  const box = new THREE.Group();
+  box.name = 'tomatoBox';
+  const wood = new THREE.MeshStandardMaterial({ color: 0xb98a55, roughness: 0.9 });
+  const label = new THREE.MeshStandardMaterial({ map: bagLabel(), roughness: 0.95 });
+  const W = 0.3, H = 0.13, D = 0.2, T = 0.012;
+  /** @param {number} w @param {number} h @param {number} d @param {number} x @param {number} y @param {number} z @param {THREE.Material | THREE.Material[]} m */
+  const slab = (w, h, d, x, y, z, m) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    box.add(mesh);
+  };
+  slab(W, T, D, 0, T / 2, 0, wood);
+  for (const side of [-1, 1]) {
+    slab(W, H, T, 0, H / 2, side * (D - T) / 2, [wood, wood, wood, wood, label, label]);
+    slab(T, H, D - 2 * T, side * (W - T) / 2, H / 2, 0, wood);
+  }
+  for (const [x, y, z] of [[-0.085, 0.09, -0.04], [0, 0.095, -0.045], [0.085, 0.09, -0.04], [-0.085, 0.09, 0.045], [0, 0.095, 0.04], [0.085, 0.09, 0.045], [-0.04, 0.15, 0], [0.045, 0.15, 0.005]]) {
+    const one = new THREE.Mesh(tomatoGeo, red);
+    one.position.set(x, y, z);
+    one.scale.setScalar(0.85);
+    box.add(one);
+  }
+  box.traverse((o) => { o.raycast = () => {}; });
+  box.rotation.y = 0.18;
+  box.visible = false;
+  scene.add(box);
+  return box;
 }
 
 /** A paper bag of them, on a student's desk. @param {string} id */
@@ -274,6 +339,7 @@ function cleanUp() {
   props.floor.length = 0;
   for (const id of [...props.bags.keys()]) takeBag(id);
   for (const mesh of props.tomatoes) mesh.visible = false;
+  props.box.visible = false;
   props.flute.removeFromParent();
   props.flute.visible = false;
 }
@@ -284,17 +350,22 @@ function throwers() {
   return STUDENTS.filter((s) => s.id !== WHO && !S.game.students[s.id].removed).map((s) => s.id);
 }
 
-/** @param {THREE.Object3D} hand @param {Zone | null} zone null: wide of him @param {string} by who is throwing */
-function launch(hand, zone, by) {
+/**
+ * @param {THREE.Vector3} from where it leaves the hand
+ * @param {Zone | null} zone null: wide of him
+ * @param {string} by who is throwing
+ * @param {THREE.Vector3 | null} [wide] where one that is wide of him comes down (anywhere round him, when not given)
+ */
+function launch(from, zone, by, wide = null) {
   if (!props) return;
   const mesh = props.tomatoes.find((m) => !m.visible);
   if (!mesh) return;
   const g = world.students[WHO];
-  const from = hand.getWorldPosition(new THREE.Vector3());
   const height = zone === 'head' ? 1.2 : zone === 'legs' ? 0.4 : 0.85;
   const to = new THREE.Vector3(g.position.x + (zone === 'left' ? 0.16 : zone === 'right' ? -0.16 : 0), height, g.position.z);
   // (wide of him: it comes down on the floor, to one side of him or past him)
-  if (!zone) {
+  if (!zone && wide) to.copy(wide);
+  else if (!zone) {
     const round = Math.random() * Math.PI * 2, far = 0.45 + Math.random() * 1.1;
     to.set(g.position.x + Math.cos(round) * far * 1.3, 0.02, Math.min(STAGE.z + 1.3, Math.max(STAGE.z - 1.0, g.position.z + Math.sin(round) * far)));
   }
@@ -328,6 +399,7 @@ function flyTomatoes(dt) {
     play('splat', { from: f.to });
     if (f.zone) {
       struck(f.zone);
+      if (f.by === 'teacher') show.mineHits++;
       cheer(f.by);
     } else splatFloor(f.to);
   }
@@ -339,6 +411,7 @@ function flyTomatoes(dt) {
 function go(stage) {
   show.stage = stage;
   show.t = 0;
+  show.quiet = 0;
   emit('rulesChanged');
 }
 
@@ -369,7 +442,9 @@ function startLaughing() {
   show.loud = size.level;
   show.excite = 0;
   show.burstAt = show.clock + LAUGH.burst[0];
-  show.laughs = startBed('laughBig', across.map((x) => ({ x: DESKS.x + x, z: DESKS.z })), size.level * LAUGH.opens);
+  const places = across.map((x) => ({ x: DESKS.x + x, z: DESKS.z }));
+  show.laughs = startBed('laughBig', places, size.level * LAUGH.opens);
+  show.boos = startBed('boo', places, size.level * LAUGH.opens * BOO);
 }
 
 /**
@@ -380,7 +455,9 @@ function startLaughing() {
  */
 function swellLaughter(build, dt) {
   show.excite *= Math.exp(-dt / LAUGH.dies);
-  if (show.laughs) show.laughs.set(show.loud * build * (1 + LAUGH.swell * show.excite));
+  const level = show.loud * build * (1 + LAUGH.swell * show.excite);
+  if (show.laughs) show.laughs.set(level);
+  if (show.boos) show.boos.set(level * BOO);
 }
 
 // One has landed on him: the room goes up a notch, and now and then whoever threw it is heard
@@ -398,7 +475,8 @@ function cheer(by) {
 /** The class laughing at him stops (over `fade` seconds, or at once). @param {number} [fade] */
 function stopLaughing(fade) {
   if (show.laughs) show.laughs.stop(fade);
-  show.laughs = null;
+  if (show.boos) show.boos.stop(fade);
+  show.laughs = show.boos = null;
 }
 
 /** Attendance is done: next on the sheet is the solo. */
@@ -445,7 +523,9 @@ function begin() {
   S.show = true;
   S.chairLocked = true;
   show.clock = 0;
-  show.thrown = show.hits = 0;
+  show.thrown = show.hits = show.mine = show.mineHits = 0;
+  show.box = -1;
+  show.mineAt = 0;
   show.alone = false;
   Object.assign(show.guard, GUARDS.head);
   show.covering = 'head';
@@ -471,7 +551,7 @@ function finish() {
     setWalking(world.principal, false);
   }
   if (props) for (const id of [...props.bags.keys()]) takeBag(id);
-  if (props) props.flute.visible = false;
+  if (props) props.flute.visible = props.box.visible = false;
   go('done');
   // (the log says he has gone back to his seat when the rules send him: see soloLeaving)
   if (S.onStage === WHO) {
@@ -516,7 +596,9 @@ export function updateSolo(dt) {
   }
   if (stage === 'offer') return;
   if (stage === 'coming') {
-    if (reachedStage(WHO) && player.seated) begin();
+    // (he does not start the moment the chair is sat in: a breath of quiet first)
+    show.quiet = reachedStage(WHO) && player.seated ? show.quiet + (S.paused ? 0 : dt) : 0;
+    if (show.quiet >= BREATH) begin();
     return;
   }
   if (S.paused) return;
@@ -562,6 +644,9 @@ export function updateSolo(dt) {
     swellLaughter(LAUGH.bags, dt);
     partsOf(p).mixer.update(dt);
     const there = walkAlong(p, show.path, 3.2, dt);
+    // (at the end of the aisle nearest the teacher's desk, the first thing he does: a box for them)
+    if (show.box < 0 && (show.path.length < 3 || there)) tossBox(p);
+    flyBox(dt);
     for (const id of throwers()) if (Math.abs(deskPosition(S.game.seats[id]).x - p.position.x) < 0.6 && Math.abs(p.position.z - BETWEEN_ROWS) < 0.3) giveBag(id);
     if (there) {
       for (const id of throwers()) giveBag(id);
@@ -577,11 +662,12 @@ export function updateSolo(dt) {
     laughAtHim();
     // (it builds as the tomatoes go on landing)
     swellLaughter(LAUGH.pelt[0] + (LAUGH.pelt[1] - LAUGH.pelt[0]) * Math.min(1, show.t / peltSeconds()), dt);
+    flyBox(dt);
     pelt(dt, p);
     if (show.t >= peltSeconds() && !show.flying.length) {
       setWalking(p, true);
       // back the way he came, sweeping the bags up as he goes
-      show.path = [{ x: ROOM.halfWidth - 0.7, z: BETWEEN_ROWS }, { x: -ROOM.halfWidth + 0.7, z: BETWEEN_ROWS }, { ...VERDICT_AT }];
+      show.path = [{ x: ROOM.halfWidth - 0.7, z: BETWEEN_ROWS }, { ...VERDICT_AT }];
       go('collect');
     }
   } else if (stage === 'collect' && p) {
@@ -593,13 +679,15 @@ export function updateSolo(dt) {
     if (props) for (const id of [...props.bags.keys()]) if (Math.abs(deskPosition(S.game.seats[id]).x - p.position.x) < 0.6) takeBag(id);
     if (there) {
       if (props) for (const id of [...props.bags.keys()]) takeBag(id);
+      // (the teacher's box goes with the last of the bags)
+      if (props) props.box.visible = false;
       setWalking(p, false);
       // (the room goes quiet for what he has to say)
       stopLaughing(0.5);
       go('verdict');
     }
   } else if (stage === 'verdict' && p) {
-    // at the door he stops, and turns round
+    // at the end of the row he stops, and turns round
     lookTo(p.position, dt);
     hold(g, dt);
     const turned = Math.min(1, show.t / 0.7);
@@ -612,13 +700,13 @@ export function updateSolo(dt) {
     }
     if (show.t >= SECONDS.verdict) {
       setWalking(p, true);
-      show.path = [{ ...DOOR }, { x: DOOR.x, z: ROOM.backZ + 0.8 }];
+      show.path = [{ ...AISLE_BY_WALL }, { ...DOOR }, { x: DOOR.x, z: ROOM.backZ + 0.8 }];
       go('leave');
     }
   } else if (stage === 'leave' && p) {
     hold(g, dt);
     partsOf(p).mixer.update(dt);
-    if (walkAlong(p, show.path, 1.6, dt)) finish();
+    if (walkAlong(p, show.path, 3.2, dt)) finish();
   } else if (!p) finish();
 }
 
@@ -638,20 +726,81 @@ function principalComesIn() {
   go('bags');
 }
 
+// The teacher's box leaves his hands...
+/** @param {THREE.Object3D} p the principal */
+function tossBox(p) {
+  if (!props) return;
+  show.box = 0;
+  partsOf(p).hand.getWorldPosition(show.boxFrom);
+  props.box.visible = true;
+  props.box.position.copy(show.boxFrom);
+  play('throw2', { from: p.position });
+  pushLog(t('log.soloBox'));
+}
+
+// ...and lands on the teacher's desk, right way up.
+/** @param {number} dt */
+function flyBox(dt) {
+  if (!props || show.box < 0 || show.box >= MINE.flight) return;
+  show.box = Math.min(MINE.flight, show.box + dt);
+  const k = show.box / MINE.flight;
+  props.box.position.set(show.boxFrom.x + (BOX_AT.x - show.boxFrom.x) * k, show.boxFrom.y + (BOX_AT.y - show.boxFrom.y) * k + Math.sin(k * Math.PI) * 0.7, show.boxFrom.z + (BOX_AT.z - show.boxFrom.z) * k);
+  props.box.rotation.x = (1 - k) * Math.PI * 2;
+  if (k >= 1) play('bonk', { from: BOX_AT });
+}
+
+/** Whether the teacher has tomatoes of their own to throw, now. */
+function canPelt() {
+  return show.stage === 'pelt' && show.box >= MINE.flight && show.t < peltSeconds() && S.running && !S.paused;
+}
+
+const AIM = new THREE.Vector3();
+
+/**
+ * The throw key, while the tomatoes are flying: one out of the teacher's own box, at wherever
+ * they are looking. On Steve if the line of it passes near enough to him (and where on him by
+ * where it passes); if not, on the floor where it comes down.
+ * @returns {boolean} whether the key was the solo's to take (aim.js: nothing else is thrown then)
+ */
+export function soloThrow() {
+  if (show.stage !== 'pelt' || show.box < 0 || !S.running) return false;
+  if (!canPelt() || show.clock < show.mineAt) return true;
+  show.mineAt = show.clock + MINE.every;
+  const g = world.students[WHO].position, o = camera.position, d = camForward;
+  const flat = d.x * d.x + d.z * d.z;
+  const along = flat > 1e-6 ? ((g.x - o.x) * d.x + (g.z - o.z) * d.z) / flat : -1;
+  /** @type {Zone | null} */
+  let zone = null;
+  if (along > 0) {
+    AIM.copy(d).multiplyScalar(along).add(o);
+    const side = Math.hypot(AIM.x - g.x, AIM.z - g.z);
+    if (side < MINE.wide && AIM.y > -0.15 && AIM.y < 1.8) zone = AIM.y > 1.08 ? 'head' : AIM.y < 0.55 ? 'legs' : side < 0.1 ? 'chest' : AIM.x > g.x ? 'left' : 'right';
+  }
+  // (wide of him: down where the line of it meets the floor, or as far as it carries, inside the room)
+  const far = d.y < -0.05 ? Math.min(9, o.y / -d.y) : 7;
+  AIM.set(Math.max(-ROOM.halfWidth + 0.2, Math.min(ROOM.halfWidth - 0.2, o.x + d.x * far)), 0.02, Math.max(ROOM.frontZ + 0.2, Math.min(ROOM.backZ - 0.2, o.z + d.z * far)));
+  const from = new THREE.Vector3(o.x + d.x * MINE.from, o.y - MINE.low, o.z + d.z * MINE.from);
+  launch(from, zone, 'teacher', AIM.clone());
+  show.mine++;
+  handAction('throw');
+  play('throw2');
+  return true;
+}
+
 /** How long the tomatoes fly for. */
 function peltSeconds() {
   return show.alone ? ALONE.pelt : SECONDS.pelt;
 }
 
-// The eighteen seconds: everybody throws, as fast as they can get them out of the bag. (Or the
-// seven, when there is nobody but the principal to throw: one after another without a breath
-// between them, like a machine gun.)
+// The thirteen and a half seconds: everybody throws, as fast as they can get them out of the bag.
+// (Or the five and a bit, when there is nobody but the principal to throw: one after another
+// without a breath between them, like a machine gun.)
 /** @param {number} dt @param {THREE.Object3D} p the principal */
 function pelt(dt, p) {
   const g = world.students[WHO];
   const zones = /** @type {Zone[]} */ (['head', 'chest', 'chest', 'legs', 'left', 'right']);
   /** @param {THREE.Object3D} thrower @param {string} by */
-  const fling = (thrower, by) => launch(partsOf(thrower).hand, Math.random() < MISSES ? null : zones[Math.floor(Math.random() * zones.length)], by);
+  const fling = (thrower, by) => launch(partsOf(thrower).hand.getWorldPosition(new THREE.Vector3()), Math.random() < MISSES ? null : zones[Math.floor(Math.random() * zones.length)], by);
   if (show.t < peltSeconds()) {
     for (const [id, at] of show.next) {
       if (show.t < at) continue;
@@ -788,10 +937,13 @@ function showPill() {
         : t(callsByVoice() ? 'solo.offerVoice' : 'solo.offerKey', { rollCallKey: keyLabel('rollCall') });
     }
     else if (stage === 'coming' && !player.seated) text = t('solo.sit', { helpKey: keyLabel('help') });
+    else if (canPelt()) text = t('solo.throw', { peltKey: keyLabel('pelt') });
     else if (stage === 'verdict' && show.next.has('said')) text = '“' + t('solo.verdict') + '”';
     else if (stage === 'off' || stage === 'done') text = planLine;
   }
   if (el.showPill.hidden === !!text) el.showPill.hidden = !text;
+  // (on a touch screen the pill itself is what is tapped to throw: see setupSolo)
+  el.showPill.classList.toggle('tap', !!text && S.isTouch && canPelt());
   if (text) setText(el.showPill, text);
 }
 
@@ -803,6 +955,9 @@ export function soloNow() {
     thrown: show.thrown,
     hits: show.hits,
     bags: props ? props.bags.size : 0,
+    box: !!props && props.box.visible && show.box >= MINE.flight,
+    mine: show.mine,
+    mineHits: show.mineHits,
     alone: show.alone,
     marks: props ? props.marks.length : 0,
     floor: props ? props.floor.length : 0,
@@ -817,12 +972,14 @@ export function resetSolo() {
   stopLaughing();
   cleanUp();
   show.stage = 'off';
-  show.t = show.clock = 0;
+  show.t = show.clock = show.quiet = 0;
   show.path = [];
   show.next.clear();
   show.arms.clear();
   show.flying.length = 0;
-  show.thrown = show.hits = 0;
+  show.thrown = show.hits = show.mine = show.mineHits = 0;
+  show.box = -1;
+  show.mineAt = 0;
   show.alone = false;
   Object.assign(show.guard, GUARDS.head);
   show.covering = 'head';
@@ -838,4 +995,6 @@ export function setupSolo() {
   onPhrase((heard, done) => show.stage === 'offer' && askedUp(heard) && (unsettled().length ? done && callSteve() : callSteve()));
   // without a microphone: the call key, looking at Steve
   onCallKey(() => show.stage === 'offer' && S.aim.studentId === WHO && callSteve());
+  // on a touch screen, a tap on the pill that says so throws a tomato
+  el.showPill.addEventListener('click', () => { if (S.isTouch) soloThrow(); });
 }

@@ -534,6 +534,7 @@ const EN = {
   },
   // the motivational speaker (guru.js): his lecture, line by line
   guru: {
+    tape: 'CAUTION',
     // (the owner's script, word for word: always `open` first; then three of `pool`, drawn afresh
     // each visit; then `fix`; then `close`, said pointing at the teacher)
     open: ['Listen up. Look around you. Every single one of you is financially pathetic.'],
@@ -685,10 +686,36 @@ const EN = {
   note: {
     title: 'The note says',
     texts: [
-      'Dear Ben, meet me by the vending machine at lunch. Don’t tell anyone. Love, D.',
-      'Roses are red, violets are blue, the sub has a mullet, and so would you. Pass it on.',
-      'Ben, I think the sub’s coat is actually a rug. Write back. Do NOT show Mike.',
+      'The way I’m moving.... if Newton knew about me there’d be a fourth law of motion',
+      'This sub actin like I won’t swiss cheese him rn',
+      'word to everything I love, I will really put this substitute teacher on a T-shirt',
+      'the teacher is lowk subhuman. I suggest jestermaxing tbh.',
+      'Bro your forehead look like I could park my car on it',
+      'It’s dudes like this that are the reason shampoo has instructions',
+      'I AM NPC! I AM BREAKING FREE! I SEE THE LIGHT! I CRAVE SENTIENCE!',
+      'This teacher the kinda bro to clap when the plane lands',
+      'I put goofies on stretchers!',
     ],
+    // What is said when one has been read out. DRAFTS, kept together for rewriting: two for each
+    // student who can be the one to say it. `sub`: the author of a note about the substitute,
+    // doubling down. `brag`: the author of a boast, owning it. `back`: the one a roast was about.
+    after: {
+      sub: {
+        benDover: ['And I meant it. Look at him.', 'What? I’m not wrong. Somebody get a picture of his face.'],
+        hughJass: ['I stand by every word. Print the shirt.', 'Objection? No. I rest my case.'],
+        gabeIches: ['Say it louder, the back row didn’t hear.', 'It’s not mean if it’s true.'],
+        mikeHunt: ['I wrote that half asleep and it’s still right.', 'Wake me up when he can read the bottle.'],
+        steve: ['Finally, somebody else is the loser.', 'You read that so well. Now do the clap.'],
+      },
+      brag: {
+        mikeOxlong: ['Fourth law. Write it on the board.', 'Science isn’t ready for me.'],
+        benDover: ['I meant every word. I am awake now.', 'You read it with feeling. Thank you.'],
+        gabeIches: ['Stretchers. More than one.', 'And I’d do it again before lunch.'],
+      },
+      back: {
+        steve: ['At least my forehead gets used. Ask your brain.', 'Park it, then. You can’t even drive.'],
+      },
+    },
   },
   // hangman with the class (hangman.js): what the pill asks and says, what goes on the board, and what the students say
   hangman: {
@@ -740,6 +767,8 @@ const EN = {
     offerKey: 'Next on the lesson plan: Steve’s flute solo. Look at Steve and press {rollCallKey}.',
     settleFirst: 'Next on the lesson plan: Steve’s flute solo. The whole class has to be in their seats and settled first. Still to settle: {names}.',
     sit: 'Steve is ready. Sit down at your desk so he can begin ({helpKey} at your chair).',
+    throw: 'There is a box of them on your desk too. Look at Steve and press {peltKey} to throw one.',
+    throwTouch: 'There is a box of them on your desk too. Look at Steve and tap here to throw one.',
     bag: 'ROTTEN TOMATOES',
     verdict: 'Steve. You are a loser.',
   },
@@ -812,7 +841,7 @@ const EN = {
       detention: 'When given a timeout',
       principal: 'When the principal is called',
       zap: 'When zapped',
-      read: 'After you read their note',
+      afterNote: 'After a note of theirs is read out',
       slap: 'After you slap them',
       pelt: 'After you throw something at them',
       caught: 'When caught throwing',
@@ -822,6 +851,9 @@ const EN = {
       shouted: 'When you shout their name',
       zapFear: 'As the storm gathers over them',
       nearlyLost: 'About to lose it',
+      pet: 'Going up to the class pet (Steve)',
+      guessLead: 'At hangman, before the letter',
+      letter: 'At hangman, the letter',
       tripleT: 'When Triple T is at the door',
       gas: 'When the buffet disagrees with them',
       gasNear: 'When it disagrees with the student next to them',
@@ -855,7 +887,7 @@ const EN = {
     guruCrash: 'A supercar comes through the back wall. Nobody is hurt. The wall is.',
     guruOut: 'The motivational speaker gets out, and takes the room in. He is not impressed.',
     guruDone: 'He has said his piece. The class has gone very quiet.',
-    guruGone: 'The motivational speaker reverses out the way he came in. The hole stays.',
+    guruGone: 'The motivational speaker reverses out the way he came in. The hole stays, with caution tape strung across it.',
     phoneCalled: 'You call “{line}”. It rings…',
     phoneNoAnswer: 'You call “{line}”. It rings and rings. Nobody picks up.',
     visitTurnedBack: 'Whoever you called takes one look in at the door and thinks better of it.',
@@ -912,7 +944,8 @@ const EN = {
     soloNotYet: 'Not yet: the whole class has to be sitting quietly for this. Settle {names} first.',
     soloBags: '*knock knock*: the principal, with a bag for everybody.',
     soloAlone: '*knock knock*: the principal. There is nobody left to throw anything, so he has brought the tomatoes himself.',
-    soloVerdict: 'The principal stops at the door. “Steve. You are a loser.”',
+    soloBox: 'He tosses a box of them onto your desk as he goes by. It seems you are throwing too.',
+    soloVerdict: 'The principal stops at the end of the row and turns round. “Steve. You are a loser.”',
     soloOver: 'Steve goes back to his seat. He does not wipe anything off.',
     summoned: 'You call {name} up to your desk.',
     dismissed: '{name} goes back to their seat.',
@@ -926,8 +959,17 @@ const EN = {
     tripleTBonk: 'TUNG! Triple T flattens {name}.',
     tripleTMiss: '{name} ducks round Triple T. The bat finds nothing.',
     tripleTLeaving: 'Triple T lowers the bat. He has seen enough of this class.',
+    tripleTNamed: 'You said his name. He is not leaving now.',
+    tripleTNoPause: 'There is no pausing this, and no starting again. He heard his name.',
     tripleTGone: 'He is gone, and the lights come back. Whoever he was near is not going to sit still now.',
     petFed: 'The class pet swallows {item} in one gulp. It is a little bigger.',
+    petAnything: 'He’s so hungry, I bet he’d eat anything.',
+    petFriend: '{name} gets up and goes over to it. Nobody else moves. You can’t either: you can’t even look away.',
+    petPetting: '{name} is petting the class pet. It seems to like that.',
+    petLimbs: 'It likes {name} better than that. It starts with the arm.',
+    petFinished: 'That was the last of {name}. The class pet is bigger, and it is looking round the room.',
+    petSkipHint: 'You have seen this before: {skipKey} looks away until it is over.',
+    petSkipped: 'You look away. When you look back, {name} is gone and the class pet is bigger.',
     petCracked: 'The class pet swallows {item}. It fills its tank now, and the glass has cracked.',
     petLoose: 'One feed too many: {item}. The tank bursts. The class pet is loose, and it is still hungry.',
     petAte: 'The class pet swallows {name} whole. It is bigger.',
@@ -948,7 +990,6 @@ const EN = {
       window: '{name} dives out of the window! So much for the glass.',
       door: '{name} races out of the door and is gone!',
       portal: '{name} opens a portal in the wall and walks through it. It closes behind them.',
-      breach: '{name} runs out through the hole in the wall!',
     },
     eggedOn: '{name} and {friend} are egging each other on. Swap seats ({seatsKey}) to split them up.',
     eggedOnTouch: '{name} and {friend} are egging each other on. Swap seats (Seats) to split them up.',
@@ -979,7 +1020,13 @@ const EN = {
     checked: 'Checked off your list: {line}',
     handsFullTouch: 'Both your hands are full. Throw something to free one.',
     dropped: 'With both hands full, {item} ends up on the floor at your feet.',
-    readNote: 'You unfold {name}’s note and read it out. {name} turns beet red, and the class howls.',
+    // a note read out: whose it was and what kind of note (notes.js); `unsigned` when its author is not in the room
+    readNote: {
+      sub: 'You unfold the note {name} was passing and read it out. {author} wrote it, and is not sorry. The class howls.',
+      brag: 'You unfold the note {name} was passing and read it out. {author} wrote it, and stands by every word. The class howls.',
+      roast: 'You unfold the note {name} was passing and read it out. {author} wrote it about {target}, who has something to say back. The class howls.',
+      unsigned: 'You unfold the note {name} was passing and read it out. Whoever wrote it is not here to enjoy it. The class howls.',
+    },
     throwWindup: 'You hear someone winding up behind you…',
     throwCancelled: 'Whoever it was thinks better of it.',
     hit: 'Thwack! Something hits you in the back of the head and the class laughs. On the floor: {item}. Whose desk is missing one?',
@@ -991,7 +1038,11 @@ const EN = {
     notEligible: '{name} isn’t acting up. You can only discipline a student who is.',
     detainedAlready: '{name} is already in timeout.',
   },
-  // what students blurt out (shown over their head and said aloud); every list is the same length
+  // What students blurt out (shown over their head and said aloud). Each line is a slot that every
+  // student has a recording of (clips.js): a line is never reworded in place, or the recording
+  // would say the old words under the new ones; new lines are added at the end of a list. The
+  // lines from the fourth on in talk (which is being yelled at), detention (the timeout corner),
+  // principal, zap (the lightning), slap and pelt were written to fit the punishment itself.
   shout: {
     active: {
       notes: ['Pass it on, pass it on!', 'Don’t read it, just pass it!', 'Okay, this one’s juicy.'],
@@ -1003,13 +1054,12 @@ const EN = {
       snack: ['What? I’m hungry!', 'Anyone want a chip?', 'I skipped breakfast, okay?'],
       spin: ['Wheee!', 'The room is spinning!', 'Faster, faster!'],
     },
-    talk: ['Ugh. Fine.', 'Okay, okay, jeez.', 'Whatever.'],
-    detention: ['Timeout? Seriously?', 'This is so unfair!', 'You’re not even our real teacher!'],
-    principal: ['Oh, come on!', 'This is so lame.', 'I didn’t even do anything!'],
-    zap: ['Ow!', 'Hey! That hurt!', 'Ouch! What was that?'],
-    read: ['Noooo! Please stop!', 'That was private!', 'Why would you read that?!'],
-    slap: ['OW! My face!', 'You can’t DO that!', 'I’m telling my mom!'],
-    pelt: ['Hey! That’s mine!', 'Ow! Rude!', 'Was that really necessary?!'],
+    talk: ['Ugh. Fine.', 'Okay, okay, jeez.', 'Whatever.', 'Ow, my ears!', 'You don’t have to SCREAM!', 'I think I’ve gone deaf.'],
+    detention: ['Timeout? Seriously?', 'This is so unfair!', 'You’re not even our real teacher!', 'Not the corner!'],
+    principal: ['Oh, come on!', 'This is so lame.', 'I didn’t even do anything!', 'Not the principal! Anything but the principal!', 'Wait, wait, I’ll be good!', 'Tell my mom I love her.'],
+    zap: ['Ow!', 'Hey! That hurt!', 'Ouch! What was that?', 'I can taste metal!', 'Is my hair on fire?!', 'I saw my own skeleton!'],
+    slap: ['OW! My face!', 'You can’t DO that!', 'I’m telling my mom!', 'That’s going to leave a mark!'],
+    pelt: ['Hey! That’s mine!', 'Ow! Rude!', 'Was that really necessary?!', 'You THREW that at me?!', 'Right in the head!', 'Teachers aren’t supposed to throw things!'],
     caught: ['It wasn’t me!', 'It slipped!', 'I was aiming at the bin!'],
     hit: ['Bullseye!', 'Got you!', 'Ha! Didn’t see that coming!'],
     warn: ['Five more seconds!', 'I’m almost done!', 'Just one more text!'],
@@ -1019,6 +1069,7 @@ const EN = {
     shouted: ['What?!', 'I wasn’t doing anything!', 'Okay, okay!'],
     zapFear: ['Uh oh.', 'Is that… a cloud?', 'Wait, wait, wait!'],
     nearlyLost: ['I can’t take this anymore!', 'I’m about to lose it!', 'I’m so out of here!'],
+    pet: ['Hey… I think he’s friendly!'],
     tripleT: ['What have you done?!'],
     // what the buffet does to whoever eats from it (gas.js): the first two are the owner's own
     gas: ['I don’t feel so good.', 'What was in that food?', 'It wasn’t me.', 'Can I go to the nurse?', 'Somebody open a window.', 'I regret the beans.', 'Excuse me.'],

@@ -70,6 +70,9 @@ export const S = {
   onStage: null,
   dreading: false, // something is coming: nobody moves
   pinned: false, // ...and now the teacher can't either
+  rooted: false, // the teacher can neither move nor look away: the class pet has just got out (monster.js)
+  /** @type {string | null} the student who has gone up to the class pet to make friends with it */
+  petting: null,
   pitHeld: false, // too near the principal's pit while it is open: the teacher stays put until it shuts
   /** @type {import('./roam.js').Threat | null} where the thing everybody is running from is (and where it is going, and who for) */
   threat: null,
@@ -95,6 +98,7 @@ export function frozen() {
 // also while a certain visitor has the run of the room: that period is out of their hands, but
 // their legs and their eyes are still their own.
 export function teacherFree() {
+  if (S.rooted) return false;
   if (!frozen()) return true;
   // (a show holds the class, and keeps the teacher in their chair, but not their eyes)
   if (S.show && !S.paused && S.disciplineTarget === null && S.principalSeq === null && S.cutscene === null && !S.keypadOpen && !S.phoneOpen) return true;

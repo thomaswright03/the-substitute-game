@@ -17,7 +17,7 @@ import { forgetVoices, holdVoices, silenceVoices } from './voice.js';
 import { closeSeatChartForRoundEnd } from './seating.js';
 import { clearFloor, clearHandsOn, clearProjectile } from './effects.js';
 import { clearLightning } from './lightning.js';
-import { clearTripleT } from './triplet.js';
+import { clearTripleT, pauseRefused, tripleTHolds } from './triplet.js';
 import { resetGetaways } from './getaway.js';
 import { resetPet } from './monster.js';
 import { resetCrowd } from './crowd.js';
@@ -130,6 +130,12 @@ function dropPeriodSounds() {
 export function setPaused(p) {
   // (while the bell's question is up the period waits for its answer, and nothing else unpauses it)
   if (!S.running || S.paused === p || bellAsked) return;
+  // (nor is there any pausing Triple T once his name has been said, and with no pause there is
+  // no way to the Restart button: it plays out, to the teacher's end or the bell)
+  if (p && tripleTHolds()) {
+    pauseRefused();
+    return;
+  }
   S.paused = p;
   refreshButtonLabels();
   releaseKeys();

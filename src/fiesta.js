@@ -19,6 +19,8 @@ import { setDoorOpen } from './decor.js';
 import { player } from './player.js';
 import { canvasTexture } from './textures.js';
 import { visitorSays } from './shout.js';
+import { speaking } from './voice.js';
+import { LINE_PATIENCE } from './lecture.js';
 import { pushLog } from './log.js';
 import { t } from './strings.js';
 import { heard, setLoop, stopLoop } from './audio.js';
@@ -35,6 +37,7 @@ const SECONDS = { setDown: 0.35, dish: 0.36, toss: 0.4, flight: 0.55, wave: 0.6 
 const ENTER = { band: 0, caterers: 1.0, hats: 2.3 }; // when each lot starts coming in, and...
 const GAP = 0.38; // ...how far behind each other they are
 const LOOP = 'mariachi';
+const BREATH = 0.35; // seconds between one of them finishing a line and the next of them starting theirs
 const BRIM_UP = 0.255; // metres above the teacher's eyes their own brim sits: a strip of it shows along the top of the view
 const HEAD = 0.185; // metres: a student's head (characters.js), which a sombrero is made to fit
 
@@ -57,7 +60,12 @@ const HEAD = 0.185; // metres: a student's head (characters.js), which a sombrer
 
 /** @type {{actors: Actor[], tables: {group: THREE.Group, dishes: THREE.Object3D[], box: {minX: number, maxX: number, minZ: number, maxZ: number, top: number}}[], pinata: THREE.Object3D, stack: THREE.Object3D[], brim: THREE.Object3D} | null} */
 let cast = null;
-/** @type {{t: number, flying: Flying[], todo: (string | null)[], laid: boolean, cheered: number, tossAt: number, leaveAt: number} | null} */
+/**
+ * (`lines`: what they have still to say, in the order it came up; `waited`: how long the next of
+ * those has been kept waiting for a voice to finish; `breath`: the pause before the next; `held`:
+ * how long any line has had to wait, all told)
+ * @type {{t: number, flying: Flying[], todo: (string | null)[], laid: boolean, cheered: number, tossAt: number, leaveAt: number, lines: {who: import('./shout.js').Speaker, key: string}[], waited: number, breath: number, held: number} | null}
+ */
 let visit = null;
 /** @type {Map<string, THREE.Object3D>} the sombrero on each student's head */
 const worn = new Map();
@@ -430,7 +438,7 @@ export function sombrerosWorn() {
 
 function start() {
   const c = theCast();
-  visit = { t: 0, flying: [], todo: [], laid: false, cheered: 0, tossAt: 0, leaveAt: Infinity };
+  visit = { t: 0, flying: [], todo: [], laid: false, cheered: 0, tossAt: 0, leaveAt: Infinity, lines: [], waited: 0, breath: 0, held: 0 };
   for (const actor of c.actors) {
     actor.doing = 'waiting';
     actor.t = 0;
@@ -593,7 +601,7 @@ function stepActor(actor, dt) {
           // (the last of them to finish hangs the piñata, and that is the buffet laid)
           if (c.actors.filter((a) => a.role === 'caterer').every((a) => a === actor || a.doing === 'out' || a.doing === 'gone')) {
             serve();
-            visitorSays(speaker(actor), 'fiesta.enjoy', 0);
+            say(actor, 'fiesta.enjoy');
           }
           goHome(actor);
         }
@@ -627,7 +635,7 @@ function stepActor(actor, dt) {
   } else if (actor.doing === 'work') {
     // the band is the last to go: when everybody else has left the room
     const others = c.actors.filter((a) => a.role === 'caterer' || a.role === 'hats');
-    if (v.leaveAt === Infinity && others.every((a) => a.doing === 'gone')) {
+    if (v.leaveAt === Infinity && others.every((a) => a.doing === 'gone') && !v.lines.length) {
       v.leaveAt = v.t + 0.5;
       pushLog(t('log.fiestaGone'));
     }
@@ -656,7 +664,40 @@ function toss(actor) {
   mesh.position.copy(from);
   scene.add(mesh);
   v.flying.push({ mesh, from, to, t: 0 });
-  if (to === null) visitorSays(speaker(actor), 'fiesta.forTeacher', 0);
+  if (to === null) say(actor, 'fiesta.forTeacher');
+}
+
+// They have two things to say between them (the man with the hats, and whichever caterer lays
+// the last dish), and nothing decides which comes first. Only one voice is heard at a time
+// (voice.js: a new line stops the one being said), so each waits its turn: a line is said when
+// nobody of theirs is still saying one, and a breath after that.
+/** @param {Actor} actor @param {string} key the string-table key of the line */
+function say(actor, key) {
+  if (visit) visit.lines.push({ who: speaker(actor), key });
+}
+
+/** Whether one of them is in the middle of a line. */
+function talking() {
+  return speaking('hatMan') || speaking('caterer');
+}
+
+/** @param {number} dt */
+function sayNext(dt) {
+  const v = visit;
+  if (!v) return;
+  if (talking() && v.waited < LINE_PATIENCE) {
+    // (a voice that never says it has finished is not waited on for ever: lecture.js)
+    v.breath = BREATH;
+    if (v.lines.length) { v.waited += dt; v.held += dt; }
+    return;
+  }
+  v.breath = Math.max(0, v.breath - dt);
+  if (!v.lines.length || v.breath > 0) return;
+  const next = v.lines[0];
+  v.lines.shift();
+  v.waited = 0;
+  v.breath = BREATH;
+  visitorSays(next.who, next.key, 0);
 }
 
 const target = new THREE.Vector3();
@@ -706,6 +747,7 @@ function update(dt) {
   if (S.running && !done()) {
     v.t += dt;
     for (const actor of c.actors) stepActor(actor, dt);
+    sayNext(dt);
     fly(dt);
     // (the door stands open for as long as they are coming and going)
     setDoorOpen(1);
@@ -733,6 +775,7 @@ function skip() {
   for (const f of v.flying) scene.remove(f.mesh);
   v.flying.length = 0;
   v.todo.length = 0;
+  v.lines.length = 0;
   c.tables.forEach((_, i) => standTable(i));
   if (!v.cheered) R.cheer(S.game, S.game.tuning.bandCheer);
   v.cheered = 1;
@@ -813,6 +856,9 @@ export function fiestaNow() {
     brim: !!c && c.brim.visible,
     stack: c ? c.stack.filter((hat) => hat.visible).length : 0,
     flying: visit ? visit.flying.length : 0,
+    // (lines of theirs waiting for one of them to finish speaking, and how long any has had to wait)
+    unsaid: visit ? visit.lines.length : 0,
+    held: visit ? visit.held : 0,
     walking: c ? c.actors.filter((a) => !!characterData(a.g).walking).length : 0,
   };
 }

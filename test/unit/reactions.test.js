@@ -2,7 +2,7 @@
 // where the confetti is.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { HIT_SPAN, ON_THEIR_FEET, classReaction, confettiAt, confettiBurst, leap } from '../../src/reactions.js';
+import { HIT_SPAN, classReaction, confettiAt, confettiBurst } from '../../src/reactions.js';
 
 // two rows of four, as the classroom has
 const CLASS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id, i) => ({ id, row: Math.floor(i / 4), col: i % 4 }));
@@ -68,62 +68,22 @@ describe('a right letter', () => {
     }
   });
 
-  test('nobody leaves their seat for it', () => {
-    for (const part of classReaction('hit', CLASS, dice(4), { span: HIT_SPAN })) assert.ok(!ON_THEIR_FEET.includes(part.pose));
-  });
 });
 
 describe('the word solved', () => {
-  test('everybody is on their feet, and a few high-five the neighbour beside them', () => {
+  test('everybody celebrates where they sit: hands up for some and clapping for the rest, for as long as the cheer', () => {
     for (const luck of [...SEEDS.map(dice), ...loaded]) {
       const parts = classReaction('won', CLASS, luck, { span: 4.6 });
-      for (const part of parts) assert.ok(ON_THEIR_FEET.includes(part.pose), part.pose);
-      const fives = parts.filter((part) => part.pose === 'highFive');
-      assert.equal(fives.length, 4, 'two pairs of them, in a class of eight');
-      assert.equal(count(parts, 'jump'), 4);
-      for (const five of fives) {
-        const me = CLASS.find((p) => p.id === five.id);
-        // the other one is at the next desk along, on the side this one steps out to, and steps out to meet them
-        const other = fives.find((o) => { const p = CLASS.find((q) => q.id === o.id); return p.row === me.row && p.col === me.col + five.side; });
-        assert.ok(other, five.id + ' has a neighbour to meet');
-        assert.equal(other.side, -five.side);
-        // (they get up together, and their hands meet at the same moment)
-        assert.equal(other.at, five.at);
-        assert.equal(other.beat, five.beat);
-        assert.ok(five.beat > 0.5 && five.beat < 1.5);
-      }
-    }
-  });
-
-  test('everybody steps out to one side or the other, and it lasts as long as the cheer', () => {
-    for (const luck of SEEDS.map(dice)) {
-      const parts = classReaction('won', CLASS, luck, { span: 4.6 });
+      assert.deepEqual(parts.map((part) => part.id).sort(), CLASS.map((p) => p.id).sort());
+      assert.equal(count(parts, 'handsUp'), 4);
+      assert.equal(count(parts, 'clap'), 4);
       for (const part of parts) {
-        assert.ok(part.side === 1 || part.side === -1);
-        assert.ok(Math.abs(part.at + part.span - 4.6) < 1e-9, 'they sit down as the cheer ends');
+        // (nobody steps out of their seat, to either side)
+        assert.equal(part.side, 0);
+        assert.ok(Math.abs(part.at + part.span - 4.6) < 1e-9, 'it ends as the cheer ends');
         assert.ok(part.at <= 0.35);
       }
     }
-  });
-
-  test('nobody steps out onto a piece of floor that is taken: with no room at all, hands go up in the seat', () => {
-    // the teacher is in the aisle between the second and third columns of the front row
-    const taken = (p, side) => p.row === 0 && ((p.col === 1 && side === 1) || (p.col === 2 && side === -1));
-    for (const luck of [...SEEDS.map(dice), ...loaded]) {
-      for (const part of classReaction('won', CLASS, luck, { span: 4.6, taken })) {
-        assert.ok(!taken(CLASS.find((p) => p.id === part.id), part.side), part.id + ' steps the other way');
-      }
-      const boxedIn = classReaction('won', CLASS.slice(0, 1), luck, { span: 4.6, taken: () => true });
-      assert.deepEqual(poses(boxedIn), ['handsUp']);
-      assert.equal(boxedIn[0].side, 0);
-    }
-  });
-
-  test('two with a desk between them are not neighbours', () => {
-    const apart = [CLASS[0], CLASS[2], CLASS[5], CLASS[7]];
-    for (const luck of SEEDS.map(dice)) assert.deepEqual(poses(classReaction('won', apart, luck, { span: 4.6 })), ['jump', 'jump', 'jump', 'jump']);
-    // (nor are two in the same column, one behind the other)
-    for (const luck of SEEDS.map(dice)) assert.equal(count(classReaction('won', [CLASS[1], CLASS[5]], luck, { span: 4.6 }), 'highFive'), 0);
   });
 
   test('with less motion wanted, every hand goes up and everybody stays in their seat', () => {
@@ -185,39 +145,6 @@ describe('the man hanged', () => {
   test('it is longer than a wrong letter is', () => {
     const lost = classReaction('lost', CLASS, dice(3), { span: 7.15 }), miss = classReaction('miss', CLASS, dice(3), { span: 1.55 });
     assert.ok(Math.min(...lost.map((part) => part.span)) > 3 * Math.max(...miss.map((part) => part.span)));
-  });
-});
-
-describe('a jump', () => {
-  test('up out of the seat in the first moments, and back down in it by the end', () => {
-    assert.deepEqual(leap(0, 4.6, 0.3), { rise: 0, hop: 0 });
-    assert.ok(leap(0.15, 4.6, 0.3).rise > 0.3 && leap(0.15, 4.6, 0.3).rise < 0.7);
-    for (let t = 0.3; t <= 4.1; t += 0.05) assert.equal(leap(t, 4.6, 0.3).rise, 1, 'standing at ' + t);
-    assert.ok(leap(4.4, 4.6, 0.3).rise < 0.5);
-    assert.equal(leap(4.6, 4.6, 0.3).rise, 0);
-    assert.equal(leap(5, 4.6, 0.3).rise, 0);
-  });
-
-  test('off the floor again and again while they are up, and never while getting up or sitting down', () => {
-    let jumps = 0, wasUp = false, highest = 0;
-    for (let t = 0; t <= 4.6; t += 0.01) {
-      const { rise, hop } = leap(t, 4.6, 0.3);
-      assert.ok(hop >= 0 && hop <= 0.2);
-      if (rise < 1) assert.equal(hop, 0, 'feet on the floor at ' + t);
-      highest = Math.max(highest, hop);
-      const up = hop > 0.08;
-      if (up && !wasUp) jumps++;
-      wasUp = up;
-    }
-    assert.ok(highest > 0.12);
-    assert.ok(jumps >= 6, 'jumped ' + jumps + ' times');
-  });
-
-  test('each to their own rhythm', () => {
-    const at = (beat) => leap(1.7, 4.6, beat).hop;
-    assert.notEqual(at(0.1), at(0.6));
-    // (two who high-five have the same beat, and are in step)
-    assert.equal(at(0.93), at(0.93));
   });
 });
 

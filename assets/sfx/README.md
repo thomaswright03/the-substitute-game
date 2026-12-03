@@ -22,7 +22,7 @@ the bat), `footstep` (one step), `breathing` (five
 seconds of it), `generator` (about three seconds of something winding down), `heartbeat` (one
 beat), `tungFar` and `tung` (three drum beats), `crash` (the door), `stinger` (the scare),
 `drone`, `flicker`, `powerDown`. Elsewhere: `bonk`, `hit`, `slap`, `laugh` (one student), `laughClass` (a couple of seconds of the class)
-and `laughBig` (all of them, up to nine seconds), `gasp`, `bell`,
+and `laughBig` (all of them, up to nine seconds), `boo` (a small crowd booing, four seconds or more: it runs under `laughBig` while Steve is laughed at, and until there is a recording of it there is no booing at all), `gasp`, `bell`,
 `alarm`, `rumble`, `ufo`, `beam`, `intercom`, `buzz`, `knock`, `thunder` (the lightning: `THUNDER_CRACK_AT` in `src/lightning.js` says how many seconds into the recording the crack falls), `zapCharge`; `flute` (five seconds of it: the game loops it) and `splat` (Steve's solo), `spell` and `sizzle` (the principal's business in the corner); and for a
 student who loses it and leaves: `glass` (a window breaking), `slam` (a door), `portalOpen` and
 `portalShut` (under a second each).
@@ -34,7 +34,7 @@ closing a window: `windowOpen` and `windowShut`.
 
 The game of hangman: `chalk` (one stroke on the board, about half a second: several takes are
 worth having), `chalkDraw` (two seconds of it, for drawing the gallows up), `cheer` (the class
-getting the word, about four and a half seconds: the class is on its feet for as long as it
+getting the word, about four and a half seconds: the class has its hands up for as long as it
 lasts, which is `CHEER` in `src/hangman.js`; a second or so of it, from just after it has
 swelled and turned well down, is also the little cheer a right letter gets) and `aww` (the class groaning at a wrong guess, about a second
 and a half: the whole class slumps for as long as it lasts, which is `GROAN` in

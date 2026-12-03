@@ -2,21 +2,27 @@
 // panel and the bookshelf, and it stays for the rest of the period: a ragged gap from the floor to above head
 // height, the thickness of the wall showing round its edge, rubble on the floor in front of it,
 // and the corridor beyond. Once it is there, it is a way in for whoever comes next (chief.js).
+// It is not a way out for the class: when the car that made it has gone, there is caution tape
+// across it, corner to corner and once straight over, and nobody goes through that. (A man on a
+// horse does: the tape is down for as long as he is in the room, and up again behind him.)
 import * as THREE from 'three';
 import './three-setup.js';
 import { BREACH, ROOM } from './data.js';
 import { scene } from './world.js';
-import { canvasTexture, seeded } from './textures.js';
+import { canvasTexture, redrawTexture, seeded } from './textures.js';
+import { onLanguageChange, t } from './strings.js';
 
 const THICK = 0.24; // metres of wall
 const CORRIDOR = 2.6; // ...and of corridor beyond it
 const FLIGHT = 0.85; // seconds the rubble takes to land
 
 /** @typedef {{mesh: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3, turn: THREE.Euler, lift: number}} Chunk */
-/** @type {{wall: THREE.Mesh, whole: THREE.BufferGeometry, holed: THREE.BufferGeometry, trim: THREE.Object3D | null, group: THREE.Group, chunks: Chunk[]} | null} */
+/** @type {{wall: THREE.Mesh, whole: THREE.BufferGeometry, holed: THREE.BufferGeometry, trim: THREE.Object3D | null, group: THREE.Group, chunks: Chunk[], tape: THREE.Group} | null} */
 let built = null;
 let open = false;
 let age = 0; // seconds since the wall went
+let taped = false; // the tape has been strung across it
+let parted = false; // ...and is down for the moment, for somebody coming through
 
 /** The edge of the hole, from its foot on one side to its foot on the other: (x, y) in the room's own metres. */
 function outline() {
@@ -83,6 +89,58 @@ function drawLockers(ctx, w, h) {
     ctx.fillStyle = '#c9c2b0';
     ctx.fillRect(x + w / 9 - 14, top + (h - top) * 0.5, 5, 14);
   }
+}
+
+/** Caution tape, a metre of it: yellow, the word, and a run of black slashes. @type {import('./textures.js').Draw} */
+function drawTape(ctx, w, h) {
+  ctx.fillStyle = '#f4c20d';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#16161a';
+  ctx.font = `800 ${Math.floor(h * 0.62)}px Fredoka, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(t('guru.tape'), w * 0.36, h * 0.54, w * 0.62);
+  for (let i = 0; i < 4; i++) {
+    const x = w * (0.74 + i * 0.065);
+    ctx.beginPath();
+    ctx.moveTo(x, h);
+    ctx.lineTo(x + h * 0.7, 0);
+    ctx.lineTo(x + h * 0.7 + w * 0.03, 0);
+    ctx.lineTo(x + w * 0.03, h);
+    ctx.fill();
+  }
+}
+
+// The tape: three lengths of it across the hole, on the room's side of the wall, each stuck to
+// the wall at both ends.
+function buildTape() {
+  const tape = new THREE.Group();
+  tape.name = 'breachTape';
+  const print = canvasTexture(drawTape, 512, 48);
+  print.wrapS = THREE.RepeatWrapping;
+  onLanguageChange(() => redrawTexture(print));
+  const material = new THREE.MeshStandardMaterial({ map: print, roughness: 0.6, side: THREE.DoubleSide });
+  const { x0, x1 } = BREACH;
+  const WIDE = 0.085, OVER = 0.16; // metres: how wide the tape is, and how far onto the wall each end goes
+  /** @type {[number, number, number][]} each length: how high it is at one side of the hole, and at the other, and how far off the wall */
+  const lengths = [[1.52, 0.42, 0.02], [0.38, 1.58, 0.03], [0.98, 1.1, 0.04]];
+  for (const [ya, yb, off] of lengths) {
+    const ax = x0 - OVER, bx = x1 + OVER, long = Math.hypot(bx - ax, yb - ya);
+    const geo = new THREE.PlaneGeometry(long, WIDE);
+    // (the print repeats every metre along it)
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * long);
+    const strip = new THREE.Mesh(geo, material);
+    strip.position.set((ax + bx) / 2, (ya + yb) / 2, ROOM.backZ - off);
+    // (it faces the room, and reads the right way round from inside it)
+    strip.rotation.set(0, Math.PI, -Math.atan2(yb - ya, bx - ax));
+    strip.castShadow = true;
+    strip.raycast = () => {};
+    tape.add(strip);
+  }
+  tape.visible = false;
+  scene.add(tape);
+  return tape;
 }
 
 function build() {
@@ -153,7 +211,7 @@ function build() {
   }
   group.visible = false;
   scene.add(group);
-  return { wall, whole: wall.geometry, holed: holedWall(wall, edge), trim: scene.getObjectByName('breachTrim') || null, group, chunks };
+  return { wall, whole: wall.geometry, holed: holedWall(wall, edge), trim: scene.getObjectByName('breachTrim') || null, group, chunks, tape: buildTape() };
 }
 
 /** @param {number} k how far through its flight the rubble is, 0 to 1 */
@@ -182,6 +240,19 @@ export function openBreach(settled = false) {
   throwRubble(Math.min(1, age / FLIGHT));
 }
 
+/** What made the hole has gone: caution tape goes up across it, and stays for the period. */
+export function tapeBreach() {
+  if (!built || !open) return;
+  taped = true;
+  built.tape.visible = !parted;
+}
+
+/** Somebody is coming in by it (true: the tape is down while they are in the room), or has gone again (false: it is back up). @param {boolean} on */
+export function partTape(on) {
+  parted = on;
+  if (built) built.tape.visible = taped && !parted;
+}
+
 /** Whether there is a hole in the back wall this period. */
 export function breachOpen() {
   return open;
@@ -198,7 +269,9 @@ export function updateBreach(dt) {
 export function resetBreach() {
   open = false;
   age = 0;
+  taped = parted = false;
   if (!built) return;
+  built.tape.visible = false;
   built.wall.geometry = built.whole;
   if (built.trim) built.trim.visible = true;
   built.group.visible = false;
@@ -206,5 +279,5 @@ export function resetBreach() {
 
 /** For tests and diagnostics. */
 export function breachNow() {
-  return { open, settled: open && age >= FLIGHT, ...BREACH };
+  return { open, settled: open && age >= FLIGHT, taped, tapeShown: !!built && built.tape.visible, ...BREACH };
 }

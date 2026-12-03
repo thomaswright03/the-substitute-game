@@ -144,11 +144,15 @@ test('with a hole in the wall he comes in by that, and a class in sombreros take
     expect(await hooks(page, (s) => s.game.phone.visit)).toBe(null);
   }
   expect(await hooks(page, (s) => ({ hole: s.breach().open, hats: s.fiesta().sombreros.length, off: s.fiesta().off }))).toEqual({ hole: true, hats: 8, off: false });
+  // (the speaker has gone: the hole he left is taped off)
+  expect(await hooks(page, (s) => s.breach().tapeShown)).toBe(true);
 
   await call(page);
   await hooks(page, (s) => s.runVisit(() => s.chief().horse.z <= 6.25));
   const through = await hooks(page, (s) => ({ c: s.chief(), b: s.breach() }));
   expect(through.c.via).toBe('breach');
+  // (a horse does not stop for caution tape: it is down while he is in the room)
+  expect(through.b).toMatchObject({ taped: true, tapeShown: false });
   expect(through.c.horse.x).toBeGreaterThan(through.b.x0 + 0.5);
   expect(through.c.horse.x).toBeLessThan(through.b.x1 - 0.5);
   expect(through.c.rider.lean).toBeGreaterThan(0.6); // (under the top of it)
@@ -166,6 +170,8 @@ test('with a hole in the wall he comes in by that, and a class in sombreros take
   await hooks(page, (s) => s.runVisit());
   const end = await hooks(page, (s) => ({ c: s.chief(), f: s.fiesta(), shown: Object.values(s.world.students).filter((g) => g.getObjectByName('sombrero').visible).length, b: s.breach() }));
   expect(end.c).toMatchObject({ phase: 'gone', said: 6, doffed: false, horse: { visible: false } });
+  // ...and the tape is back up behind him
+  expect(end.b).toMatchObject({ taped: true, tapeShown: true });
   expect(end.c.horse.x).toBeGreaterThan(end.b.x0);
   expect(end.c.horse.x).toBeLessThan(end.b.x1);
   expect(end).toMatchObject({ f: { off: false }, shown: 8 });

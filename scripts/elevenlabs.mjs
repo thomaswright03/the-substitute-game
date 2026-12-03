@@ -57,7 +57,7 @@ const DELIVERY = {
   spoken: { stability: 0.45, similarity_boost: 0.75, style: 0.3, speed: 1.0 },
   read: { stability: 0.6, similarity_boost: 0.75, style: 0.15, speed: 0.95 },
 };
-const SHOUTED = new Set(['active', 'detention', 'zap', 'zapFear', 'hit', 'nearlyLost', 'read', 'slap', 'pelt', 'wrongStudent', 'gasNear']);
+const SHOUTED = new Set(['active', 'detention', 'zap', 'zapFear', 'hit', 'nearlyLost', 'afterNote', 'slap', 'pelt', 'wrongStudent', 'gasNear']);
 // the models that act a direction in square brackets (the older ones would read it out)
 const DIRECTABLE = /^eleven_v[3-9]/;
 
@@ -86,7 +86,7 @@ const MOOD = {
   principal: 'scared',
   zapFear: 'terrified',
   zap: 'screaming',
-  read: 'mortified',
+  afterNote: 'smug',
   slap: 'outraged',
   pelt: 'startled',
   caught: 'guilty',
@@ -95,6 +95,9 @@ const MOOD = {
   wrongStudent: 'offended',
   nearlyLost: 'panicking',
   tripleT: 'scared',
+  pet: 'delighted',
+  guessLead: 'hopeful',
+  letter: 'hopeful',
   call: 'questioning',
   shout: 'stern',
   verdict: 'contemptuous',
@@ -104,6 +107,13 @@ const MOOD = {
 const LINE_MOOD = {
   'gas.0': 'queasy', 'gas.1': 'groaning', 'gas.2': 'embarrassed', 'gas.3': 'queasy', 'gas.4': 'groaning', 'gas.5': 'groaning', 'gas.6': 'embarrassed',
   'gasNear.0': 'disgusted', 'gasNear.1': 'disgusted', 'gasNear.2': 'disgusted',
+  // the lines that answer a punishment in particular: yelled at, the corner, the principal, lightning, a slap, something thrown
+  'talk.3': 'wincing', 'talk.4': 'shouting back', 'talk.5': 'dazed',
+  'detention.3': 'pleading',
+  'principal.3': 'begging', 'principal.4': 'pleading', 'principal.5': 'resigned',
+  'zap.3': 'dazed', 'zap.4': 'panicking', 'zap.5': 'amazed',
+  'slap.3': 'outraged',
+  'pelt.3': 'outraged', 'pelt.4': 'wincing', 'pelt.5': 'indignant',
 };
 // The men outside. A sign is shouted or chanted, each in its own way (in the order of
 // protest.signs in the string tables, the same in every language); the man with the pistol is
@@ -334,7 +344,7 @@ console.log(`${todo.length} of ${all} lines to record (${characters.toLocaleStri
 
 if (opts.dryRun) {
   // (the first dozen; all of them, when particular speakers were asked for)
-  const shown = opts.who ? 60 : 12;
+  const shown = opts.who ? todo.length : 12;
   for (const l of todo.slice(0, shown)) console.log(`  ${l.language}/${l.who}/${l.slot}: ${l.sent}`);
   if (todo.length > shown) console.log(`  ...and ${todo.length - shown} more`);
   console.log('Nothing was sent (dry run).');

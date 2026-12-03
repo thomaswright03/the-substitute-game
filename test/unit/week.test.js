@@ -4,7 +4,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   callName, createGame, discipline, disciplineMenu, eat, eatStudent, escalationRate, feedPet, fire, guessed, handOutGun, has, hushed, jolt,
-  noteLaidOut, noteVisitor, openBuffet, petFed, petFood, phoneCall, phoneLine, rattle, reloadGun, setHands, takeGun, tick, visitOver, wholeClass,
+  noteLaidOut, noteVisitor, openBuffet, petFed, petFood, phoneCall, phoneLine, rattle, reloadGun, runClock, setHands, takeGun, tick, visitOver, wholeClass,
 } from '../../src/rules.js';
 import { DAYS, DAY_IDS, canPlay, clockAt, dayOf, dayToPlay, passDay, readProgress, weekNow } from '../../src/week.js';
 import { TUNING } from '../../src/data.js';
@@ -180,6 +180,18 @@ describe('a day of the week, by the rules', () => {
     assert.deepEqual(game.outcome, { won: true, reason: 'bell' });
     assert.equal(game.bell, null);
     assert.equal(eventsOf(game, 'bell').length, 0);
+  });
+
+  test('with only the clock running (Triple T has the room) the day still ends at its bell, passed if nobody got out', () => {
+    const game = newDay(friday(), { tuning: QUIET });
+    finishAttendance(game);
+    // (he has laid somebody out: they are still in the room, which is what the day asks)
+    noteLaidOut(game);
+    for (let t = 0; t < game.tuning.period + 1 && game.phase !== 'over'; t += 0.5) runClock(game, 0.5);
+    assert.deepEqual(game.outcome, { won: true, reason: 'bell' });
+    assert.equal(wholeClass(game), false, 'no gold star for it');
+    // (nobody who was booked for the day turned up while he had it)
+    assert.equal(eventsOf(game, 'uninvited').length, 0);
   });
 
   test('...and lost at the bell with the roll untaken', () => {

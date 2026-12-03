@@ -163,8 +163,10 @@ Three more, added on 2026-11-27, are the teacher yelling at a student and a stud
 the timeout corner.
 
 - `yell.mp3`: "Man Screaming in Pain.wav" (freesound.org/s/460036), uploader AlpacaGuy. The
-  scream itself (1.6 seconds: shorter than the three the scene lasts, so the wind outlasts it),
-  its bass brought up, saved in mono.
+  scream itself (1.6 seconds: shorter than the three the scene lasts, so the wind outlasts it;
+  the recording holds this one scream and nothing else), saved in mono. Recut on 2026-12-02 to
+  be louder and deeper: a copy of it an octave down is mixed in under it, its low end is brought
+  up, and it is levelled about 5 dB louder than before, with its peaks held under full scale.
 - `cry.mp3`: "Female Child Crying.m4a" (freesound.org/s/684941), uploader Mpuddler. Twenty-one
   seconds from the middle of it, made quieter and saved in mono; the game fades its end into its
   beginning so that it loops.

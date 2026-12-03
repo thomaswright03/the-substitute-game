@@ -5,6 +5,14 @@
 // At the feed before the last the glass cracks. At the last it is too big for the tank: the
 // glass goes, and it is out.
 //
+// Getting out is a scene, and the teacher is made to watch it: rooted where they stand, their
+// eyes turned to it and held there, the class as still as they are. Steve gets up, goes over to
+// it, says that he thinks it is friendly, and pets it. For a few seconds it lets him. Then it
+// eats him, a limb at a time (cartoon: each one is simply not there any more, with a chomp), and
+// the rest of him in one; it grows; and that is the end of anybody standing still. (If Steve is
+// not in the room, whoever is nearest goes instead, and says nothing.) Seen once, the skip key
+// looks away until it is over.
+//
 // Loose, it is not a cutscene. The period goes on and the teacher's hands and feet are their own.
 // It goes for whoever is nearest (pet.js), student or teacher, and eats them; every student it
 // eats makes it bigger and a little quicker; the class runs from it (roam.js); and if it gets to
@@ -18,10 +26,14 @@ import './three-setup.js';
 import * as R from './rules.js';
 import { PET_TANK, STUDENTS } from './data.js';
 import { S, frozen, name } from './session.js';
-import { scene, world } from './world.js';
+import { PET_FRIEND } from './clips.js';
+import { studentReacts } from './shout.js';
+import { keyLabel } from './keys.js';
+import { flashPose, scene, world } from './world.js';
+import { partsOf } from './characters.js';
 import { camForward, player } from './player.js';
 import { TEACHER, biteLoudness, newChase, petRadius, petReach, rockBack, stepChase } from './pet.js';
-import { takenAway } from './roam.js';
+import { reachedPet, takenAway } from './roam.js';
 import { burstGlass } from './getaway.js';
 import { buildItem } from './items.js';
 import { canvasTexture, redrawTexture } from './textures.js';
@@ -45,6 +57,13 @@ const HAND_TO_MOUTH = 0.28; // seconds something fed to it by hand is in the air
 const JUMPS_OUT = 0.55; // seconds from the glass going to its feet being on the floor
 const SWALLOWS = 0.75; // seconds the teacher gets to look down its throat
 const CATCH = 0.14; // metres outside the glass that still counts as in the tank, for something thrown at it
+// The scene when it gets out, in seconds: the longest it waits for somebody to walk over to it,
+// how long it lets itself be petted, how long between one bite and the next, and how long it
+// takes to grow and roar when it has finished.
+const SCENE = { comes: 9, pets: 3.4, bite: 0.8, grows: 1.5 };
+/** What it eats of them, in order: the arm that was petting it first. Then the rest, in one. */
+const LIMBS = ['UpperArmR', 'UpperArmL', 'UpperLegR', 'UpperLegL'];
+const SEEN_KEY = 'substitute.seen.petScene';
 
 /** @param {number} colour @param {number} [roughness] */
 const mat = (colour, roughness = 0.6) => new THREE.MeshStandardMaterial({ color: colour, roughness });
@@ -216,6 +235,8 @@ const state = {
   loud: 0, // ...and how loud the last of them was, 0 to 1
   /** @type {Morsel[]} */
   morsels: [],
+  /** @type {{who: string, act: 'comes' | 'pets' | 'eats' | 'grows', t: number, bites: number, canSkip: boolean} | null} the scene of it getting out, while that plays */
+  scene: null,
 };
 
 /** The tank, the stand under it, and the pet in it (once, when the classroom is built). */
@@ -380,7 +401,10 @@ function swallowed(fed) {
     play('petRoar', { from: T, delay: 0.35 });
     restartAnimation(el.stage, 'hit');
     pushLog(t('log.petLoose', { item }));
+    beginScene();
   }
+  // the first thing it is given, each period: a word to the wise (it is not only apples it eats)
+  if (fed.fed === 1 && fed.state !== 'loose') pushLog(t('log.petAnything'));
 }
 
 /** @param {number} dt */
@@ -421,6 +445,140 @@ export function petCatches(at, item) {
   if (Math.abs(at.x - T.x) > T.halfWidth + CATCH || Math.abs(at.z - T.z) > T.halfDepth + CATCH) return false;
   if (at.y < T.standTop - 0.04 || at.y > T.top + 0.3) return false;
   return R.petFed(S.game, item, 'throw');
+}
+
+/* ---------------- getting out: the scene ---------------- */
+
+/** Whether the scene has been seen before on this browser (then it can be skipped). */
+function sceneSeen() {
+  try { return localStorage.getItem(SEEN_KEY) === '1'; } catch { return false; }
+}
+
+/** Who goes up to it: Steve, if he is in the room and on his feet or in his seat; if not, whoever is nearest it. */
+function petter() {
+  /** @type {string | null} */
+  let best = null;
+  let least = Infinity;
+  for (const s of STUDENTS) {
+    const st = S.game.students[s.id], g = world.students[s.id];
+    if (st.removed || st.detained || !g.visible || S.floored.has(s.id) || S.lifted.has(s.id)) continue;
+    if (s.id === PET_FRIEND) return s.id;
+    const far = Math.hypot(g.position.x - T.x, g.position.z - T.z);
+    if (far < least) { best = s.id; least = far; }
+  }
+  return best;
+}
+
+// It is out. If there is anybody to come and say hello to it, everything stops for that.
+function beginScene() {
+  const who = S.running && S.game.phase !== 'over' && S.game.tuning.petScene ? petter() : null;
+  if (!who) return;
+  state.scene = { who, act: 'comes', t: 0, bites: 0, canSkip: sceneSeen() };
+  S.show = true; // (the class is held where it is, and the period with it)
+  S.rooted = true; // (...and the teacher, who cannot so much as look away)
+  S.petting = who;
+  pushLog(t('log.petFriend', { name: name(who) }));
+  if (state.scene.canSkip && !S.isTouch) pushLog(t('log.petSkipHint', { skipKey: keyLabel('skip') }));
+  emit('rulesChanged');
+}
+
+/** Their arms and legs are their own again (they are out of sight by now, or it is a new period). @param {string} who */
+function wholeAgain(who) {
+  const g = world.students[who];
+  if (!g) return;
+  const J = partsOf(g).joints;
+  for (const limb of LIMBS) J[limb].scale.setScalar(1);
+}
+
+/** The last of them goes down, and it is over: the class pet is a size bigger, and everybody can move. @param {boolean} [skipped] */
+function endScene(skipped = false) {
+  const sc = state.scene, c = state.chase;
+  if (!sc) return;
+  state.scene = null;
+  if (!S.game.students[sc.who].removed && R.eatStudent(S.game, sc.who)) takenAway(sc.who);
+  wholeAgain(sc.who);
+  S.show = false;
+  S.rooted = false;
+  S.petting = null;
+  if (c) c.rest = 0.5;
+  try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* it will be seen again */ }
+  if (skipped) pushLog(t('log.petSkipped', { name: name(sc.who) }));
+  emit('rulesChanged');
+}
+
+/** The skip key, while the scene plays: a scene seen before is looked away from. Returns whether there was one to skip. */
+export function skipPetScene() {
+  const sc = state.scene;
+  if (!sc || !sc.canSkip || !S.running || S.paused) return false;
+  endScene(true);
+  return true;
+}
+
+/** @param {number} dt */
+function playScene(dt) {
+  const sc = state.scene, c = state.chase;
+  if (!sc || !c) return;
+  // (the period ended some other way, or whoever it was is not there any more: nothing to play)
+  if (!S.running || S.game.phase === 'over') {
+    state.scene = null;
+    wholeAgain(sc.who);
+    S.show = S.rooted = false;
+    S.petting = null;
+    return;
+  }
+  sc.t += dt;
+  state.out += dt;
+  c.rest = Math.max(c.rest, 1); // (it stays where it landed until this is over)
+  const g = world.students[sc.who];
+  // the teacher's eyes are brought round to it, and kept on it
+  const want = Math.atan2(-(c.x - player.x), -(c.z - player.z));
+  const far = Math.hypot(c.x - player.x, c.z - player.z) || 1;
+  const k = Math.min(1, 5 * dt);
+  player.yaw += Math.atan2(Math.sin(want - player.yaw), Math.cos(want - player.yaw)) * k;
+  player.pitch += (Math.atan2(Math.max(0.5, state.shown) - player.eye, far) - player.pitch) * k;
+  // it turns to whoever has come to see it
+  c.yaw = Math.atan2(g.position.x - c.x, g.position.z - c.z);
+  const J = partsOf(g).joints;
+  if (sc.act === 'comes') {
+    if (!reachedPet(sc.who) && sc.t < SCENE.comes) return;
+    sc.act = 'pets';
+    sc.t = 0;
+    // (only Steve has the line for it)
+    if (sc.who === PET_FRIEND) studentReacts(sc.who, 'pet');
+    pushLog(t('log.petPetting', { name: name(sc.who) }));
+  } else if (sc.act === 'pets') {
+    // a hand out to the top of its head, and to and fro
+    J.UpperArmR.rotation.set(-1.15 + Math.sin(sc.t * 7) * 0.12, 0, -0.1);
+    J.LowerArmR.rotation.set(-0.35 + Math.sin(sc.t * 7) * 0.2, 0, 0);
+    J.Spine.rotation.x = 0.22;
+    if (sc.t < SCENE.pets) return;
+    sc.act = 'eats';
+    sc.t = 0;
+    flashPose(sc.who, 'dread', SCENE.bite * (LIMBS.length + 2));
+    pushLog(t('log.petLimbs', { name: name(sc.who) }));
+  } else if (sc.act === 'eats') {
+    // a bite at a time: each limb is there, and then it is not
+    const due = Math.min(LIMBS.length + 1, Math.floor(sc.t / SCENE.bite) + 1);
+    while (sc.bites < due) {
+      const bitten = sc.bites++;
+      state.gulp = GULPS;
+      state.hop = HOPS;
+      bite(c);
+      if (bitten < LIMBS.length) J[LIMBS[bitten]].scale.setScalar(0.0001);
+      else {
+        // ...and the rest of them, in one
+        if (R.eatStudent(S.game, sc.who)) takenAway(sc.who);
+        wholeAgain(sc.who);
+        S.petting = null;
+        restartAnimation(el.stage, 'hit');
+        play('petRoar', { from: c, delay: 0.45 });
+        pushLog(t('log.petFinished', { name: name(sc.who) }));
+        sc.act = 'grows';
+        sc.t = 0;
+        emit('rulesChanged');
+      }
+    }
+  } else if (sc.t >= SCENE.grows) endScene();
 }
 
 /* ---------------- loose ---------------- */
@@ -582,6 +740,15 @@ export function updatePet(dt) {
     swallowing(time);
     return;
   }
+  if (state.scene) {
+    playScene(time);
+    pose(time);
+    // (petted, it shuts its eyes; with its mouth full, or roaring at the end of it, it does not)
+    const sc = /** @type {typeof state.scene} */ (state.scene), b = built;
+    if (sc && b && sc.act === 'pets') for (const eye of b.pet.eyes) eye.scale.y = 0.25;
+    if (sc && b && sc.act === 'grows') b.pet.mouth.scale.set(1, 1.1, 1);
+    return;
+  }
   roam(time);
   if (state.swallow < 0) pose(time);
 }
@@ -650,7 +817,13 @@ export function resetPet() {
   for (const m of state.morsels.splice(0)) dispose(m.mesh);
   if (state.chase && S.threat === state.chase.threat) S.threat = null;
   if (state.dark) darken(0);
-  Object.assign(state, { fed: 0, shown: petRadius(0, 1, 0), hop: 0, gulp: 0, flinch: 0, chase: null, out: 0, step: 0, swallow: -1, dark: false, bites: 0, loud: 0 });
+  if (state.scene) {
+    wholeAgain(state.scene.who);
+    S.show = S.rooted = false;
+  }
+  S.petting = null;
+  S.rooted = false;
+  Object.assign(state, { fed: 0, shown: petRadius(0, 1, 0), hop: 0, gulp: 0, flinch: 0, chase: null, out: 0, step: 0, swallow: -1, dark: false, bites: 0, loud: 0, scene: null });
   const b = built;
   if (!b) return;
   // (on a day of the school week with no class pet, the corner is empty: no tank, nothing in it, nothing to walk round)
@@ -677,6 +850,8 @@ export function petNow() {
   const at = b ? b.pet.root.position : { x: T.x, y: 0, z: T.z };
   return {
     stage: stage(),
+    // (the scene of it getting out, while that plays: who has gone up to it, what is happening, and whether it can be skipped)
+    scene: state.scene ? { who: state.scene.who, act: state.scene.act, bites: state.scene.bites, canSkip: state.scene.canSkip } : null,
     fed: state.fed,
     radius: state.shown,
     at: { x: at.x, y: at.y, z: at.z },

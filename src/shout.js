@@ -9,7 +9,7 @@ import { project, world } from './world.js';
 import { characterData } from './characters.js';
 import { freeArea, placeBubble } from './rollcall.js';
 import { play } from './audio.js';
-import { speak, speaking, voicePitch } from './voice.js';
+import { speak, speakJoined, speaking, voicePitch } from './voice.js';
 import { slotOf, visitorSlot } from './clips.js';
 
 const SHOUT_SECONDS = 3.5; // of play
@@ -32,7 +32,6 @@ const REACTIONS = {
   principal: { sounds: ['sigh'], gap: 0.9, priority: 2 },
   zapFear: { sounds: ['gasp'], gap: 0.35, priority: 2 },
   zap: { sounds: ['yelp'], gap: 0.4, priority: 2, yell: true },
-  read: { sounds: ['gasp'], gap: 0.3, priority: 2, yell: true },
   slap: { sounds: ['yelp'], gap: 0.3, priority: 3, yell: true },
   pelt: { sounds: ['yelp'], gap: 0.25, priority: 2, yell: true },
   caught: { sounds: ['gasp'], gap: 0.3, priority: 2 },
@@ -46,6 +45,8 @@ const REACTIONS = {
   nearlyLost: { sounds: ['groan'], gap: 0.7, priority: 2, yell: true },
   // in the dark, with something at the door (triplet.js): the one thing anybody says, and nothing talks over it
   tripleT: { priority: 4 },
+  // to the class pet, which has just got out of its tank (monster.js): nothing talks over that either
+  pet: { priority: 4 },
   // what the buffet has done to them (gas.js), and to whoever sits beside them
   gas: { priority: 2 },
   gasNear: { priority: 1, yell: true },
@@ -145,14 +146,14 @@ export function studentReacts(id, kind, behaviour) {
  * @param {string} id
  * @param {string} key the string-table key of the list the line is in
  * @param {number} line
- * @param {{priority?: number, yell?: boolean}} [options]
+ * @param {{priority?: number, yell?: boolean, slot?: string | null}} [options] `slot`: the name of their recording of it, if it is a line that can have one (clips.js)
  */
-export function studentSays(id, key, line, { priority = 3, yell = false } = {}) {
+export function studentSays(id, key, line, { priority = 3, yell = false, slot = null } = {}) {
   const text = lines(key)[line];
   if (!text || !world.students[id]) return;
   shout = { id, key, line, at: S.game.elapsed, priority };
   writeShout(shout);
-  speak(id, text, { priority, yell, from: world.students[id].position });
+  speak(id, text, { priority, yell, slot, from: world.students[id].position });
 }
 
 /**
@@ -160,13 +161,16 @@ export function studentSays(id, key, line, { priority = 3, yell = false } = {}) 
  * teacher's desk), in a bubble over their head and in the placeholder voice.
  * @param {string} id
  * @param {string} text
- * @param {{silent?: boolean}} [options] `silent`: shown, not said (a pause for thought)
+ * @param {{silent?: boolean, slots?: string[]}} [options] `silent`: shown, not said (a pause for
+ *   thought); `slots`: the recordings that say it between them, in order, if the student has them all
  */
-export function studentSaysText(id, text, { silent = false } = {}) {
+export function studentSaysText(id, text, { silent = false, slots } = {}) {
   if (!text || !world.students[id]) return;
   shout = { id, key: '', line: 0, text, at: S.game.elapsed, priority: 3 };
   writeShout(shout);
-  if (!silent) speak(id, text, { priority: 3, from: world.students[id].position });
+  if (silent) return;
+  const from = world.students[id].position;
+  if (!(slots && speakJoined(id, text, slots, { priority: 3, from }))) speak(id, text, { priority: 3, from });
 }
 
 /**

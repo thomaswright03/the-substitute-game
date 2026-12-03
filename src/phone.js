@@ -3,6 +3,7 @@
 // a few seconds later whoever answers that line is in the room (visits.js has the list: each
 // visit is a module of its own). A line is good for one call a period, one call at a time, and
 // nobody comes out while something bigger has the room.
+import { skipPetScene } from './monster.js';
 import * as THREE from 'three';
 import * as R from './rules.js';
 import { TEACHER_DESK } from './data.js';
@@ -293,6 +294,8 @@ function visitNow() {
 
 /** The skip key: a visit that has been seen before is cut short. Returns whether there was one to cut. */
 export function skipVisit() {
+  // (the class pet getting out is not a visit, but it is a scene that can be seen twice: monster.js)
+  if (skipPetScene()) return true;
   const visit = visitNow();
   if (!S.running || frozen() || !visit || !skippable || !visit.skip) return false;
   skippable = false;

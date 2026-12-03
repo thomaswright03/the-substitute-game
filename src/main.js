@@ -27,15 +27,14 @@ import { setupStudio } from './studio.js';
 import { renderSeatChart, setupSeating } from './seating.js';
 import { setupDiscipline } from './discipline.js';
 import { updateHandsOn, updateProjectile } from './effects.js';
-import { updateLightning } from './lightning.js';
+import { stepWarmup, updateLightning, warmLightning } from './lightning.js';
 import { buildHands, updateHands } from './hands.js';
 import { updateRegister } from './register.js';
-import { setupTripleT, tripleTCamera, updateTripleT } from './triplet.js';
+import { setupTripleT, tripleTCamera, tripleTHolds, updateTripleT } from './triplet.js';
 import { updateGetaways } from './getaway.js';
 import { buildClassPet, updatePet } from './monster.js';
 import { din, lettingIn, openWindows, updateCrowd } from './crowd.js';
 import { setOpenWays } from './roam.js';
-import { breachOpen } from './breach.js';
 import { setupHangman, updateHangman } from './hangman.js';
 import { buildTimeoutCorner, updateTimeout } from './timeout.js';
 import { updateYell } from './yell.js';
@@ -57,7 +56,7 @@ import { drawMenu, menuStart } from './menu.js';
 import { setEars, setupAudio } from './audio.js';
 import { setupMusic } from './music.js';
 import { difficulty, setupGraphicsSettings, setupLanguage, setupSettings } from './settings.js';
-import { noteFrame, qualityLevel, setupQuality, slowDownNews } from './quality.js';
+import { noteFrame, onQualityChange, qualityLevel, setupQuality, slowDownNews } from './quality.js';
 import { setupLook } from './looking.js';
 import { setupSpellings } from './spellings.js';
 import { STUDENTS } from './data.js';
@@ -132,12 +131,14 @@ function step(now) {
   applyCameraOverride();
 
   if (TEST_MODE) testFault();
-  // (on a day when a student who bolts takes a way that is already open: which ways are. The
-  // hole in the wall is one once the car that made it has gone)
-  setOpenWays(S.running && S.game.tuning.boltForOpen ? { windows: openWindows(), breach: breachOpen() && S.game.phone.visit !== 1 } : null);
+  // (on a day when a student who bolts takes a way that is already open: which ways are)
+  setOpenWays(S.running && S.game.tuning.boltForOpen ? { windows: openWindows() } : null);
   if (S.running && !frozen()) {
     // the rules advance by real elapsed time, so the period lasts the same on any machine
     R.tick(S.game, realDt, { unseen: unseenStudents(), watched: watchedStudent(), open: lettingIn(), din: din() });
+  } else if (!S.paused && tripleTHolds()) {
+    // (Triple T, named, holds the class but not the clock: the period runs out under him)
+    R.runClock(S.game, realDt);
   }
   drainEvents();
   updatePrincipal(Math.min(realDt, CUTSCENE_MAX_DT));
@@ -164,6 +165,7 @@ function step(now) {
   // (what the teacher has thrown goes on flying, and what is on the floor can be picked up, for as long as their hands are their own)
   if (S.running && handsFree()) updateHandsOn(realDt);
   if (S.running && !frozen()) updateLightning(realDt);
+  stepWarmup();
   // (every frame of a period: he may be owed a visit, his name having been said at a bad moment)
   if (S.running) updateTripleT(realDt);
   // (the class pet: in its tank, or out of it and after somebody)
@@ -284,6 +286,10 @@ async function init() {
   onLanguageChange(refreshDrawnText);
   S.game = R.createGame({ difficulty: difficulty() });
   syncCamera(camera);
+  // (the lightning's shaders are built now, behind the start screen, and again whenever the
+  // graphics level changes: not at the moment a storm is first called for)
+  warmLightning();
+  onQualityChange(warmLightning);
   boot.ready();
   showBest();
   openDialog(el.startOverlay, menuStart());

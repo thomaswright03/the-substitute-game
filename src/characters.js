@@ -11,8 +11,6 @@ import * as THREE from 'three';
 import './three-setup.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DESK_ITEMS_AT, PROP_BUILDERS, TELL_POSES } from './props.js';
-import { CHAIR } from './scene.js';
-import { ON_THEIR_FEET, leap } from './reactions.js';
 import { animateEyes, applyExpression, buildFace } from './face.js';
 
 /** @typedef {import('./face.js').Face} Face */
@@ -492,6 +490,8 @@ export function buildCharacter(opts) {
     deskItems.position.copy(seatSpace(DESK_ITEMS_AT));
     g.updateMatrixWorld(true);
     g.attach(deskItems);
+    // (where they lie while the student sits still: world.js keeps them there whatever the student does)
+    deskItems.userData.rest = { position: deskItems.position.clone(), quaternion: deskItems.quaternion.clone() };
   }
 
   /** @type {CharacterData} */
@@ -792,7 +792,6 @@ const SPIN_SPEED = 4.8; // radians a second
 const FOLD = 0.4; // radians each arm is swung in from where it rests, to bring the hands together
 const _fold = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
 const _qa = new THREE.Quaternion(), _qb2 = new THREE.Quaternion(); // an arm as it was, and as a pose would have it
-const STEP_ASIDE = 0.45; // metres from the middle of a seat to where its owner stands beside it
 /**
  * @param {THREE.Object3D} group
  * @param {PoseState} state
@@ -809,24 +808,15 @@ export function poseCharacter(group, state, t, dt) {
   const standing = !!state.standing;
   group.rotation.x = standing ? state.lean || 0 : 0;
   group.rotation.z = 0;
-  // (celebrating on their feet: up out of the seat to stand beside it, and jumping there. It is
-  // the hips that move, not the character: what is on their desk stays on it)
-  const up = !standing && ON_THEIR_FEET.includes(/** @type {import('./reactions.js').Reaction} */ (state.kind)) ? leap(state.age || 0, state.span || 1, state.beat || 0) : null;
-  const rise = up ? up.rise : 0;
   p.joints.Hips.position.copy(p.hipsRest);
   p.joints.Hips.rotation.y = 0;
-  if (up) {
-    // (the character faces the other way from the room's own +x)
-    p.joints.Hips.position.x -= (state.side || 0) * STEP_ASIDE * rise;
-    p.joints.Hips.position.y += (up.hop - (data.seatOffset.y + CHAIR.seatTop)) * rise;
-  }
   if (data.pencil) data.pencil.held.visible = data.pencil.loose.visible = false;
   // legs: under the desk when seated; straight, and striding when on the move, when up
   data.stride = standing && state.moving ? (data.stride || 0) + dt * 10 : 0;
   const pace = Math.sin(data.stride);
   for (const [side, way] of /** @type {[string, number][]} */ ([['L', 1], ['R', -1]])) {
-    p.joints['UpperLeg' + side].rotation.x = standing ? -pace * way * 0.6 : (-Math.PI / 2) * (1 - rise);
-    p.joints['LowerLeg' + side].rotation.x = standing ? Math.max(0, -pace * way) * 0.8 : (Math.PI / 2) * (1 - rise);
+    p.joints['UpperLeg' + side].rotation.x = standing ? -pace * way * 0.6 : -Math.PI / 2;
+    p.joints['LowerLeg' + side].rotation.x = standing ? Math.max(0, -pace * way) * 0.8 : Math.PI / 2;
   }
   p.head.rotation.copy(p.headRest);
   p.armBones.forEach((b, i) => b.quaternion.copy(p.armRestQ[i]));
@@ -1053,38 +1043,11 @@ export function poseCharacter(group, state, t, dt) {
       return;
     }
     case 'handsUp': {
-      // both hands up where they sit, and held there (what a jump is when less motion is wanted)
+      // both hands up where they sit, and held there (the word is solved)
       const k = inAndOut(state.age || 0, state.span || 1, 0.3, 0.4);
       armsUp(p, k);
       p.head.rotation.x = p.headRest.x - 0.08 * k;
       applyExpression(face, { mouthSmile_L: 0.9 * k, mouthSmile_R: 0.9 * k, jawOpen: 0.35 * k, browInnerUp: 0.4 * k });
-      return;
-    }
-    case 'jump': {
-      // the word is solved: out of the seat, arms up, jumping
-      const age = state.age || 0;
-      armsUp(p, rise, 2.75 + Math.sin(age * 11 + group.id) * 0.14, 0.34 + Math.sin(age * 7 + group.id) * 0.1);
-      p.head.rotation.x = p.headRest.x - 0.16 * rise;
-      p.joints.Spine.rotation.x = -0.05 * rise;
-      p.joints.Hips.rotation.y = Math.sin(age * 5 + group.id) * 0.22 * rise;
-      applyExpression(face, { mouthSmile_L: rise, mouthSmile_R: rise, jawOpen: 0.7 * rise, eyeWide_L: 0.3 * rise, eyeWide_R: 0.3 * rise, browInnerUp: 0.4 * rise });
-      return;
-    }
-    case 'highFive': {
-      // ...and for two neighbours, a high five across the aisle between them: half turned to each
-      // other, the near arm swung out and up to meet the other's (at `beat` seconds, and again later)
-      const age = state.age || 0, side = state.side || 1, beat = state.beat || 1;
-      const slap = (/** @type {number} */ at) => Math.min(smooth((age - (at - 0.2)) / 0.2), 1 - smooth((age - at - 0.1) / 0.3));
-      const again = beat + 1.5 < (state.span || 0) - 1 ? slap(beat + 1.5) : 0;
-      const meet = Math.max(0, slap(beat), again) * rise;
-      armsUp(p, rise, 2.75, 0.34);
-      // (the room's +x is the character's own right: the arm on that side, or the other)
-      const near = side > 0 ? 0 : 2, way = side > 0 ? -1 : 1;
-      p.armBones[near].quaternion.slerp(_qt.setFromEuler(_e.set(0.8, 0, way * (Math.PI / 2 + 0.45))), meet);
-      p.joints.Hips.rotation.y = -side * 0.5 * rise;
-      p.head.rotation.y = p.headRest.y - side * 0.35 * rise;
-      p.head.rotation.x = p.headRest.x - 0.1 * rise;
-      applyExpression(face, { mouthSmile_L: rise, mouthSmile_R: rise, jawOpen: 0.6 * rise, eyeSquint_L: 0.3 * rise, eyeSquint_R: 0.3 * rise });
       return;
     }
     case 'active':
@@ -1141,6 +1104,25 @@ export function poseCharacter(group, state, t, dt) {
 const boneMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 3.4, 4) });
 const socketMat = new THREE.MeshBasicMaterial({ color: 0x05060a });
 const sootMat = new THREE.MeshStandardMaterial({ color: 0x1b1a19, roughness: 1 });
+
+/**
+ * One small thing in each of the materials a strike puts on a character (bone, the dark of a
+ * socket, soot), to be drawn once ahead of time: a material's shader is built the first time
+ * something wearing it is drawn, and that is better done before the bolt than under it
+ * (lightning.js). Nothing of it can be seen.
+ */
+export function struckSamples() {
+  const samples = new THREE.Group();
+  const speck = new THREE.BoxGeometry(1, 1, 1);
+  for (const material of [boneMat, socketMat, sootMat]) {
+    const mesh = new THREE.Mesh(speck, material);
+    mesh.scale.setScalar(1e-5);
+    mesh.frustumCulled = false;
+    mesh.raycast = () => {};
+    samples.add(mesh);
+  }
+  return samples;
+}
 
 /**
  * What a character needs for the lightning gag, made the first time they are struck.
