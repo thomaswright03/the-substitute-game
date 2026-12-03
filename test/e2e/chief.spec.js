@@ -191,7 +191,7 @@ test('line 3: Chief Sunfire rides in at the door and begins his land acknowledge
   // and out; the room stays quiet a little after
   await hooks(page, (s) => s.runVisit());
   const end = await hooks(page, (s) => ({ c: s.chief(), phone: s.game.phone, left: s.game.hushUntil - s.game.elapsed, after: s.tuning.hushAfter, hushed: s.rules.hushed(s.game) }));
-  expect(end.c).toMatchObject({ phase: 'gone', said: 5, asked: 3, finger: true, horse: { visible: false } });
+  expect(end.c).toMatchObject({ phase: 'gone', said: 5, asked: 3, finger: false, horse: { visible: false } });
   expect(end.c.horse.x).toBeCloseTo(-2.6, 5);
   expect(end.phone).toEqual({ called: [3], ringing: null, visit: null });
   // (the rules' clock has run for less than half a second since his last word: nearly all of the hush that follows it is still to come)

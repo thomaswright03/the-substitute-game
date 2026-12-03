@@ -41,6 +41,7 @@ const SECONDS = { line: 3.9, turn: 0.9, hand: 1.7, notice: 1.2, nod: 1.6 };
 // The scene, once he has broken off: who speaks, and which of their lines (chief.replies, chief.son).
 /** @type {{by: 'chief' | 'son', line: number}[]} */
 const SCENE = [{ by: 'chief', line: 0 }, { by: 'son', line: 0 }, { by: 'chief', line: 1 }, { by: 'son', line: 1 }, { by: 'chief', line: 2 }];
+const HUSH = 1.5; // seconds of quiet each frame of his being there buys
 const PARTING = 2; // the line of chief.son that is shouted after him
 const SAID = LINES + 3; // every line he has, counted
 const TROT = 3.0, CANTER = 4.4; // metres a second: in, and out again when he has to run
@@ -190,7 +191,7 @@ function buildRider() {
   // (grave, and attending to what he is saying)
   applyExpression(parts.face, { browDown_L: 0.35, browDown_R: 0.35, eyeSquint_L: 0.15, eyeSquint_R: 0.15 });
   // one finger of his right hand, for the way out: not shown until then
-  const finger = add(J.WristR, new THREE.BoxGeometry(0.02, 0.1, 0.02), paint(0xb5794a), 0, -0.115, 0);
+  const finger = add(J.WristR, new THREE.BoxGeometry(0.026, 0.13, 0.026), paint(0xb5794a), 0, -0.125, 0);
   finger.visible = false;
   return { man, finger };
 }
@@ -256,8 +257,9 @@ function pose(clock, moving, neck, chew, duck, salute = false) {
   J.Head.rotation.set(-duck * 0.5, 0, 0);
   c.finger.visible = salute;
   if (salute) {
-    // (as far up as it goes: he is bent under a lintel for part of the way, and it stays up)
-    J.UpperArmR.rotation.set(-2.9 + duck * 0.95, 0, -0.12);
+    // (up, out to his side clear of the headdress, and a little behind him; bent under a
+    // lintel, it goes through the doorway ahead of him)
+    J.UpperArmR.rotation.set(-3.3, 0, -0.55);
     J.LowerArmR.rotation.set(-0.08, 0, 0);
   }
 }
@@ -406,11 +408,14 @@ function update(dt) {
   // (he is given SECONDS.line for a line of the acknowledgement, and takes as long over it as he
   // takes: the next one waits for him, and so does the room)
   if (v.phase === 'speak' && v.said > 0) {
-    if (paceLine(v, dt, v.said * SECONDS.line, speaking(SPEAKER.id))) R.hush(S.game, 0.6);
+    paceLine(v, dt, v.said * SECONDS.line, speaking(SPEAKER.id));
   } else v.t += dt;
   const riding = v.phase === 'in' || v.phase === 'out';
   const talking = v.phase === 'speak' || v.phase === 'asked';
   if (talking) v.stood += dt;
+  // from his first word until he goes, nobody else makes a sound: kept up frame by frame, so
+  // that it holds however slowly the frames come (his clock is the visit's; the hush is the period's)
+  if (talking && v.said > 0 && dt > 0) R.hush(S.game, HUSH);
   // under the lintel, or the top of the hole: he bends to it, and straightens again
   const opening = ROOM.backZ - c.horse.position.z;
   const duck = riding ? Math.max(0, 1 - Math.abs(opening - 0.1) / 1.4) : 0;
@@ -474,7 +479,6 @@ function update(dt) {
   } else if (v.phase === 'asked') {
     // the boy's question, and what comes of it: each line said to its end before the next (lecture.js)
     while (!v.begun && v.beat < SCENE.length) beginBeat();
-    if (dt > 0) R.hush(S.game, 0.6);
     if (v.beat >= SCENE.length) {
       flee();
       return;
@@ -520,7 +524,7 @@ function leave() {
   visit.phase = 'gone';
   partTape(false);
   stopLoop(HOOVES);
-  if (cast) cast.horse.visible = false;
+  if (cast) cast.horse.visible = cast.finger.visible = false;
   if (visit.doffed) doffSombreros(false);
   visit.doffed = false;
 }
@@ -538,7 +542,7 @@ function reset() {
   partTape(false);
   stopLoop(HOOVES);
   visit = null;
-  if (cast) cast.horse.visible = false;
+  if (cast) cast.horse.visible = cast.finger.visible = false;
 }
 
 /** @type {import('./visits.js').Visit} */
