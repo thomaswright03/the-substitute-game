@@ -547,8 +547,10 @@ test('saying the words brings Triple T through the door, and nobody is left stan
   expect(await hooks(page, (s) => s.audio.level('breathing'))).toBe(0.5);
   // and then he is right there, the bat lands, and the floor comes up
   await playToTheEnd(page);
-  // (the sting as his eyes come back, and the bat: the recording is the blow, with nothing synthesized under it)
-  expect(await hooks(page, (s) => s.audio.cues().slice(-2))).toEqual(['stinger', 'batHit']);
+  // (the jumpscare as his eyes come back, over everything, and no synthesized sting with it; then the bat: the recording is the blow)
+  expect(await hooks(page, (s) => s.audio.cues().slice(-2))).toEqual(['jumpscare', 'batHit']);
+  expect(await hooks(page, (s) => [s.audio.level('jumpscare'), s.audio.duck('jumpscare')])).toEqual([1.8, 0.1]);
+  expect(await hooks(page, (s) => s.audio.cues().slice(-12))).not.toContain('stinger');
   expect(await hooks(page, (s) => s.camera.position.y)).toBeLessThan(0.6);
   await expect(page.locator('#endTitle')).toHaveText('Triple T Was in the House');
   await expect(page.locator('#endText')).toHaveText('The door never stood a chance, and neither did anyone else. Another classroom falls to Tung, tung, tung Sahur.');

@@ -63,7 +63,9 @@ whatever rate the scene wants, and `doorBlast` is the door coming off (about two
 magic as the floor opens: about five seconds, with its climax two seconds in, when the floor
 stands open), `pitHum` and `lava` (two loops for as long as it is open: the portal's hum, and
 what is bubbling at the bottom of it), `sizzle` (the student going in) and `pitShut` (about
-four seconds, its slam 1.75 seconds in, when the flaps meet). `tripleTMusic` is a loop too: the
+four seconds, its slam 1.75 seconds in, when the flaps meet). `jumpscare` is his eyes coming back at the very end (about two seconds, played over everything
+else at 1.8 times its recording), and a student he lays out screams with `pitScream`.
+`tripleTMusic` is a loop too: the
 music under Triple T's hunt, from the door going until the last student is down, played at six
 tenths of its recording.
 

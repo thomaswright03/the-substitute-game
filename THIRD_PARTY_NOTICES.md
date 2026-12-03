@@ -292,6 +292,13 @@ Sounds of 2026-12-03.
   licence. Cut for the game: of the opening, the five seconds from 0.75 seconds in, with its
   last two seconds faded out; the loop whole; of the closing, its first four seconds. Each
   saved in mono.
+- `jumpscare.mp3` (Triple T's eyes coming back, face to face with the teacher): "TRTF2
+  Jumpscare Sound Remake 2.wav" (https://freesound.org/s/678610/), uploader usar2. Creative
+  Commons 0 (https://creativecommons.org/publicdomain/zero/1.0/), read on its page that day by
+  the repository owner's assistant; chosen by the repository owner. Taken from the page's
+  high-quality MP3 preview: its first 2.2 seconds, saved in mono, with its peaks (which ran
+  over full scale) held 1.5 dB under it and its last moment faded. The game plays it at 1.8
+  times that level, over everything else. No credit is required; the uploader is named anyway.
 - `thud.mp3` (something the teacher threw landing on a student): the repository owner's own
   file, `thud_1.wav`, which he had generated for this game with an AI model (in his words,
   "another opus generated sound"). It is not from a sound library and carries no third party's

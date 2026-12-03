@@ -68,6 +68,10 @@ const EYE_LINE = 1.27; // metres: how high his own eyes are
 // what comes after that is his eyes on the teacher, and is better with nothing under it.
 const MUSIC = 'tripleTMusic';
 const MUSIC_LEVEL = 0.6, MUSIC_IN = 2, MUSIC_OUT = 2.5;
+// His eyes coming back, a hand's breadth from the teacher's: the jumpscare (a recording, the
+// owner's choice: assets/sfx/jumpscare.mp3). It is played over everything, as the yell is: at 1.8
+// times its recording, with every other sound of the period turned down to a tenth under it.
+const SCARE_LEVEL = 1.8, SCARE_DUCKS = 0.1;
 const HUSH = 4; // ...and after their last word, nothing at all for this long: not even a heartbeat. Then the door goes
 
 /**
@@ -348,7 +352,8 @@ function lastOne(v, dt) {
     v.eyes.emissiveIntensity = EYES;
     v.glow.intensity = 0;
     v.torch.intensity = 2.4;
-    play('stinger');
+    // (the one sound of it: the sting that used to be here is not played with it)
+    play('jumpscare', { level: SCARE_LEVEL, duck: SCARE_DUCKS });
     restartAnimation(el.stage, 'hit');
   }
   if (reached(BAT_LANDS - 0.2)) v.swing = 0.3;

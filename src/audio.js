@@ -913,6 +913,11 @@ const CUES = {
   pitShut(a, dest, at) {
     CUES.spell(a, dest, at, {});
   },
+  // Triple T's eyes coming back, face to face with the teacher (triplet.js): a recording
+  // (assets/sfx/jumpscare.mp3); without it, the sting it used to be
+  jumpscare(a, dest, at) {
+    CUES.stinger(a, dest, at, {});
+  },
   // Triple T's way in: the door blown off its hinges. A recording (assets/sfx/doorBlast.mp3);
   // without it, the door leaving its frame as it always did
   doorBlast(a, dest, at, options) {

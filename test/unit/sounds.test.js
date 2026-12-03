@@ -95,4 +95,18 @@ describe('the sounds of 3 December', () => {
     assert.match(read('src/effects.js'), /play\('bonk'/);
     assert.match(read('src/monster.js'), /play\('bonk'/);
   });
+
+  test('Triple T’s jumpscare is the owner’s recording, over everything, with no sting under it; and whoever he lays out screams', () => {
+    assert.deepEqual(listed.jumpscare, ['jumpscare.mp3']);
+    assert.ok(statSync(new URL('assets/sfx/jumpscare.mp3', root)).size > 20_000);
+    assert.ok(notices.includes('"TRTF2 Jumpscare Sound Remake 2.wav" (https://freesound.org/s/678610/), uploader usar2. Creative Commons 0'));
+    const triplet = read('src/triplet.js');
+    assert.match(triplet, /const SCARE_LEVEL = 1\.8, SCARE_DUCKS = 0\.1;/);
+    assert.match(triplet, /play\('jumpscare', \{ level: SCARE_LEVEL, duck: SCARE_DUCKS \}\);/);
+    // (the sting is left for the one moment that has nothing else: a round finding him)
+    assert.equal(triplet.match(/play\('stinger'\)/g)?.length, 1);
+    assert.match(read('src/audio.js'), /\n {2}jumpscare\(a, dest, at\) \{\n {4}CUES\.stinger\(a, dest, at, \{\}\);/);
+    // the scream is the pit's, played from where the student is as the bat lands
+    assert.match(triplet, /play\('pitScream', \{ from: world\.students\[found\.down\]\.position, who: found\.down, pitch, rate: [^}]+\}\);\n {6}play\('batHit'\);/);
+  });
 });
