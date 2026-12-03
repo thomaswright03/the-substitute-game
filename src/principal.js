@@ -423,7 +423,8 @@ export function updatePrincipal(dt) {
     face(p, g.position.x, g.position.z);
     if (seq.t > SECONDS.grab) {
       seq.from = { x: g.position.x, y: g.position.y, z: g.position.z };
-      play('yelp', { from: g.position, who: seq.id, pitch: voicePitch(seq.id) });
+      // (picked up without a sound of its own: the made-up yelp that used to go with it is gone.
+      // What they had to say about it they said when he was called, in their own voice)
       next('hoist');
     }
   } else if (seq.phase === 'hoist') {
