@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { activate, faceStudent, fakeMicrophone, freezeRandomness, hooks, lastLog, openGame, startRound } from './helpers.js';
+import { activate, faceStudent, fakeMicrophone, fakeSpeech, freezeRandomness, hooks, lastLog, noShippedVoices, openGame, startRound } from './helpers.js';
 
 // A timeout (what used to be detention): the student walks to the corner by the door and sits
 // there on the one chair, facing straight into the corner and crying, until somebody else is sent
@@ -161,6 +161,50 @@ test('a timeout sends the student to the one chair in the corner, to sit facing 
   expect(await hooks(page, (s) => s.timeout())).toEqual([]);
   const back = await hooks(page, (s) => ({ x: s.world.students.hughJass.position.x, z: s.world.students.hughJass.position.z }));
   expect(Math.hypot(back.x - seat.x, back.z - seat.z)).toBeLessThan(0.05);
+});
+
+// (the lines are the game's own: which of them it is does not matter, only that one is said)
+const TIMEOUT_LINES = ['Timeout? Seriously?', 'This is so unfair!', 'You’re not even our real teacher!', 'Not the corner!'];
+
+test('a student sent to the corner always has something to say about it, even on top of a line that nothing else is said over', async ({ page }) => {
+  await fakeSpeech(page);
+  await noShippedVoices(page);
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  // somebody else has this moment been slapped, and is saying so: for a second and a half
+  // nothing less important is said over that (a student sent to the corner used to be among
+  // them, and walked off without a word)
+  await hooks(page, (s) => {
+    s.game.events.push({ type: 'teacherHit', how: 'slap', id: 'steve', item: null, angry: false, t: s.game.elapsed });
+    s.fastForward(0);
+  });
+  expect((await hooks(page, (s) => s.shout())).id).toBe('steve');
+  // in the same breath, Hugh Jass is sent to the corner
+  await hooks(page, (s) => {
+    s.game.events.push({ type: 'detention', id: 'hughJass', left: 1, t: s.game.elapsed });
+    s.fastForward(0);
+  });
+  const said = await hooks(page, (s) => ({ shout: s.shout(), who: document.getElementById('shoutName').textContent, aloud: window.__said.at(-1).text, log: [...document.querySelectorAll('#log div')].at(-1).textContent }));
+  expect(said.shout.id).toBe('hughJass');
+  expect(TIMEOUT_LINES).toContain(said.shout.text);
+  expect(said.who).toBe('Hugh Jass');
+  // (...and said aloud, not only shown)
+  expect(said.aloud).toBe(said.shout.text);
+  expect(said.log).toBe('Hugh Jass gets a timeout and trudges off to the corner. The class grumbles about it.');
+  // every time: ten more of them, one after another, each with a line
+  for (let i = 0; i < 10; i++) {
+    const again = await hooks(page, (s) => {
+      const before = window.__said.length;
+      s.game.events.push({ type: 'teacherHit', how: 'slap', id: 'steve', item: null, angry: false, t: s.game.elapsed });
+      s.game.events.push({ type: 'detention', id: 'benDover', left: 1, t: s.game.elapsed });
+      s.fastForward(0);
+      return { shout: s.shout(), spoke: window.__said.slice(before).map((u) => u.text) };
+    });
+    expect(again.shout.id, 'time ' + (i + 1)).toBe('benDover');
+    expect(TIMEOUT_LINES).toContain(again.shout.text);
+    expect(again.spoke.at(-1)).toBe(again.shout.text);
+  }
 });
 
 test('the plant in the corner, the timeout chair and the cubbies are in the way, as furniture is', async ({ page }) => {

@@ -34,7 +34,10 @@ const REACTIONS = {
   active: { priority: 1, yell: true },
   // (yelled at: what they have to say about it waits until the yell is over, since nothing else is heard under that)
   talk: { priority: 2, after: YELL_SECONDS + 0.1 },
-  detention: { priority: 2, yell: true },
+  // (sent to the timeout corner: one of these lines is always said. It ranks with the lines that
+  // are never talked over, a roll-call answer, a guess at hangman, a visitor's, so that one of
+  // those just said, or still being said, cannot leave the student walking off without a word)
+  detention: { priority: 3, yell: true },
   principal: { priority: 2 },
   zapFear: { priority: 2 },
   zap: { priority: 2, yell: true },
