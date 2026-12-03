@@ -164,11 +164,20 @@ test('calling the principal marches the student out', async ({ page }) => {
   await page.keyboard.press('3');
   await page.waitForFunction(() => window.__substitute.principalSeq !== null);
   expect(await hooks(page, (s) => s.loop('lava'))).toBe(null);
+  // the floor begins to give, and what is under it is heard at once, at its full strength for
+  // where the teacher stands: it does not creep up as the flaps drop
+  await page.waitForFunction(() => { const q = window.__substitute.principalSeq; return q && q.phase === 'open' && q.t > 1.5; }, null, { timeout: 60_000 });
+  const giving = await hooks(page, (s) => ({ lava: s.loop('lava'), phase: s.principalSeq.phase, cues: s.audio.cues() }));
+  if (giving.phase === 'open') {
+    expect(giving.lava.gain).toBeGreaterThan(0.4);
+    expect(giving.cues).not.toContain('pitScream');
+  }
   // the floor opens: what is under it is heard for as long as it stands open (louder the nearer
   // the teacher is), and the student screams on the way down
   await page.waitForFunction(() => { const q = window.__substitute.principalSeq; return q && (q.phase === 'toss' || q.phase === 'sink'); }, null, { timeout: 60_000 });
   const open = await hooks(page, (s) => ({ lava: s.loop('lava'), cues: s.audio.cues() }));
-  expect(open.lava.gain).toBeGreaterThan(0.05);
+  expect(open.lava.gain).toBeGreaterThan(0.4);
+  if (giving.phase === 'open') expect(open.lava.gain).toBeCloseTo(giving.lava.gain, 1);
   expect(open.lava.gain).toBeLessThanOrEqual(1);
   expect(open.cues).toEqual(expect.arrayContaining(['spell', 'pitScream']));
   // the walk is played by its own clock, not by frames, so a busy machine can't time it out

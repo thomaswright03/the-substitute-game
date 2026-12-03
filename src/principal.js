@@ -148,11 +148,13 @@ function build() {
  * @param {number} clock seconds, for everything that flows and flickers
  */
 function showPit(open, clock) {
-  // what is down there is heard for as long as the floor stands open: bubbling, louder the wider
-  // the floor is open and the nearer the teacher is to it
+  // what is down there is heard for as long as the floor stands open: bubbling, the nearer the
+  // teacher is to it the louder. It is at its full strength almost as soon as the floor begins
+  // to give (not creeping up with the flaps, which left it under the spell until the scream),
+  // and goes as the floor shuts on it
   if (open > 0.02 && S.running) {
     const h = heard(MID, null);
-    setLoop(LAVA, { gain: Math.min(1, h.gain * open * LAVA_LEVEL), pan: h.pan, cutoff: 20000 });
+    setLoop(LAVA, { gain: Math.min(1, h.gain * Math.min(1, Math.sqrt(open) * 2.5) * LAVA_LEVEL), pan: h.pan, cutoff: 20000 });
   } else stopLoop(LAVA);
   if (!props) return;
   const { pit, flaps, lava, glow, embers } = props;

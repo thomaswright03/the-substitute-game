@@ -235,8 +235,10 @@ uploaders are named anyway.
   up, faded at the end.
 - `lava.mp3` (what is in the pit, for as long as it is open): "Mud Volcanos - Salton Sea"
   (https://freesound.org/s/415609/), uploader RTB45. Creative Commons 0. Seven seconds of it,
-  from 2 seconds in, the rumble under 40 Hz taken off and its quiet and loud bubbles brought
-  closer together; the game fades its end into its beginning so that it loops.
+  from 2 seconds in, the rumble under 40 Hz taken off, its quiet and loud bubbles brought
+  closer together and the whole made louder with its few sharp pops held down (recut on
+  2026-12-03, 7 dB louder than the first cut, which could not be heard under the spell); the
+  game fades its end into its beginning so that it loops.
 - `heartbeat.mp3` (Triple T's visit): "Heartbeats 61.wav" (https://freesound.org/s/369017/),
   uploader patobottos. Creative Commons 0. One beat of it (its first half second), with its
   low end brought up 5 dB; the game plays it beat by beat.
