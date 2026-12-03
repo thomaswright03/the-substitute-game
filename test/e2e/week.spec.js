@@ -332,7 +332,7 @@ test('Friday: everything is in the room, Triple T comes uninvited and goes again
   expect(await inRoom(page)).toEqual({ phone: true, pet: true, crowd: true, panel: true });
   expect(await phoneFace(page)).toEqual(['Motivational speaker+', 'Order food+', 'Chief Sunfire+', 'Hypnotist+', 'Out of order-', 'Out of order-']);
   const sheet = await readSheet(page);
-  expect(sheet).toContain('Let Steve perform his flute solo');
+  expect(sheet).not.toContain('flute solo');
   expect(sheet).toContain('the principal');
   expect(sheet).toContain('Emergency code');
   expect(sheet).toContain('Nobody leaves the room before the bell. Nobody.');

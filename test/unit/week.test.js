@@ -342,7 +342,7 @@ describe('what is in each day', () => {
     assert.deepEqual(dayHas('gun'), ['thursday', 'friday']);
     assert.deepEqual(dayHas('lightning'), ['thursday', 'friday']);
     for (const only of ['pit', 'alarm', 'tripleT']) assert.deepEqual(dayHas(only), ['friday'], only);
-    assert.deepEqual(dayHas('solo'), ['monday', 'friday']);
+    assert.deepEqual(dayHas('solo'), ['monday']);
     assert.deepEqual(dayHas('hangman'), ['wednesday', 'friday']);
   });
 
