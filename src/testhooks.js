@@ -34,7 +34,7 @@ import { bellNow, seeSummary } from './round.js';
 import { musicNow } from './music.js';
 import { crowdNow } from './crowd.js';
 import { dropProtester } from './protest.js';
-import { hangmanLuck, hangmanNow } from './hangman.js';
+import { hangmanCoin, hangmanLuck, hangmanNow } from './hangman.js';
 import { registerNow } from './register.js';
 import { rollCallLuck, twinNow } from './rollcall.js';
 import { timeoutNow } from './timeout.js';
@@ -183,6 +183,7 @@ export function exposeTestHooks() {
     visits: () => VISITS.map((v) => (v ? v.id : null)),
     pet: petNow,
     hangmanLuck,
+    hangmanCoin,
     calling: () => ({ ...calling, byVoice: callsByVoice() }),
     // Run the rules forward as if `seconds` of unpaused play had passed. A period that reaches its
     // bell on the way goes straight on to its summary, as if "See period summary" had been

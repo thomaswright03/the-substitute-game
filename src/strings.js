@@ -758,19 +758,6 @@ const EN = {
     boardTitle: 'HANGMAN',
     // a guess that is a letter
     guess: ['Is there a letter {letter}?', '{letter}!', 'I’ll say {letter}.', 'Um… {letter}?'],
-    // after a lost game: what somebody thought it was
-    thought: ['I thought it was “BUTTS”.', 'I was sure it was “PIZZA”.', 'Wasn’t it “RECESS”?', 'I had “TIMEOUT”.'],
-    // a guess that is no use to anybody, each in their own way
-    useless: {
-      dixieNormous: ['Can I pass my guess to Ben on a note instead?', 'Hang on, I wrote it down somewhere.'],
-      benDover: ['One sec, I’m looking it up.', 'My phone says it’s “ducking”.'],
-      moeLester: ['Can I fly my answer up there?', 'Is it “airplane”? It’s always “airplane”.'],
-      steve: ['Is it “loser”? Everyone keeps saying it.', 'I forgot what I was going to say.'],
-      hughJass: ['The last one was right. You wrote it down wrong.', 'I object to this whole game.'],
-      mikeHunt: ['Can I go back to sleep?', 'Huh? Was my hand up?'],
-      gabeIches: ['Is it “nachos”?', 'Pizza. No, wait: pizza rolls.'],
-      mikeOxlong: ['Can I spin for it?', 'I got dizzy and forgot.'],
-    },
   },
   // the pistol (gun.js): what the man at the window says as he hands it over
   gun: {
@@ -928,7 +915,7 @@ const EN = {
     hangmanCalled: 'You call on {name}.',
     hangmanHit: '{letter} is in it. You chalk it in.',
     hangmanMiss: 'No {letter}. The man gets another piece.',
-    hangmanNoUse: '{name} was no help.',
+    hangmanInOne: '{name} gets it in one: {word}!',
     hangmanWon: 'The class got it: {word}!',
     hangmanLost: 'The man is hanged. The word was {word}.',
     hangmanWiped: 'You wipe the board.',

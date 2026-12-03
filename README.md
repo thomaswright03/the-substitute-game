@@ -202,6 +202,10 @@ sight of your chair.
 
 **Hangman with the class** comes after the solo (or straight after attendance, when there is no
 Steve to give one): type a word, draw it up at the chalkboard, and call on the hands that go up.
+Whoever is called on says a letter, and nothing but a letter. One game in three (the toss of a
+coin, and never two games running), the first student called on gets the whole word instead:
+they spell it out, every letter of it is chalked in, and the class celebrates as it does for a
+word it has worked for.
 The class takes every turn of it to heart. A right letter gets a quick cheer and a little
 celebration each (a fist pump, a bounce in the seat, a clap). When they get the word they are
 out of their seats, arms up and jumping, a few of them high-fiving the neighbour beside them,

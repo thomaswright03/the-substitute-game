@@ -1,7 +1,10 @@
 // Hangman (gallows.js): which words will do, how a guess lands, and what a student guesses.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_LETTERS, MIN_LETTERS, PARTS, checkWord, guess, newHangman, pickLetter, plain, shown } from '../../src/gallows.js';
+import { MAX_LETTERS, MIN_LETTERS, PARTS, checkWord, gotInOne, guess, newHangman, pickLetter, plain, shown, solve } from '../../src/gallows.js';
+import { spellingSlots } from '../../src/clips.js';
+import { LANGUAGES } from '../../src/strings.js';
+import { seeded } from './helpers.js';
 
 describe('the hangman word', () => {
   test('one word of letters, put in capitals (the spaces typed round it are dropped)', () => {
@@ -130,5 +133,73 @@ describe('what a student guesses', () => {
     while (game.status === 'playing') guess(game, pickLetter(game, 'en', () => 0));
     assert.equal(game.status, 'won');
     assert.deepEqual(game.tried, ['E', 'T', 'A']);
+  });
+});
+
+describe('a word got in one', () => {
+  test('the whole word, said and right: every dash is filled at once, and the game is won with no miss', () => {
+    const game = newHangman('BANANA');
+    assert.deepEqual(solve(game), [0, 1, 2, 3, 4, 5]);
+    assert.deepEqual(shown(game), [...'BANANA']);
+    assert.deepEqual(game.tried, ['B', 'A', 'N']);
+    assert.deepEqual(game.misses, []);
+    assert.equal(game.status, 'won');
+    // (it is over: nothing more can be guessed, or solved again)
+    assert.equal(guess(game, 'Z'), null);
+    assert.equal(solve(game), null);
+  });
+
+  test('after some letters it fills only what was still a dash; an accent is the letter under it', () => {
+    const game = newHangman('ÉTÉS');
+    guess(game, 'T');
+    guess(game, 'Q');
+    assert.deepEqual(solve(game), [0, 2, 3]);
+    assert.deepEqual(game.tried, ['T', 'Q', 'E', 'S']);
+    assert.deepEqual(game.misses, ['Q']);
+    assert.equal(game.status, 'won');
+  });
+
+  test('it is spelled out from the recordings of its letters, one for each, in order', () => {
+    assert.deepEqual(spellingSlots(['T', 'E', 'A']), ['letter.T', 'letter.E', 'letter.A']);
+    assert.deepEqual(spellingSlots([...'ÉTÉ'].map(plain)), ['letter.E', 'letter.T', 'letter.E']);
+  });
+
+  test('one game in three, in the long run, and never two running (a fixed seed)', () => {
+    const rng = seeded(20261203);
+    const games = [];
+    let last = false;
+    for (let i = 0; i < 30000; i++) {
+      last = gotInOne(last, rng);
+      games.push(last);
+    }
+    const share = games.filter(Boolean).length / games.length;
+    assert.ok(Math.abs(share - 1 / 3) < 0.01, `${(share * 100).toFixed(2)}% of games`);
+    for (let i = 1; i < games.length; i++) assert.ok(!(games[i] && games[i - 1]), `games ${i} and ${i + 1}`);
+    // (the same seed, the same games: the first thirty of them, an X for each one got in one)
+    assert.equal(games.slice(0, 30).map((g) => (g ? 'X' : '.')).join(''), 'X..X.X..X.X...X.X..X......X.X.');
+  });
+
+  test('the game after one that was got in one never is, whatever the coin says; after one that was not, it is the coin', () => {
+    assert.equal(gotInOne(true, () => 0), false);
+    assert.equal(gotInOne(true, () => 0.99), false);
+    assert.equal(gotInOne(false, () => 0), true);
+    assert.equal(gotInOne(false, () => 0.49), true);
+    assert.equal(gotInOne(false, () => 0.5), false);
+    assert.equal(gotInOne(false, () => 0.99), false);
+  });
+});
+
+describe('what is said at hangman', () => {
+  test('a guess is a letter, with or without a few plain words round it: the wisecracks are gone in every language', () => {
+    for (const [code, { table }] of Object.entries(LANGUAGES)) {
+      assert.deepEqual(Object.keys(table.hangman).filter((key) => ['useless', 'thought'].includes(key)), [], code);
+      assert.equal(table.hangman.guess.length, 4, code);
+      for (const line of table.hangman.guess) assert.ok(line.includes('{letter}'), line);
+      // (one of them is the letter and nothing else: the one a whole word is written as)
+      assert.equal(table.hangman.guess.filter((line) => !/\p{L}/u.test(line.split('{letter}')[0])).length, 1, code);
+      assert.equal(table.log.hangmanNoUse, undefined, code);
+      assert.ok(table.log.hangmanInOne.includes('{name}') && table.log.hangmanInOne.includes('{word}'), code);
+    }
+    assert.deepEqual(LANGUAGES.en.table.hangman.guess, ['Is there a letter {letter}?', '{letter}!', 'I’ll say {letter}.', 'Um… {letter}?']);
   });
 });

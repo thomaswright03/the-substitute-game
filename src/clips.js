@@ -193,6 +193,16 @@ export function guessSlots(guess, letter) {
 }
 
 /**
+ * The recordings that spell a whole word out at hangman, a letter at a time (hangman.js: the
+ * game where a student gets the word in one).
+ * @param {string[]} letters plain capitals
+ * @returns {string[]} their slots
+ */
+export function spellingSlots(letters) {
+  return letters.map((letter) => 'letter.' + letter);
+}
+
+/**
  * The slot name of a line from where it was drawn: 'shout.talk' line 1 is 'talk.1', and
  * 'shout.active.phone' line 0 is 'active.phone.0'. Roll-call answers are 'rollcall.N'.
  * @param {string} key the string-table key of the list ('shout.talk', 'rollcall')

@@ -26,8 +26,8 @@ import { pushLog } from './log.js';
 import { currentLanguage, lookup, t } from './strings.js';
 import { emit } from './bus.js';
 import { maskRude } from './mask.js';
-import { PARTS, checkWord, guess, newHangman, pickLetter, shown } from './gallows.js';
-import { guessSlots } from './clips.js';
+import { PARTS, checkWord, gotInOne, guess, newHangman, pickLetter, plain, shown, solve } from './gallows.js';
+import { guessSlots, spellingSlots } from './clips.js';
 import { HIT_SPAN, classReaction } from './reactions.js';
 import { burstConfetti, confettiNow, resetConfetti, updateConfetti } from './confetti.js';
 
@@ -39,7 +39,8 @@ const FIRST_HAND = [1.2, 2.2]; // seconds from the last stroke to the first hand
 const NEXT_HAND = [2.5, 5]; // ...and from one hand to the next
 const HANDS = 3; // up at once, at most
 const THINKS = 0.9; // seconds between a student saying a letter and the chalk
-const USELESS = 0.22; // how often what a student has to say is no use at all
+const SPELLS = 0.4; // ...and that much longer for each letter more, when it is the whole word they are spelling out
+const CHALKS = 0.12; // seconds between one letter of a word got in one being chalked in and the next
 const HINT = 10; // seconds the pill says how to take a guess
 const AFTER = 7; // seconds the finished game stays on the board
 const AFTER_LOST = 10; // ...when it was lost: the class takes that harder, and for longer
@@ -84,10 +85,9 @@ const state = {
   /** @type {Set<string>} who has a hand up */
   hands: new Set(),
   nextHand: 0,
-  /** @type {{id: string, letter: string | null, in: number} | null} the guess that has been said and not yet chalked */
+  /** @type {{id: string, letter: string | null, in: number} | null} the guess that has been said and not yet chalked (no letter: it was the whole word) */
   said: null,
-  /** @type {{id: string, in: number} | null} who is about to say what they thought it was */
-  thought: null,
+  inOne: false, // this is a game where the first student called on gets the whole word
   /** @type {Mark[]} */
   marks: [],
   clock: 0, // the board's clock, seconds
@@ -108,6 +108,9 @@ const state = {
 };
 /** @type {() => number} the dice (the tests load them) */
 let luck = Math.random;
+/** @type {() => number} ...and the coin that says whether a game is one where the word is got in one */
+let coin = Math.random;
+let lastInOne = false; // whether the game before this one was (it is never two running: gallows.js)
 
 /** @param {number[]} range from, to */
 function within([a, b]) {
@@ -305,13 +308,24 @@ export function callOn(id) {
   if (!handUp(id) || !game || !S.running) return false;
   state.hands.delete(id);
   pushLog(t('log.hangmanCalled', { name: name(id) }));
-  const noUse = lines('hangman.useless.' + id);
-  const letter = noUse.length && luck() >= 1 - USELESS ? null : pickLetter(game, currentLanguage(), luck);
-  if (letter) {
-    // (said from their own recordings when they have them: what comes before the letter, and the letter)
-    const guesses = lines('hangman.guess'), which = Math.min(guesses.length - 1, Math.floor(luck() * guesses.length));
-    studentSaysText(id, (guesses[which] || '{letter}').replace('{letter}', letter), { slots: guessSlots(which, letter) });
-  } else studentSaysText(id, oneOf(noUse));
+  if (state.inOne && !game.tried.length) {
+    // the first one called on, in a game where it is got in one: the whole word, spelled out.
+    // (In their own recordings of the letters when they have them all, one after another: there
+    // is no recording of a word the teacher has only just typed)
+    state.inOne = false;
+    const letters = [...game.word].filter((c) => c !== ' ');
+    // (written as the guess that is a letter and nothing else is written: "E!", so "T-E-A!")
+    const bare = lines('hangman.guess').find((line) => !/\p{L}/u.test(line.split('{letter}')[0])) || '{letter}!';
+    studentSaysText(id, bare.replace('{letter}', letters.join('-')), { slots: spellingSlots(letters.map(plain)) });
+    state.said = { id, letter: null, in: THINKS + SPELLS * (letters.length - 1) };
+    emit('rulesChanged');
+    return true;
+  }
+  const letter = pickLetter(game, currentLanguage(), luck);
+  if (!letter) return false;
+  // (said from their own recordings when they have them: what comes before the letter, and the letter)
+  const guesses = lines('hangman.guess'), which = Math.min(guesses.length - 1, Math.floor(luck() * guesses.length));
+  studentSaysText(id, (guesses[which] || '{letter}').replace('{letter}', letter), { slots: guessSlots(which, letter) });
   state.said = { id, letter, in: THINKS };
   emit('rulesChanged');
   return true;
@@ -328,11 +342,10 @@ function besideTaken(p, side) {
  * (reactions.js), which begins when its moment comes (see playParts).
  * @param {import('./reactions.js').Moment} moment
  * @param {number} span seconds it lasts
- * @param {string | null} [speaker] who is about to say something about it
  */
-function classReacts(moment, span, speaker = null) {
+function classReacts(moment, span) {
   const players = STUDENTS.filter((s) => playing(s.id)).map((s) => ({ id: s.id, ...S.game.seats[s.id] }));
-  state.parts = classReaction(moment, players, luck, { span, still: lessMotion.matches, speaker, taken: besideTaken });
+  state.parts = classReaction(moment, players, luck, { span, still: lessMotion.matches, taken: besideTaken });
   state.reaction = { moment, poses: Object.fromEntries(state.parts.map((part) => [part.id, part.pose])) };
   state.reactions[moment]++;
 }
@@ -367,7 +380,7 @@ function groan() {
   state.groan = GROAN;
   state.groans++;
   if (lost) state.tromboneIn = TROMBONE_IN;
-  classReacts(lost ? 'lost' : 'miss', lost ? TROMBONE_IN + TROMBONE : GROAN, lost && state.thought ? state.thought.id : null);
+  classReacts(lost ? 'lost' : 'miss', lost ? TROMBONE_IN + TROMBONE : GROAN);
 }
 
 /**
@@ -393,7 +406,18 @@ function chalkUp() {
   state.said = null;
   if (!game || !said) return;
   if (!said.letter) {
-    pushLog(t('log.hangmanNoUse', { name: name(said.id) }));
+    // the whole word, and they were right: every letter of it goes in, one after another, and
+    // that is the game (the cheer waits for the last of them)
+    const filled = solve(game);
+    if (!filled) return;
+    guessed(S.game, true);
+    play('chalk', { from: BOARD });
+    filled.forEach((i, n) => state.marks.push({ ...letterMark(game.word, i), at: state.clock + n * CHALKS }));
+    pushLog(t('log.hangmanInOne', { name: name(said.id), word: game.word }));
+    state.cheerIn = SEEN + (filled.length - 1) * CHALKS;
+    state.hands.clear();
+    pushLog(t('log.hangmanWon', { word: game.word }));
+    go('won');
     return;
   }
   const places = guess(game, said.letter);
@@ -418,10 +442,8 @@ function chalkUp() {
     go('won');
   } else if (game.status === 'lost') {
     state.hands.clear();
-    // the letters nobody found are filled in, and somebody says what they thought it was
+    // the letters nobody found are filled in
     shown(game).forEach((c, i) => { if (c === null) state.marks.push({ ...letterMark(game.word, i, GIVEN), at: state.clock + 0.8 }); });
-    const sore = STUDENTS.map((s) => s.id).filter(playing);
-    if (sore.length) state.thought = { id: oneOf(sore), in: 1.6 };
     pushLog(t('log.hangmanLost', { word: game.word }));
     go('lost');
   }
@@ -499,6 +521,8 @@ export function updateHangman(dt) {
     case 'drawing':
       if (state.t >= DRAW) {
         state.nextHand = within(FIRST_HAND);
+        // (settled now, before anybody has a hand up: whether this is a game got in one)
+        state.inOne = lastInOne = gotInOne(lastInOne, coin);
         go('playing');
       }
       break;
@@ -506,13 +530,6 @@ export function updateHangman(dt) {
       takeGuesses(dt);
       break;
     case 'won': case 'lost':
-      if (state.thought) {
-        state.thought.in -= dt;
-        if (state.thought.in <= 0) {
-          if (playing(state.thought.id)) studentSaysText(state.thought.id, oneOf(lines('hangman.thought')));
-          state.thought = null;
-        }
-      }
       if (state.t >= (state.stage === 'lost' ? AFTER_LOST : AFTER)) {
         // the board goes back to how the regular teacher left it
         state.marks = [];
@@ -564,7 +581,8 @@ export function resetHangman() {
   state.game = null;
   state.refused = null;
   state.hands.clear();
-  state.said = state.thought = null;
+  state.said = null;
+  state.inOne = false;
   state.marks = [];
   chalkOnBoard(null);
   setPlanLine(null);
@@ -586,6 +604,7 @@ export function hangmanNow() {
     parts: PARTS,
     hands: [...state.hands],
     said: state.said ? { ...state.said } : null,
+    inOne: state.inOne,
     marks: state.marks.length,
     groan: state.groan,
     groans: state.groans,
@@ -599,6 +618,16 @@ export function hangmanNow() {
 /** Loads the dice (for the tests); null gives them back. @param {(() => number) | null} rng */
 export function hangmanLuck(rng) {
   luck = rng || Math.random;
+}
+
+/**
+ * Loads the coin that says whether a game is one where the word is got in one (for the tests),
+ * and forgets what the last game was; null gives it back.
+ * @param {(() => number) | null} rng
+ */
+export function hangmanCoin(rng) {
+  coin = rng || Math.random;
+  lastInOne = false;
 }
 
 export function setupHangman() {

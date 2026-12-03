@@ -83,6 +83,38 @@ export function guess(game, letter) {
 }
 
 /**
+ * The whole word, said and right: every letter of it that was still a dash is found at once,
+ * and the game is won. Returns the places filled, in order (null when the game is not being
+ * played).
+ * @param {Hangman} game
+ * @returns {number[] | null}
+ */
+export function solve(game) {
+  if (game.status !== 'playing') return null;
+  const empty = shown(game).map((c, i) => (c === null ? i : -1)).filter((i) => i >= 0);
+  for (const c of game.word) {
+    const l = plain(c);
+    if (c !== ' ' && !game.tried.includes(l)) game.tried.push(l);
+  }
+  game.status = 'won';
+  return empty;
+}
+
+// One game in three, the first student called on gets the whole word. It is never two games
+// running: after a game where it happened it does not, and after one where it did not it is the
+// toss of a coin, which comes to one game in three in the long run.
+const IN_ONE = 0.5;
+
+/**
+ * Whether the game that is starting is one where the word is got in one.
+ * @param {boolean} last whether the game before this one was
+ * @param {() => number} [rng]
+ */
+export function gotInOne(last, rng = Math.random) {
+  return !last && rng() < IN_ONE;
+}
+
+/**
  * The letter a student who is trying guesses: one of the commonest three that nobody has tried
  * yet, likeliest the commonest of them. Null when every letter has been tried.
  * @param {Hangman} game

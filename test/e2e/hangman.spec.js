@@ -14,17 +14,20 @@ function play(page, seconds) {
 }
 
 // Every name called and answered; the dice loaded, so the commonest letter is always the guess.
-async function attendanceDone(page) {
+// `inOne`: whether the game to come is one where the first student called on gets the whole word
+// (one game in three is, by the toss of a coin: the coin is loaded too).
+async function attendanceDone(page, inOne = false) {
   await freezeRandomness(page);
-  await hooks(page, (s) => {
+  await hooks(page, (s, heads) => {
     s.holdTime();
     s.hangmanLuck(() => 0);
+    s.hangmanCoin(() => (heads ? 0 : 0.99));
     for (const id of [...s.game.attendance.remaining]) {
       s.game.attendance.callReadyAt = 0;
       s.rules.callName(s.game, id, 1);
     }
     s.game.attendance.callReadyAt = 0;
-  });
+  }, inOne);
 }
 
 // From here on nobody new starts acting up (the lesson has begun: the rules have set their clock
@@ -78,8 +81,8 @@ const count = (poses, pose) => Object.values(poses).filter((p) => p === pose).le
 
 // The plan asks for a word (Steve is in detention: there is no solo to wait for); the teacher
 // types it, and draws it up at the board.
-async function drawUp(page, text) {
-  await attendanceDone(page);
+async function drawUp(page, text, inOne = false) {
+  await attendanceDone(page, inOne);
   await play(page, 1);
   await classBehaves(page);
   await hooks(page, (s) => { s.game.students.steve.detained = true; });
@@ -280,13 +283,14 @@ test('with no solo to wait for, the plan asks for a word; the teacher draws it u
   expect(count(beaten, 'facepalm')).toBeGreaterThanOrEqual(1);
   const thrower = Object.keys(beaten).find((id) => beaten[id] === 'pencilDown');
   expect(await pencilOut(page, thrower)).toBe(true);
-  // somebody says what they thought it was (with their arms thrown up: they are the only one)
+  // nobody has anything to say about it (the wisecrack about what they thought it was is gone,
+  // and the arms thrown up that went with it): nothing has been said since the last guess
   await play(page, 2);
-  const sore = await hooks(page, (s) => s.shout());
-  expect(sore.text).toBe('I thought it was “BUTTS”.');
-  expect(beaten[sore.id]).toBe('despair');
-  expect(count(beaten, 'despair')).toBe(1);
-  // ...and when they have, a trombone has the last word (after the groan, never on top of it)
+  expect(count(beaten, 'despair')).toBe(0);
+  const spoken = await page.evaluate(() => window.__said.map((u) => u.text));
+  expect(spoken.at(-1)).toMatch(/^(Is there a letter [A-Z]\?|[A-Z]!|I’ll say [A-Z]\.|Um… [A-Z]\?)$/);
+  expect(spoken.filter((text) => /thought|sure it was|Wasn’t it|I had/.test(text))).toEqual([]);
+  // ...and a trombone has the last word (after the groan, never on top of it)
   await play(page, 1);
   expect((await heard(page)).slice(-3)).toEqual(['chalk', 'aww', 'sadTrombone']);
   // the class is down for all of it: well after a wrong letter's slump would have been over
@@ -370,20 +374,6 @@ test('after Steve’s solo the class plays hangman, and gets the word', async ({
   await play(page, 2.5);
   expect(await hangman(page)).toMatchObject({ stage: 'playing', marks: 8 });
 
-  // Steve, sauce and all, is as likely to have a guess as anybody
-  // the first hand has nothing useful to say (the dice are loaded the other way for this one)
-  const joker = await faceAHand(page);
-  await hooks(page, (s) => s.hangmanLuck(() => 0.99));
-  await page.keyboard.press('e');
-  await hooks(page, (s) => s.hangmanLuck(() => 0));
-  const useless = await hooks(page, (s) => s.shout());
-  expect(useless.id).toBe(joker);
-  expect(useless.text).not.toMatch(/letter/);
-  expect((await hangman(page)).said).toMatchObject({ id: joker, letter: null });
-  await play(page, 1.5);
-  // (nobody makes anything of that)
-  expect(await hangman(page)).toMatchObject({ tried: [], misses: [], marks: 8, said: null, reaction: null });
-  await expect(lastLog(page)).toHaveText(`${await nameOf(page, joker)} was no help.`);
   const everybody = Object.keys(await heads(page)).sort();
   expect(everybody).toHaveLength(8);
 
@@ -496,6 +486,66 @@ test('after Steve’s solo the class plays hangman, and gets the word', async ({
   expect((await hangman(page)).confetti.pieces).toBe(0);
   expect((await hangman(page)).stage).toBe('wiped');
   await expect(pill).toHaveText('The board is wiped clean. Back to the lesson.');
+});
+
+test('whatever the dice, a student called on says a letter and nothing else: nobody has a wisecrack in place of a guess', async ({ page }) => {
+  test.slow();
+  await drawUp(page, 'fuzzy');
+  // (the dice loaded the way that used to get a joke out of them)
+  await hooks(page, (s) => s.hangmanLuck(() => 0.99));
+  const said = [];
+  for (let i = 0; i < 3; i++) {
+    const id = await faceAHand(page);
+    await page.keyboard.press('e');
+    const now = await hooks(page, (s) => ({ shout: s.shout(), said: s.hangman().said }));
+    expect(now.shout.id).toBe(id);
+    expect(now.said.letter).toMatch(/^[A-Z]$/);
+    expect(now.shout.text).toBe(`Um… ${now.said.letter}?`);
+    said.push(now.said.letter);
+    await play(page, 3);
+  }
+  expect(new Set(said).size).toBe(3);
+  expect((await hangman(page)).tried).toEqual(said);
+  await expect(page.locator('#log')).not.toContainText('was no help');
+});
+
+test('in a game that is got in one, the first student called on spells out the whole word, every letter of it is chalked in, and the class is out of its seats', async ({ page }) => {
+  test.slow();
+  await drawUp(page, 'tea', true);
+  expect(await hangman(page)).toMatchObject({ stage: 'playing', inOne: true, tried: [], misses: [] });
+  const sitting = await heads(page);
+  const everybody = Object.keys(sitting).sort();
+  const first = await faceAHand(page);
+  await page.keyboard.press('e');
+  // the whole word, a letter at a time (in the fallback voice here: with their own recordings of
+  // the letters it is those, one after another)
+  const guess = await hooks(page, (s) => ({ shout: s.shout(), now: s.hangman(), aloud: window.__said.at(-1).text }));
+  expect(guess.shout).toEqual({ id: first, text: 'T-E-A!' });
+  expect(guess.aloud).toBe('T-E-A!');
+  expect(guess.now).toMatchObject({ stage: 'playing', inOne: false, hands: [], said: { id: first, letter: null }, tried: [], marks: 8 });
+  // (they are given long enough to spell it: 0.9 s, and 0.4 s more for each letter after the first)
+  expect(guess.now.said.in).toBeCloseTo(1.7, 5);
+  await play(page, 1.5);
+  expect((await hangman(page)).stage).toBe('playing');
+  // then it is on the board, all of it, and that is the game: no misses, nothing else guessed
+  await expect.poll(async () => {
+    await watch(page, 0.1);
+    return (await hangman(page)).reactions.won;
+  }, { timeout: 300_000, intervals: [0] }).toBe(1);
+  const solved = await hangman(page);
+  expect(solved).toMatchObject({ stage: 'won', shown: ['T', 'E', 'A'], tried: ['T', 'E', 'A'], misses: [], hands: [], marks: 11, reactions: { hit: 0, won: 1, miss: 0, lost: 0 } });
+  expect(await heard(page)).toEqual(['chalkDraw', 'chalk', 'cheer']);
+  const log = await page.evaluate(() => [...document.querySelectorAll('#log div')].map((d) => d.textContent));
+  expect(log).toContain(`${await nameOf(page, first)} gets it in one: TEA!`);
+  expect(log).toContain('The class got it: TEA!');
+  expect(log.filter((line) => / is in it\. You chalk it in\./.test(line))).toEqual([]);
+  // the celebration is the one for getting the word: everybody up beside their desk, and confetti
+  expect(solved.reaction.moment).toBe('won');
+  expect(Object.keys(solved.reaction.poses).sort()).toEqual(everybody);
+  await watch(page, 0.8);
+  const upNow = await heads(page);
+  for (const id of everybody) expect(upNow[id].y, id + ' is on their feet').toBeGreaterThan(sitting[id].y + 0.2);
+  expect((await hangman(page)).confetti.flying).toBeGreaterThan(0);
 });
 
 test('with less motion wanted, the class celebrates in its seats: hands up, nobody jumping, no confetti', async ({ page }) => {
