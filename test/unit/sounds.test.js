@@ -43,3 +43,29 @@ describe('the sounds chosen on 2 December', () => {
     assert.match(read('src/triplet.js'), /play\('doorBlast'\)/);
   });
 });
+
+describe('the sounds of 3 December', () => {
+  const listed = JSON.parse(read('assets/sfx/manifest.json')).sounds;
+  const notices = read('THIRD_PARTY_NOTICES.md').replace(/\s+/g, ' ');
+
+  test('the principal’s pit has the owner’s portal sounds, said to be his own, and the spell is no longer played there', () => {
+    for (const [cue, file] of [['pitOpen', 'pitOpen.mp3'], ['pitHum', 'pitHum.mp3'], ['pitShut', 'pitShut.mp3']]) {
+      assert.deepEqual(listed[cue], [file], cue);
+      assert.ok(statSync(new URL('assets/sfx/' + file, root)).size > 20_000, file);
+    }
+    assert.ok(notices.includes('the repository owner\'s own files, `portal_open.wav`, `portal_idle_loop.wav` and `portal_close.wav`'));
+    assert.ok(notices.includes('They are not from a sound library and carry no third party\'s licence.'));
+    const principal = read('src/principal.js');
+    assert.match(principal, /play\('pitOpen', \{ from: pitAt \}\)/);
+    assert.match(principal, /play\('pitShut', \{ from: pitAt \}\)/);
+    assert.match(principal, /setLoop\(HUM,/);
+    assert.match(principal, /setLoop\(LAVA,/);
+    assert.match(principal, /play\('sizzle'/);
+    assert.doesNotMatch(principal, /play\('spell'/);
+    // (the two that are single sounds have something to fall back on; the hypnotist keeps the spell)
+    const audio = read('src/audio.js');
+    for (const cue of ['pitOpen', 'pitShut']) assert.match(audio, new RegExp('\\n  ' + cue + '\\(a, dest, at\\)'));
+    assert.match(read('src/hypno.js'), /play\('spell'/);
+    assert.deepEqual(listed.spell, ['spell.mp3']);
+  });
+});

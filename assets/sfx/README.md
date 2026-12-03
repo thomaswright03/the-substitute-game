@@ -53,22 +53,25 @@ MacLeod, cut to the 82 seconds a visit can use). `src/guru.js` starts it at a pl
 so that the second named there (`BURST_AT`) falls on the car coming through the wall: a
 different recording, or a different cut of this one, needs that number changed to match.
 
-The principal's pit: `spell` (his magic, about four seconds: it plays as the floor opens and again
-as it shuts), `pitScream` (the student on the way down, a second or so; it is played a little
+`spell` is the hypnotist's (the moment the class goes under: about four seconds). The
+principal's pit: `pitScream` (the student on the way down, a second or so; it is played a little
 faster or slower for whose voice it is) and `lava` (what is under the floor: a loop, heard for
 as long as the floor is open and louder the nearer the teacher stands; the game fades its end
 into its beginning). Triple T: `heartbeat` is ONE beat (half a second), played beat by beat at
 whatever rate the scene wants, and `doorBlast` is the door coming off (about two seconds).
-`boo` is the class booing Steve, under `laughBig`. (`sizzle.mp3` is still in the folder and is
-no longer played: the lava is heard for as long as the floor is open, and nothing hisses over it.)
+`boo` is the class booing Steve, under `laughBig`. The principal's pit has five: `pitOpen` (his
+magic as the floor opens: about five seconds, with its climax two seconds in, when the floor
+stands open), `pitHum` and `lava` (two loops for as long as it is open: the portal's hum, and
+what is bubbling at the bottom of it), `sizzle` (the student going in) and `pitShut` (about
+four seconds, its slam 1.75 seconds in, when the flaps meet).
 
 The buffet's revenge: `fart` (under a second each; list several and one is picked each time, so a
 run of them is not one sound over and over).
 
 The class pet: `petBite` (its bite, under a second: a chomp and the swallow after it), played
-every time it eats, whatever it eats, from where it is, and louder the bigger it has got (a
-quarter of full volume for the baby's first feed, full volume at its largest: `biteLoudness`
-in `src/pet.js`). Still synthesized: `glassCrack` (its tank cracking: one sharp tick) and
+every time it eats, whatever it eats, from where it is, and louder for everything it has eaten
+already (0.283 of the recording for its first meal, two decibels more for each one since, and
+no more than 2.4 times the recording: `biteLevel` in `src/pet.js`). Still synthesized: `glassCrack` (its tank cracking: one sharp tick) and
 `petRoar` (about a second, as it breaks out; it is still small then). The tank bursting is
 `glass`, and its feet on the floor are `footstep`, slowed down as it grows.
 

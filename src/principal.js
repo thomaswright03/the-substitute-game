@@ -32,6 +32,8 @@ const OFF_THE_TRAP = 1.4; // metres from the pit's middle nobody may stand withi
 const TOO_CLOSE = 2.6; // ...and within this of it, while it is open, the teacher is rooted to the spot
 const LAVA = 'lava'; // what is under the floor, heard for as long as the floor is open (a recording that goes round)
 const LAVA_LEVEL = 1; // ...this loud right beside it, once the floor has begun to give
+const HUM = 'pitHum'; // ...and the portal itself, humming over it (the owner's loop), as loud as it was made
+const HUM_LEVEL = 1;
 const SIZZLE_AT = 0.8; // how far into their sinking the student reaches the lava (of 1): where the sizzle comes
 const GLANCE = 1.2; // seconds of his visit the teacher's eyes are turned to him
 const TURN = 3.2; // how fast the teacher's eyes are turned to follow him, per second
@@ -154,8 +156,14 @@ function showPit(open, clock) {
   // and goes as the floor shuts on it
   if (open > 0.02 && S.running) {
     const h = heard(MID, null);
-    setLoop(LAVA, { gain: Math.min(1, h.gain * Math.min(1, Math.sqrt(open) * 2.5) * LAVA_LEVEL), pan: h.pan, cutoff: 20000 });
-  } else stopLoop(LAVA);
+    const there = h.gain * Math.min(1, Math.sqrt(open) * 2.5);
+    setLoop(LAVA, { gain: Math.min(1, there * LAVA_LEVEL), pan: h.pan, cutoff: 20000 });
+    // (the two together: the lava bubbles, the portal hums under and through it)
+    setLoop(HUM, { gain: Math.min(1, there * HUM_LEVEL), pan: h.pan, cutoff: 20000 });
+  } else {
+    stopLoop(LAVA);
+    stopLoop(HUM);
+  }
   if (!props) return;
   const { pit, flaps, lava, glow, embers } = props;
   pit.visible = open > 0.001;
@@ -444,9 +452,10 @@ export function updatePrincipal(dt) {
     if (there) {
       setWalking(p, false);
       face(p, MID.x, MID.z);
-      // (his magic, and then what is under the floor: the lava is heard from the moment it gives.
-      // The rumble that used to go with the spell is gone)
-      play('spell', { from: pitAt });
+      // (his magic: the portal opening, the owner's own sound for it, which builds for two
+      // seconds and breaks as the floor stands open, 2.2 s in, and rings on under what follows.
+      // Then what is under the floor: the lava and the portal's hum, from the moment it gives)
+      play('pitOpen', { from: pitAt });
       next('open');
     }
   } else if (seq.phase === 'open') {
@@ -490,8 +499,9 @@ export function updatePrincipal(dt) {
     kick(g, seq.clock);
     if (k >= 1) {
       g.visible = false;
-      // (under, and still sizzling, with the lava bubbling over them. Then the floor is shut)
-      play('spell', { from: pitAt, delay: 0.5 });
+      // (under, and still sizzling, with the lava bubbling over them. Then the floor is shut:
+      // the portal closing, whose own slam comes 1.75 s in, as the flaps meet at 1.7)
+      play('pitShut', { from: pitAt });
       next('close');
     }
   } else if (seq.phase === 'close') {

@@ -900,6 +900,14 @@ const CUES = {
   pitScream(a, dest, at, options) {
     CUES.yelp(a, dest, at, options);
   },
+  // the principal's pit opening, and shutting again (principal.js): recordings the owner had
+  // made for it (assets/sfx/pitOpen.mp3, pitShut.mp3); without them, the spell it used to be
+  pitOpen(a, dest, at) {
+    CUES.spell(a, dest, at, {});
+  },
+  pitShut(a, dest, at) {
+    CUES.spell(a, dest, at, {});
+  },
   // Triple T's way in: the door blown off its hinges. A recording (assets/sfx/doorBlast.mp3);
   // without it, the door leaving its frame as it always did
   doorBlast(a, dest, at, options) {

@@ -229,7 +229,8 @@ uploaders are named anyway.
 - `pitScream.mp3` (a student going into the principal's pit): "Wilhelm Scream Alternative 2"
   (https://freesound.org/s/813304/), uploader qubodup. Creative Commons 0. Its first 1.2 seconds,
   the end faded, 1.2 dB quieter.
-- `spell.mp3` (the principal opening and closing the pit): "Magic attack (small)"
+- `spell.mp3` (the hypnotist's snap; until 2026-12-03 also the principal opening and closing
+  his pit, which has sounds of its own now: see below): "Magic attack (small)"
   (https://freesound.org/s/703249/), uploader xkeril. Creative Commons 0. Its first 1.8 seconds
   played at 0.45 of its speed (so that it is lower and lasts 4 seconds), its quiet tail brought
   up, faded at the end.
@@ -273,6 +274,16 @@ the file is still in the repository's history).
   one re-uploaded as freesound.org/s/541645 (also marked Creative Commons 0 on its page), taken
   from that page's high-quality MP3 preview, whole, made 3.6 dB quieter (to the loudness of the
   cut it replaces) and saved in mono; the game fades its end into its beginning so that it loops.
+
+Sounds of 2026-12-03.
+
+- `pitOpen.mp3`, `pitHum.mp3`, `pitShut.mp3` (the principal's pit opening, standing open, and
+  shutting): the repository owner's own files, `portal_open.wav`, `portal_idle_loop.wav` and
+  `portal_close.wav`, which he had generated for this game with an AI model (in his words,
+  "all built by opus 5.5"). They are not from a sound library and carry no third party's
+  licence. Cut for the game: of the opening, the five seconds from 0.75 seconds in, with its
+  last two seconds faded out; the loop whole; of the closing, its first four seconds. Each
+  saved in mono.
 
 ## Removed: expressive face model (`assets/face.glb`) — licence unknown
 

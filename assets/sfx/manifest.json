@@ -47,6 +47,9 @@
     "lava": ["lava.mp3"],
     "heartbeat": ["heartbeat.mp3"],
     "doorBlast": ["doorBlast.mp3"],
-    "boo": ["boo.mp3"]
+    "boo": ["boo.mp3"],
+    "pitOpen": ["pitOpen.mp3"],
+    "pitHum": ["pitHum.mp3"],
+    "pitShut": ["pitShut.mp3"]
   }
 }

@@ -163,16 +163,19 @@ test('calling the principal marches the student out', async ({ page }) => {
   await page.keyboard.press('f');
   await page.keyboard.press('3');
   await page.waitForFunction(() => window.__substitute.principalSeq !== null);
-  expect(await hooks(page, (s) => s.loop('lava'))).toBe(null);
+  expect(await hooks(page, (s) => [s.loop('lava'), s.loop('pitHum')])).toEqual([null, null]);
   // the floor begins to give, and what is under it is heard at once, at its full strength for
   // where the teacher stands: it does not creep up as the flaps drop
   await page.waitForFunction(() => { const q = window.__substitute.principalSeq; return q && q.phase === 'open' && q.t > 1.5; }, null, { timeout: 60_000 });
-  const giving = await hooks(page, (s) => ({ lava: s.loop('lava'), phase: s.principalSeq.phase, cues: s.audio.cues() }));
+  const giving = await hooks(page, (s) => ({ lava: s.loop('lava'), hum: s.loop('pitHum'), phase: s.principalSeq.phase, cues: s.audio.cues() }));
   if (giving.phase === 'open') {
     // (0.38 from where the teacher is standing in this test, most of the room away with their
     // back half turned: the level that used to be reached only as the student was thrown in)
     expect(giving.lava.gain).toBeGreaterThan(0.3);
     expect(giving.cues).not.toContain('pitScream');
+    // (the portal's own hum with it, at the same strength; and the sound of it opening has been played)
+    expect(giving.hum.gain).toBeCloseTo(giving.lava.gain, 5);
+    expect(giving.cues).toContain('pitOpen');
   }
   // the floor opens: what is under it is heard for as long as it stands open (louder the nearer
   // the teacher is), and the student screams on the way down
@@ -181,24 +184,26 @@ test('calling the principal marches the student out', async ({ page }) => {
   expect(open.lava.gain).toBeGreaterThan(0.3);
   if (giving.phase === 'open') expect(open.lava.gain).toBeCloseTo(giving.lava.gain, 1);
   expect(open.lava.gain).toBeLessThanOrEqual(1);
-  expect(open.cues).toEqual(expect.arrayContaining(['spell', 'pitScream']));
+  expect(open.cues).toEqual(expect.arrayContaining(['pitOpen', 'pitScream']));
   // the walk is played by its own clock, not by frames, so a busy machine can't time it out
   expect(await hooks(page, (s) => s.runCutscene())).toBe(true);
   // (shut again: no more of it)
-  expect(await hooks(page, (s) => s.loop('lava'))).toBe(null);
-  // one sound for each thing: his magic twice (open, and shut), one scream on the way down, one
+  expect(await hooks(page, (s) => [s.loop('lava'), s.loop('pitHum')])).toEqual([null, null]);
+  // one sound for each thing: the portal opening and the portal shutting, one scream on the way down, one
   // sizzle as the student goes into the lava (after the scream, before the floor is shut), and
   // none of the synthesized rumble that used to go with the spell
   const heard = await hooks(page, (s) => s.audio.cues());
-  expect(heard.filter((cue) => cue === 'spell')).toHaveLength(2);
+  expect(heard.filter((cue) => cue === 'pitOpen' || cue === 'pitShut')).toEqual(['pitOpen', 'pitShut']);
+  // (the spell it used to be is not played with them)
+  expect(heard.filter((cue) => cue === 'spell')).toEqual([]);
   expect(heard.filter((cue) => cue === 'pitScream')).toHaveLength(1);
   expect(heard.filter((cue) => cue === 'sizzle')).toHaveLength(1);
   expect(heard.filter((cue) => cue === 'rumble')).toEqual([]);
   expect(heard.indexOf('sizzle')).toBeGreaterThan(heard.indexOf('pitScream'));
-  expect(heard.indexOf('sizzle')).toBeLessThan(heard.lastIndexOf('spell'));
+  expect(heard.indexOf('sizzle')).toBeLessThan(heard.indexOf('pitShut'));
   // ...and no made-up yelp as he picks the student up: nothing is played for the grab or the carry
   expect(heard.filter((cue) => ['yelp', 'grunt', 'sigh', 'gasp', 'groan'].includes(cue))).toEqual([]);
-  expect(heard.indexOf('knock')).toBeLessThan(heard.indexOf('spell'));
+  expect(heard.indexOf('knock')).toBeLessThan(heard.indexOf('pitOpen'));
   await expect(lastLog(page)).toContainText('The floor closes over');
   expect(await hooks(page, (s) => ({ removed: s.game.students.hughJass.removed, visible: s.world.students.hughJass.visible })))
     .toEqual({ removed: true, visible: false });
