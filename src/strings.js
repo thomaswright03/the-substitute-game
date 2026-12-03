@@ -1147,6 +1147,8 @@ const EN = {
       draw: 'Nobody is getting anywhere. A draw. I am putting it down as a win.',
       tally: 'You: {yours} · Computer: {theirs}',
       newGame: 'New game',
+      resumed: 'Picked up where you left it.',
+      kept: 'Get up whenever you like: the game waits for you until the bell.',
       promise: 'This program has never lost a game of checkers. It says so itself.',
       cheat: {
         kingMe: [
@@ -1174,6 +1176,8 @@ const EN = {
       enter: 'Chalk it up',
       back: 'Rub out',
       again: 'Another word',
+      newWord: 'New word',
+      resumed: 'Picked up where you left it.',
       legend: { right: 'right letter, right place', near: 'in the word, wrong place', no: 'not in the word' },
       anyLetters: 'Any five letters count as a try: the school’s spell-checker licence ran out years ago.',
     },
@@ -1199,16 +1203,17 @@ const EN = {
     weather: {
       name: 'Weather',
       place: 'Room 204',
-      small: 'Forecast by the school weather club (one member, absent today).',
-      free: { now: 'Unsettled', outlook: 'A bit of everything, all at once, and none of it your fault yet.' },
-      monday: { now: 'Overcast, with a chance of flute', outlook: 'Restless all morning. Anyone left alone drifts towards a window.' },
-      tuesday: { now: 'A warm front of mariachi', outlook: 'Lunch is on its way. Heavy fog indoors soon after: open a window.' },
-      wednesday: { now: 'Humid, locally', outlook: 'Damp around the tank. Do not feed the weather.' },
-      thursday: {
-        now: '100% chance of chanting',
-        outlook: 'A protest outside all day, with scattered megaphones. A speaker is expected to make landfall through the back wall.',
-      },
-      friday: { now: 'Storm warning', outlook: 'Everything at once. A system with three initials is on its way. Do not say its name.' },
+      temperature: '72°',
+      now: 'Sunny',
+      ahead: 'The days ahead',
+      small: 'Forecast by the school weather club (one member, absent today). The thermometer has read 72 since it was glued to the wall.',
+      forecast: [
+        { day: 'Tomorrow', outlook: 'Sunny. Again.' },
+        { day: 'The day after', outlook: 'Sunny, with a light breeze of homework.' },
+        { day: 'In three days', outlook: 'Suspiciously sunny.' },
+        { day: 'In four days', outlook: 'Sunny. The weather club has stopped looking out of the window.' },
+        { day: 'Next week', outlook: 'Sunny, with a 100% chance of a pop quiz.' },
+      ],
     },
     calc: {
       name: 'Calculator',

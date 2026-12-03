@@ -1100,6 +1100,8 @@ export default {
       draw: 'Personne n’avance. Partie nulle. Je la note comme une victoire.',
       tally: 'Vous : {yours} · Ordinateur : {theirs}',
       newGame: 'Nouvelle partie',
+      resumed: 'Reprise là où vous l’aviez laissée.',
+      kept: 'Levez-vous quand vous voulez : la partie vous attend jusqu’à la sonnerie.',
       promise: 'Ce programme n’a jamais perdu une partie de dames. C’est lui qui le dit.',
       cheat: {
         kingMe: [
@@ -1135,6 +1137,8 @@ export default {
       enter: 'Au tableau',
       back: 'Effacer',
       again: 'Un autre mot',
+      newWord: 'Nouveau mot',
+      resumed: 'Reprise là où vous l’aviez laissé.',
       legend: { right: 'bonne lettre, bonne place', near: 'dans le mot, mauvaise place', no: 'pas dans le mot' },
       anyLetters: 'Les mots sont en anglais, et cinq lettres quelconques comptent comme un essai : la licence du correcteur du collège a expiré il y a des années.',
     },
@@ -1160,16 +1164,17 @@ export default {
     weather: {
       name: 'Météo',
       place: 'Salle 204',
-      small: 'Prévisions du club météo du collège (un membre, absent aujourd’hui).',
-      free: { now: 'Instable', outlook: 'Un peu de tout, tout à la fois, et pour l’instant rien n’est de votre faute.' },
-      monday: { now: 'Couvert, avec un risque de flûte', outlook: 'Agités toute la matinée. Un élève laissé seul dérive vers une fenêtre.' },
-      tuesday: { now: 'Front chaud de mariachis', outlook: 'Le déjeuner est en route. Brouillard épais à l’intérieur peu après : ouvrez une fenêtre.' },
-      wednesday: { now: 'Humide, par endroits', outlook: 'Humidité autour du terrarium. Ne nourrissez pas la météo.' },
-      thursday: {
-        now: '100 % de risque de slogans',
-        outlook: 'Manifestation dehors toute la journée, avec des mégaphones épars. Un conférencier devrait toucher terre par le mur du fond.',
-      },
-      friday: { now: 'Avis de tempête', outlook: 'Tout à la fois. Une dépression à trois initiales approche. Ne prononcez pas son nom.' },
+      temperature: '72°',
+      now: 'Ensoleillé',
+      ahead: 'Les jours à venir',
+      small: 'Prévisions du club météo du collège (un membre, absent aujourd’hui). Le thermomètre indique 72 depuis qu’on l’a collé au mur.',
+      forecast: [
+        { day: 'Demain', outlook: 'Ensoleillé. Encore.' },
+        { day: 'Après-demain', outlook: 'Ensoleillé, avec une légère brise de devoirs.' },
+        { day: 'Dans trois jours', outlook: 'Étrangement ensoleillé.' },
+        { day: 'Dans quatre jours', outlook: 'Ensoleillé. Le club météo ne regarde plus par la fenêtre.' },
+        { day: 'La semaine prochaine', outlook: 'Ensoleillé, avec 100 % de risque d’interro surprise.' },
+      ],
     },
     calc: {
       name: 'Calculatrice',

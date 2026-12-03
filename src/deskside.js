@@ -248,7 +248,8 @@ export function deskThings() {
   return player.seated ? things : [CHAIR, ...things];
 }
 
-function sitDown() {
+/** Into the chair behind the desk, facing the class (if the teacher can sit down now, and is not sitting already). */
+export function sitDown() {
   if (!S.running || frozen() || player.seated || S.game.phase === 'over') return;
   player.seated = true;
   player.x = TEACHER_CHAIR.x;
