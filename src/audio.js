@@ -868,6 +868,16 @@ const CUES = {
     noise(a, dest, at, { dur: 1.0, peak: 0.28, freq: 1500, to: 520, q: 0.9, attack: 0.18, hold: 0.2 });
     voiced(a, dest, at + 0.05, { pitch, contour: [1.05, 0.8], dur: 0.45, vowel: [700, 1200], peak: 0.12, attack: 0.08, breath: 0.4 });
   },
+  // a student on their way down into the principal's pit: a recording (assets/sfx/pitScream.mp3);
+  // without it, the yelp
+  pitScream(a, dest, at, options) {
+    CUES.yelp(a, dest, at, options);
+  },
+  // Triple T's way in: the door blown off its hinges. A recording (assets/sfx/doorBlast.mp3);
+  // without it, the door leaving its frame as it always did
+  doorBlast(a, dest, at, options) {
+    CUES.crash(a, dest, at, options);
+  },
   // "ow!": a sharp jump up in pitch
   yelp(a, dest, at, { pitch = 130 }) {
     voiced(a, dest, at, { pitch, contour: [1.8, 2.5, 1.5], dur: 0.32, vowel: [750, 1150], peak: 0.5, attack: 0.008, breath: 0.1 });

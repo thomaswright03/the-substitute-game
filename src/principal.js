@@ -11,7 +11,7 @@ import { floorPatch } from './scene.js';
 import { characterData, partsOf, setWalking } from './characters.js';
 import { ensurePrincipal, scene, world } from './world.js';
 import { player } from './player.js';
-import { play } from './audio.js';
+import { heard, play, setLoop, stopLoop } from './audio.js';
 import { voicePitch } from './voice.js';
 import { canvasTexture } from './textures.js';
 import { pushLog } from './log.js';
@@ -30,6 +30,8 @@ const CALM = 1.5; // ...and leaving, with nothing on his conscience
 const SECONDS = { grab: 0.45, hoist: 0.7, open: 2.6, toss: 0.95, sink: 0.8, close: 2.0, tidy: 0.6 };
 const OFF_THE_TRAP = 1.4; // metres from the pit's middle nobody may stand within, once he is on his way to it
 const TOO_CLOSE = 2.6; // ...and within this of it, while it is open, the teacher is rooted to the spot
+const LAVA = 'lava'; // what is under the floor, heard for as long as the floor is open (a recording that goes round)
+const LAVA_LEVEL = 1; // ...this loud right beside it, with the floor fully open
 const GLANCE = 1.2; // seconds of his visit the teacher's eyes are turned to him
 const TURN = 3.2; // how fast the teacher's eyes are turned to follow him, per second
 
@@ -145,6 +147,12 @@ function build() {
  * @param {number} clock seconds, for everything that flows and flickers
  */
 function showPit(open, clock) {
+  // what is down there is heard for as long as the floor stands open: bubbling, louder the wider
+  // the floor is open and the nearer the teacher is to it
+  if (open > 0.02 && S.running) {
+    const h = heard(MID, null);
+    setLoop(LAVA, { gain: Math.min(1, h.gain * open * LAVA_LEVEL), pan: h.pan, cutoff: 20000 });
+  } else stopLoop(LAVA);
   if (!props) return;
   const { pit, flaps, lava, glow, embers } = props;
   pit.visible = open > 0.001;
@@ -447,7 +455,8 @@ export function updatePrincipal(dt) {
     showPit(open * open, seq.clock);
     if (k >= 1) {
       seq.from = { x: g.position.x, y: g.position.y, z: g.position.z };
-      play('yelp', { from: g.position, who: seq.id, pitch: voicePitch(seq.id) });
+      // (all the way down: a little higher or lower for whose voice it is)
+      play('pitScream', { from: pitAt, who: seq.id, pitch: voicePitch(seq.id), rate: Math.max(0.9, Math.min(1.15, voicePitch(seq.id) / 150)) });
       next('toss');
     }
   } else if (seq.phase === 'toss') {

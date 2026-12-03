@@ -2,7 +2,7 @@
 // at each moment of it. Just the arithmetic (yell.js moves the student by it), so it can be tested.
 
 /** How long the yell lasts, in seconds (the recording: assets/sfx/yell.mp3). The wind blows, and the student is down, until it ends. */
-export const YELL_SECONDS = 2.95;
+export const YELL_SECONDS = 3.7;
 const FLY = 0.45;
 /** Seconds each part takes: through the air, lying there (until the yell is over), getting up, and back to where they were. */
 export const KNOCK = { fly: FLY, lie: YELL_SECONDS - FLY, rise: 0.65, back: 0.6 };

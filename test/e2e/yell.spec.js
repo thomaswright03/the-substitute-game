@@ -84,13 +84,13 @@ test('yelling at a student blows them out of their chair with a gust of wind, an
     return { lowest, onHim: g.children.some((c) => c.userData.home !== undefined && c.parent === g) };
   });
   expect(items.lowest).toBeGreaterThan(0.6);
-  // the wind blows, and he stays down, for as long as the yell lasts (three seconds of it)...
-  await hooks(page, async (s) => { await s.advance(500); await s.advance(500); await s.advance(500); });
+  // the wind blows, and he stays down, for as long as the yell lasts (3.7 seconds of it)...
+  await hooks(page, async (s) => { for (let i = 0; i < 4; i++) await s.advance(500); await s.advance(250); });
   const still = await hooks(page, (s) => s.yell());
   expect(still.wind).toBeGreaterThan(2.4);
   expect(still.knocked[0].down).toBe(true);
   // ...and no longer
-  await hooks(page, (s) => s.advance(600));
+  await hooks(page, async (s) => { await s.advance(500); await s.advance(400); });
   const after = await hooks(page, (s) => s.yell());
   expect(after.wind).toBe(null);
   expect(after.knocked[0].down).toBe(false);

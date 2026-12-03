@@ -103,6 +103,7 @@ export default {
     ],
     controlsTitle: 'Controles',
     speakerMusic: 'La música del orador motivacional',
+    booCredit: 'Los abucheos tras el solo de Steve',
     rulesTitle: 'Cómo se juega',
     best: 'Mejor nota',
     bestNone: '—',

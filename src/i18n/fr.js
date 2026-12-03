@@ -103,6 +103,7 @@ export default {
     ],
     controlsTitle: 'Commandes',
     speakerMusic: 'La musique du conférencier motivateur',
+    booCredit: 'Les huées après le solo de Steve',
     rulesTitle: 'Comment jouer',
     best: 'Meilleure note',
     bestNone: '—',

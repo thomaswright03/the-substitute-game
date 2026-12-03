@@ -163,8 +163,18 @@ test('calling the principal marches the student out', async ({ page }) => {
   await page.keyboard.press('f');
   await page.keyboard.press('3');
   await page.waitForFunction(() => window.__substitute.principalSeq !== null);
+  expect(await hooks(page, (s) => s.loop('lava'))).toBe(null);
+  // the floor opens: what is under it is heard for as long as it stands open (louder the nearer
+  // the teacher is), and the student screams on the way down
+  await page.waitForFunction(() => { const q = window.__substitute.principalSeq; return q && (q.phase === 'toss' || q.phase === 'sink'); }, null, { timeout: 60_000 });
+  const open = await hooks(page, (s) => ({ lava: s.loop('lava'), cues: s.audio.cues() }));
+  expect(open.lava.gain).toBeGreaterThan(0.05);
+  expect(open.lava.gain).toBeLessThanOrEqual(1);
+  expect(open.cues).toEqual(expect.arrayContaining(['spell', 'pitScream']));
   // the walk is played by its own clock, not by frames, so a busy machine can't time it out
   expect(await hooks(page, (s) => s.runCutscene())).toBe(true);
+  // (shut again: no more of it)
+  expect(await hooks(page, (s) => s.loop('lava'))).toBe(null);
   await expect(lastLog(page)).toContainText('The floor closes over');
   expect(await hooks(page, (s) => ({ removed: s.game.students.hughJass.removed, visible: s.world.students.hughJass.visible })))
     .toEqual({ removed: true, visible: false });

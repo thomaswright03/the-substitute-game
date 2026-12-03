@@ -38,7 +38,7 @@ describe('blown out of a chair', () => {
 
   test('they are off their feet for exactly as long as the yell lasts', () => {
     assert.equal(KNOCK.fly + KNOCK.lie, YELL_SECONDS);
-    assert.ok(YELL_SECONDS > 2.5 && YELL_SECONDS < 3.5, 'the scream is about three seconds');
+    assert.ok(YELL_SECONDS > 3 && YELL_SECONDS < 4, 'the yell is a little under four seconds');
     assert.equal(knockedAt(YELL_SECONDS - 0.01).down, true);
     assert.equal(knockedAt(YELL_SECONDS + 0.01).down, false);
   });

@@ -162,11 +162,9 @@ repository's history.)
 Three more, added on 2026-11-27, are the teacher yelling at a student and a student crying in
 the timeout corner.
 
-- `yell.mp3`: "Man Screaming in Pain.wav" (freesound.org/s/460036), uploader AlpacaGuy. The
-  scream itself (1.6 seconds: shorter than the three the scene lasts, so the wind outlasts it;
-  the recording holds this one scream and nothing else), saved in mono. Recut on 2026-12-02 to
-  be louder and deeper: a copy of it an octave down is mixed in under it, its low end is brought
-  up, and it is levelled about 5 dB louder than before, with its peaks held under full scale.
+- `yell.mp3`: see the sounds of 2026-12-02 below (it was "Man Screaming in Pain.wav",
+  freesound.org/s/460036, uploader AlpacaGuy, Creative Commons 0, until then; that file is in the
+  repository's history).
 - `cry.mp3`: "Female Child Crying.m4a" (freesound.org/s/684941), uploader Mpuddler. Twenty-one
   seconds from the middle of it, made quieter and saved in mono; the game fades its end into its
   beginning so that it loops.
@@ -201,8 +199,8 @@ repository owner, who listened to it there.
   seconds, faded at the end, made quieter and saved in mono.
 - `sizzle.mp3`: "Sizzle.wav" (freesound.org/s/234124), uploader CHEATSman115. Made quieter, faded
   at the end.
-- `spell.mp3`: "Magic Spell 09.wav" (freesound.org/s/523204), uploader LilMati. Played at half
-  speed (an octave lower and twice as long), made quieter and saved in mono.
+- `spell.mp3`: see the sounds of 2026-12-02 below (it was "Magic Spell 09.wav",
+  freesound.org/s/523204, uploader LilMati, Creative Commons 0, until then).
 - `portalOpen.mp3` and `portalShut.mp3`: "Retro, Portal Opens Up or Closes.wav"
   (freesound.org/s/659369), uploader LilMati. Played at a quarter of its speed (two octaves lower)
   and made quieter; the closing is the same thing backwards, its last 1.8 seconds.
@@ -222,6 +220,40 @@ chosen by the repository owner by ear):
 - `fart-1.mp3` to `fart-7.mp3`: the seven of "Farts, loud and flabby x7" (freesound.org/s/202528),
   uploader peridactyloptrix. Cut apart and saved in mono; the game draws one each time.
 
+Eight sounds chosen by the repository owner on 2026-12-02, each from its own Freesound page,
+where he listened to it; the licence on each page was read that day, and each file is that
+page's high-quality MP3 preview, cut as described and saved in mono. All but one are Creative
+Commons 0 (https://creativecommons.org/publicdomain/zero/1.0/), which asks for no credit; the
+uploaders are named anyway.
+
+- `pitScream.mp3` (a student going into the principal's pit): "Wilhelm Scream Alternative 2"
+  (https://freesound.org/s/813304/), uploader qubodup. Creative Commons 0. Its first 1.2 seconds,
+  the end faded, 1.2 dB quieter.
+- `spell.mp3` (the principal opening and closing the pit): "Magic attack (small)"
+  (https://freesound.org/s/703249/), uploader xkeril. Creative Commons 0. Its first 1.8 seconds
+  played at 0.45 of its speed (so that it is lower and lasts 4 seconds), its quiet tail brought
+  up, faded at the end.
+- `lava.mp3` (what is in the pit, for as long as it is open): "Mud Volcanos - Salton Sea"
+  (https://freesound.org/s/415609/), uploader RTB45. Creative Commons 0. Seven seconds of it,
+  from 2 seconds in, the rumble under 40 Hz taken off and its quiet and loud bubbles brought
+  closer together; the game fades its end into its beginning so that it loops.
+- `heartbeat.mp3` (Triple T's visit): "Heartbeats 61.wav" (https://freesound.org/s/369017/),
+  uploader patobottos. Creative Commons 0. One beat of it (its first half second), with its
+  low end brought up 5 dB; the game plays it beat by beat.
+- `doorBlast.mp3` (Triple T's way in): "Explosion Test" (https://freesound.org/s/335152/),
+  uploader Apenguin73. Creative Commons 0. Its first 2.4 seconds, the tail faded, 1.5 dB quieter.
+- `yell.mp3` (the teacher yelling at a student): "Kingly Yell - NO reverb.wav"
+  (https://freesound.org/s/623449/), uploader WelvynZPorterSamples. Creative Commons 0. The
+  whole yell (3.7 seconds, from 0.3 seconds in), made 12.5 dB louder with its loudest moments
+  held just under full scale.
+- `boo.mp3` (the class booing Steve after his solo): "boo 01.wav"
+  (https://freesound.org/s/336997/) by tim.kahn. Licensed under Creative Commons: By Attribution
+  4.0 License. http://creativecommons.org/licenses/by/4.0/ Changes: the four seconds from 0.3
+  seconds in, its level evened out and raised, faded at both ends; the game cuts it into
+  overlapping pieces to make a continuous bed. The same credit is shown in the game, at the
+  foot of the How to play sheet.
+- `mariachi.mp3`: see the next entry.
+
 The band that comes with the food order, replaced on 2026-11-30 (the recording the game's
 owner first supplied, "Classic Mariachi", came by way of a "No Copyright Music" re-upload whose
 licence could not be shown to cover a game that is sold; the game no longer has it, though
@@ -234,10 +266,10 @@ the file is still in the repository's history).
   that page's high-quality MP3 preview. The tune is the Jarabe Tapatío (the "Mexican Hat
   Dance"), by Jesús González Rubio, who died in 1874: it is in the public domain. No credit is
   required; the uploader is named here anyway.
-  Its last eighty seconds, from a full entrance of the band (66.3 seconds in) to the chord it
-  ends on. The rumble under 45 Hz taken off, its loud and quiet passages brought a little
-  closer together, made quieter, faded at the end and saved in mono; the game fades its end
-  into its beginning so that it loops.
+  Since 2026-12-02 the game plays a 28-second cut of it that the repository owner picked: the
+  one re-uploaded as freesound.org/s/541645 (also marked Creative Commons 0 on its page), taken
+  from that page's high-quality MP3 preview, whole, made 3.6 dB quieter (to the loudness of the
+  cut it replaces) and saved in mono; the game fades its end into its beginning so that it loops.
 
 ## Removed: expressive face model (`assets/face.glb`) — licence unknown
 

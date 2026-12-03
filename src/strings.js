@@ -117,6 +117,7 @@ const EN = {
     ],
     controlsTitle: 'Controls',
     speakerMusic: 'The motivational speaker’s music',
+    booCredit: 'The booing after Steve’s solo',
     rulesTitle: 'How to play',
     best: 'Best grade',
     bestNone: '—',

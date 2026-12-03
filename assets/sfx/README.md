@@ -42,8 +42,7 @@ and a half: the whole class slumps for as long as it lasts, which is `GROAN` in
 how long it lasts: the class stays down until it is over).
 
 Yelling at a student: `yell` (a scream: the wind blows and the student stays on the floor for
-`YELL_SECONDS` in `src/knock.js`, about three seconds, which the first recording lasted; the one
-there now is a scream of 1.6 seconds, and the wind outlasts it) and `whoosh` (the gust of wind
+`YELL_SECONDS` in `src/knock.js`, which is the length of the recording: 3.7 seconds) and `whoosh` (the gust of wind
 that goes with it, quieter: it plays at the same moment, slowed down to last as long).
 
 The pistol: `gunshot` (one shot, under a second) and `gunClick` (the trigger pulled on an empty
@@ -53,6 +52,14 @@ The motivational speaker's car: `guruTheme` is its music, not an effect ("Hitman
 MacLeod, cut to the 82 seconds a visit can use). `src/guru.js` starts it at a place of its own,
 so that the second named there (`BURST_AT`) falls on the car coming through the wall: a
 different recording, or a different cut of this one, needs that number changed to match.
+
+The principal's pit: `spell` (his magic, about four seconds: it plays as the floor opens and again
+as it shuts), `pitScream` (the student on the way down, a second or so; it is played a little
+faster or slower for whose voice it is) and `lava` (what is under the floor: a loop, heard for
+as long as the floor is open and louder the nearer the teacher stands; the game fades its end
+into its beginning). Triple T: `heartbeat` is ONE beat (half a second), played beat by beat at
+whatever rate the scene wants, and `doorBlast` is the door coming off (about two seconds).
+`boo` is the class booing Steve, under `laughBig`.
 
 The buffet's revenge: `fart` (under a second each; list several and one is picked each time, so a
 run of them is not one sound over and over).

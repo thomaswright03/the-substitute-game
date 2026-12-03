@@ -57,6 +57,7 @@ const ASKS = 11.2; // ...and when it stops, nothing, for long enough to hope. Th
 const SAYS = [1.2, 3.5]; // seconds it takes them to get it out: at the least, and at the most
 const FLINCH = 0.55; // seconds he takes to rock back from something that has hit him, and come upright again
 const GLANCE = 1.1; // seconds he takes to turn and look at whoever threw something at him, and turn back
+const HEART = 1.6; // how loud the heartbeat is played, as a share of its recording (the owner: it wants turning up)
 const HUSH = 4; // ...and after their last word, nothing at all for this long: not even a heartbeat. Then the door goes
 
 /**
@@ -227,7 +228,7 @@ function omen(v, dt) {
   // a heart, somebody's, getting faster (and stopping dead for the last of it)
   v.beat -= dt;
   if (v.t > LIGHTS_OUT + 0.5 && v.beat <= 0 && v.kick === Infinity) {
-    play('heartbeat');
+    play('heartbeat', { level: HEART });
     v.beat = Math.max(0.5, 1.1 - (v.t - LIGHTS_OUT) * 0.11);
   }
   // his drum in the corridor, nearer every time; the door shakes and red shows round its edges
@@ -263,7 +264,7 @@ function omen(v, dt) {
     leaf.userData.broken = true;
     v.door = { v: new THREE.Vector3(0.6, 2.2, -5.5), spin: 5 };
   }
-  play('crash');
+  play('doorBlast');
   play('stinger');
   restartAnimation(el.stage, 'hit');
   pushLog(t('log.tripleTEnters'));
@@ -383,7 +384,7 @@ export function updateTripleT(dt) {
   const raised = v.act === 'teacher' && v.t >= EYES_BACK;
   v.batArm.rotation.x = v.swing > 0 ? -2.6 + (1 - v.swing / 0.3) * 3.4 : raised ? -2.6 : -0.5 + stride * 0.2;
   // his theme, on a hollow log, and the heart that goes with it
-  // (the drum stops when there is nobody left to run; the heart stops when his eyes do)
+  // (the drum stops when there is nobody left to run; the heart stops when his eyes do, or he has gone)
   v.drum -= dt;
   if (v.drum <= 0 && v.act === 'hunting') {
     play('tung');
@@ -391,8 +392,9 @@ export function updateTripleT(dt) {
   }
   v.beat -= dt;
   const staring = v.act === 'teacher' && v.t < STARES;
-  if (v.beat <= 0 && (v.act === 'hunting' || staring)) {
-    play('heartbeat');
+  // (from the moment he comes in for as long as he is in the room: on his way out, too)
+  if (v.beat <= 0 && (v.act === 'hunting' || v.act === 'leaving' || staring)) {
+    play('heartbeat', { level: HEART });
     v.beat = staring ? Math.max(0.5, 1.1 - v.t * 0.05) : 0.6;
   }
   // the dark: his own red light and his eyes, a lamp gasping now and then, a flash when a blow lands

@@ -470,7 +470,9 @@ test('saying the words brings Triple T through the door, and nobody is left stan
   await hooks(page, async (s) => {
     for (let i = 0; i < 70 && s.tripleT().act === 'knock'; i++) await s.advance(250);
   });
-  expect(await hooks(page, (s) => s.audio.cues())).toEqual(expect.arrayContaining(['batDrag', 'crash', 'stinger']));
+  // (the door is blown off its hinges; and the heartbeat is turned up)
+  expect(await hooks(page, (s) => s.audio.cues())).toEqual(expect.arrayContaining(['batDrag', 'doorBlast', 'stinger']));
+  expect(await hooks(page, (s) => s.audio.level('heartbeat'))).toBe(1.6);
   // the teacher can still look about (and run), though there is nowhere to go
   const yaw = await hooks(page, (s) => s.player.yaw);
   await page.mouse.move(500, 360);
