@@ -746,7 +746,6 @@ function flyBox(dt) {
   const k = show.box / MINE.flight;
   props.box.position.set(show.boxFrom.x + (BOX_AT.x - show.boxFrom.x) * k, show.boxFrom.y + (BOX_AT.y - show.boxFrom.y) * k + Math.sin(k * Math.PI) * 0.7, show.boxFrom.z + (BOX_AT.z - show.boxFrom.z) * k);
   props.box.rotation.x = (1 - k) * Math.PI * 2;
-  if (k >= 1) play('bonk', { from: BOX_AT });
 }
 
 /** Whether the teacher has tomatoes of their own to throw, now. */

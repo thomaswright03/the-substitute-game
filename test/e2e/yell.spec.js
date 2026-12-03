@@ -30,7 +30,9 @@ test('yelling at a student blows them out of their chair with a gust of wind, an
   // (the yell is played over everything: at one and a half times its recording, with the rest of the period's sound at a fifth under it)
   expect(await hooks(page, (s) => [s.audio.level('yell'), s.audio.duck('yell')])).toEqual([1.5, 0.2]);
   expect(cues.slice(0, 2)).toEqual(['yell', 'whoosh']);
-  expect(cues).toEqual(expect.arrayContaining(['grunt', 'sigh']));
+  // (and no made-up grunt or sigh from the student on top of it: what they say is their own voice, when the yell is over)
+  expect(cues.filter((cue) => ['grunt', 'sigh', 'groan', 'gasp', 'yelp'].includes(cue))).toEqual([]);
+  await expect(page.locator('#shoutBubble')).toBeHidden();
   await expect(lastLog(page)).toContainText('You yell at Steve, who is blown clean out of the chair.');
   // what it does to them by the rules is what a talking-to did
   expect(await hooks(page, (s) => ({ talks: s.game.counters.talks, escalation: s.game.students.steve.escalation, active: s.game.students.steve.active })))

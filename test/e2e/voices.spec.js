@@ -3,7 +3,7 @@ import { activate, closeSheet, faceStudent, fakeSpeech, freezeRandomness, hooks,
 
 test.beforeEach(({ page }) => noShippedVoices(page));
 
-test('being yelled at gets a grunt, a sigh and a line said aloud over the student’s head', async ({ page }) => {
+test('being yelled at gets a line said aloud over the student’s head once the yell is over, in their own voice and nothing synthesized before it', async ({ page }) => {
   await fakeSpeech(page);
   await openGame(page);
   await startRound(page);
@@ -24,10 +24,9 @@ test('being yelled at gets a grunt, a sigh and a line said aloud over the studen
   expect(talkLines).toContain(await page.locator('#shoutText').textContent());
 
   const cues = await hooks(page, (s) => s.audio.cues());
-  expect(cues.indexOf('sigh')).toBeGreaterThan(cues.indexOf('grunt'));
-  expect(cues).toContain('grunt');
+  expect(cues.filter((cue) => ['grunt', 'sigh', 'groan', 'gasp', 'yelp'].includes(cue))).toEqual([]);
 
-  // the line is spoken after the sigh, in the bubble's words
+  // the line is spoken in the bubble's words
   await page.waitForFunction(() => window.__said.length > 0);
   const said = await page.evaluate(() => window.__said);
   expect(said.at(-1).text).toBe(await page.locator('#shoutText').textContent());

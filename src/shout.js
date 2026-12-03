@@ -11,6 +11,7 @@ import { freeArea, placeBubble } from './rollcall.js';
 import { play } from './audio.js';
 import { speak, speakJoined, speaking, voicePitch } from './voice.js';
 import { slotOf, visitorSlot } from './clips.js';
+import { YELL_SECONDS } from './knock.js';
 
 const SHOUT_SECONDS = 3.5; // of play
 // a newer, less important line doesn't replace one this young
@@ -21,28 +22,33 @@ const VOICED_AT = 150;
 /**
  * What a student can react to: the sound they make first, how long after it they speak, how
  * important the line is (a more important line isn't cut off), whether it is yelled, and
- * (`line`) the one line of its list that is always the one said.
- * @typedef {{sounds?: string[], gap?: number, priority: number, yell?: boolean, hidden?: boolean, line?: number}} Reaction
+ * (`line`) the one line of its list that is always the one said. `after`: the whole of it, the
+ * bubble and the voice, comes this many seconds late.
+ * A reaction used to open with a synthesized grunt, sigh, groan, gasp or yelp. The lines are
+ * recordings of the student's own voice now, and the noise was a second, made-up voice on top of
+ * them: it is gone. (The one sound left is a recording too: the thrower's laugh.)
+ * @typedef {{sounds?: string[], gap?: number, priority: number, yell?: boolean, hidden?: boolean, line?: number, after?: number}} Reaction
  */
 /** @type {Record<string, Reaction>} */
 const REACTIONS = {
   active: { priority: 1, yell: true },
-  talk: { sounds: ['grunt', 'sigh'], gap: 1.1, priority: 2 },
-  detention: { sounds: ['groan'], gap: 0.8, priority: 2, yell: true },
-  principal: { sounds: ['sigh'], gap: 0.9, priority: 2 },
-  zapFear: { sounds: ['gasp'], gap: 0.35, priority: 2 },
-  zap: { sounds: ['yelp'], gap: 0.4, priority: 2, yell: true },
-  slap: { sounds: ['yelp'], gap: 0.3, priority: 3, yell: true },
-  pelt: { sounds: ['yelp'], gap: 0.25, priority: 2, yell: true },
-  caught: { sounds: ['gasp'], gap: 0.3, priority: 2 },
+  // (yelled at: what they have to say about it waits until the yell is over, since nothing else is heard under that)
+  talk: { priority: 2, after: YELL_SECONDS + 0.1 },
+  detention: { priority: 2, yell: true },
+  principal: { priority: 2 },
+  zapFear: { priority: 2 },
+  zap: { priority: 2, yell: true },
+  slap: { priority: 3, yell: true },
+  pelt: { priority: 2, yell: true },
+  caught: { priority: 2 },
   // the thrower laughs, but nothing on screen says who: the teacher has to find the empty spot on a desk
   hit: { sounds: ['laugh'], gap: 0.6, priority: 2, yell: true, hidden: true },
-  warn: { sounds: ['grunt'], gap: 0.35, priority: 2 },
+  warn: { priority: 2 },
   calm: { priority: 1 },
-  wrongStudent: { sounds: ['grunt'], gap: 0.35, priority: 1 },
+  wrongStudent: { priority: 1 },
   called: { priority: 1 },
-  shouted: { sounds: ['gasp'], gap: 0.3, priority: 2 },
-  nearlyLost: { sounds: ['groan'], gap: 0.7, priority: 2, yell: true },
+  shouted: { priority: 2 },
+  nearlyLost: { priority: 2, yell: true },
   // in the dark, with something at the door (triplet.js): the one thing anybody says, and nothing talks over it
   tripleT: { priority: 4 },
   // to the class pet, which has just got out of its tank (monster.js): nothing talks over that either
@@ -107,6 +113,17 @@ function writeShout(s) {
 export function studentReacts(id, kind, behaviour) {
   const reaction = REACTIONS[kind];
   if (!reaction || !world.students[id]) return;
+  if (reaction.after) {
+    // (later, if it is still the same period and the game has not stopped meanwhile)
+    const game = S.game;
+    setTimeout(() => { if (S.game === game && S.running && !S.paused && !game.students[id].removed) reactNow(id, kind, reaction, behaviour); }, reaction.after * 1000);
+    return;
+  }
+  reactNow(id, kind, reaction, behaviour);
+}
+
+/** @param {string} id @param {string} kind @param {Reaction} reaction @param {string} [behaviour] */
+function reactNow(id, kind, reaction, behaviour) {
   const now = S.game.elapsed;
   if (shout && shout.priority > reaction.priority && now - shout.at < PROTECT_SECONDS) return;
   const key = kind === 'active' ? 'shout.active.' + behaviour : 'shout.' + kind;
