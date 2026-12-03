@@ -48,7 +48,7 @@ describe('the notes', () => {
   test('what is said when one is read out: Gabe’s own two for the swiss cheese, Hugh’s one for the shampoo, Steve’s answer about his forehead', () => {
     const after = ENGLISH.note.after;
     assert.deepEqual(said(noteThat('This sub actin')), [['gabeIches', 'swiss', undefined]]);
-    assert.deepEqual(after.swiss.gabeIches, ['I really do to folks!', 'Come find out about this switch and I ain’t talm bout the lights, bitch']);
+    assert.deepEqual(after.swiss.gabeIches, ['I really do it to folks!', 'Come find out about this switch and I ain’t talm bout the lights, bitch']);
     // (the T-shirt has one line, the plane and the goofies two each; his drafts are gone)
     assert.deepEqual(said(noteThat('word to everything I love')), [['gabeIches', 'shirt', undefined]]);
     assert.deepEqual(after.shirt.gabeIches, ['I mean it! You wanna meet God homie?']);

@@ -718,7 +718,7 @@ const EN = {
     // `crush`: Steve, with the whole class laughing at him. `love`: Steve and Dixie, about his
     // letter to her, in the order they say them.
     after: {
-      swiss: { gabeIches: ['I really do to folks!', 'Come find out about this switch and I ain’t talm bout the lights, bitch'] },
+      swiss: { gabeIches: ['I really do it to folks!', 'Come find out about this switch and I ain’t talm bout the lights, bitch'] },
       shirt: { gabeIches: ['I mean it! You wanna meet God homie?'] },
       plane: { gabeIches: ['Don’t be mad at me cus you look goofy!', 'Don’t act like it ain’t true!'] },
       sub: { hughJass: ['Am I wrong?! You’re a SUBSTITUTE!'] },

@@ -132,7 +132,7 @@ test('without a microphone the game reads the note, and then whoever it concerns
   await freezeRandomness(page);
   // each of the six that are answered in a line: who answers it, and with what
   const ANSWERS = [
-    ['gabeIches', ['I really do to folks!', 'Come find out about this switch and I ain’t talm bout the lights, bitch']],
+    ['gabeIches', ['I really do it to folks!', 'Come find out about this switch and I ain’t talm bout the lights, bitch']],
     ['gabeIches', ['I mean it! You wanna meet God homie?']],
     ['steve', ['At least my forehead gets used. Ask your brain.', 'Park it, then. You can’t even drive.']],
     ['hughJass', ['Am I wrong?! You’re a SUBSTITUTE!']],
