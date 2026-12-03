@@ -23,11 +23,11 @@
       "id": "IKne3meq5aSn9XLyUdCD"
     },
     "mikeHunt": {
-      "name": "the owner's pick for Mike Hunt, 2026-12-02",
+      "name": "YN!",
       "id": "SVDs6Ak4nsaIm9gMVTUZ"
     },
     "gabeIches": {
-      "name": "Callum",
+      "name": "Callum - Husky Trickster",
       "id": "N2lVS1w4EtoT3dr4eOWO"
     },
     "mikeOxlong": {
@@ -67,7 +67,7 @@
       "id": "TX3LPaxmHKxFdv7VOQHJ"
     },
     "guru": {
-      "name": "the owner's pick of 2026-12-02",
+      "name": "Andrew Tate Guy",
       "id": "4VsqlGHtAzpCa3Xa8rQ4",
       "speed": 1.1
     },
@@ -80,6 +80,14 @@
       "name": "Matthew Schmitz - Gravel, Deep Anti-Hero",
       "id": "bwCXcoVxWNYMlC6Esa8u",
       "speed": 0.95
+    },
+    "caterer": {
+      "name": "Charlie - Deep, Confident, Energetic",
+      "id": "IKne3meq5aSn9XLyUdCD"
+    },
+    "hatMan": {
+      "name": "Charlie - Deep, Confident, Energetic",
+      "id": "IKne3meq5aSn9XLyUdCD"
     }
   }
 }
