@@ -16,7 +16,7 @@ import { drainEvents } from './events.js';
 import { renderControlsLists } from './input.js';
 import { deskNow, tellVisitor } from './deskside.js';
 import { soloNow, updateSolo } from './solo.js';
-import { audioStarted, audioState, bedsNow, cueLevels, heard, loopNow, playedCues } from './audio.js';
+import { audioStarted, audioState, bedsNow, cueDucks, cueLevels, heard, loopNow, playedCues } from './audio.js';
 import { playedClips, spokenLines } from './voice.js';
 import { currentShout } from './shout.js';
 import { lightningNow, stormsNow } from './lightning.js';
@@ -116,7 +116,7 @@ export function exposeTestHooks() {
     camera,
     get scene() { return scene; },
     context: currentContext,
-    audio: { started: audioStarted, state: audioState, beds: bedsNow, cues: () => [...playedCues], level: (/** @type {string} */ cue) => cueLevels.get(cue) ?? null, hears: (/** @type {string} */ id) => heard(world.students[id].position, id) },
+    audio: { started: audioStarted, state: audioState, beds: bedsNow, cues: () => [...playedCues], level: (/** @type {string} */ cue) => cueLevels.get(cue) ?? null, duck: (/** @type {string} */ cue) => cueDucks.get(cue) ?? null, hears: (/** @type {string} */ id) => heard(world.students[id].position, id) },
     voice: { lines: () => spokenLines.map((l) => ({ ...l })), clips: () => [...playedClips] },
     shout: currentShout,
     storms: stormsNow,
