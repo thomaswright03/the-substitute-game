@@ -643,6 +643,8 @@ export function guruNow() {
     phase: visit ? visit.phase : null,
     said: visit ? visit.said : 0,
     // (the session: each thing that happens in it, which of them is happening now, who has asked what, and who has gone out of a window)
+    // (who could be given a question this moment: in their seat, and able to ask it)
+    couldAsk: couldAsk(),
     script: visit ? visit.script.map((beat) => ({ by: beat.by, question: 'question' in beat ? beat.question : null, text: wordsOf(beat) })) : [],
     beat: visit ? visit.beat : 0,
     askers: visit ? [...visit.askers] : [],

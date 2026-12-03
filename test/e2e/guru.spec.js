@@ -166,8 +166,9 @@ test('line 1: a supercar comes through the back wall, the motivational speaker l
       expect(who).not.toBe(null);
       expect(now.shout).toEqual({ id: who, text: beat.text });
       // (it is the line of the student whose question it is, when they are in their seat to ask it)
-      const seated = await hooks(page, (s, id) => !s.game.students[id].removed && !s.game.students[id].up, ASKERS[beat.question]);
-      if (seated) expect(who).toBe(ASKERS[beat.question]);
+      // (somebody still on the way back to their chair is not: anybody else who is sitting asks it for them)
+      if (now.g.couldAsk.includes(ASKERS[beat.question])) expect(who).toBe(ASKERS[beat.question]);
+      else expect(now.g.couldAsk).toContain(who);
       const pointing = await hooks(page, (s, id) => { s.runVisit((t) => t > 0.2); const g = s.world.students[id].position, m = s.guru().man; return { yaw: m.yaw, want: Math.atan2(g.x - m.x, g.z - m.z), arm: m.arm }; }, who);
       expect(pointing.yaw).toBeCloseTo(pointing.want, 5);
       expect(pointing.arm).toBeLessThan(-1.2);
