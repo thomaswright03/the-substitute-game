@@ -625,3 +625,83 @@ test('on a phone the computer is used by tapping: the monitor is the bottom of t
   await expect(screen(page)).toBeHidden();
   await context.close();
 });
+
+test('the computer asks who is there: the way in is on the sticky note on the monitor, a wrong password says so and can be tried again, the keys typed there move nobody, and once in, the teacher stays in', async ({ page }) => {
+  await begin(page);
+  // (a test starts already on the desktop: this one starts where a player does)
+  await hooks(page, (s) => s.computer.login(false));
+  // the note is on the monitor in the room too
+  expect(await hooks(page, (s) => { let found = false; s.scene.traverse((o) => { if (o.name === 'computerNote') found = o.visible; }); return found; })).toBe(true);
+  await logOn(page);
+  const login = page.locator('#computerOverlay .pcLogin');
+  await expect(login).toBeVisible();
+  await expect(page.locator('#computerOverlay .pcDesktop')).toBeHidden();
+  await expect(page.locator('#computerOverlay .pcTaskbar')).toBeHidden();
+  await expect(page.locator('#computerUser')).toBeFocused();
+  await expect(page.locator('#computerLoginWrong')).toBeHidden();
+  // the note is on the monitor's frame, in sight, with the user and the password on it
+  const note = page.locator('#computerNote');
+  await expect(note).toBeVisible();
+  await expect(note.locator('.pcStickyValue')).toHaveText(['substitute@wright-ai-solutions.com', 'Password123']);
+  expect(await note.evaluate((n) => { const r = n.getBoundingClientRect(); const s = document.getElementById('stage').getBoundingClientRect(); return r.left >= s.left && r.right <= s.right && r.top >= s.top && r.bottom <= s.bottom; })).toBe(true);
+
+  // what is typed is typed: the teacher does not walk, and nothing in the room is used
+  const stood = await hooks(page, (s) => ({ x: s.player.x, z: s.player.z }));
+  await page.keyboard.type('wasd');
+  await page.keyboard.down('w');
+  await play(page, 0.5);
+  await page.keyboard.up('w');
+  await page.keyboard.press('r');
+  expect(await hooks(page, (s) => ({ x: s.player.x, z: s.player.z }))).toEqual(stood);
+  await expect(page.locator('#seatChart')).toBeHidden();
+  await expect(page.locator('#computerUser')).toHaveValue('wasdwr');
+
+  // the wrong password: it says so, and nothing is locked
+  await page.locator('#computerUser').fill('substitute@wright-ai-solutions.com');
+  await page.locator('#computerPassword').fill('password123');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#computerLoginWrong')).toBeVisible();
+  await expect(login).toBeVisible();
+  expect(await pc(page)).toMatchObject({ signedIn: false, wrong: true });
+  for (let i = 0; i < 4; i++) await page.locator('#computerSignIn').click();
+  await expect(login).toBeVisible();
+  await expect(page.locator('#computerPassword')).toBeEnabled();
+  // the right password and somebody else's name: no
+  await page.locator('#computerUser').fill('principal@wright-ai-solutions.com');
+  await page.locator('#computerPassword').fill('Password123');
+  await page.locator('#computerSignIn').click();
+  await expect(login).toBeVisible();
+
+  // the user in any case, the password as written: the desktop
+  await page.locator('#computerUser').fill('  Substitute@Wright-AI-Solutions.com ');
+  await page.locator('#computerPassword').fill('Password123');
+  await page.keyboard.press('Enter');
+  await expect(login).toBeHidden();
+  await expect(page.locator('#computerOverlay .pcDesktop')).toBeVisible();
+  await expect(icon(page, 'checkers')).toBeVisible();
+  expect(await pc(page)).toMatchObject({ signedIn: true });
+  // (the note is out of the way of the windows now: it is still on the monitor in the room)
+  await expect(note).toBeHidden();
+
+  // looked up from and sat back down at: still in, and it is kept with the save
+  await page.keyboard.press('Escape');
+  await expect(screen(page)).toBeHidden();
+  await logOn(page);
+  await expect(login).toBeHidden();
+  await expect(page.locator('#computerOverlay .pcDesktop')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('substitute.computerLogin'))).toBe('1');
+});
+
+test('the way out of the login is the way out of the chair: Esc, or its own button, and nobody is let in by leaving', async ({ page }) => {
+  await begin(page);
+  await hooks(page, (s) => s.computer.login(false));
+  await logOn(page);
+  await expect(page.locator('#computerOverlay .pcLogin')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(screen(page)).toBeHidden();
+  await expect(page.locator('#pauseOverlay')).toBeHidden();
+  await logOn(page);
+  await page.locator('#computerOverlay .pcLogin .pcButton:not(.primary)').click();
+  await expect(screen(page)).toBeHidden();
+  expect(await pc(page)).toMatchObject({ open: false, signedIn: false });
+});

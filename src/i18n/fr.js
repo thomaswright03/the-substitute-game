@@ -1078,6 +1078,22 @@ export default {
     label: 'L’ordinateur du professeur',
     logOff: 'Fermer la session (Échap)',
     logOffTouch: 'Fermer la session',
+    // getting on to it (computer/login.js): `account` and `secret` are what is on the sticky note
+    // stuck to the monitor, and what gets in. They are a joke, the same in every language
+    login: {
+      title: 'Connexion du personnel',
+      user: 'Identifiant',
+      password: 'Mot de passe',
+      submit: 'Se connecter',
+      wrong: 'Identifiant ou mot de passe incorrect. Réessayez.',
+      back: 'Se lever (Échap)',
+      backTouch: 'Se lever',
+      account: 'substitute@wright-ai-solutions.com',
+      secret: 'Password123',
+      noteUser: 'identifiant :',
+      notePassword: 'mot de passe :',
+      note: 'Un post-it sur l’écran. Identifiant : {user}. Mot de passe : {password}.',
+    },
     close: 'Fermer {name}',
     noise: 'Bruit en salle 204 : {percent}',
     fromRoom: 'Pendant ce temps, en salle 204',

@@ -31,6 +31,9 @@
   --pc-shadow: #000;
   --pc-bezel: #15181d;
   --pc-bezel-hi: #343a44;
+  --pc-sticky: #f7e36d;
+  --pc-sticky-deep: #e8cf45;
+  --pc-sticky-ink: #2a2a3a;
   /* (under the game's other overlays, which can come up over it: the pause screen, the bell's question;
      and under the flash of being hit, which is seen through it) */
   padding: 0; display: block; overflow: hidden; text-align: left; z-index: 8;
@@ -64,6 +67,43 @@
     repeating-linear-gradient(135deg, transparent 0 calc(22 * var(--px)), color-mix(in srgb, var(--pc-wall-deep) 35%, transparent) calc(22 * var(--px)) calc(24 * var(--px))),
     linear-gradient(160deg, var(--pc-wall), var(--pc-wall-deep));
 }
+
+/* ---------------- getting on to it: the login, and the sticky note with the way in on it ---------------- */
+.pcScreen.locked > :is(.pcDesktop, .pcWindows, .pcTaskbar, .pcToast) { display: none; }
+.pcLogin {
+  grid-row: 1 / -1; align-self: center; justify-self: center; display: grid; gap: var(--space-5); justify-items: stretch;
+  width: min(86%, calc(340 * var(--px))); padding: var(--space-8); border-radius: calc(12 * var(--px));
+  background: var(--pc-face); border: 1px solid var(--pc-line);
+  box-shadow: 0 calc(10 * var(--px)) calc(26 * var(--px)) color-mix(in srgb, var(--pc-shadow) 40%, transparent);
+}
+.pcLogin[hidden] { display: none; }
+.pcLoginPicture { justify-self: center; font-size: var(--fs-6); line-height: 1; }
+.pcLoginTitle { margin: 0; text-align: center; font-family: var(--font-display); font-size: var(--fs-4); color: var(--pc-title); }
+.pcFieldRow { display: grid; gap: var(--space-2); }
+.pcFieldName { font-size: var(--fs-1); font-weight: 700; color: var(--pc-muted); }
+.pcField {
+  min-width: 0; width: 100%; min-height: calc(36 * var(--px)); padding: var(--space-3) var(--space-4); border-radius: calc(6 * var(--px));
+  border: 1px solid var(--pc-line); background: var(--pc-white); color: var(--pc-ink); font: inherit; font-size: var(--fs-2);
+  /* (it is typed in, so its words can be selected like any other text box's) */
+  -webkit-user-select: text; user-select: text;
+}
+.pcField:focus-visible { outline: 3px solid var(--pc-accent); outline-offset: 1px; }
+.pcLoginWrong { margin: 0; color: var(--pc-bad); font-weight: 700; font-size: var(--fs-1); }
+.pcLoginButtons { display: flex; flex-wrap: wrap; gap: var(--space-4); justify-content: center; }
+.pcButton.primary { background: var(--pc-good); }
+/* stuck to the frame at the monitor's bottom corner, over the edge of the screen and not quite straight */
+.pcSticky {
+  position: absolute; right: calc(-14 * var(--px)); bottom: 9%; z-index: 2; display: grid; gap: var(--space-1);
+  width: calc(178 * var(--px)); padding: var(--space-5) var(--space-4) var(--space-6); rotate: -4deg;
+  background: linear-gradient(175deg, var(--pc-sticky), var(--pc-sticky-deep)); color: var(--pc-sticky-ink);
+  font-family: var(--font-hand, var(--font-body)); font-size: var(--fs-1); line-height: 1.15;
+  box-shadow: calc(2 * var(--px)) calc(5 * var(--px)) calc(8 * var(--px)) color-mix(in srgb, var(--pc-shadow) 40%, transparent);
+  -webkit-user-select: text; user-select: text;
+}
+.pcSticky[hidden] { display: none; }
+.pcStickyLabel { font-weight: 700; opacity: 0.7; }
+.pcStickyValue { font-weight: 700; overflow-wrap: anywhere; }
+.pcStickyValue + .pcStickyLabel { margin-top: var(--space-3); }
 
 /* ---------------- the desktop ---------------- */
 .pcDesktop {
@@ -360,12 +400,18 @@ body.touch .cwKey { height: var(--touch); }
 /* a short one (a phone on its side): all of the height, and no stand */
 @container stage (max-height: 460px) {
   .pcMonitor { left: 0; top: 0; width: 70%; height: 100%; transform: none; }
+  .pcSticky { right: 0; bottom: 14%; width: calc(150 * var(--px)); padding: var(--space-3); }
+  /* (the login keeps to the left of the screen, and the note has the right of it) */
+  .pcLogin { gap: var(--space-3); padding: var(--space-5); justify-self: start; margin-left: var(--space-5); width: min(calc(100% - 172 * var(--px)), calc(340 * var(--px))); }
+  .pcLoginPicture { display: none; }
   .pcStand { display: none; }
   .pcScreen { border-width: calc(4 * var(--px)); }
 }
 /* an upright phone: the monitor is the bottom of the view, and the class is the strip above it */
 @container stage (max-width: 620px) and (orientation: portrait) {
   .pcMonitor { left: 0; top: 25%; width: 100%; height: 75%; transform: none; }
+  .pcSticky { right: var(--space-2); bottom: auto; top: var(--space-2); width: calc(150 * var(--px)); padding: var(--space-3); }
+  .pcLogin { align-self: start; margin-top: calc(104 * var(--px)); }
   /* (the strip is the class's: the badges that would cover it are on the monitor's own bar) */
   .stage:has(.overlay.computer:not([hidden])) :is(.hud, .topStack, .showPill) { visibility: hidden; }
   .pcStand { display: none; }
@@ -377,6 +423,6 @@ body.touch .cwKey { height: var(--touch); }
   .pcWindow, .pcToast { animation: none; }
 }
 /* a finger is wider than a pointer */
-body.touch :is(.pcLogOff, .pcButton, .pcTray, .pcIcon) { min-height: var(--touch); }
+body.touch :is(.pcLogOff, .pcButton, .pcTray, .pcIcon, .pcField) { min-height: var(--touch); }
 body.touch .pcTray { width: var(--touch); }
 body.touch .pcClose { width: var(--touch); height: var(--touch); }

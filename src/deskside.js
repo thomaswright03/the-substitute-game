@@ -14,11 +14,11 @@ import { characterData } from './characters.js';
 import { studentSays } from './shout.js';
 import { saidAnyOf } from './hearing.js';
 import { pushLog } from './log.js';
-import { lookup, t } from './strings.js';
+import { lookup, onLanguageChange, t } from './strings.js';
 import { emit } from './bus.js';
 import { buildItem } from './items.js';
 import { registerHeldUp, registerTexture } from './register.js';
-import { canvasTexture } from './textures.js';
+import { canvasTexture, redrawTexture } from './textures.js';
 import { soloCall } from './solo.js';
 
 const IN_VIEW = 0.9; // how squarely a student must be looked at to be called up by key
@@ -141,6 +141,46 @@ function drawKeys(ctx, w, h) {
   ctx.fillRect(gap + 4 * (kw + gap), gap + (rows - 1) * (kh + gap), 6 * kw + 5 * gap, kh);
 }
 
+/**
+ * The sticky note on the monitor: the user and the password that get on to the computer
+ * (computer/login.js), in felt pen. The words are the game's own, so it is drawn again when the
+ * language changes.
+ * @type {import('./textures.js').Draw}
+ */
+function drawNote(ctx, w, h) {
+  const paper = ctx.createLinearGradient(0, 0, 0, h);
+  paper.addColorStop(0, '#f7e36d');
+  paper.addColorStop(1, '#e8cf45');
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#2a2a3a';
+  ctx.textBaseline = 'top';
+  const pad = w * 0.07;
+  let y = h * 0.08;
+  /** @param {string} text @param {number} size @param {boolean} bold */
+  const line = (text, size, bold) => {
+    ctx.font = `${bold ? '700' : '400'} ${size}px "Trebuchet MS", "Segoe UI", sans-serif`;
+    // (an address is long: it goes on as many lines as it needs, broken where it can be)
+    let rest = text;
+    while (rest) {
+      let take = rest.length;
+      while (take > 1 && ctx.measureText(rest.slice(0, take)).width > w - pad * 2) take--;
+      if (take < rest.length) {
+        const at = Math.max(rest.lastIndexOf('@', take - 1), rest.lastIndexOf('-', take - 1), rest.lastIndexOf('.', take - 1));
+        if (at > 0) take = at + 1;
+      }
+      ctx.fillText(rest.slice(0, take), pad, y);
+      rest = rest.slice(take);
+      y += size * 1.12;
+    }
+  };
+  line(t('computer.login.noteUser'), h * 0.085, false);
+  line(t('computer.login.account'), h * 0.105, true);
+  y += h * 0.05;
+  line(t('computer.login.notePassword'), h * 0.085, false);
+  line(t('computer.login.secret'), h * 0.105, true);
+}
+
 function buildComputer() {
   const plastic = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.55 });
   const pale = new THREE.MeshStandardMaterial({ color: 0xd9d6cc, roughness: 0.6 });
@@ -165,6 +205,13 @@ function buildComputer() {
   const screen = canvasTexture(drawScreen, 256, 160);
   const glass = part(monitor, new THREE.PlaneGeometry(0.405, 0.25), new THREE.MeshStandardMaterial({ map: screen, emissiveMap: screen, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.35 }), 0, 0.262, 0.0145);
   glass.castShadow = false;
+  // a sticky note on the frame's bottom corner, hanging off the side of it, not quite straight
+  const words = canvasTexture(drawNote, 512, 512);
+  const note = part(monitor, new THREE.PlaneGeometry(0.15, 0.15), new THREE.MeshStandardMaterial({ map: words, emissiveMap: words, emissive: 0xffffff, emissiveIntensity: 0.12, roughness: 0.9, side: THREE.DoubleSide }), 0.205, 0.2, 0.0152);
+  note.name = 'computerNote';
+  note.rotation.z = -0.07;
+  note.castShadow = false;
+  onLanguageChange(() => redrawTexture(words));
   monitor.position.set(COMPUTER.monitor.x, 0, COMPUTER.monitor.z);
   monitor.rotation.y = Math.atan2(-COMPUTER.monitor.x, TEACHER_CHAIR.z - TEACHER_DESK.z - COMPUTER.monitor.z);
   g.add(monitor);

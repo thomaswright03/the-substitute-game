@@ -1078,6 +1078,22 @@ export default {
     label: 'El ordenador del profesor',
     logOff: 'Cerrar sesión (Esc)',
     logOffTouch: 'Cerrar sesión',
+    // getting on to it (computer/login.js): `account` and `secret` are what is on the sticky note
+    // stuck to the monitor, and what gets in. They are a joke, the same in every language
+    login: {
+      title: 'Acceso del personal',
+      user: 'Usuario',
+      password: 'Contraseña',
+      submit: 'Entrar',
+      wrong: 'Usuario o contraseña incorrectos. Prueba otra vez.',
+      back: 'Levantarse (Esc)',
+      backTouch: 'Levantarse',
+      account: 'substitute@wright-ai-solutions.com',
+      secret: 'Password123',
+      noteUser: 'usuario:',
+      notePassword: 'contraseña:',
+      note: 'Una nota adhesiva en el monitor. Usuario: {user}. Contraseña: {password}.',
+    },
     close: 'Cerrar {name}',
     noise: 'Ruido en el aula 204: {percent}',
     fromRoom: 'Mientras tanto, en el aula 204',

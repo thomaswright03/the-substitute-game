@@ -3,12 +3,14 @@
 // with icons to click, windows that open and a taskbar along the bottom, and the class is still
 // there to be seen past it. The class does not wait while the teacher is on it, which is the
 // joke and the risk: the bar keeps the period's time and a meter of how loud the room has got.
-// Esc, or "Log off", gets up from it.
+// Esc, or "Log off", gets up from it. The first time, it asks who is there: the user and the
+// password are on the sticky note stuck to the monitor (login.js), and once in, the teacher is in
+// for good.
 //
 // This is the shell: opening and leaving, the desktop, the windows and the bar. What is in the
 // windows is in the apps (app-*.js); what the game's own text says about it is in strings.js.
 import * as R from '../rules.js';
-import { S } from '../session.js';
+import { S, TEST_MODE } from '../session.js';
 import { $, el } from '../dom.js';
 import { TEACHER_CHAIR } from '../data.js';
 import { camera } from '../world.js';
@@ -18,6 +20,7 @@ import { closeDialog, openDialog, topDialog } from '../dialogs.js';
 import { releaseLook, requestLook, stopHoverLook } from '../pointer.js';
 import { currentLanguage, formatPercent, onLanguageChange, t } from '../strings.js';
 import { button, h } from './ui.js';
+import { checkLogin, rememberLogin, rememberedLogin } from './login.js';
 import { CHECKERS, checkersNow, checkersSet } from './app-checkers.js';
 import { WORDS_APP, wordsNow, wordsSet } from './app-words.js';
 import { FILES, MARKET, filesNow, marketNow } from './app-shop.js';
@@ -33,8 +36,11 @@ const APPS = [CHECKERS, WORDS_APP, FILES, WEATHER, CALC, WIFI, CALENDAR, BROWSER
 /** @type {Win[]} the open windows, the one on top last */
 const wins = [];
 let built = '';
-/** @type {{monitor: HTMLElement, screen: HTMLElement, desktop: HTMLElement, layer: HTMLElement, tabs: HTMLElement, clock: HTMLElement, noise: HTMLElement, noiseFill: HTMLElement, logOff: HTMLButtonElement, toast: HTMLElement, toastText: HTMLElement} | null} */
+/** @type {{monitor: HTMLElement, screen: HTMLElement, desktop: HTMLElement, layer: HTMLElement, tabs: HTMLElement, clock: HTMLElement, noise: HTMLElement, noiseFill: HTMLElement, logOff: HTMLButtonElement, toast: HTMLElement, toastText: HTMLElement, login: HTMLElement, user: HTMLInputElement, password: HTMLInputElement, wrong: HTMLElement} | null} */
 let ui = null;
+// Whether the teacher has got on to it: remembered from one day to the next. (In the tests it
+// starts open, so that a test of what is on it does not have to type its way in.)
+let signedIn = TEST_MODE || rememberedLogin();
 const TOAST_FOR = 6; // seconds a line from the room stays up on the screen
 /** The last line of the game's log that the screen has shown (or that was there when the teacher sat down), and when it goes. */
 const heard = { line: '', until: 0 };
@@ -136,6 +142,92 @@ function closeAll() {
   wins.length = 0;
 }
 
+/* ---------------- getting on to it ---------------- */
+
+/** What is on the sticky note: the one user and password that get in. */
+function account() {
+  return { user: t('computer.login.account'), password: t('computer.login.secret') };
+}
+
+/** The screen shows the login, or the desktop. */
+function showLogin() {
+  if (!ui) return;
+  ui.screen.classList.toggle('locked', !signedIn);
+  ui.login.hidden = signedIn;
+  // (the note is read at the login. Once in, it is out of the way of the windows: it is still on the monitor in the room)
+  const note = ui.monitor.querySelector('.pcSticky');
+  if (note instanceof HTMLElement) note.hidden = signedIn;
+}
+
+// What was typed is tried: the right two get to the desktop, and anything else is told so and can try again.
+function tryLogin() {
+  if (!ui || signedIn) return;
+  if (!checkLogin(ui.user.value, ui.password.value, account())) {
+    ui.wrong.hidden = false;
+    ui.password.value = '';
+    (ui.user.value.trim() ? ui.password : ui.user).focus({ preventScroll: true });
+    return;
+  }
+  signedIn = true;
+  rememberLogin(true);
+  ui.user.value = ui.password.value = '';
+  ui.wrong.hidden = true;
+  showLogin();
+  const first = ui.desktop.querySelector('button');
+  if (first instanceof HTMLElement) first.focus({ preventScroll: true });
+}
+
+/** The login: who is there, a password, and a way back out of the chair. */
+function buildLogin() {
+  const login = h('div', 'pcLogin');
+  login.setAttribute('role', 'form');
+  login.setAttribute('aria-label', t('computer.login.title'));
+  /** @param {string} id @param {string} label @param {string} type */
+  const field = (id, label, type) => {
+    const input = document.createElement('input');
+    input.id = id;
+    input.type = type;
+    input.className = 'pcField';
+    // (nothing typed here is anybody's real anything: the browser is not to offer to keep it, or to correct it)
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.setAttribute('autocapitalize', 'none');
+    input.setAttribute('autocorrect', 'off');
+    input.setAttribute('data-1p-ignore', '');
+    input.setAttribute('data-lpignore', 'true');
+    const row = h('label', 'pcFieldRow');
+    row.append(h('span', 'pcFieldName', label), input);
+    return { row, input };
+  };
+  const user = field('computerUser', t('computer.login.user'), 'text');
+  const password = field('computerPassword', t('computer.login.password'), 'password');
+  const wrong = h('p', 'pcLoginWrong', t('computer.login.wrong'));
+  wrong.id = 'computerLoginWrong';
+  wrong.setAttribute('role', 'alert');
+  wrong.hidden = true;
+  const submit = button('pcButton primary', t('computer.login.submit'), tryLogin);
+  submit.id = 'computerSignIn';
+  const back = button('pcButton', t('computer.login.back'), closeComputer);
+  const buttons = h('div', 'pcLoginButtons');
+  buttons.append(submit, back);
+  const picture = h('span', 'pcLoginPicture', '🔒');
+  picture.setAttribute('aria-hidden', 'true');
+  login.append(picture, h('h2', 'pcLoginTitle', t('computer.login.title')), user.row, password.row, wrong, buttons);
+  return { login, user: user.input, password: password.input, wrong };
+}
+
+/** The sticky note on the monitor's frame, in sight for as long as the computer is asking who is there. */
+function buildNote() {
+  const who = account();
+  const note = h('aside', 'pcSticky');
+  note.id = 'computerNote';
+  note.setAttribute('aria-label', t('computer.login.note', who));
+  for (const [label, value] of [[t('computer.login.noteUser'), who.user], [t('computer.login.notePassword'), who.password]]) {
+    note.append(h('span', 'pcStickyLabel', label), h('span', 'pcStickyValue', value));
+  }
+  return note;
+}
+
 /* ---------------- the desktop ---------------- */
 
 // Builds the screen (once, and again whenever the language changes: every word on it is the game's).
@@ -182,14 +274,16 @@ function build() {
   toast.hidden = true;
   const toastText = h('span', 'pcToastText');
   toast.append(h('strong', '', t('computer.fromRoom')), toastText);
-  screen.append(desktop, layer, bar, toast);
+  const entry = buildLogin();
+  screen.append(desktop, layer, bar, toast, entry.login);
   // the screen is a monitor standing in the view, not the whole of it: the class is beside it
   const monitor = h('div', 'pcMonitor');
   const stand = h('div', 'pcStand');
   stand.setAttribute('aria-hidden', 'true');
-  monitor.append(screen, stand);
+  monitor.append(screen, stand, buildNote());
   root.append(monitor);
-  ui = { monitor, screen, desktop, layer, tabs, clock, noise: noiseText, noiseFill, logOff, toast, toastText };
+  ui = { monitor, screen, desktop, layer, tabs, clock, noise: noiseText, noiseFill, logOff, toast, toastText, ...entry };
+  showLogin();
 }
 
 /* ---------------- sitting down at it, and getting up ---------------- */
@@ -247,13 +341,13 @@ export function openComputer() {
   releaseLook();
   stopHoverLook();
   tick();
-  openDialog(overlay(), ui ? ui.logOff : undefined);
+  openDialog(overlay(), ui ? (signedIn ? ui.logOff : ui.user) : undefined);
   frameTheClass();
   // (a game that was left in the middle is where it was, and says so)
   for (const win of wins) if (win.running.resume) win.running.resume();
   // (the keyboard is where it was left: the window on top, or the first icon)
   const top = wins[wins.length - 1];
-  const first = top ? top.node.querySelector('.pcBody button:not([disabled])') || top.node : ui && ui.desktop.querySelector('button');
+  const first = !signedIn && ui ? ui.user : top ? top.node.querySelector('.pcBody button:not([disabled])') || top.node : ui && ui.desktop.querySelector('button');
   if (first instanceof HTMLElement) first.focus({ preventScroll: true });
 }
 
@@ -338,6 +432,14 @@ export function computerKey(e, code) {
     closeComputer();
     return;
   }
+  if (!signedIn) {
+    // (at the login every key is typing, and Enter tries what has been typed; a button under the keyboard is pressed by it as usual)
+    if (code === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault();
+      tryLogin();
+    }
+    return;
+  }
   const top = wins[wins.length - 1];
   if (top && top.running.key && top.running.key(e)) e.preventDefault();
 }
@@ -346,6 +448,8 @@ export function computerKey(e, code) {
 export function computerNow() {
   return {
     open: S.computerOpen,
+    signedIn,
+    wrong: !!ui && !ui.wrong.hidden,
     seated: player.seated,
     clock: ui ? ui.clock.textContent : null,
     windows: wins.map((w) => w.app.id),
@@ -358,7 +462,19 @@ export function computerNow() {
     ...smallNow(),
   };
 }
-export const computerTest = { open: openComputer, close: closeComputer, app: openApp, checkers: checkersSet, words: wordsSet };
+export const computerTest = {
+  open: openComputer,
+  close: closeComputer,
+  app: openApp,
+  checkers: checkersSet,
+  words: wordsSet,
+  // the teacher has got on to it already, or has still to (and whether that is remembered is put back as it was)
+  login(/** @type {boolean} */ on) {
+    signedIn = on;
+    rememberLogin(on);
+    showLogin();
+  },
+};
 
 export function setupComputer() {
   onLanguageChange(() => {

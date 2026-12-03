@@ -1125,6 +1125,22 @@ const EN = {
     label: 'The teacher’s computer',
     logOff: 'Log off (Esc)',
     logOffTouch: 'Log off',
+    // getting on to it (computer/login.js): `account` and `secret` are what is on the sticky note
+    // stuck to the monitor, and what gets in. They are a joke, the same in every language
+    login: {
+      title: 'Staff sign-in',
+      user: 'User',
+      password: 'Password',
+      submit: 'Sign in',
+      wrong: 'Wrong user or password. Try again.',
+      back: 'Get up (Esc)',
+      backTouch: 'Get up',
+      account: 'substitute@wright-ai-solutions.com',
+      secret: 'Password123',
+      noteUser: 'user:',
+      notePassword: 'password:',
+      note: 'A sticky note on the monitor. User: {user}. Password: {password}.',
+    },
     close: 'Close {name}',
     noise: 'Room 204 noise: {percent}',
     fromRoom: 'Meanwhile, in Room 204',
