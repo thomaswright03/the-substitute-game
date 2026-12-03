@@ -70,8 +70,8 @@ test('an uploaded recording is that line’s voice, and is remembered between vi
   await expect(row(page, 'talk.1')).toContainText('Your recording');
   await expect(row(page, 'talk.1')).toContainText('whatever.wav');
   await expect(row(page, 'talk.1')).toHaveClass(/recorded/);
-  await expect(page.locator('#studioCount')).toHaveText('1 of 115 lines recorded');
-  await expect(tab(page, 'Steve')).toContainText('1/115');
+  await expect(page.locator('#studioCount')).toHaveText('1 of 116 lines recorded');
+  await expect(tab(page, 'Steve')).toContainText('1/116');
   // another student still has the placeholder
   await tab(page, 'Ben Dover').click();
   await expect(row(page, 'talk.1')).toContainText('Placeholder voice');
