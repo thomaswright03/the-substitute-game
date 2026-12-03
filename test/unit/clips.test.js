@@ -162,7 +162,7 @@ describe('which recording a line uses', () => {
     // (Dixie only passes notes, and has no question for the motivational speaker)
     const total = recordedCount('en', 'dixieNormous').total;
     assert.equal(total, 110);
-    assert.equal(recordedCount('en', 'moeLester').total, total + 1, 'his question for the motivational speaker');
+    assert.equal(recordedCount('en', 'moeLester').total, total + 4, 'his question for the motivational speaker, and the three things he says to Chief Sunfire');
     assert.equal(recordedCount('en', 'hughJass').total, total + 3, 'his question, and what he says when his note about the substitute is read out');
     assert.equal(recordedCount('en', 'benDover').total, total + 5, 'his question, and two notes of his: one about the substitute, and a boast');
     assert.equal(recordedCount('en', 'steve').total, total + 6, 'his question, his note, his answer to the one about his forehead, and his word to the class pet');
@@ -415,7 +415,10 @@ describe('whoever the phone brings', () => {
     assert.deepEqual(guru.map((l) => l.slot), ['intro.0', 'answers.0', 'answers.1', 'answers.2', 'answers.3', 'outro.0']);
     assert.equal(guru[0].text, ENGLISH.guru.intro[0]);
     assert.equal(guru[5].text, ENGLISH.guru.outro[0]);
-    assert.deepEqual(visitorLines('chief').map((l) => l.slot), ['lines.0', 'lines.1', 'lines.2', 'lines.3', 'lines.4', 'lines.5']);
+    // the chief: as much of his land acknowledgement as he gets through, and what he says to the boy who interrupts it
+    assert.deepEqual(visitorLines('chief').map((l) => l.slot), ['lines.0', 'lines.1', 'replies.0', 'replies.1', 'replies.2']);
+    assert.equal(visitorSlot('chief.replies', 2), 'replies.2');
+    assert.equal(visitorLines('chief')[4].text, ENGLISH.chief.replies[2]);
     assert.deepEqual(visitorLines('caterer'), [{ slot: 'enjoy.0', text: 'All yours. Enjoy!' }]);
     assert.deepEqual(visitorLines('hatMan'), [{ slot: 'forTeacher.0', text: 'And one for the teacher!' }]);
     // the hypnotist's four, the last of them the one that puts the class under
@@ -434,16 +437,18 @@ describe('whoever the phone brings', () => {
   test('a recording of one of their lines is picked up from the folder, and one of somebody else’s line is not', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'visitors-'));
     try {
-      for (const [who, name] of [['guru', 'answers.2.mp3'], ['guru', 'outro.0.mp3'], ['chief', 'lines.5.mp3'], ['caterer', 'enjoy.0.mp3'], ['hatMan', 'forTeacher.0.mp3'], ['chief', 'answers.2.mp3'], ['guru', 'pool.4.mp3']]) {
+      for (const [who, name] of [['guru', 'answers.2.mp3'], ['guru', 'outro.0.mp3'], ['chief', 'replies.2.mp3'], ['caterer', 'enjoy.0.mp3'], ['hatMan', 'forTeacher.0.mp3'], ['chief', 'answers.2.mp3'], ['guru', 'pool.4.mp3'], ['chief', 'lines.5.mp3']]) {
         await mkdir(join(dir, 'en', who), { recursive: true });
         await writeFile(join(dir, 'en', who, name), 'x');
       }
       const { clips, problems } = await scanVoices(dir);
-      assert.deepEqual(Object.keys(clips).sort(), ['en/caterer/enjoy.0', 'en/chief/lines.5', 'en/guru/answers.2', 'en/guru/outro.0', 'en/hatMan/forTeacher.0']);
-      assert.equal(problems.length, 2);
+      assert.deepEqual(Object.keys(clips).sort(), ['en/caterer/enjoy.0', 'en/chief/replies.2', 'en/guru/answers.2', 'en/guru/outro.0', 'en/hatMan/forTeacher.0']);
+      assert.equal(problems.length, 3);
       assert.match(problems.join('\n'), /en\/chief\/answers\.2\.mp3/);
       // (a recording of his old lecture is nobody's line any more)
       assert.match(problems.join('\n'), /en\/guru\/pool\.4\.mp3/);
+      // (...and nor is the end of the land acknowledgement, which the chief no longer reaches)
+      assert.match(problems.join('\n'), /en\/chief\/lines\.5\.mp3/);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -479,10 +484,10 @@ describe('whoever the phone brings', () => {
     const env = { ...process.env, ELEVENLABS_API_KEY: '' };
     setLanguage('en');
     const lines = VISITOR_VOICES.reduce((sum, who) => sum + visitorLines(who).length, 0);
-    assert.equal(lines, 18);
+    assert.equal(lines, 17);
     const dry = spawnSync(process.execPath, [script, '--dry-run', '--force', '--directed', '--model', 'eleven_v4', '--who', 'visitors'], { encoding: 'utf8', env });
     assert.equal(dry.status, 0, dry.stderr);
-    assert.match(dry.stdout, /^18 of 18 lines to record/);
+    assert.match(dry.stdout, /^17 of 17 lines to record/);
     // the speaker: several directions to a line, each where the turn comes
     assert.ok(dry.stdout.includes('en/guru/answers.0: [flat] [contemptuous] You have absolutely no chance. [bored] [fast] Next question.'));
     assert.ok(dry.stdout.includes('en/guru/intro.0: [bored] [fast] I’ll keep this short because I don’t have time for you little shits. [smug] I’m rich, I get loads of women, and everyone knows who I am.'));
@@ -490,10 +495,16 @@ describe('whoever the phone brings', () => {
     // (bored, smug, quick and contemptuous: never warm, never inspirational)
     const guruTags = new Set([...dry.stdout.matchAll(/en\/guru\/[^\n]*/g)].flatMap((m) => [...m[0].matchAll(/\[([a-z]+)\]/g)].map((t) => t[1])));
     for (const tag of guruTags) assert.ok(['bored', 'fast', 'smug', 'contemptuous', 'flat', 'impatient', 'deadpan', 'dry', 'scornful', 'counting', 'dismissive'].includes(tag), tag);
-    // the chief: mood and pace, and nothing else
-    assert.ok(dry.stdout.includes('en/chief/lines.2: [solemn] It was taken from them. [pause] [slow] This valley. [pause] This town. [pause] [measured] This school.'));
-    const chiefTags = new Set([...dry.stdout.matchAll(/en\/chief\/[^\n]*/g)].flatMap((m) => [...m[0].matchAll(/\[([a-z]+)\]/g)].map((t) => t[1])));
-    for (const tag of chiefTags) assert.ok(['solemn', 'calm', 'slow', 'reverent', 'measured', 'pause'].includes(tag), tag);
+    // the chief: mood and pace, and nothing else, for as long as it is his land acknowledgement...
+    assert.ok(dry.stdout.includes('en/chief/lines.0: [solemn] [calm] I am Chief Sunfire, of the Sunfire Nation. [pause] [measured] I ask you to hear me.'));
+    assert.ok(dry.stdout.includes('en/chief/lines.1: [reverent] [slow] We acknowledge that these mountains, and these rivers, are the land of my ancestors.'));
+    const tagsOf = (/** @type {RegExp} */ lines) => new Set([...dry.stdout.matchAll(lines)].flatMap((m) => [...m[0].matchAll(/\[([a-z]+)\]/g)].map((t) => t[1])));
+    for (const tag of tagsOf(/en\/chief\/lines[^\n]*/g)) assert.ok(['solemn', 'calm', 'slow', 'reverent', 'measured', 'pause'].includes(tag), tag);
+    // ...and then a boy asks whether he is his father: thrown, curt, and then caught out a piece at a time, the last of it nervous (the owner's direction)
+    assert.ok(dry.stdout.includes('en/chief/replies.0: [hesitant] Oh, um, sure, what’s your question?'));
+    assert.ok(dry.stdout.includes('en/chief/replies.1: [curt] [dismissive] Of course not.'));
+    assert.ok(dry.stdout.includes('en/chief/replies.2: [startled] [wistful] Oh shit, I remember Samantha, she had the big ol’..... [flustered] never mind...... [defensive] [fast] no, I’ve never met a Samantha. [nervous] I gotta run.'));
+    for (const tag of tagsOf(/en\/chief\/replies[^\n]*/g)) assert.ok(['hesitant', 'curt', 'dismissive', 'startled', 'wistful', 'flustered', 'defensive', 'fast', 'nervous'].includes(tag), tag);
     // the hypnotist: soothing and slow, until the one word that is an order
     assert.ok(dry.stdout.includes('en/hypnotist/lines.1: [hypnotic] [slow] Back, and forth. [soothing] [slow] Back, and forth. [pause] [whispers] Your eyelids are very heavy.'));
     assert.ok(dry.stdout.includes('en/hypnotist/lines.3: [hypnotic] [slow] And when you wake... [pause] [theatrical] well. [whispers] You will see. [pause] [commanding] Sleep!'));
@@ -507,13 +518,15 @@ describe('whoever the phone brings', () => {
     const all = spawnSync(process.execPath, [script, '--dry-run', '--force', '--directed', '--model', 'eleven_v4', '--who', 'guru,chief', '--lang', 'es,fr'], { encoding: 'utf8', env });
     assert.equal(all.status, 0, all.stderr);
     const sent = all.stdout.split('\n').filter((l) => /^ {2}(es|fr)\//.test(l));
-    assert.equal(sent.length, 24);
+    assert.equal(sent.length, 22);
     for (const l of sent) assert.match(l, /: \[[a-z]+\]/, l);
     assert.ok(all.stdout.includes('es/guru/answers.1: [smug] [deadpan] ¿De qué color es tu Bugatti?'));
+    assert.ok(all.stdout.includes('es/chief/replies.2: [startled] [wistful] Ay, mierda, me acuerdo de Samantha, tenía unas enormes..... [flustered] da igual...... [defensive] [fast] no, no he conocido a ninguna Samantha. [nervous] Tengo que irme.'));
+    assert.ok(all.stdout.includes('[defensive] [fast] non, je n’ai jamais rencontré de Samantha. [nervous] Faut que je file.'));
     assert.ok(all.stdout.includes('fr/guru/answers.0: [flat] [contemptuous] Tu n’as absolument aucune chance. [bored] [fast] Question suivante.'));
     // without --directed nothing is put in
     const plain = spawnSync(process.execPath, [script, '--dry-run', '--force', '--who', 'chief'], { encoding: 'utf8', env });
-    assert.match(plain.stdout, /^6 of 6 lines/);
+    assert.match(plain.stdout, /^5 of 5 lines/);
     assert.doesNotMatch(plain.stdout, /\[/);
   });
 });

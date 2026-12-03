@@ -117,3 +117,22 @@ export function paceLine(clock, dt, end, speaking) {
   clock.t += dt;
   return false;
 }
+
+/* ---------------- Chief Sunfire's question (chief.js) ---------------- */
+
+/**
+ * The boys of the class, in the order they are asked for: the first of them is the one whose
+ * scene it is (his lines are recorded in his voice, clips.js), and the others stand in for him
+ * when he is not in his seat to play it.
+ */
+export const SONS = ['moeLester', 'hughJass', 'benDover', 'steve'];
+
+/**
+ * Who puts a hand up in the middle of the land acknowledgement: the boy whose scene it is, or
+ * the next boy who is there, or (with no boy in the room) whoever is.
+ * @param {string[]} here the students who are in their seats and able to speak
+ * @returns {string | null}
+ */
+export function sonOf(here) {
+  return SONS.find((id) => here.includes(id)) || here[0] || null;
+}

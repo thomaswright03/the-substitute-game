@@ -541,10 +541,16 @@ export default {
     lines: [
       'Soy el jefe Sunfire, de la Nación Sunfire. Os pido que me escuchéis.',
       'Reconocemos que estas montañas, y estos ríos, son la tierra de mis antepasados.',
-      'Les fue arrebatada. Este valle. Este pueblo. Esta escuela.',
-      'Esta aula. La 204. El aparcamiento, donde antes pastaban los ciervos.',
-      'Y la máquina expendedora del pasillo, que nos ha quitado más de lo que podemos decir.',
-      'Solo pedimos que lo recordéis. Gracias. Podéis continuar.',
+    ],
+    replies: [
+      'Ah, eh, claro, ¿cuál es tu pregunta?',
+      'Por supuesto que no.',
+      'Ay, mierda, me acuerdo de Samantha, tenía unas enormes..... da igual...... no, no he conocido a ninguna Samantha. Tengo que irme.',
+    ],
+    son: [
+      '¿Eres... eres mi padre?',
+      '¿Conociste a mi madre? ¿Samantha? Creo que fuisteis juntos al instituto.',
+      '¡Vuelve aquí!',
     ],
   },
   hypno: {
@@ -820,6 +826,7 @@ export default {
       guessLead: 'En el ahorcado, antes de la letra',
       letter: 'En el ahorcado, la letra',
       guruAsk: 'Una pregunta para el orador motivacional',
+      chiefAsk: 'Una pregunta para el jefe Sunfire',
       tripleT: 'Cuando Triple T está en la puerta',
       gas: 'Cuando el bufé les sienta mal',
       gasNear: 'Cuando le sienta mal al de al lado',
@@ -842,6 +849,7 @@ export default {
     chiefHorseEats: 'Su caballo no está escuchando. Se come {item} del pupitre de {name}.',
     chiefHorseNothing: 'Su caballo no está escuchando. Repasa el pupitre de {name} y no encuentra nada que merezca la pena.',
     chiefGone: 'Te saluda con la cabeza, una vez, y se marcha a caballo. Nadie dice nada durante un rato.',
+    chiefFlees: 'El jefe Sunfire se marcha a caballo bastante más deprisa de lo que entró, con un dedo en alto a su espalda.',
     fiestaBand: 'Una trompeta en el pasillo. Y luego todo lo demás: entra por la puerta un mariachi, tocando.',
     fiestaCaterers: 'Detrás, tres camareros, cada uno con una mesa sobre la cabeza. No es la primera vez que lo hacen.',
     fiestaHats: 'Y un hombre bajo una torre de sombreros: uno para cada cabeza de la clase.',

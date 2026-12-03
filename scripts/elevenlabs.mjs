@@ -97,6 +97,7 @@ const MOOD = {
   tripleT: 'scared',
   pet: 'delighted',
   guruAsk: 'curious',
+  chiefAsk: 'hopeful',
   guessLead: 'hopeful',
   letter: 'hopeful',
   call: 'questioning',
@@ -116,6 +117,8 @@ const LINE_MOOD = {
   'slap.3': 'outraged',
   // the questions put to the motivational speaker, each in its own way
   'guruAsk.0': 'eager', 'guruAsk.1': 'doubtful', 'guruAsk.2': 'blunt curious', 'guruAsk.3': 'eager', 'guruAsk.4': 'earnest',
+  // the boy who thinks Chief Sunfire may be his father: asking it, pressing it, and shouting after him
+  'chiefAsk.0': 'hesitant hopeful', 'chiefAsk.1': 'earnest', 'chiefAsk.2': 'shouting furious',
   'pelt.3': 'outraged', 'pelt.4': 'wincing', 'pelt.5': 'indignant',
 };
 // The men outside. A sign is shouted or chanted, each in its own way (in the order of
@@ -127,8 +130,9 @@ const GUNMAN_MOOD = { sure: 'nonchalant', reload: 'gruff', full: 'amused' };
 // Whoever the phone brings (visits.js). These are acted sentence by sentence: each entry is one
 // line, and each string in it the directions for one sentence of that line, in order (a line
 // that has more sentences in another language says the rest as it was already saying them).
-// The speaker is bored by the room, pleased with himself and in a hurry to be gone. The chief is solemn, calm and slow: his
-// directions are of mood and pace only, and his voice is played straight. The hypnotist is a
+// The speaker is bored by the room, pleased with himself and in a hurry to be gone. The chief is solemn, calm and slow
+// for as long as he is giving his land acknowledgement (directions of mood and pace only, and
+// his voice played straight), then caught out by a question, and then in a hurry to be gone. The hypnotist is a
 // showman with a soft voice.
 /** @type {Record<string, Record<string, string[]>>} */
 const VISITOR_DIRECTION = {
@@ -145,10 +149,13 @@ const VISITOR_DIRECTION = {
   chief: {
     'lines.0': ['solemn calm', 'pause measured'],
     'lines.1': ['reverent slow'],
-    'lines.2': ['solemn', 'pause slow', 'pause', 'pause measured'],
-    'lines.3': ['solemn', 'pause calm', 'pause reverent'],
-    'lines.4': ['solemn slow'],
-    'lines.5': ['calm measured', 'pause reverent', 'pause calm'],
+    // (then a boy asks him a question. Thrown; flat and quick with the lie; and then the last
+    // line, one direction to each of its four pieces: the memory, said before he can stop
+    // himself; catching himself; the lie again, faster; and the way out, which is the owner's
+    // own direction)
+    'replies.0': ['hesitant'],
+    'replies.1': ['curt dismissive'],
+    'replies.2': ['startled wistful', 'flustered', 'defensive fast', 'nervous'],
   },
   caterer: { 'enjoy.0': ['cheerful', 'warm'] },
   hatMan: { 'forTeacher.0': ['playful'] },

@@ -3,7 +3,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { LINE_PATIENCE, QUESTIONS, TAKES, askSeconds, askerOf, lineSeconds, paceLine, sessionScript, themeStart } from '../../src/lecture.js';
+import { LINE_PATIENCE, QUESTIONS, SONS, TAKES, askSeconds, askerOf, lineSeconds, paceLine, sessionScript, sonOf, themeStart } from '../../src/lecture.js';
+import { lineCatalogue } from '../../src/clips.js';
 import { STUDENTS } from '../../src/data.js';
 import { LANGUAGES } from '../../src/strings.js';
 import { seeded } from './helpers.js';
@@ -85,6 +86,43 @@ describe('the motivational speaker’s script', () => {
     for (const line of EN.questions) {
       assert.ok(askSeconds(line) >= 1.8 && askSeconds(line) < lineSeconds(EN.intro[0]), line);
       assert.ok(askSeconds(line) >= line.split(/\s+/).length / 3.4, line);
+    }
+  });
+});
+
+describe('the boy with a question for Chief Sunfire', () => {
+  const all = STUDENTS.map((s) => s.id);
+
+  test('it is one boy’s scene, and the other boys of the class stand in for him in a fixed order, Steve last of them', () => {
+    assert.deepEqual(SONS, ['moeLester', 'hughJass', 'benDover', 'steve']);
+    // (every one of them is a boy of this class, and every boy of it is one of them)
+    assert.deepEqual([...SONS].sort(), STUDENTS.filter((s) => s.pronoun === 'he').map((s) => s.id).sort());
+    assert.equal(sonOf(all), 'moeLester');
+    assert.equal(sonOf(all.filter((id) => id !== 'moeLester')), 'hughJass');
+    assert.equal(sonOf(all.filter((id) => !['moeLester', 'hughJass'].includes(id))), 'benDover');
+    assert.equal(sonOf(all.filter((id) => !['moeLester', 'hughJass', 'benDover'].includes(id))), 'steve');
+    assert.equal(sonOf(['steve', 'benDover']), 'benDover');
+  });
+
+  test('with no boy in the room somebody else asks it, and with nobody in the room nobody does', () => {
+    const girls = all.filter((id) => !SONS.includes(id));
+    assert.equal(sonOf(girls), girls[0]);
+    assert.equal(sonOf([]), null);
+  });
+
+  test('his three lines are in his own catalogue, to be recorded in his voice, and in nobody else’s', () => {
+    for (const s of STUDENTS) {
+      const lines = lineCatalogue(s.id).find((g) => g.situation === 'chiefAsk')?.lines || [];
+      if (s.id !== SONS[0]) assert.deepEqual(lines, [], s.id);
+      else {
+        assert.deepEqual(lines.map((l) => l.slot), ['chiefAsk.0', 'chiefAsk.1', 'chiefAsk.2']);
+        assert.deepEqual(lines.map((l) => l.text), LANGUAGES.en.table.chief.son);
+      }
+    }
+    // (he gets through two lines of his land acknowledgement, and has three things to say after it; the boy has three)
+    for (const code of Object.keys(LANGUAGES)) {
+      const chief = LANGUAGES[code].table.chief;
+      assert.deepEqual([chief.lines.length, chief.replies.length, chief.son.length], [2, 3, 3], code);
     }
   });
 });

@@ -628,7 +628,7 @@ function blinkAt(t, seed) {
  * `side` the way they step out of the seat or reach (1 toward the room's +x, -1 the other way)
  * and `beat` their own time in it. 'tranced' and 'chicken' are what a hypnotist makes of them;
  * 'queasy' is what the buffet does, and 'recoil' what that does to whoever is `side` of them.
- * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'throwing' | 'smacked' | 'dread' | 'fried' | 'tranced' | 'chicken' | 'queasy' | 'recoil' | import('./reactions.js').Reaction, type: Behaviour | null, argueReady: boolean, age: number, span?: number, side?: number, beat?: number, standing?: boolean, moving?: boolean, lean?: number}} PoseState
+ * @typedef {{kind: 'calm' | 'shake' | 'hand' | 'active' | 'detained' | 'throwing' | 'smacked' | 'dread' | 'fried' | 'tranced' | 'chicken' | 'queasy' | 'recoil' | 'after' | import('./reactions.js').Reaction, type: Behaviour | null, argueReady: boolean, age: number, span?: number, side?: number, beat?: number, standing?: boolean, moving?: boolean, lean?: number}} PoseState
  */
 
 /**
@@ -827,9 +827,25 @@ export function poseCharacter(group, state, t, dt) {
   // everyone breathes
   p.joints.Spine.scale.y = 1 + Math.sin(t * 1.6 + group.id) * 0.012;
   p.joints.Spine.rotation.x = 0;
+  p.joints.Spine.rotation.y = 0;
   p.joints.Spine.rotation.z = 0;
 
   switch (state.kind) {
+    case 'after': {
+      // shouting after somebody who is leaving by the back of the room (chief.js): turned
+      // round in the seat, over the shoulder on that `side`, half out of it, an arm flung out
+      const age = state.age || 0, k = inAndOut(age, state.span || 1, 0.18, 0.4), side = state.side || 1;
+      p.joints.Spine.rotation.y = side * 1.3 * k;
+      p.joints.Spine.rotation.x = 0.18 * k;
+      p.joints.Hips.position.y += 0.05 * k;
+      p.head.rotation.y = p.headRest.y + side * 0.9 * k;
+      // (the arm on that side, out level and well round behind them, and shaking)
+      const arm = side > 0 ? 2 : 0;
+      swingArm(p, arm, -1.5 + Math.sin(age * 15) * 0.07, 0, side * 0.9, k);
+      swingArm(p, arm + 1, -0.12, 0, 0, k);
+      applyExpression(face, { jawOpen: 0.75 * k, browDown_L: 0.8 * k, browDown_R: 0.8 * k, mouthFrown_L: 0.4 * k, mouthFrown_R: 0.4 * k, eyeWide_L: 0.3 * k, eyeWide_R: 0.3 * k });
+      return;
+    }
     case 'shake':
       p.head.rotation.y = p.headRest.y + Math.sin(t * 22) * 0.3;
       applyExpression(face, { browDown_L: 0.7, browDown_R: 0.7, mouthFrown_L: 0.6, mouthFrown_R: 0.6 });

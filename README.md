@@ -288,13 +288,18 @@ with N. Four lines are labelled so far (*Motivational speaker*, *Order food*, *C
   while Chief Sunfire is speaking, or while the class pet is loose.)
 - *Chief Sunfire* (3): he rides into the classroom on a paint horse: in at the door, bowing
   under the frame, or through the hole in the back wall if the supercar has left one. At the
-  front he turns his horse to face the class and delivers a land acknowledgement on behalf of
-  his people, the Sunfire Nation (an invented one), in six lines that narrow from the mountains
-  and the rivers down to Room 204, the parking lot and the vending machine in the hall. He is
-  entirely serious, and so, for once, is the class: for as long as he speaks and five seconds
-  after, nobody starts anything, gets any worse, throws anything or leaves their seat, and the
-  sombreros come off if there are any. His horse is not listening, and eats something off the
-  desk in front of it. Then he nods to you, and rides out.
+  front he turns his horse to face the class and begins a land acknowledgement on behalf of
+  his people, the Sunfire Nation (an invented one). He is entirely serious, and so, for once,
+  is the class: for as long as he is in front of them and five seconds after, nobody starts
+  anything, gets any worse, throws anything or leaves their seat, and the sombreros come off
+  if there are any. His horse is not listening, and eats something off the desk in front of
+  it. About eight seconds in, a boy puts his hand up (Moe Lester, or the next boy who is in
+  his seat), and the chief breaks off to take the question, which is whether he is the boy's
+  father. He says not. The boy asks whether he knew his mother, Samantha; the chief remembers
+  her out loud, catches himself, has never met a Samantha, and has to run. He rides out the
+  way he came, faster, with one finger up behind him, and the boy turns round in his seat to
+  shout "Get back here!" (With nobody in the room to ask, he says his two lines, nods to you,
+  and rides out.)
 - *Hypnotist* (4): a stage hypnotist in a tailcoat, cape and top hat lets himself in, goes to
   the front, swings a pocket watch and puts the whole class under in four lines of patter. He
   bows and leaves. For 30 seconds after his last word every student in the room is a perfect
@@ -613,7 +618,7 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/phone.js`, `src/visits.js` | The phone on the teacher's desk: the model, its six lines, the call and the wait; and the list of who each line brings (one module to a visit: `start`, `update`, `finished`, `skip`, `reset`), which is all the phone knows of them |
 | `src/gas.js`, `src/haze.js` | What the buffet does to whoever eats from it: the puffs of green gas, who doubles over and who leans away, what they say; and how thick the haze in the room is for the number of them and the windows (the timing of the bouts is `eat` and `updateGas` in the rules) |
 | `src/fiesta.js` | Line 2, "Order food": the mariachi band, the caterers and their buffet, the man with the sombreros, and what they leave behind (the tables, the piñata, a sombrero on every head and the brim of the teacher's own) |
-| `src/chief.js` | Line 3, Chief Sunfire: the horse, the man on it, the ride in and out, his land acknowledgement, and what the horse does meanwhile |
+| `src/chief.js` | Line 3, Chief Sunfire: the horse, the man on it, the ride in, the start of his land acknowledgement, the boy who puts a hand up to ask whether he is his father, what the horse does meanwhile, and the ride out with one finger up |
 | `src/hypno.js` | Line 4, the hypnotist: the man, his watch and his patter; and the sound of a class that thinks it is chickens (what the spell does is `hypnotise` in the rules) |
 | `src/guru.js`, `src/breach.js` | Line 1, the motivational speaker: his supercar, the man himself and his lecture; and the hole the car leaves in the back wall (the wall recut with a gap in it, the brick round its edge, the rubble, the corridor beyond) |
 | `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
@@ -827,14 +832,16 @@ recordings are played from where they stand outside, as loud as their placeholde
 were; a line with no recording is still shouted by the browser's voice.
 
 **Whoever the phone brings** has recordings too, under their own names: the motivational
-speaker (`assets/voices/en/guru/`: `open.0`, `pool.0` to `pool.10`, `fix.0`, `close.0`), Chief
-Sunfire (`chief/lines.0` to `lines.5`), the caterer (`caterer/enjoy.0`), the sombrero man
+speaker (`assets/voices/en/guru/`: `intro.0`, `answers.0` to `answers.3`, `outro.0`), Chief
+Sunfire (`chief/lines.0` and `lines.1`, then `replies.0` to `replies.2`), the caterer (`caterer/enjoy.0`), the sombrero man
 (`hatMan/forTeacher.0`) and the hypnotist (`hypnotist/lines.0` to `lines.3`). The speaker's, the
 chief's and the hypnotist's voices are named in `cast.json` by their ElevenLabs ids, each with a
 `speed` of his own (1.1, 0.9 and 0.95), which is sent with every line of theirs; the other two are given one of ElevenLabs' own voices that nobody else has. Directed,
-their lines carry several directions each, a sentence at a time (`[arrogant] You have 17 missing
-assignments. [smug] I have 17 businesses. [pause] [condescending] We are not the same.`); the
-chief's are of mood and pace only. `--who visitors` is all five.
+their lines carry several directions each, a sentence at a time (`[flat] [contemptuous] You have
+absolutely no chance. [bored] [fast] Next question.`); the chief's are of mood and pace only for
+as long as he is giving his land acknowledgement. The questions the class puts to the speaker,
+and what one boy says to the chief, are students' lines, recorded in the voice of the student
+whose line each is (`guruAsk.0` to `guruAsk.4`, `chiefAsk.0` to `chiefAsk.2`). `--who visitors` is all five.
 
 **Recording every line with ElevenLabs.** `npm run voices:generate` records every line with
 voices from your ElevenLabs account and files them in `assets/voices/`, so they ship with the

@@ -541,10 +541,16 @@ export default {
     lines: [
       'Je suis le chef Sunfire, de la Nation Sunfire. Je vous demande de m’écouter.',
       'Nous reconnaissons que ces montagnes, et ces rivières, sont la terre de mes ancêtres.',
-      'Elle leur a été prise. Cette vallée. Cette ville. Cette école.',
-      'Cette salle de classe. La 204. Le parking, où se tenaient autrefois les cerfs.',
-      'Et le distributeur du couloir, qui nous a pris plus que nous ne saurions le dire.',
-      'Nous vous demandons seulement de vous en souvenir. Merci. Poursuivez.',
+    ],
+    replies: [
+      'Oh, euh, bien sûr, quelle est ta question ?',
+      'Bien sûr que non.',
+      'Oh merde, je me souviens de Samantha, elle avait de ces gros..... peu importe...... non, je n’ai jamais rencontré de Samantha. Faut que je file.',
+    ],
+    son: [
+      'Est-ce que... est-ce que vous êtes mon père ?',
+      'Vous avez connu ma mère ? Samantha ? Je crois que vous étiez au lycée ensemble.',
+      'Revenez ici !',
     ],
   },
   hypno: {
@@ -820,6 +826,7 @@ export default {
       guessLead: 'Au pendu, avant la lettre',
       letter: 'Au pendu, la lettre',
       guruAsk: 'Une question pour le conférencier motivateur',
+      chiefAsk: 'Une question pour le chef Sunfire',
       tripleT: 'Quand Triple T est à la porte',
       gas: 'Quand le buffet ne passe pas',
       gasNear: 'Quand il ne passe pas chez le voisin',
@@ -842,6 +849,7 @@ export default {
     chiefHorseEats: 'Son cheval n’écoute pas. Il mange {item} sur la table de {name}.',
     chiefHorseNothing: 'Son cheval n’écoute pas. Il inspecte la table de {name} et n’y trouve rien qui vaille la peine.',
     chiefGone: 'Il vous salue de la tête, une fois, et repart à cheval. Personne ne dit rien pendant un moment.',
+    chiefFlees: 'Le chef Sunfire repart à cheval bien plus vite qu’il n’est entré, un doigt levé derrière lui.',
     fiestaBand: 'Une trompette dans le couloir. Puis tout le reste : un orchestre de mariachis entre par la porte en jouant.',
     fiestaCaterers: 'Trois traiteurs suivent, chacun une table au-dessus de la tête. Ils ont l’habitude.',
     fiestaHats: 'Et un homme sous une tour de sombreros : un pour chaque tête de la salle.',

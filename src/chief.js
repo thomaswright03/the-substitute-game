@@ -1,19 +1,21 @@
 // Line 3 of the phone: Chief Sunfire. He rides into the classroom on horseback: in at the door,
 // ducking under the frame, or through the hole in the back wall if a supercar has left one
-// (breach.js). He stops at the front, turns his horse to face the class, and delivers a land
+// (breach.js). He stops at the front, turns his horse to face the class, and begins a land
 // acknowledgement on behalf of his people, the Sunfire Nation (who are invented: there is no
-// such nation). He is the most dignified and serious person who has ever been in this room, and
-// nothing about him is the joke. The joke is everything round him: what he acknowledges
-// narrows, line by line, from the mountains and the rivers down to this classroom, the parking
-// lot and the vending machine in the hall; his horse is not listening, and eats something off
-// a desk; and the class, for once, is silent and still, with its sombreros off if it has any
-// (fiesta.js). Then he nods to the teacher, and rides out.
+// such nation), as gravely as anybody has ever said anything in this room. The class, for once,
+// is silent and still, with its sombreros off if it has any (fiesta.js), and his horse, which
+// is not listening, eats something off a desk. A few seconds in, a boy puts his hand up. The
+// chief breaks off to take the question, and the question is whether he is the boy's father.
+// He says not; the boy asks after his mother, by name; the chief remembers her, out loud,
+// catches himself, has never met her, and has to run. He rides out the way he came with one
+// finger up behind him, and the boy shouting after him from his seat. (The scene is the
+// owner's: the words are in the string tables as chief.lines, chief.replies and chief.son.)
 import * as THREE from 'three';
 import './three-setup.js';
 import * as R from './rules.js';
-import { BREACH, ROOM } from './data.js';
+import { BREACH, ROOM, STUDENTS } from './data.js';
 import { S, name } from './session.js';
-import { scene } from './world.js';
+import { flashPose, holdPose, scene, world } from './world.js';
 import { buildCharacter, partsOf } from './characters.js';
 import { applyExpression } from './face.js';
 import { walkAlong } from './principal.js';
@@ -22,31 +24,50 @@ import { player } from './player.js';
 import { breachOpen, partTape } from './breach.js';
 import { doffSombreros, sombrerosWorn } from './fiesta.js';
 import { canvasTexture } from './textures.js';
-import { visitorSays } from './shout.js';
-import { paceLine } from './lecture.js';
+import { studentSays, visitorSays } from './shout.js';
+import { chiefAskSlot } from './clips.js';
+import { isRoaming } from './roam.js';
+import { SONS, askSeconds, paceLine, sonOf } from './lecture.js';
 import { speaking } from './voice.js';
 import { pushLog } from './log.js';
-import { t } from './strings.js';
+import { lookup, t } from './strings.js';
 import { heard, setLoop, stopLoop } from './audio.js';
 
-const LINES = 6;
-const SECONDS = { line: 3.9, turn: 0.9, nod: 1.6 };
-const TROT = 3.0; // metres a second
+const LINES = 2; // of the acknowledgement: as far as he gets
+// seconds: what a line of the acknowledgement is given, the turn to face the class, how far into
+// his second line the hand goes up (about eight seconds after his first word, as his recordings
+// run), how long he takes to see it, and the nod he leaves on when nobody had a question
+const SECONDS = { line: 3.9, turn: 0.9, hand: 1.7, notice: 1.2, nod: 1.6 };
+// The scene, once he has broken off: who speaks, and which of their lines (chief.replies, chief.son).
+/** @type {{by: 'chief' | 'son', line: number}[]} */
+const SCENE = [{ by: 'chief', line: 0 }, { by: 'son', line: 0 }, { by: 'chief', line: 1 }, { by: 'son', line: 1 }, { by: 'chief', line: 2 }];
+const PARTING = 2; // the line of chief.son that is shouted after him
+const SAID = LINES + 3; // every line he has, counted
+const TROT = 3.0, CANTER = 4.4; // metres a second: in, and out again when he has to run
 const SIZE = 0.9; // the horse, as a share of the one it was modelled on
 const RIDER = 1.15; // ...and the man on it, as a share of a student
 const SEAT = { row: 0, col: 2 }; // the desk his horse ends up in front of
 const STAND = { x: ROOM.colsX[SEAT.col], z: ROOM.rowsZ[SEAT.row] - 1.55 }; // where it stands, nose to that desk
 const AISLE = (ROOM.colsX[0] + ROOM.colsX[1]) / 2;
 const NECK_UP = -0.95, NECK_DOWN = 0.3; // radians: the horse's neck, carried, and down to a desk
-// when, in lines of the speech, the horse loses interest, takes something, and is done chewing
-const HORSE = { looks: 1.4, takes: 2.3, done: 4.6 };
+// when, in seconds of standing there, the horse loses interest, takes something, and is done chewing
+const HORSE = { looks: 5.5, takes: 9, done: 18 };
 // its hooves: a few seconds of a real horse on a road, cut to go round from one hoof-fall to another (audio.js, assets/sfx/hoof.mp3)
 const HOOVES = 'hoof';
 
-/** @typedef {'in' | 'turn' | 'speak' | 'nod' | 'out' | 'gone'} Phase */
-/** @type {{phase: Phase, t: number, said: number, path: {x: number, z: number}[], via: 'door' | 'breach', ate: string | null | undefined, doffed: boolean, entered: boolean, from: number, waited: number} | null} */
+/** @typedef {'in' | 'turn' | 'speak' | 'asked' | 'nod' | 'out' | 'gone'} Phase */
+/**
+ * `t` is the clock of the phase he is in (in 'speak', of the acknowledgement: it waits for each
+ * line to be said out), and `stood` how long his horse has been standing at the front. `asker`
+ * is the boy with the question (null when there was nobody to have one; undefined until the
+ * moment comes), `beat` where the scene has got to, `pace` and `end` the clock of the line being
+ * said and the time it is given, `talker` whose line it is, and `fled` whether he is leaving in
+ * a hurry.
+ * @type {{phase: Phase, t: number, stood: number, said: number, path: {x: number, z: number}[], via: 'door' | 'breach', ate: string | null | undefined, doffed: boolean, entered: boolean, from: number, waited: number,
+ *   asker: string | null | undefined, beat: number, begun: boolean, pace: {t: number, waited: number}, end: number, talker: string | null, asked: number, fled: boolean} | null}
+ */
 let visit = null;
-/** @type {{horse: THREE.Group, neck: THREE.Object3D, head: THREE.Object3D, legs: {upper: THREE.Object3D, lower: THREE.Object3D, front: boolean}[], tail: THREE.Object3D, ears: THREE.Object3D[], man: THREE.Object3D} | null} */
+/** @type {{horse: THREE.Group, neck: THREE.Object3D, head: THREE.Object3D, legs: {upper: THREE.Object3D, lower: THREE.Object3D, front: boolean}[], tail: THREE.Object3D, ears: THREE.Object3D[], man: THREE.Object3D, finger: THREE.Object3D} | null} */
 let cast = null;
 const headAt = new THREE.Vector3();
 
@@ -168,18 +189,21 @@ function buildRider() {
   }
   // (grave, and attending to what he is saying)
   applyExpression(parts.face, { browDown_L: 0.35, browDown_R: 0.35, eyeSquint_L: 0.15, eyeSquint_R: 0.15 });
-  return man;
+  // one finger of his right hand, for the way out: not shown until then
+  const finger = add(J.WristR, new THREE.BoxGeometry(0.02, 0.1, 0.02), paint(0xb5794a), 0, -0.115, 0);
+  finger.visible = false;
+  return { man, finger };
 }
 
 function theCast() {
   if (cast) return cast;
-  const h = buildHorse(), man = buildRider();
+  const h = buildHorse(), { man, finger } = buildRider();
   // astride it: his hips on its back, a little behind the withers
   man.scale.setScalar(RIDER / SIZE);
   man.position.set(0, 1.41 - 0.85 * (RIDER / SIZE), -0.06);
   man.rotation.set(0, 0, 0);
   h.horse.add(man);
-  cast = { ...h, man };
+  cast = { ...h, man, finger };
   return cast;
 }
 
@@ -202,8 +226,9 @@ const SPEAKER = {
  * @param {number} neck radians
  * @param {number} chew 0 to 1: how hard it is chewing
  * @param {number} duck 0 to 1: how far he is bent over its neck (to get under a lintel)
+ * @param {boolean} [salute] his right arm straight up, and one finger of that hand
  */
-function pose(clock, moving, neck, chew, duck) {
+function pose(clock, moving, neck, chew, duck, salute = false) {
   const c = theCast();
   const stride = clock * 9.5;
   c.legs.forEach((leg, i) => {
@@ -229,6 +254,12 @@ function pose(clock, moving, neck, chew, duck) {
   }
   J.Spine.rotation.x = duck * 0.95;
   J.Head.rotation.set(-duck * 0.5, 0, 0);
+  c.finger.visible = salute;
+  if (salute) {
+    // (as far up as it goes: he is bent under a lintel for part of the way, and it stays up)
+    J.UpperArmR.rotation.set(-2.9 + duck * 0.95, 0, -0.12);
+    J.LowerArmR.rotation.set(-0.08, 0, 0);
+  }
 }
 
 /** Whose desk the horse is standing at (whoever has that seat this period). */
@@ -243,7 +274,10 @@ function start() {
   const c = theCast();
   const via = breachOpen() ? 'breach' : 'door';
   const mid = (BREACH.x0 + BREACH.x1) / 2;
-  visit = { phase: 'in', t: 0, said: 0, path: [], via, ate: undefined, doffed: false, entered: false, from: 0, waited: 0 };
+  visit = {
+    phase: 'in', t: 0, stood: 0, said: 0, path: [], via, ate: undefined, doffed: false, entered: false, from: 0, waited: 0,
+    asker: undefined, beat: 0, begun: false, pace: { t: 0, waited: 0 }, end: 0, talker: null, asked: 0, fled: false,
+  };
   // in by the hole in the wall, if there is one; if not, by the door like anybody else
   if (via === 'breach') {
     // (a horse does not stop for caution tape: it is down until he has gone again)
@@ -289,24 +323,108 @@ function graze() {
   pushLog(v.ate ? t('log.chiefHorseEats', { item: t('items.' + v.ate), name: who }) : t('log.chiefHorseNothing', { name: who }));
 }
 
+/** One of the lists he and the boy speak from. @param {string} key */
+function lines(key) {
+  const list = lookup(key);
+  return Array.isArray(list) ? list.filter((line) => typeof line === 'string') : [];
+}
+
+/** Who could have a question: whoever is in their seat, and able to ask it. */
+function couldAsk() {
+  return STUDENTS.filter((s) => {
+    const st = S.game.students[s.id];
+    return !st.removed && !st.detained && !st.atDesk && world.students[s.id].visible && !S.floored.has(s.id) && !isRoaming(s.id);
+  }).map((s) => s.id);
+}
+
+/** The boy says one of his lines: in his own recording of it, if he is the boy whose scene it is. @param {string} who @param {number} line */
+function sonSays(who, line) {
+  studentSays(who, 'chief.son', line, { slot: who === SONS[0] ? chiefAskSlot(line) : null });
+}
+
+// The next thing in the scene begins: a line of his, or one of the boy's.
+function beginBeat() {
+  const v = visit;
+  if (!v) return;
+  const beat = SCENE[v.beat];
+  v.begun = true;
+  v.pace.t = v.pace.waited = 0;
+  if (beat.by === 'chief') {
+    v.talker = SPEAKER.id;
+    v.said = LINES + beat.line + 1;
+    v.end = askSeconds(lines('chief.replies')[beat.line] || '');
+    // (said over whatever he was in the middle of: the acknowledgement stops where it is)
+    visitorSays(SPEAKER, 'chief.replies', beat.line, v.end);
+    return;
+  }
+  // (a boy who has been taken out of his seat since he put his hand up has nothing more to
+  // say, and the chief does not wait to hear it)
+  if (!v.asker || !couldAsk().includes(v.asker)) {
+    v.beat = SCENE.length;
+    v.begun = false;
+    return;
+  }
+  v.talker = v.asker;
+  v.asked = beat.line + 1;
+  v.end = askSeconds(lines('chief.son')[beat.line] || '');
+  sonSays(v.asker, beat.line);
+}
+
+/** The way out, from where his horse stands: back the way he came. */
+function wayOut() {
+  const v = visit;
+  if (!v) return;
+  const mid = (BREACH.x0 + BREACH.x1) / 2;
+  v.path = v.via === 'breach'
+    ? [{ x: 0, z: -4.25 }, { x: 0, z: 3.4 }, { x: mid, z: 4.6 }, { x: mid, z: ROOM.backZ + 2.6 }]
+    : [{ x: AISLE, z: -4.25 }, { x: AISLE, z: 3.5 }, { x: ROOM.doorX, z: ROOM.backZ - 1.0 }, { x: ROOM.doorX, z: ROOM.backZ + 2.6 }];
+  next('out');
+}
+
+// He has to run: out, quicker than he came in, with one finger up behind him; and the boy,
+// who does not leave his seat, turns round in it to shout after him.
+function flee() {
+  const v = visit;
+  if (!v) return;
+  v.fled = true;
+  v.talker = null;
+  R.hush(S.game, S.game.tuning.hushAfter);
+  wayOut();
+  pushLog(t('log.chiefFlees'));
+  if (!v.asker || !couldAsk().includes(v.asker)) return;
+  v.asked = PARTING + 1;
+  sonSays(v.asker, PARTING);
+  // (over the shoulder that is on the side he is leaving by)
+  flashPose(v.asker, 'after', 2.8, { side: v.path[0].x < world.students[v.asker].position.x ? 1 : -1 });
+}
+
 /** @param {number} dt */
 function update(dt) {
   const v = visit;
   if (!v || v.phase === 'gone') return;
   const c = theCast();
-  // (he is given SECONDS.line for a line, and takes as long over it as he takes: the next one
-  // waits for him, and so does the room)
+  // (he is given SECONDS.line for a line of the acknowledgement, and takes as long over it as he
+  // takes: the next one waits for him, and so does the room)
   if (v.phase === 'speak' && v.said > 0) {
     if (paceLine(v, dt, v.said * SECONDS.line, speaking(SPEAKER.id))) R.hush(S.game, 0.6);
   } else v.t += dt;
   const riding = v.phase === 'in' || v.phase === 'out';
+  const talking = v.phase === 'speak' || v.phase === 'asked';
+  if (talking) v.stood += dt;
   // under the lintel, or the top of the hole: he bends to it, and straightens again
   const opening = ROOM.backZ - c.horse.position.z;
   const duck = riding ? Math.max(0, 1 - Math.abs(opening - 0.1) / 1.4) : 0;
   let neck = NECK_UP, chew = 0;
+  // meanwhile, the horse: its head down to the desk in front of it, and up again when it has done
+  if (talking) {
+    const down = Math.max(0, Math.min(1, v.stood - HORSE.looks)) * Math.max(0, Math.min(1, (HORSE.done + 1.2 - v.stood) / 1.2));
+    neck = NECK_UP + (NECK_DOWN - NECK_UP) * down * down * (3 - 2 * down);
+    if (v.stood >= HORSE.takes) graze();
+    chew = v.stood >= HORSE.takes && v.stood < HORSE.done + 2.3 && v.ate ? 1 : 0;
+  }
 
   if (riding) {
-    const there = walkAlong(c.horse, v.path, TROT, dt);
+    const there = walkAlong(c.horse, v.path, v.fled ? CANTER : TROT, dt);
     if (v.via === 'door') setDoorOpen(1);
     // its hooves, for as long as it is on the move: heard from where it is (and not at all while everything is held still)
     const h = heard(c.horse.position, null);
@@ -331,24 +449,52 @@ function update(dt) {
   } else if (v.phase === 'speak') {
     const line = Math.min(LINES - 1, Math.floor(v.t / SECONDS.line));
     if (line >= v.said) say(line);
-    // meanwhile, the horse
-    const at = v.t / SECONDS.line;
-    const down = Math.max(0, Math.min(1, (at - HORSE.looks) / 0.25)) * Math.max(0, Math.min(1, (HORSE.done + 0.3 - at) / 0.3));
-    neck = NECK_UP + (NECK_DOWN - NECK_UP) * down * down * (3 - 2 * down);
-    if (at >= HORSE.takes) graze();
-    chew = at >= HORSE.takes && at < HORSE.done + 0.6 && v.ate ? 1 : 0;
-    // (his right hand to his chest, for the part about his ancestors)
-    if (line === 1 || line === 2) {
+    // a little way into his second line, a hand goes up
+    const into = v.t - SECONDS.line * (LINES - 1);
+    if (v.asker === undefined && into >= SECONDS.hand) {
+      v.asker = sonOf(couldAsk());
+      if (v.asker) flashPose(v.asker, 'hand', 1);
+    }
+    if (v.asker) holdPose(v.asker, 'hand', 0.5);
+    if (v.asker && into >= SECONDS.hand + SECONDS.notice) {
+      // ...and he has seen it
+      next('asked');
+    } else if (!v.asker && v.t >= SECONDS.line * LINES) {
+      // (nobody was there to have a question: he has said what he came to say)
+      R.hush(S.game, S.game.tuning.hushAfter);
+      next('nod');
+    } else if (line === 1) {
+      // (his right hand to his chest, for the part about his ancestors)
       const J = partsOf(c.man).joints;
-      pose(v.t, false, neck, chew, 0);
+      pose(v.stood, false, neck, chew, 0);
       J.UpperArmR.rotation.set(-0.75, 0, 0.55);
       J.LowerArmR.rotation.set(-2.0, 0, 0);
       return;
     }
-    if (v.t >= SECONDS.line * LINES) {
-      R.hush(S.game, S.game.tuning.hushAfter);
-      next('nod');
+  } else if (v.phase === 'asked') {
+    // the boy's question, and what comes of it: each line said to its end before the next (lecture.js)
+    while (!v.begun && v.beat < SCENE.length) beginBeat();
+    if (dt > 0) R.hush(S.game, 0.6);
+    if (v.beat >= SCENE.length) {
+      flee();
+      return;
     }
+    paceLine(v.pace, dt, v.end, !!v.talker && speaking(v.talker));
+    // (the hand stays up until he has asked what it went up to ask)
+    if (v.asker && v.asked === 0) holdPose(v.asker, 'hand', 0.5);
+    const done = v.pace.t >= v.end;
+    // he looks down at the boy for as long as it lasts
+    pose(v.stood, false, neck, chew, 0);
+    if (v.asker) {
+      const at = world.students[v.asker].position;
+      const to = Math.atan2(at.x - c.horse.position.x, at.z - c.horse.position.z) - c.horse.rotation.y;
+      partsOf(c.man).joints.Head.rotation.set(0.22, Math.max(-1.2, Math.min(1.2, Math.atan2(Math.sin(to), Math.cos(to)))), 0);
+    }
+    if (done) {
+      v.beat++;
+      v.begun = false;
+    }
+    return;
   } else if (v.phase === 'nod') {
     // to the teacher, wherever they are: once, and slowly
     pose(v.t, false, neck, 0, 0);
@@ -359,18 +505,13 @@ function update(dt) {
     J.Head.rotation.set(Math.sin(Math.max(0, Math.min(1, (k - 0.3) / 0.5)) * Math.PI) * 0.4, look * Math.min(1, k * 4), 0);
     if (k >= 1) {
       pushLog(t('log.chiefGone'));
-      // back the way he came
-      const mid = (BREACH.x0 + BREACH.x1) / 2;
-      v.path = v.via === 'breach'
-        ? [{ x: 0, z: -4.25 }, { x: 0, z: 3.4 }, { x: mid, z: 4.6 }, { x: mid, z: ROOM.backZ + 2.6 }]
-        : [{ x: AISLE, z: -4.25 }, { x: AISLE, z: 3.5 }, { x: ROOM.doorX, z: ROOM.backZ - 1.0 }, { x: ROOM.doorX, z: ROOM.backZ + 2.6 }];
-      next('out');
+      wayOut();
     }
     return;
   }
   // (standing, it is quiet)
   if (!riding) stopLoop(HOOVES);
-  pose(v.t, riding, neck, chew, duck);
+  pose(riding ? v.t : v.stood, riding, neck, chew, duck, v.phase === 'out' && v.fled);
 }
 
 // Gone, and the class may put its hats back on.
@@ -388,7 +529,7 @@ function leave() {
 function skip() {
   if (!visit || visit.phase === 'gone') return;
   R.hush(S.game, S.game.tuning.hushAfter);
-  visit.said = LINES;
+  visit.said = SAID;
   leave();
 }
 
@@ -418,11 +559,16 @@ export function chiefNow() {
     phase: visit ? visit.phase : null,
     via: visit ? visit.via : null,
     said: visit ? visit.said : 0,
+    asker: visit ? visit.asker ?? null : null,
+    asked: visit ? visit.asked : 0,
+    beat: visit ? visit.beat : 0,
+    fled: !!visit && visit.fled,
+    finger: !!c && c.finger.visible,
     ate: visit ? visit.ate : undefined,
     desk: deskOwner(),
     doffed: !!visit && visit.doffed,
     horse: c ? { visible: c.horse.visible, x: c.horse.position.x, z: c.horse.position.z, yaw: c.horse.rotation.y, neck: c.neck.rotation.x } : null,
-    rider: c ? { lean: partsOf(c.man).joints.Spine.rotation.x, nod: partsOf(c.man).joints.Head.rotation.x, look: partsOf(c.man).joints.Head.rotation.y } : null,
+    rider: c ? { lean: partsOf(c.man).joints.Spine.rotation.x, nod: partsOf(c.man).joints.Head.rotation.x, look: partsOf(c.man).joints.Head.rotation.y, arm: partsOf(c.man).joints.UpperArmR.rotation.x } : null,
     stand: STAND,
   };
 }

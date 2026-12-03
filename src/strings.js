@@ -564,15 +564,24 @@ const EN = {
     enjoy: ['All yours. Enjoy!'],
     forTeacher: ['And one for the teacher!'],
   },
-  // Chief Sunfire (chief.js): his land acknowledgement, line by line. (The Sunfire Nation is invented.)
+  // Chief Sunfire (chief.js). `lines` is his land acknowledgement, as far as he gets with it
+  // (the Sunfire Nation is invented); `replies` what he says to the boy who puts a hand up in
+  // the middle of it, and `son` what the boy says: his question, his next one, and what he
+  // shouts after him. (The scene is the owner's own.)
   chief: {
     lines: [
       'I am Chief Sunfire, of the Sunfire Nation. I ask you to hear me.',
       'We acknowledge that these mountains, and these rivers, are the land of my ancestors.',
-      'It was taken from them. This valley. This town. This school.',
-      'This classroom. Room 204. The parking lot, where the elk once stood.',
-      'And the vending machine in the hall, which has taken more from us than we can say.',
-      'We ask only that you remember. Thank you. Carry on.',
+    ],
+    replies: [
+      'Oh, um, sure, what’s your question?',
+      'Of course not.',
+      'Oh shit, I remember Samantha, she had the big ol’..... never mind...... no, I’ve never met a Samantha. I gotta run.',
+    ],
+    son: [
+      'Are... are you my dad?',
+      'Did you know my mom? Samantha? I think you guys went to high school together.',
+      'Get back here!',
     ],
   },
   // the hypnotist (hypno.js): his patter
@@ -858,6 +867,7 @@ const EN = {
       guessLead: 'At hangman, before the letter',
       letter: 'At hangman, the letter',
       guruAsk: 'A question for the motivational speaker',
+      chiefAsk: 'A question for Chief Sunfire',
       tripleT: 'When Triple T is at the door',
       gas: 'When the buffet disagrees with them',
       gasNear: 'When it disagrees with the student next to them',
@@ -880,6 +890,7 @@ const EN = {
     chiefHorseEats: 'His horse is not listening. It eats {item} off {name}’s desk.',
     chiefHorseNothing: 'His horse is not listening. It looks over {name}’s desk and finds nothing worth eating.',
     chiefGone: 'He nods to you, once, and rides out. Nobody says anything for a while.',
+    chiefFlees: 'Chief Sunfire rides out a good deal faster than he rode in, with one finger up behind him.',
     fiestaBand: 'A trumpet in the corridor. Then all of it: a mariachi band comes in at the door, playing.',
     fiestaCaterers: 'Three caterers follow, each with a table over their head. They have done this before.',
     fiestaHats: 'And a man under a tower of sombreros: one for every head in the room.',
