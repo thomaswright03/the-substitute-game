@@ -522,6 +522,10 @@ test('saying the words brings Triple T through the door, and nobody is left stan
   expect(hunt.dashed).toBeGreaterThan(0);
   expect(hunt.chased).toBeGreaterThan(3);
   expect(await hooks(page, (s) => s.tripleT().floored.length)).toBe(8);
+  // (each of them screamed as the bat landed: the scream of the principal's pit, and then the blow)
+  const blows = await hooks(page, (s) => s.audio.cues().filter((cue) => cue === 'pitScream' || cue === 'batHit'));
+  expect(blows.length).toBeGreaterThan(1);
+  for (let i = 1; i < blows.length; i++) if (blows[i] === 'batHit') expect(blows[i - 1]).toBe('pitScream');
   await expect(page.locator('#log')).toContainText('Triple T turns to you.');
   // (the music was still up as the last of them went down)
   expect((await hooks(page, (s) => s.loop('tripleTMusic'))).gain).toBeGreaterThan(0.5);

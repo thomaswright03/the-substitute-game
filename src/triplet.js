@@ -27,7 +27,7 @@ import { gentleFlashes } from './flashes.js';
 import { pushLog } from './log.js';
 import { t } from './strings.js';
 import { play, setLoop, stopLoop } from './audio.js';
-import { silenceVoices, voiceBusy } from './voice.js';
+import { silenceVoices, voiceBusy, voicePitch } from './voice.js';
 import { studentReacts } from './shout.js';
 import { emit } from './bus.js';
 import { el, restartAnimation } from './dom.js';
@@ -502,6 +502,10 @@ export function updateTripleT(dt) {
       S.floored.add(found.down);
       R.noteLaidOut(S.game);
       flashPose(found.down, 'smacked', 1.2);
+      // (they scream as it lands: the scream of the principal's pit, the whole 1.2 s of it, from
+      // where they are, a little higher or lower for whose voice it is)
+      const pitch = voicePitch(found.down);
+      play('pitScream', { from: world.students[found.down].position, who: found.down, pitch, rate: Math.max(0.9, Math.min(1.15, pitch / 150)) });
       play('batHit');
       restartAnimation(el.stage, 'hit');
       pushLog(t('log.tripleTBonk', { name: name(found.down) }));
