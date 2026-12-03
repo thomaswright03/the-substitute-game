@@ -7,14 +7,15 @@ import { LETTERS, TRIES, known, newRound, press, state as stateOf } from './word
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz';
 
-/** The game on the screen: it outlives its window. @type {{round: import('./wordgame.js').Round, note: string, played: number, won: number}} */
-const game = { round: newRound(), note: '', played: 0, won: 0 };
+/** The game on the screen: it outlives its window, and the teacher's getting up from the computer. @type {{round: import('./wordgame.js').Round, note: string, played: number, won: number, resumed: boolean}} */
+const game = { round: newRound(), note: '', played: 0, won: 0, resumed: false };
 /** @type {(() => void) | null} */
 let redraw = null;
 
 /** @param {string} key a letter, 'enter' or 'back' */
 function type(key) {
   const before = stateOf(game.round);
+  game.resumed = false;
   const did = press(game.round, key);
   game.note = did === 'short' ? 'computer.words.short' : '';
   const after = stateOf(game.round);
@@ -67,7 +68,16 @@ export const WORDS_APP = {
     back.setAttribute('aria-label', t('computer.words.back'));
     const enter = button('cwKey wide go', t('computer.words.enter'), () => type('enter'));
     keys.append(back, enter);
-    const again = button('pcButton', t('computer.words.again'), () => { game.round = newRound(); game.note = ''; draw(); });
+    // (a new word whenever it is wanted: the one in hand is given up)
+    const again = button('pcButton', t('computer.words.newWord'), () => {
+      game.round = newRound();
+      game.note = '';
+      game.resumed = false;
+      // (the keyboard goes back to the word: Enter is "chalk it up", not this button again)
+      const win = body.closest('.pcWindow');
+      if (win instanceof HTMLElement) win.focus({ preventScroll: true });
+      draw();
+    });
     const legend = h('p', 'cwLegend');
     for (const mark of ['right', 'near', 'no']) {
       const chip = h('span', 'cwChip ' + mark, t('computer.words.legend.' + mark));
@@ -98,9 +108,10 @@ export const WORDS_APP = {
       }
       const text = now === 'won' ? t('computer.words.won', { tries: round.tries.length })
         : now === 'lost' ? t('computer.words.lost', { word: round.answer.toUpperCase() })
-        : game.note ? t(game.note) : t('computer.words.guess', { left: TRIES - round.tries.length });
+        : game.note ? t(game.note) : (game.resumed ? t('computer.words.resumed') + ' ' : '') + t('computer.words.guess', { left: TRIES - round.tries.length });
       if (status.textContent !== text) status.textContent = text;
-      again.hidden = now === 'playing';
+      const label = t(now === 'playing' ? 'computer.words.newWord' : 'computer.words.again');
+      if (again.textContent !== label) again.textContent = label;
     }
     redraw = draw;
     draw();
@@ -117,6 +128,11 @@ export const WORDS_APP = {
         if (/^[a-z]$/i.test(e.key)) return type(e.key) || true;
         return false;
       },
+      // sat down at the computer again with a word half guessed: it is where it was left, and says so
+      resume() {
+        game.resumed = stateOf(game.round) === 'playing' && (game.round.tries.length > 0 || !!game.round.typing);
+        draw();
+      },
       close() { redraw = null; },
     };
   },
@@ -125,12 +141,13 @@ export const WORDS_APP = {
 /** The game as it stands (for the tests). */
 export function wordsNow() {
   const round = game.round;
-  return { answer: round.answer, typing: round.typing, tries: round.tries.map((x) => ({ word: x.word, marks: [...x.marks] })), state: stateOf(round), played: game.played, won: game.won };
+  return { resumed: game.resumed, answer: round.answer, typing: round.typing, tries: round.tries.map((x) => ({ word: x.word, marks: [...x.marks] })), state: stateOf(round), played: game.played, won: game.won };
 }
 
 /** A new word: this one (for the tests), or one off the list. @param {string | null} answer */
 export function wordsSet(answer) {
   game.round = newRound(Math.random, answer || undefined);
   game.note = '';
+  game.resumed = false;
   if (redraw) redraw();
 }

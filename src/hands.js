@@ -252,7 +252,8 @@ export function updateHands(dt) {
   if (!rig || !right || !left) return;
   // (the rules are told about the attendance sheet: it takes up a hand, see R.freeHands)
   S.game.sheetHeld = true;
-  rig.visible = S.running && !teacherTaken();
+  // (at the computer their hands are on its keyboard, out of sight under the monitor)
+  rig.visible = S.running && !teacherTaken() && !S.computerOpen;
   if (!S.running) return;
   const game = S.game;
   // the half-size of the view where the hands are, in metres (not too wide apart on a wide screen)

@@ -1,17 +1,22 @@
-// The computer on the teacher's desk. Walk up to it, press the use key, and its desktop fills
-// the screen: icons to click, windows that open, a taskbar along the bottom. The class does not
-// wait while the teacher is on it, which is the joke and the risk: the bar keeps a meter of how
-// loud the room has got. Esc, or "Log off", gets up from it.
+// The computer on the teacher's desk. Walk up to it, press the use key, and the teacher sits down
+// at it: its screen comes up as a monitor over part of the view (turned a little to the left),
+// with icons to click, windows that open and a taskbar along the bottom, and the class is still
+// there to be seen past it. The class does not wait while the teacher is on it, which is the
+// joke and the risk: the bar keeps the period's time and a meter of how loud the room has got.
+// Esc, or "Log off", gets up from it.
 //
 // This is the shell: opening and leaving, the desktop, the windows and the bar. What is in the
 // windows is in the apps (app-*.js); what the game's own text says about it is in strings.js.
 import * as R from '../rules.js';
 import { S } from '../session.js';
-import { $ } from '../dom.js';
+import { $, el } from '../dom.js';
+import { TEACHER_CHAIR } from '../data.js';
+import { camera } from '../world.js';
+import { player } from '../player.js';
+import { sitDown } from '../deskside.js';
 import { closeDialog, openDialog, topDialog } from '../dialogs.js';
 import { releaseLook, requestLook, stopHoverLook } from '../pointer.js';
-import { currentLanguage, formatClock, formatPercent, onLanguageChange, t } from '../strings.js';
-import { clockAt } from '../week.js';
+import { currentLanguage, formatPercent, onLanguageChange, t } from '../strings.js';
 import { button, h } from './ui.js';
 import { CHECKERS, checkersNow, checkersSet } from './app-checkers.js';
 import { WORDS_APP, wordsNow, wordsSet } from './app-words.js';
@@ -28,7 +33,7 @@ const APPS = [CHECKERS, WORDS_APP, FILES, WEATHER, CALC, WIFI, CALENDAR, BROWSER
 /** @type {Win[]} the open windows, the one on top last */
 const wins = [];
 let built = '';
-/** @type {{screen: HTMLElement, desktop: HTMLElement, layer: HTMLElement, tabs: HTMLElement, clock: HTMLElement, noise: HTMLElement, noiseFill: HTMLElement, logOff: HTMLButtonElement, toast: HTMLElement, toastText: HTMLElement} | null} */
+/** @type {{monitor: HTMLElement, screen: HTMLElement, desktop: HTMLElement, layer: HTMLElement, tabs: HTMLElement, clock: HTMLElement, noise: HTMLElement, noiseFill: HTMLElement, logOff: HTMLButtonElement, toast: HTMLElement, toastText: HTMLElement} | null} */
 let ui = null;
 const TOAST_FOR = 6; // seconds a line from the room stays up on the screen
 /** The last line of the game's log that the screen has shown (or that was there when the teacher sat down), and when it goes. */
@@ -178,8 +183,13 @@ function build() {
   const toastText = h('span', 'pcToastText');
   toast.append(h('strong', '', t('computer.fromRoom')), toastText);
   screen.append(desktop, layer, bar, toast);
-  root.append(screen);
-  ui = { screen, desktop, layer, tabs, clock, noise: noiseText, noiseFill, logOff, toast, toastText };
+  // the screen is a monitor standing in the view, not the whole of it: the class is beside it
+  const monitor = h('div', 'pcMonitor');
+  const stand = h('div', 'pcStand');
+  stand.setAttribute('aria-hidden', 'true');
+  monitor.append(screen, stand);
+  root.append(monitor);
+  ui = { monitor, screen, desktop, layer, tabs, clock, noise: noiseText, noiseFill, logOff, toast, toastText };
 }
 
 /* ---------------- sitting down at it, and getting up ---------------- */
@@ -189,10 +199,46 @@ function canUse() {
   return S.running && S.game.phase !== 'over' && S.cutscene === null;
 }
 
-/** The teacher looks at the screen: the desktop comes up, and the mouse is theirs to point with. The class carries on. */
+// From the chair, the teacher looks at the class over the monitor: at the middle of the desks.
+const CLASS_AT = { x: 0.2, y: 0.95, z: -1.9 };
+const SEATED_EYE = 1.2;
+let framed = ''; // how the view is shifted now, as a string that changes whenever it should
+
+// The monitor takes the left of the view (or, on an upright phone, the bottom of it), so the
+// picture of the room is shifted over: what the teacher is looking at, the middle of the class,
+// is drawn in the middle of the part of the view the monitor leaves free.
+function frameTheClass() {
+  if (!ui) return;
+  const w = el.stage.clientWidth, hgt = el.stage.clientHeight;
+  if (!w || !hgt) return;
+  const beside = w - (ui.monitor.offsetLeft + ui.monitor.offsetWidth), above = ui.monitor.offsetTop;
+  let right = 0, up = 0;
+  if (beside >= w * 0.18) right = w - beside / 2 - w / 2;
+  else up = hgt / 2 - above / 2;
+  const key = [w, hgt, Math.round(right), Math.round(up)].join(',');
+  if (key === framed) return;
+  framed = key;
+  camera.setViewOffset(w, hgt, -right, up, w, hgt);
+}
+
+/** The view is the whole of the stage again. */
+function unframe() {
+  if (!framed) return;
+  framed = '';
+  camera.clearViewOffset();
+}
+
+/** The teacher sits down at the computer (if they were not sitting already) and looks at the class past it. The class carries on. */
 export function openComputer() {
   if (S.computerOpen || !canUse()) return;
   build();
+  // in the chair behind the desk, turned to the class
+  sitDown();
+  if (player.seated) {
+    const dx = CLASS_AT.x - TEACHER_CHAIR.x, dz = CLASS_AT.z - TEACHER_CHAIR.z;
+    player.yaw = Math.atan2(-dx, -dz);
+    player.pitch = Math.atan2(CLASS_AT.y - SEATED_EYE, Math.hypot(dx, dz));
+  }
   S.computerOpen = true;
   S.checklistUp = false;
   // (what the log said before the teacher sat down is old news)
@@ -202,14 +248,24 @@ export function openComputer() {
   stopHoverLook();
   tick();
   openDialog(overlay(), ui ? ui.logOff : undefined);
-  const first = ui && ui.desktop.querySelector('button');
+  frameTheClass();
+  // (a game that was left in the middle is where it was, and says so)
+  for (const win of wins) if (win.running.resume) win.running.resume();
+  // (the keyboard is where it was left: the window on top, or the first icon)
+  const top = wins[wins.length - 1];
+  const first = top ? top.node.querySelector('.pcBody button:not([disabled])') || top.node : ui && ui.desktop.querySelector('button');
   if (first instanceof HTMLElement) first.focus({ preventScroll: true });
 }
 
-/** ...and looks up from it. What was open on it is still open when they come back, this period. */
+/**
+ * ...and looks up from it (still in their chair: walking gets them out of that). What was open on
+ * it is still open when they come back, this period, and a game that was being played is where
+ * it was left.
+ */
 export function closeComputer() {
   if (!S.computerOpen) return;
   S.computerOpen = false;
+  unframe();
   closeDialog(overlay());
   if (S.running) requestLook();
 }
@@ -239,9 +295,11 @@ function tick() {
   }
   const showing = performance.now() < heard.until;
   if (ui.toast.hidden === showing) ui.toast.hidden = !showing;
-  const at = clockAt(game.elapsed, game.tuning.period);
-  const clock = formatClock(at.hours, at.minutes);
+  // the time is the period's own, off the clock at the top of the game's screen: the same
+  // minute, stopped when that one is stopped, and past the bell when that one is
+  const clock = $('clockValue').textContent || '';
   if (ui.clock.textContent !== clock) ui.clock.textContent = clock;
+  frameTheClass();
   const chaos = Math.round(Math.min(100, R.chaos(game)));
   const noise = t('computer.noise', { percent: formatPercent(chaos) });
   if (ui.noise.textContent !== noise) {
@@ -288,6 +346,8 @@ export function computerKey(e, code) {
 export function computerNow() {
   return {
     open: S.computerOpen,
+    seated: player.seated,
+    clock: ui ? ui.clock.textContent : null,
     windows: wins.map((w) => w.app.id),
     notice: ui && !ui.toast.hidden ? ui.toastText.textContent : null,
     top: wins.length ? wins[wins.length - 1].app.id : null,

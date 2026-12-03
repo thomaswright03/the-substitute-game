@@ -215,18 +215,25 @@ and they walk up to the front and stand at your desk. "Go sit down" (without a m
 again) sends them back, and so does getting up (E, or walking off). A student at your desk is
 no trouble, but the rest of the class carries on behind them.
 
-**The computer on your desk.** Look at its screen from close by and press E, and its desktop
-fills the screen, with a mouse pointer to click with. **The class does not wait while you are on
-it**: the bar along the bottom keeps the time and a meter of how loud Room 204 has got, and what
-the room does comes up as a notice ("Meanwhile, in Room 204…"). Esc, or *Log off*, gets you up;
-what you left open is still open when you sit down again that period. On it:
+**The computer on your desk.** Look at its screen from close by and press E, and you sit down
+at it: its monitor comes up over the left of the view, turned a little that way, with a mouse
+pointer to click with, and the class is still in sight to the right of it (on an upright phone
+the monitor is the bottom of the view and the class is the strip above it). **The class does not
+wait while you are on it**: the bar along the bottom has the period's own clock (the same minute
+as the one at the top of the game's screen), a meter of how loud Room 204 has got, and what the
+room does comes up as a notice ("Meanwhile, in Room 204…"). Esc, or *Log off*, looks up from it
+(you are still in your chair: walking gets you up). What you left open is still open when you sit
+down again that period, and a game of checkers or a word left in the middle waits exactly where
+it was, the machine's turn included, until you come back or start a new one. On it:
 - **Checkers**, against a program that has never lost. The rules are the usual ones (men move
   forward, kings both ways, a jump must be taken and goes on while it can, a man crowned on the
   far row stops there). It looks a long way ahead; and when that is not enough it cheats, in the
   open, and says so: a man crowned where he stands, a taken piece that "was only resting", one of
   yours confiscated, two turns in a row, or reinforcements from the supply closet. You can lose or
   draw. You cannot win (`src/computer/checkers.js`; `test/unit/checkers.test.js` plays it against
-  better players than itself and it still does not lose).
+  better players than itself and it still does not lose). A move is seen to be made: a piece
+  slides to the next square, or hops over the piece it takes, one hop at a time, and the piece
+  taken spins off the board (with reduced motion nothing flies: each hop is simply made).
 - **Chalkword**: a five-letter word in six tries, chalked on a board. Each letter of a try is
   boxed in blue (right letter, right place), ringed in orange (in the word, somewhere else) or
   rubbed out (not in it). The answers are from a list of common words put together for this game
@@ -237,8 +244,9 @@ what you left open is still open when you sit down again that period. On it:
   (bean), a haunted stapler), with a cart and a *Buy it all* button that never buys anything.
   **The listings are one data file, `src/computer/listings.js`** (name, description and price
   for each, in English, Spanish and French): edit that file to change the shop.
-- **Weather**, **Wi-Fi** and **Calendar**, which know what day of the school week it is (the
-  calendar marks today), and a **Calculator** that works (the keyboard types into it).
+- **Weather**: 72 degrees and sunny, always, with a forecast of more of the same. **Wi-Fi** and
+  **Calendar** know what day of the school week it is (the calendar marks today), and the
+  **Calculator** works (the keyboard types into it).
 - **wright-ai-solutions.com**: the one site the school's filter lets through. The site itself
   refuses to be shown inside another page (`frame-ancestors 'none'`), so the icon opens the real
   site in a new browser tab; in the desktop application it opens in the system's browser. The

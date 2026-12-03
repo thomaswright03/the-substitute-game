@@ -175,7 +175,6 @@ function step(now) {
   updatePromptAndActions();
   updateAttendancePanel();
   updateChecklist();
-  updateComputer();
   updateSpeech();
   // a line stays up for a few seconds of play, and of anything that takes the period over (a
   // visitor, the principal's business); only a menu holds it
@@ -183,6 +182,8 @@ function step(now) {
   updateAsides();
   updateCountdown();
   updateHud();
+  // (after the HUD: the computer's clock is read off the HUD's own, the same frame)
+  updateComputer();
   // (the hands are the teacher's own for as long as their legs are: Triple T's visit included)
   // (the page on the clipboard, before the hand that holds it)
   updateRegister(S.paused ? 0 : realDt);

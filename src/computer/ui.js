@@ -46,6 +46,7 @@ export function button(cls, text, onClick) {
  * @typedef {object} Running
  * @property {(e: KeyboardEvent) => boolean} [key] a key pressed while its window is on top: true if it was the app's
  * @property {() => void} [tick] every frame while its window is open
+ * @property {() => void} [resume] the teacher has sat down at the computer again, with its window still open
  * @property {() => void} [close] its window is being closed
  */
 /**

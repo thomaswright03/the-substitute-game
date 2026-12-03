@@ -12,8 +12,10 @@ function today(shell) {
 
 /* ---------------- weather ---------------- */
 
-/** What the sky is doing, by day (the words are in strings.js: computer.weather). */
-const SKIES = /** @type {const} */ ({ free: '🌪️', monday: '🌥️', tuesday: '🌮', wednesday: '🌫️', thursday: '📣', friday: '⛈️' });
+// It is 72 degrees and sunny. It is always 72 degrees and sunny, whatever is going on outside the
+// window; and so, the forecast says, will the days to come be. (Their words are in strings.js:
+// computer.weather.forecast, one line for each of these, in this order.)
+const FORECAST = ['☀️', '☀️', '🌞', '☀️', '😎'];
 
 /** @type {import('./ui.js').App} */
 export const WEATHER = {
@@ -22,19 +24,29 @@ export const WEATHER = {
   name: 'computer.weather.name',
   desktop: true,
   size: 'small',
-  build(body, shell) {
+  build(body) {
     body.classList.add('wxApp');
-    const day = today(shell);
-    const sky = h('div', 'wxSky', SKIES[day]);
+    const sky = h('div', 'wxSky', '☀️');
     sky.setAttribute('aria-hidden', 'true');
+    const days = h('ul', 'wxDays');
+    FORECAST.forEach((picture, i) => {
+      const day = h('li', 'wxDay');
+      const icon = h('span', 'wxDayIcon', picture);
+      icon.setAttribute('aria-hidden', 'true');
+      const text = h('span', 'wxDayText');
+      text.append(h('strong', '', t('computer.weather.forecast.' + i + '.day')), h('small', '', t('computer.weather.forecast.' + i + '.outlook')));
+      day.append(icon, text, h('span', 'wxDayTemp', t('computer.weather.temperature')));
+      days.append(day);
+    });
     body.append(
       h('p', 'wxPlace', t('computer.weather.place')),
       sky,
-      h('p', 'wxNow', t('computer.weather.' + day + '.now')),
-      h('p', 'wxLine', t('computer.weather.' + day + '.outlook')),
+      h('p', 'wxTemp', t('computer.weather.temperature')),
+      h('p', 'wxNow', t('computer.weather.now')),
+      h('h4', 'wxAhead', t('computer.weather.ahead')),
+      days,
       h('p', 'wxSmall', t('computer.weather.small')),
     );
-    body.dataset.day = day;
     return {};
   },
 };

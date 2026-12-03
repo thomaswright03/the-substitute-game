@@ -1089,6 +1089,8 @@ export default {
       draw: 'Aquí nadie avanza. Tablas. Lo apunto como victoria.',
       tally: 'Tú: {yours} · Ordenador: {theirs}',
       newGame: 'Nueva partida',
+      resumed: 'Sigue donde la dejaste.',
+      kept: 'Levántate cuando quieras: la partida te espera hasta que suene el timbre.',
       promise: 'Este programa no ha perdido jamás una partida de damas. Lo dice él mismo.',
       cheat: {
         kingMe: [
@@ -1124,6 +1126,8 @@ export default {
       enter: 'A la pizarra',
       back: 'Borrar',
       again: 'Otra palabra',
+      newWord: 'Otra palabra nueva',
+      resumed: 'Sigue donde lo dejaste.',
       legend: { right: 'letra y sitio correctos', near: 'está en la palabra, en otro sitio', no: 'no está en la palabra' },
       anyLetters: 'Las palabras son en inglés, y cinco letras cualesquiera cuentan como intento: la licencia del corrector del colegio caducó hace años.',
     },
@@ -1149,16 +1153,17 @@ export default {
     weather: {
       name: 'El tiempo',
       place: 'Aula 204',
-      small: 'Pronóstico del club de meteorología del colegio (un socio, hoy ausente).',
-      free: { now: 'Inestable', outlook: 'Un poco de todo, todo a la vez, y de momento nada es culpa tuya.' },
-      monday: { now: 'Nublado, con riesgo de flauta', outlook: 'Inquietos toda la mañana. Al que se deja solo se lo lleva la ventana.' },
-      tuesday: { now: 'Frente cálido de mariachis', outlook: 'El almuerzo está en camino. Poco después, niebla densa en interiores: abre una ventana.' },
-      wednesday: { now: 'Humedad local', outlook: 'Ambiente húmedo junto al terrario. No des de comer al tiempo.' },
-      thursday: {
-        now: '100 % de probabilidad de consignas',
-        outlook: 'Protesta fuera todo el día, con megáfonos dispersos. Se espera que un orador toque tierra por la pared del fondo.',
-      },
-      friday: { now: 'Aviso de tormenta', outlook: 'Todo a la vez. Se acerca una borrasca con tres iniciales. No digas su nombre.' },
+      temperature: '72°',
+      now: 'Soleado',
+      ahead: 'Los próximos días',
+      small: 'Pronóstico del club de meteorología del colegio (un socio, hoy ausente). El termómetro marca 72 desde que lo pegaron a la pared.',
+      forecast: [
+        { day: 'Mañana', outlook: 'Soleado. Otra vez.' },
+        { day: 'Pasado mañana', outlook: 'Soleado, con una ligera brisa de deberes.' },
+        { day: 'Dentro de tres días', outlook: 'Sospechosamente soleado.' },
+        { day: 'Dentro de cuatro días', outlook: 'Soleado. El club de meteorología ya no mira por la ventana.' },
+        { day: 'La semana que viene', outlook: 'Soleado, con un 100 % de probabilidad de examen sorpresa.' },
+      ],
     },
     calc: {
       name: 'Calculadora',
