@@ -375,8 +375,9 @@ test('one student left in the room is somebody to talk to: he lectures as ever, 
   test.setTimeout(240_000);
   await begin(page);
   await emptyRoom(page, ['steve']);
-  await actingUp(page, 'steve', 90);
   await call(page);
+  // (he is out of his seat, and up to something: he is in the room, and that is somebody)
+  await actingUp(page, 'steve', 90);
   await until(page, { phase: 'walkIn' });
   const out = await hooks(page, (s) => ({ g: s.guru(), log: [...document.querySelectorAll('#log div')].map((d) => d.textContent) }));
   expect(out.g).toMatchObject({ empty: false, man: { walking: true } });
