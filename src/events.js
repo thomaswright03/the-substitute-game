@@ -131,6 +131,8 @@ function handleEvent(e) {
     case 'detention': pushLog(t('log.detention', { name: n })); renderSeatChart(); studentReacts(e.id, 'detention'); break;
     // (the one chair in the corner has a new owner: whoever had it goes back to their desk)
     case 'released': pushLog(t('log.released', { name: n })); renderSeatChart(); break;
+    // (...or the teacher has let them out themselves)
+    case 'sentBack': pushLog(t('log.sentBack', { name: n })); renderSeatChart(); break;
     case 'principal': play('knock'); startPrincipal(e.id); renderSeatChart(); studentReacts(e.id, 'principal'); break;
     case 'zap':
       // the storm gathers; the bolt (zapStrike) follows

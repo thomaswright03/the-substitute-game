@@ -109,7 +109,10 @@ The rest of this section describes a period of Free Play: one 3rd-period class, 
    - *Timeout*: the student goes and sits on the one chair in the corner by the door, facing
      into the corner and crying, but the class grumbles (+10% to others acting up). A second
      timeout sends the first student back to their desk and gives the newcomer the chair.
-     Two per period.
+     Two per period. You can also end a timeout yourself: walk up to the student in the
+     corner, look at them and press E (the action button on a phone; or say "go sit down"),
+     and they dry their eyes and go back to their desk as calm as the timeout made them. It
+     still counts as one of the period's two, and on the report card.
    - *Call the principal*: the student is marched out and the room sobers up (−20% to
      others). Once per period, and it costs report points. Their name is crossed off the
      attendance sheet in blue pen, with "sent to office" beside it. You can walk about and watch from
