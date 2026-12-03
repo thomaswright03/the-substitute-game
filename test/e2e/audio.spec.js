@@ -88,8 +88,9 @@ test('pausing stops every sound of the period where it is, and resuming carries 
   await page.waitForTimeout(600);
   expect(await sound(page)).toMatchObject({ context: 'suspended', time: paused.time, held: true });
   // and nothing of the period's starts up behind the menu
+  // (a slap: its sound is one of the period's, and so is what the student says to it)
   await hooks(page, (s) => {
-    s.game.events.push({ type: 'zapStrike', id: 'steve', setOffId: null, t: s.game.elapsed });
+    s.game.events.push({ type: 'teacherHit', how: 'slap', id: 'steve', t: s.game.elapsed });
     s.fastForward(0);
   });
   const during = await sound(page);

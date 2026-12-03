@@ -204,7 +204,11 @@ test('line 1: a supercar comes through the back wall, the motivational speaker l
   expect(await hooks(page, (s) => s.voice.lines().filter((l) => l.id === 'guru').every((l) => l.source === 'speech'))).toBe(true);
   expect(await hooks(page, (s) => ['hughJass', 'benDover'].map((id) => s.game.students[id].active))).toEqual([false, false]);
   // the class has sunk: heads down
-  const slumped = await hooks(page, (s, gone) => { s.stepStudents(0.1, 6); return ['mikeHunt', 'dixieNormous', 'mikeOxlong'].filter((id) => id !== gone).map((id) => s.headForward(id)[1]); }, thrown);
+  // (he keeps them there for as long as he is talking: the visit and the class are played on together)
+  const slumped = await hooks(page, (s, gone) => {
+    for (let k = 0; k < 6; k++) { s.runVisit((t) => t > 0.05); s.stepStudents(0.1, 1); }
+    return ['mikeHunt', 'dixieNormous', 'mikeOxlong'].filter((id) => id !== gone).map((id) => s.headForward(id)[1]);
+  }, thrown);
   for (const y of slumped) expect(y).toBeLessThan(-0.3);
   // the last line is said about the teacher: he has turned to them, and is pointing
   await hooks(page, (s) => { s.player.x = 2.6; s.player.z = -2.2; s.runVisit((t) => t > 0.3); });
