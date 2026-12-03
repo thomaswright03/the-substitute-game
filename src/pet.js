@@ -41,14 +41,22 @@ export function petRadius(fed, feeds, eaten) {
   return Math.min(BIGGEST, OUT + PER_MEAL * eaten);
 }
 
+// Its bite, as a share of the recording of it (assets/sfx/petBite.mp3). The first thing it eats
+// in a period is heard at the level a first feed always was; everything it has eaten since makes
+// the next bite two decibels louder (a quarter as loud again); and it stops at 2.4 times the
+// recording, which it reaches at its eleventh meal. (The recording peaks 6.1 dB under full scale:
+// the loudest bite, with the pet at the teacher's ear, peaks 1.5 dB over it, and the limiter
+// every sound goes through rounds that off. The yell is hotter.)
+const BITE_FIRST = 0.283;
+const BITE_STEP = 2; // decibels
+const BITE_LOUDEST = 2.4;
+
 /**
- * How loud its bite is, from 0 (the baby in its tank, the first time it is fed) to 1 (as big as
- * it gets): it goes by its size, so every feed and every student is a step louder.
- * @param {number} radius the radius of its body, in metres
+ * How loud its bite is, as a share of the recording: louder for everything it has eaten already.
+ * @param {number} meals how many things it has eaten before this one (feeds, students)
  */
-export function biteLoudness(radius) {
-  // (to the millionth: the sizes are sums of tenths, and the largest of them should come out as 1)
-  return Math.max(0, Math.min(1, Math.round(((radius - BABY) / (BIGGEST - BABY)) * 1e6) / 1e6));
+export function biteLevel(meals) {
+  return Math.min(BITE_LOUDEST, BITE_FIRST * 10 ** ((BITE_STEP * Math.max(0, meals)) / 20));
 }
 
 /** How fast it goes, loose, in metres a second. @param {number} eaten */

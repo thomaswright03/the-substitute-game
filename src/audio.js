@@ -808,7 +808,8 @@ const CUES = {
   },
   // The class pet (monster.js). Its bite, every time it eats: something fed to it, a student, or
   // the teacher. There is a recording of it (assets/sfx/petBite.mp3); this is what is heard
-  // without one. `loud` is how big the pet has got, 0 to 1: the bigger, the louder.
+  // without one. How loud it is, is the `level` it is played at (monster.js: louder for
+  // everything the pet has eaten); `loud` is only this stand-in's own, 0 to 1.
   petBite(a, dest, at, { loud = 0.5 }) {
     const k = 0.25 + 0.75 * loud;
     noise(a, dest, at, { dur: 0.08, peak: 0.6 * k, filter: 'lowpass', freq: 1400, to: 300, attack: 0.003 });
