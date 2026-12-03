@@ -48,6 +48,19 @@ describe('the sounds of 3 December', () => {
   const listed = JSON.parse(read('assets/sfx/manifest.json')).sounds;
   const notices = read('THIRD_PARTY_NOTICES.md').replace(/\s+/g, ' ');
 
+  test('the music under Triple T’s hunt is in the game, listed, credited, and played as a loop for as long as he hunts', () => {
+    assert.deepEqual(listed.tripleTMusic, ['tripleTMusic.mp3']);
+    assert.ok(statSync(new URL('assets/sfx/tripleTMusic.mp3', root)).size > 100_000);
+    assert.ok(notices.includes('"Space Radio Interference.wav" (https://freesound.org/s/466423/), uploader Alex_hears_things. Creative Commons 0'));
+    const triplet = read('src/triplet.js');
+    assert.match(triplet, /const MUSIC = 'tripleTMusic';/);
+    assert.match(triplet, /const MUSIC_LEVEL = 0\.6, MUSIC_IN = 2, MUSIC_OUT = 2\.5;/);
+    assert.match(triplet, /const playing = v\.act === 'hunting' \? 1 : 0;/);
+    assert.match(triplet, /setLoop\(MUSIC,/);
+    // (and it is stopped when he is cleared away, however that comes about)
+    assert.match(triplet, /export function clearTripleT\(\) \{\n {2}owed = false;\n {2}stopLoop\(MUSIC\);/);
+  });
+
   test('the principal’s pit has the owner’s portal sounds, said to be his own, and the spell is no longer played there', () => {
     for (const [cue, file] of [['pitOpen', 'pitOpen.mp3'], ['pitHum', 'pitHum.mp3'], ['pitShut', 'pitShut.mp3']]) {
       assert.deepEqual(listed[cue], [file], cue);

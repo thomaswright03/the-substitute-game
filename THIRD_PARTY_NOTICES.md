@@ -277,6 +277,14 @@ the file is still in the repository's history).
 
 Sounds of 2026-12-03.
 
+- `tripleTMusic.mp3` (the music under Triple T's hunt): "Space Radio Interference.wav"
+  (https://freesound.org/s/466423/), uploader Alex_hears_things. Creative Commons 0
+  (https://creativecommons.org/publicdomain/zero/1.0/), read on its page that day by the
+  repository owner's assistant; chosen by the repository owner. Taken from the page's
+  high-quality MP3 preview: the 45 seconds from 1 minute 35 in, its quiet and loud passages
+  brought closer together, made louder and saved in mono. The game fades its end into its
+  beginning so that it loops, and plays it at six tenths of that level. No credit is required;
+  the uploader is named anyway.
 - `pitOpen.mp3`, `pitHum.mp3`, `pitShut.mp3` (the principal's pit opening, standing open, and
   shutting): the repository owner's own files, `portal_open.wav`, `portal_idle_loop.wav` and
   `portal_close.wav`, which he had generated for this game with an AI model (in his words,

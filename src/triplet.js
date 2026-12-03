@@ -26,7 +26,7 @@ import { saidTripleT } from './hearing.js';
 import { gentleFlashes } from './flashes.js';
 import { pushLog } from './log.js';
 import { t } from './strings.js';
-import { play } from './audio.js';
+import { play, setLoop, stopLoop } from './audio.js';
 import { silenceVoices, voiceBusy } from './voice.js';
 import { studentReacts } from './shout.js';
 import { emit } from './bus.js';
@@ -61,6 +61,13 @@ const HEART = 1.6; // how loud the heartbeat is played, as a share of its record
 const TURNS_TO_LOOK = 7; // how briskly he turns to keep his eyes on the teacher (the share of the way he closes each second, compounded): quick, and never a snap
 const TILT_MOST = 0.42; // radians: the most he leans back, or forward, to look the teacher in the eye
 const EYE_LINE = 1.27; // metres: how high his own eyes are
+// The music under it, for as long as he is laying the class out (a recording that goes round:
+// assets/sfx/tripleTMusic.mp3, the owner's choice). It comes up over two seconds once the door
+// has gone, sits at six tenths of its recording (under the heartbeat, the voices and the bat),
+// and goes over two and a half when the last of them is down, or he is shot, or he leaves:
+// what comes after that is his eyes on the teacher, and is better with nothing under it.
+const MUSIC = 'tripleTMusic';
+const MUSIC_LEVEL = 0.6, MUSIC_IN = 2, MUSIC_OUT = 2.5;
 const HUSH = 4; // ...and after their last word, nothing at all for this long: not even a heartbeat. Then the door goes
 
 /**
@@ -90,6 +97,7 @@ const HUSH = 4; // ...and after their last word, nothing at all for this long: n
  * @property {number} tilt how far he is leaning to look the teacher in the eye (radians: back is negative)
  * @property {number} drum seconds until the next "tung tung tung"
  * @property {{v: THREE.Vector3, spin: number} | null} door the door's flight across the room
+ * @property {number} music how far up the music under the hunt is, 0 to 1
  */
 /** @type {Visit | null} */
 let visit = null;
@@ -186,7 +194,7 @@ export function summonTripleT(uninvited = false) {
   made.body.position.set(ROOM.doorX, 0, ROOM.backZ + 1.2);
   made.body.rotation.y = Math.PI;
   scene.add(made.body);
-  visit = { act: 'knock', named: !uninvited, refused: false, t: 0, was: -1, beat: 0, lit: 0, gasp: 2, pulse: 0, kick: Infinity, hunt: null, ...made, swing: 0, tilt: 0, flinch: 0, glance: 0, drum: 0, door: null, hunted: 0, near: {} };
+  visit = { act: 'knock', named: !uninvited, refused: false, t: 0, was: -1, beat: 0, lit: 0, gasp: 2, pulse: 0, kick: Infinity, hunt: null, ...made, swing: 0, tilt: 0, flinch: 0, glance: 0, drum: 0, door: null, hunted: 0, near: {}, music: 0 };
   S.cutscene = 'tripleT';
   R.noteVisitor(S.game, 'tripleT'); // (the breakdown at the end of the period counts him)
   S.dreading = true; // nobody moves
@@ -423,6 +431,11 @@ export function updateTripleT(dt) {
     play('heartbeat', { level: HEART });
     v.beat = staring ? Math.max(0.5, 1.1 - v.t * 0.05) : 0.6;
   }
+  // the music under the hunt: up while he is at it, and away when he is not
+  const playing = v.act === 'hunting' ? 1 : 0;
+  v.music += Math.max(-dt / MUSIC_OUT, Math.min(dt / MUSIC_IN, playing - v.music));
+  if (v.music > 0) setLoop(MUSIC, { gain: v.music * MUSIC_LEVEL, pan: 0, cutoff: 20000 });
+  else stopLoop(MUSIC);
   // the dark: his own red light and his eyes, a lamp gasping now and then, a flash when a blow lands
   v.lit = Math.max(0, v.lit - dt);
   v.gasp -= dt;
@@ -630,6 +643,7 @@ function glance(v, yaw, dt) {
 /** Sends him home and hangs the door back up (a new period). */
 export function clearTripleT() {
   owed = false;
+  stopLoop(MUSIC);
   if (visit) scene.remove(visit.body);
   visit = null;
   S.cutscene = S.cutscene === 'tripleT' ? null : S.cutscene;

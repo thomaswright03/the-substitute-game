@@ -480,6 +480,8 @@ test('saying the words brings Triple T through the door, and nobody is left stan
   expect(await hooks(page, (s) => s.audio.cues())).toEqual(expect.arrayContaining(['batDrag', 'doorBlast']));
   expect(await hooks(page, (s) => s.audio.cues().filter((cue) => cue === 'crash' || cue === 'stinger'))).toEqual([]);
   expect(await hooks(page, (s) => s.audio.level('heartbeat'))).toBe(1.6);
+  // (and the music under his hunt begins with it: nothing of it was heard in the corridor)
+  expect((await hooks(page, (s) => s.loop('tripleTMusic')))?.gain ?? 0).toBeLessThan(0.2);
   // the teacher can still look about (and run), though there is nowhere to go
   const yaw = await hooks(page, (s) => s.player.yaw);
   await page.mouse.move(500, 360);
@@ -499,6 +501,11 @@ test('saying the words brings Triple T through the door, and nobody is left stan
   const scattered = await howFar();
   expect(Object.keys(atFirst)).toHaveLength(8);
   for (const id of Object.keys(atFirst)) expect(scattered[id], id).toBeGreaterThan(atFirst[id] + 0.3);
+  // the music has come up under it (two seconds from the door going), to six tenths of its recording
+  await hooks(page, async (s) => {
+    for (let i = 0; i < 4; i++) await s.advance(250);
+  });
+  expect((await hooks(page, (s) => s.loop('tripleTMusic'))).gain).toBeCloseTo(0.6, 5);
 
   // he goes after them one at a time; cornered, they make a dash past him, and some of them make it for now.
   // When the last of them is down he turns to the teacher, and only looks, for a long time
@@ -516,9 +523,13 @@ test('saying the words brings Triple T through the door, and nobody is left stan
   expect(hunt.chased).toBeGreaterThan(3);
   expect(await hooks(page, (s) => s.tripleT().floored.length)).toBe(8);
   await expect(page.locator('#log')).toContainText('Triple T turns to you.');
+  // (the music was still up as the last of them went down)
+  expect((await hooks(page, (s) => s.loop('tripleTMusic'))).gain).toBeGreaterThan(0.5);
   await hooks(page, async (s) => {
     for (let i = 0; i < 44; i++) await s.advance(250);
   });
+  // ...and has gone, two and a half seconds on: he looks at the teacher with nothing under it but the heart
+  expect(await hooks(page, (s) => s.loop('tripleTMusic'))).toBe(null);
   await expect(page.locator('#stage')).not.toHaveClass(/blackout/);
   // then his eyes run down, and there is nothing to see: footsteps, breathing, silence
   await hooks(page, async (s) => {
