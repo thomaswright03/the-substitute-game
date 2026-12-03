@@ -355,6 +355,17 @@ test('he says his first line out however long the recording of it runs, the hand
     /** @type {number[]} */
     const at = [];
     let quiet = true, hand = 0;
+    // (the visit's clock takes a quarter of a second from a frame and no more: on a machine too
+    // busy to draw four frames a second everything in it takes that much longer, and `slow` is
+    // by how much, in seconds)
+    let slow = 0, last = performance.now(), going = true;
+    const frame = () => {
+      const now = performance.now();
+      slow += Math.max(0, (now - last) / 1000 - 0.25);
+      last = now;
+      if (going) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
     const timer = setInterval(() => {
       const now = performance.now() / 1000;
       const said = s.voice.lines().filter((l) => l.id === 'chief' || l.id === 'moeLester');
@@ -362,7 +373,8 @@ test('he says his first line out however long the recording of it runs, the hand
       if (!hand && s.chief().asker) hand = now;
       if (s.chief().phase === 'out' || s.chief().phase === 'gone') {
         clearInterval(timer);
-        resolve({ at, hand, end: now, said: said.map((l) => ({ id: l.id, text: l.text, source: l.source })), quiet });
+        going = false;
+        resolve({ at, hand, end: now, said: said.map((l) => ({ id: l.id, text: l.text, source: l.source })), quiet, slow });
       } else if (at.length && !s.rules.hushed(s.game)) quiet = false; // (from his first word)
     }, 20);
   }));
@@ -372,19 +384,19 @@ test('he says his first line out however long the recording of it runs, the hand
   // his first line was said to its end before his second began...
   const first = heard.at[1] - heard.at[0];
   expect(first, `line 1 was given ${first.toFixed(2)} s of the ${lengths[0].toFixed(2)} s it runs`).toBeGreaterThan(lengths[0] - 0.2);
-  expect(first).toBeLessThan(lengths[0] + 2.5);
+  expect(first).toBeLessThan(lengths[0] + 2.5 + heard.slow);
   // ...the hand went up about eight seconds after his first word...
   expect(heard.hand - heard.at[0]).toBeGreaterThan(7.5);
-  expect(heard.hand - heard.at[0]).toBeLessThan(10.5);
+  expect(heard.hand - heard.at[0]).toBeLessThan(10.5 + heard.slow);
   // ...and his second line was cut off in the middle (2.9 s in, of the 6.7 s it runs) by his own "what's your question?"
   const second = heard.at[2] - heard.at[1];
   expect(second).toBeGreaterThan(2.7);
-  expect(second).toBeLessThan(lengths[1] - 1);
+  expect(second).toBeLessThan(lengths[1] - 1 + heard.slow);
   // after that nobody talks over anybody: each line of the scene has at least the time it was given
   const given = [2.6, 2.3, 1.8, 5.0, 7.1];
   for (let i = 0; i < given.length; i++) {
     const took = (i + 3 < heard.at.length ? heard.at[i + 3] : heard.end) - heard.at[i + 2];
     expect(took, `“${heard.said[i + 2].text}” was given ${took.toFixed(2)} s`).toBeGreaterThan(given[i] - 0.25);
-    expect(took).toBeLessThan(given[i] + 2.5);
+    expect(took).toBeLessThan(given[i] + 2.5 + heard.slow);
   }
 });
