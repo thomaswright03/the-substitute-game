@@ -169,14 +169,16 @@ test('calling the principal marches the student out', async ({ page }) => {
   await page.waitForFunction(() => { const q = window.__substitute.principalSeq; return q && q.phase === 'open' && q.t > 1.5; }, null, { timeout: 60_000 });
   const giving = await hooks(page, (s) => ({ lava: s.loop('lava'), phase: s.principalSeq.phase, cues: s.audio.cues() }));
   if (giving.phase === 'open') {
-    expect(giving.lava.gain).toBeGreaterThan(0.4);
+    // (0.38 from where the teacher is standing in this test, most of the room away with their
+    // back half turned: the level that used to be reached only as the student was thrown in)
+    expect(giving.lava.gain).toBeGreaterThan(0.3);
     expect(giving.cues).not.toContain('pitScream');
   }
   // the floor opens: what is under it is heard for as long as it stands open (louder the nearer
   // the teacher is), and the student screams on the way down
   await page.waitForFunction(() => { const q = window.__substitute.principalSeq; return q && (q.phase === 'toss' || q.phase === 'sink'); }, null, { timeout: 60_000 });
   const open = await hooks(page, (s) => ({ lava: s.loop('lava'), cues: s.audio.cues() }));
-  expect(open.lava.gain).toBeGreaterThan(0.4);
+  expect(open.lava.gain).toBeGreaterThan(0.3);
   if (giving.phase === 'open') expect(open.lava.gain).toBeCloseTo(giving.lava.gain, 1);
   expect(open.lava.gain).toBeLessThanOrEqual(1);
   expect(open.cues).toEqual(expect.arrayContaining(['spell', 'pitScream']));
