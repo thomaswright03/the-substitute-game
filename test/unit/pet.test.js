@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../../src/rules.js';
-import { TEACHER, biteLoudness, nearestPrey, newChase, petRadius, petReach, petSpeed, rockBack, stepChase } from '../../src/pet.js';
+import { TEACHER, biteLevel, nearestPrey, newChase, petRadius, petReach, petSpeed, rockBack, stepChase } from '../../src/pet.js';
 import { isDashing, keepApart, onTheirFeet, resetRoam, stepRoam, takenAway } from '../../src/roam.js';
 import { PET_TANK, ROOM, TEACHER as TEACHER_WALKS, TUNING } from '../../src/data.js';
 import { newGame, run } from './helpers.js';
@@ -194,35 +194,34 @@ describe('the class pet: eating', () => {
 });
 
 describe('the class pet: how loud its bite is', () => {
-  // every bite there can be in a period, in order: each feed (heard at the size it leaves the pet), each student, and the teacher last
-  const bites = [
-    ...Array.from({ length: FEEDS }, (_, i) => petRadius(i + 1, FEEDS, 0)),
-    ...Array.from({ length: 8 }, (_, i) => petRadius(FEEDS, FEEDS, i + 1)),
-  ].map(biteLoudness);
+  // every bite there can be in a period, in order: each feed, each student, and the teacher last
+  const MEALS = FEEDS + 8 + 1;
+  const bites = Array.from({ length: MEALS }, (_, meals) => biteLevel(meals));
+  const decibels = (/** @type {number} */ a, /** @type {number} */ b) => 20 * Math.log10(a / b);
 
-  test('it goes by its size: nothing for the baby as it is first seen, everything at its largest, and never outside that', () => {
-    assert.equal(biteLoudness(petRadius(0, FEEDS, 0)), 0);
-    assert.equal(biteLoudness(petRadius(FEEDS, FEEDS, 8)), 1);
-    assert.equal(biteLoudness(petRadius(FEEDS, FEEDS, 80)), 1);
-    assert.equal(biteLoudness(0), 0);
-    assert.equal(biteLoudness(5), 1);
+  test('its first meal is heard as a first feed always was: a little over a quarter of the recording', () => {
+    assert.equal(biteLevel(0), 0.283);
+    // (what the old rule, by its size, played a first feed at: a quarter, and three quarters of how far it had grown)
+    assert.ok(Math.abs(biteLevel(0) - (0.25 + (0.75 * 0.035) / 0.8)) < 0.001);
+    assert.equal(biteLevel(-3), biteLevel(0));
   });
 
-  test('every feed and every student is a step louder than the one before', () => {
-    for (let i = 1; i < bites.length; i++) assert.ok(bites[i] > bites[i - 1] + 0.03, `bite ${i + 1}: ${bites[i].toFixed(3)} after ${bites[i - 1].toFixed(3)}`);
-    // (no one step is a jump: the biggest is breaking out of the tank)
-    for (let i = 1; i < bites.length; i++) assert.ok(bites[i] - bites[i - 1] < 0.12);
+  test('everything it has eaten makes the next bite two decibels louder, until it is as loud as it gets', () => {
+    for (let i = 1; i < bites.length; i++) {
+      if (bites[i] < 2.4) assert.ok(Math.abs(decibels(bites[i], bites[i - 1]) - 2) < 1e-9, `meal ${i + 1}`);
+      else assert.ok(bites[i] >= bites[i - 1]);
+    }
+    // (the feeds in the tank; then out of it, and a student at a time)
+    assert.deepEqual(bites.slice(0, 6).map((level) => Math.round(level * 1000) / 1000), [0.283, 0.356, 0.449, 0.565, 0.711, 0.895]);
   });
 
-  test('the first feed is quiet and a full-grown bite is not: well over twice as loud as played', () => {
-    assert.ok(bites[0] < 0.1);
-    assert.equal(bites.at(-1), 1);
-    // (a recording is played at a quarter of its volume for 0, and all of it for 1: audio.js)
-    const played = (loud) => 0.25 + 0.75 * loud;
-    assert.ok(played(bites.at(-1)) / played(bites[0]) > 3);
-    assert.ok(played(bites.at(-1)) <= 1, 'and never louder than it was recorded');
-    // out of the tank it is already plainly louder than it ever was in it
-    assert.ok(played(bites[FEEDS]) / played(bites[0]) > 1.6);
+  test('it stops at 2.4 times the recording, at its eleventh meal, and is never louder than that', () => {
+    assert.ok(bites[9] < 2.4);
+    assert.equal(bites[10], 2.4);
+    assert.equal(bites.at(-1), 2.4);
+    assert.equal(biteLevel(500), 2.4);
+    // (in all: eighteen and a half decibels between the first bite and the last)
+    assert.ok(Math.abs(decibels(2.4, biteLevel(0)) - 18.57) < 0.01);
   });
 });
 

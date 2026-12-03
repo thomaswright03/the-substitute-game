@@ -109,8 +109,9 @@ test('the class pet is in its tank; fed by hand or by a throw it grows, the glas
   // its bite, from where it is: and a small one, for a small thing
   expect(await cues(page)).toContain('petBite');
   expect(once.bites).toBe(1);
-  expect(once.biteLoudness).toBeGreaterThan(0);
-  expect(once.biteLoudness).toBeLessThan(0.1);
+  // (and the sound is played at that level: a little over a quarter of its recording)
+  expect(once.biteLevel).toBeCloseTo(0.283, 5);
+  expect(await hooks(page, (s) => s.audio.level('petBite'))).toBeCloseTo(0.283, 5);
 
   // a round from the pistol makes it flinch, and that is all
   await hooks(page, (s) => { s.rules.takeGun(s.game); });
@@ -146,9 +147,10 @@ test('the class pet is in its tank; fed by hand or by a throw it grows, the glas
   const full = await pet(page);
   expect(full).toMatchObject({ stage: 'cracked', state: 'cracked', fed: 4, glass: 'cracked' });
   expect(full.radius).toBeGreaterThan(0.22);
-  // (four bites so far, and the last of them louder than the first: it is bigger)
+  // (four bites so far, each two decibels louder than the one before: the fourth is twice the first)
   expect(full.bites).toBe(4);
-  expect(full.biteLoudness).toBeGreaterThan(once.biteLoudness + 0.1);
+  expect(full.biteLevel).toBeCloseTo(0.283 * 10 ** (6 / 20), 5);
+  expect(full.biteLevel).toBeGreaterThan(once.biteLevel * 1.99);
   await expect(page.locator('#log')).toContainText('The class pet swallows a ruler. It fills its tank now, and the glass has cracked.');
   expect(await cues(page)).toContain('glassCrack');
   await expect(page.locator('#stage')).not.toHaveClass(/cutscene/);
@@ -165,7 +167,8 @@ test('the class pet is in its tank; fed by hand or by a throw it grows, the glas
   expect(out.at.z).toBeGreaterThan(out.tank.z + out.tank.halfDepth);
   expect(out.radius).toBeGreaterThan(0.27);
   expect(out.bites).toBe(5);
-  expect(out.biteLoudness).toBeGreaterThan(full.biteLoudness + 0.05);
+  expect(out.biteLevel).toBeCloseTo(0.283 * 10 ** (8 / 20), 5);
+  expect(await hooks(page, (s) => s.audio.level('petBite'))).toBeCloseTo(out.biteLevel, 5);
   await expect(page.locator('#log')).toContainText('One feed too many: a pencil. The tank bursts. The class pet is loose, and it is still hungry.');
   expect(await cues(page)).toEqual(expect.arrayContaining(['glass', 'petRoar']));
   // there is no feeding it now
@@ -249,7 +252,8 @@ test('loose, the class runs from it and it eats whoever it gets to: each one mak
   expect(fed.pet.radius).toBeGreaterThan(0.33);
   // (and its bite is louder for every one it has had: louder than the last feed in the tank was)
   expect(fed.pet.bites).toBe(5 + fed.eaten);
-  expect(fed.pet.biteLoudness).toBeGreaterThan(0.3);
+  expect(fed.pet.biteLevel).toBeCloseTo(Math.min(2.4, 0.283 * 10 ** ((2 * (5 + fed.eaten - 1)) / 20)), 5);
+  expect(fed.pet.biteLevel).toBeGreaterThan(0.89);
   // crossed off the attendance sheet, with what became of them beside the name
   expect(fed.row).toMatchObject({ label: 'eaten', ticked: false });
   expect(fed.row.struck).toBeGreaterThan(0);
@@ -284,7 +288,8 @@ test('loose, the class runs from it and it eats whoever it gets to: each one mak
   // (the last bite is the teacher: as loud as it has got)
   const last = await pet(page);
   expect(last.bites).toBe(5 + last.eaten + 1);
-  expect(last.biteLoudness).toBeGreaterThanOrEqual(fed.pet.biteLoudness);
+  expect(last.biteLevel).toBeCloseTo(Math.min(2.4, 0.283 * 10 ** ((2 * (5 + last.eaten)) / 20)), 5);
+  expect(last.biteLevel).toBeGreaterThanOrEqual(fed.pet.biteLevel);
   expect((await cues(page)).filter((cue) => cue === 'petBite').length).toBeGreaterThan(0);
   const count = await hooks(page, (s) => s.game.tally.eaten);
   await expect(page.locator('#breakdownList [data-stat="eaten"] span')).toHaveText('Students eaten');

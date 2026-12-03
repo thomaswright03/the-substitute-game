@@ -181,6 +181,9 @@ test('calling the principal marches the student out', async ({ page }) => {
   expect(heard.filter((cue) => cue === 'spell')).toHaveLength(2);
   expect(heard.filter((cue) => cue === 'pitScream')).toHaveLength(1);
   expect(heard.filter((cue) => cue === 'rumble' || cue === 'sizzle')).toEqual([]);
+  // ...and no made-up yelp as he picks the student up: nothing is played for the grab or the carry
+  expect(heard.filter((cue) => ['yelp', 'grunt', 'sigh', 'gasp', 'groan'].includes(cue))).toEqual([]);
+  expect(heard.indexOf('knock')).toBeLessThan(heard.indexOf('spell'));
   await expect(lastLog(page)).toContainText('The floor closes over');
   expect(await hooks(page, (s) => ({ removed: s.game.students.hughJass.removed, visible: s.world.students.hughJass.visible })))
     .toEqual({ removed: true, visible: false });

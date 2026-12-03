@@ -32,7 +32,7 @@ import { keyLabel } from './keys.js';
 import { flashPose, scene, world } from './world.js';
 import { partsOf } from './characters.js';
 import { camForward, player } from './player.js';
-import { TEACHER, biteLoudness, newChase, petRadius, petReach, rockBack, stepChase } from './pet.js';
+import { TEACHER, biteLevel, newChase, petRadius, petReach, rockBack, stepChase } from './pet.js';
 import { reachedPet, takenAway } from './roam.js';
 import { burstGlass } from './getaway.js';
 import { buildItem } from './items.js';
@@ -232,7 +232,7 @@ const state = {
   swallow: -1, // seconds into swallowing the teacher (-1: it has not got them)
   dark: false, // the lights are out, and it was this that put them out
   bites: 0, // how many times it has bitten this period
-  loud: 0, // ...and how loud the last of them was, 0 to 1
+  loud: 0, // ...and how loud the last of them was, as a share of the recording
   /** @type {Morsel[]} */
   morsels: [],
   /** @type {{who: string, act: 'comes' | 'pets' | 'eats' | 'grows', t: number, bites: number, canSkip: boolean} | null} the scene of it getting out, while that plays */
@@ -325,13 +325,19 @@ function size() {
 }
 
 /**
- * Its bite: heard from where it is, and the bigger it has got the louder.
+ * Its bite: heard from where it is, and louder for everything it has eaten before (pet.js).
  * @param {{x: number, z: number}} from
+ * @param {number} meals how many things it had eaten before the one this bite is for
  */
-function bite(from) {
+function bite(from, meals) {
   state.bites++;
-  state.loud = biteLoudness(size());
-  play('petBite', { from, loud: state.loud });
+  state.loud = biteLevel(meals);
+  play('petBite', { from, level: state.loud });
+}
+
+/** How many things it has eaten so far: its feeds, and whoever it has had since. */
+function meals() {
+  return state.fed + S.game.tally.eaten;
 }
 
 /** Where its mouth is. @param {THREE.Vector3} into */
@@ -384,7 +390,8 @@ function swallowed(fed) {
   state.fed = fed.fed;
   state.gulp = GULPS;
   state.hop = HOPS;
-  bite(T);
+  // (this feed is counted already: the ones before it are what make it louder)
+  bite(T, meals() - 1);
   if (fed.state === 'tank') pushLog(t('log.petFed', { item }));
   else if (fed.state === 'cracked') {
     b.crack.visible = true;
@@ -563,7 +570,8 @@ function playScene(dt) {
       const bitten = sc.bites++;
       state.gulp = GULPS;
       state.hop = HOPS;
-      bite(c);
+      // (one student, however many bites they take: every one of them as loud as the first)
+      bite(c, meals());
       if (bitten < LIMBS.length) J[LIMBS[bitten]].scale.setScalar(0.0001);
       else {
         // ...and the rest of them, in one
@@ -618,14 +626,14 @@ function roam(dt) {
   }
   if (got === TEACHER) {
     state.swallow = 0;
-    bite(c);
+    bite(c, meals());
     restartAnimation(el.hitVignette, 'show');
     pushLog(t('log.petAteYou'));
   } else if (got && R.eatStudent(S.game, got)) {
     // gone, in one: nobody is left standing there to be walked into
     takenAway(got);
     state.gulp = GULPS;
-    bite(c);
+    bite(c, meals() - 1);
     restartAnimation(el.stage, 'hit');
     pushLog(t('log.petAte', { name: name(got) }));
     emit('rulesChanged');
@@ -862,7 +870,7 @@ export function petNow() {
     flinching: state.flinch > 0,
     swallowing: state.swallow >= 0,
     bites: state.bites,
-    biteLoudness: state.loud,
+    biteLevel: state.loud,
     tank: { ...T },
   };
 }
