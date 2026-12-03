@@ -267,7 +267,8 @@ test('with no solo to wait for, the plan asks for a word; the teacher draws it u
   expect(lost.groans).toBe(6);
   expect((await heard(page)).slice(-2)).toEqual(['chalk', 'aww']);
   await expect(pill).toHaveText('The man is hanged. It was FUZZ.');
-  await expect(lastLog(page)).toHaveText('The man is hanged. The word was FUZZ.');
+  // (the checklist ticks hangman off in the same moment, on the line after it)
+  await expect(page.locator('#log')).toContainText('The man is hanged. The word was FUZZ.');
   // ...but they take it harder than a wrong letter: heads go down onto desks and into hands,
   // and somebody throws their pencil down
   expect(lost.reactions).toEqual({ hit: 0, won: 0, miss: 5, lost: 1 });
