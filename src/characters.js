@@ -109,7 +109,7 @@ const LOOKS = {
   steve: { skin: 0xc68b5c, hair: 0x3a2a1a, style: 'short', extra: 'hardhat', shirt: 0x8be28f, pants: 0x6b5a45, shoes: 0x5a3d22 },
   hughJass: { skin: 0xf0c6a0, hair: 0xc4338a, style: 'mohawk', shirt: 0xc79bff, pants: 0x25262b, shoes: 0x1d1f22 },
   mikeHunt: { skin: 0x8a5a3c, hair: 0x1b1b1b, style: 'afro', shirt: 0xff7fb0, sleeves: true, pants: 0x4b5a8a, shoes: 0xf2f2f2 },
-  gabeIches: { skin: 0xf3d2b0, hair: 0x26a69a, style: 'spiky', shirt: 0x5fe0d0, pants: 0x25262b, shorts: true, shoes: 0x7a4fa3 },
+  gabeIches: { skin: 0x6b4530, hair: 0x1a1614, style: 'short', shirt: 0x5fe0d0, pants: 0x25262b, shorts: true, shoes: 0x7a4fa3 },
   mikeOxlong: { skin: 0xe0b48a, hair: 0xe8a33d, style: 'pony', shirt: 0xffb55e, pants: 0x3f8f44, shoes: 0xf2b93b },
   principal: { skin: 0xe0b08a, hair: 0x9a9da3, style: 'balding', extra: 'glasses', shirt: 0x2f3b52, sleeves: true, tie: 0xc8341f, pants: 0x262d3d, shoes: 0x15161a, headScale: 0.84 },
 };
