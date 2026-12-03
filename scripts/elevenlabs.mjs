@@ -359,7 +359,7 @@ const key = apiKey();
 const voices = await listVoices(key);
 if (opts.listVoices) {
   for (const v of voices.sort((a, b) => a.name.localeCompare(b.name))) {
-    console.log(`  ${v.name.padEnd(28)} ${String(v.labels.gender || '').padEnd(8)} ${String(v.labels.age || '').padEnd(12)} ${String(v.labels.accent || '').padEnd(14)} ${v.category}`);
+    console.log(`  ${v.name.padEnd(28)} ${String(v.labels.gender || '').padEnd(8)} ${String(v.labels.age || '').padEnd(12)} ${String(v.labels.accent || '').padEnd(14)} ${String(v.category).padEnd(14)} ${v.id}`);
   }
   console.log(`${voices.length} voices. Put a name in assets/voices/cast.json to give it to a student.`);
   process.exit(0);

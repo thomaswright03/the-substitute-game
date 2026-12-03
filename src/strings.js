@@ -1122,7 +1122,7 @@ const EN = {
     },
     gabeIches: {
       active: 'Gabe Iches unwraps something suspiciously crinkly.',
-      calm: 'Gabe Iches’s wrapper disappears into her desk.',
+      calm: 'Gabe Iches’s wrapper disappears into his desk.',
     },
     mikeOxlong: {
       active: 'Mike Oxlong gives her chair a slow, testing spin.',

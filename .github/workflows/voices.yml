@@ -27,6 +27,10 @@ on:
         description: Act each line (a direction in square brackets goes in front of it; needs a model that performs them)
         type: boolean
         default: false
+      list_voices:
+        description: Only list the voices the account has (name, kind and id); record nothing
+        type: boolean
+        default: false
       model:
         description: The ElevenLabs model (blank for the one in assets/voices/cast.json; eleven_v3 or eleven_v4 for directed lines)
         default: ''
@@ -57,6 +61,7 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
           DIRECTED: ${{ inputs.directed }}
           MODEL: ${{ inputs.model }}
+          LIST_VOICES: ${{ inputs.list_voices }}
         run: |
           args=(--lang "$LANGUAGES")
           if [ -n "$WHO" ]; then args+=(--who "$WHO"); fi
@@ -64,9 +69,10 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           if [ "$DIRECTED" = "true" ]; then args+=(--directed); fi
           if [ -n "$MODEL" ]; then args+=(--model "$MODEL"); fi
+          if [ "$LIST_VOICES" = "true" ]; then args+=(--list-voices); fi
           node scripts/elevenlabs.mjs "${args[@]}"
       - name: Put the recordings on a branch
-        if: ${{ !inputs.dry_run }}
+        if: ${{ !inputs.dry_run && !inputs.list_voices }}
         env:
           LANGUAGES: ${{ inputs.languages }}
         run: |

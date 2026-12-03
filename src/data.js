@@ -55,11 +55,11 @@ export const STUDENTS = [
     type: 'argue', rate: 4.6, fail: 'LEAVE', row: 1, col: 0, friend: null, loud: true,
   },
   {
-    id: 'mikeHunt', name: 'Mike Hunt', pronoun: 'she',
+    id: 'mikeHunt', name: 'Mike Hunt', pronoun: 'he',
     type: 'sleep', rate: 2.6, fail: 'LEAVE', row: 1, col: 1, friend: null,
   },
   {
-    id: 'gabeIches', name: 'Gabe Iches', pronoun: 'she',
+    id: 'gabeIches', name: 'Gabe Iches', pronoun: 'he',
     type: 'snack', rate: 3.8, fail: 'LEAVE', row: 1, col: 2, friend: 'mikeOxlong',
   },
   {
