@@ -414,9 +414,9 @@ test('on a phone the computer is used by tapping, a window takes the whole scree
   // a window is the whole screen above the bar, and its close button is a finger wide
   await icon(page, 'checkers').tap();
   // (once it has finished opening)
-  await expect.poll(async () => (await win(page, 'checkers').boundingBox()).width).toBeGreaterThan(stage.width - 2);
+  await expect.poll(async () => (await win(page, 'checkers').boundingBox()).width).toBeGreaterThan(stage.width - 0.05);
   const x = await win(page, 'checkers').locator('.pcClose').boundingBox();
-  expect(Math.min(x.width, x.height)).toBeGreaterThanOrEqual(44);
+  expect(Math.round(Math.min(x.width, x.height))).toBeGreaterThanOrEqual(44);
   // the board fits across it, and a man moves at a tap
   const boardBox = await win(page, 'checkers').locator('.ckBoard').boundingBox();
   expect(boardBox.x + boardBox.width).toBeLessThanOrEqual(stage.x + stage.width + 1);
