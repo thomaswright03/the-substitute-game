@@ -82,6 +82,10 @@ const STEAM_APP_ID = steamAppId();
 let steam = null;
 const steamRestarting = STEAM_APP_ID !== null && prepareSteam(STEAM_APP_ID, PACKAGED);
 
+// Sound from the moment the window opens: the menu's music does not wait for a first click here,
+// as it has to in a browser. (Before the app is ready, like every switch.)
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
 // A recording for a microphone (for trying the listening without anybody speaking): Chromium's
 // fake capture device, which can only read the file with the audio service out of its sandbox.
 const fakeMicrophone = PACKAGED ? null : flag('--fake-microphone');

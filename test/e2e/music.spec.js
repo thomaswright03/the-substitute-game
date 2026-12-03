@@ -6,18 +6,68 @@ import { closeSheet, freezeRandomness, hooks, openGame, openSettings, startRound
 const music = (page) => hooks(page, (s) => s.music());
 const playing = (page) => expect.poll(async () => (await music(page)).playing);
 
-test('the menu has music from the first click, and it stops dead when class starts', async ({ page }) => {
+// A browser that allows no sound until the player has done something on the page (as the ones
+// people use do): asked to play before that, it refuses, as they refuse.
+const strictBrowser = (page) => page.addInitScript(() => {
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (!navigator.userActivation.hasBeenActive) return Promise.reject(new DOMException('play() failed because the user didn\'t interact with the document first.', 'NotAllowedError'));
+    return play.call(this);
+  };
+});
+
+test('where the browser allows it, the menu’s music is playing the moment the page is up, with nothing clicked or pressed', async ({ page }) => {
+  await openGame(page);
+  // (the browser the tests run in allows sound without a gesture, as the desktop application is told to)
+  await playing(page).toBe(true);
+  await expect.poll(async () => (await music(page)).time, { timeout: 60_000 }).toBeGreaterThan(0.2);
+  expect(await page.evaluate(() => navigator.userActivation.hasBeenActive)).toBe(false);
+  expect(await music(page)).toMatchObject({ muted: false, loop: true });
+});
+
+test('in a browser that wants a gesture first, a key starts it; and a press on a button waits for the click', async ({ page }) => {
+  await strictBrowser(page);
+  await openGame(page);
+  await page.waitForTimeout(500);
+  expect((await music(page)).playing).toBe(false);
+  // pressing down on the button that starts class does not let half a note out before the click
+  const box = await page.locator('#helpBtn').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(200);
+  expect((await music(page)).playing).toBe(false);
+  // (...the click that follows is what counts)
+  await page.mouse.up();
+  await playing(page).toBe(true);
+  await closeSheet(page);
+  await page.reload();
+  await page.waitForFunction(() => window.__substitute && window.__substitute.music());
+  await page.waitForTimeout(300);
+  expect((await music(page)).playing).toBe(false);
+  // any key at all
+  await page.keyboard.press('Shift');
+  await playing(page).toBe(true);
+});
+
+test('the menu has music from the first thing the player does, anywhere on the page, and it stops dead when class starts', async ({ page }) => {
   test.slow();
+  await strictBrowser(page);
   const asked = [];
   page.on('request', (r) => { if (r.url().includes('/assets/music/')) asked.push(r.url()); });
   await openGame(page);
-  // before any click or key the browser allows no sound, and the file has not even been asked for
+  // it was asked to play as the page came up, and this browser said no: nothing is playing, and
+  // the file has not even been asked for
+  await page.waitForTimeout(500);
   expect(await music(page)).toMatchObject({ playing: false, loaded: false, loop: true, time: 0, file: 'assets/music/bossa-antigua.mp3' });
   expect(asked).toEqual([]);
 
-  // the first click on the menu starts it: streamed, quiet, and really playing
-  await page.locator('#startTitle').click();
+  // the first press anywhere starts it, before the button is even let go (on the title, which
+  // is nothing that can be clicked): streamed, quiet, and really playing
+  const title = await page.locator('#startTitle').boundingBox();
+  await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2);
+  await page.mouse.down();
   await playing(page).toBe(true);
+  await page.mouse.up();
   await expect.poll(async () => (await music(page)).time, { timeout: 60_000 }).toBeGreaterThan(0.2);
   expect(asked.length).toBeGreaterThan(0);
   const quiet = await music(page);
@@ -113,7 +163,8 @@ test('the menu has music from the first click, and it stops dead when class star
   await expect(page.locator('#settingsOverlay [data-music]')).toHaveValue('80');
 });
 
-test('when the first click of the visit is the one that starts class, none of the music is heard', async ({ page }) => {
+test('in a browser that wants a gesture first, when the first click of the visit is the one that starts class, none of the music is heard', async ({ page }) => {
+  await strictBrowser(page);
   await openGame(page);
   await startRound(page);
   expect(await music(page)).toMatchObject({ playing: false, time: 0 });
@@ -122,6 +173,7 @@ test('when the first click of the visit is the one that starts class, none of th
 });
 
 test('a key press on the menu starts it too, and a tab put in the background goes quiet', async ({ page }) => {
+  await strictBrowser(page);
   await openGame(page);
   await page.keyboard.press('Tab');
   await playing(page).toBe(true);

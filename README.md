@@ -763,8 +763,11 @@ and pause screens' Settings sheet, with the HUD speaker button or with M, and "S
 turns off just the speaking; the choices are kept in the browser's local storage.
 
 The start menu has music ("Bossa Antigua" by Kevin MacLeod, credited in `THIRD_PARTY_NOTICES.md`
-and at the foot of the How to play sheet). `src/music.js` streams it with an audio element
-that asks for nothing until it is first played, so it adds nothing to the load. It loops on
+and at the foot of the How to play sheet). `src/music.js` streams it with an audio element,
+and asks it to play as soon as the page is up. A browser plays nothing until the player has
+done something on the page, so on the website it starts at the first press, tap, click or key
+anywhere on it; the desktop application is started with Chromium's autoplay switch
+(`desktop/main.mjs`) and plays it as the window opens. It loops on
 the menu (with Settings or How to play open over it too), waits while the Voice studio is open,
 stops dead when class starts, and starts from the top when the player comes back to the menu.
 "Menu music" in Settings is its own level, a share of the main volume; the mute switch
