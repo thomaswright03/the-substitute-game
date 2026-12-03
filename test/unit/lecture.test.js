@@ -96,14 +96,14 @@ describe('the boy with a question for Chief Sunfire', () => {
   const all = STUDENTS.map((s) => s.id);
 
   test('it is one boy’s scene, and the other boys of the class stand in for him in a fixed order, Steve last of them', () => {
-    assert.deepEqual(SONS, ['moeLester', 'hughJass', 'benDover', 'mikeHunt', 'gabeIches', 'steve']);
+    assert.deepEqual(SONS, ['moeLester', 'hughJass', 'benDover', 'gabeIches', 'steve']);
     // (every one of them is a boy of this class, and every boy of it is one of them)
     assert.deepEqual([...SONS].sort(), STUDENTS.filter((s) => s.pronoun === 'he').map((s) => s.id).sort());
     assert.equal(sonOf(all), 'moeLester');
     assert.equal(sonOf(all.filter((id) => id !== 'moeLester')), 'hughJass');
     assert.equal(sonOf(all.filter((id) => !['moeLester', 'hughJass'].includes(id))), 'benDover');
-    assert.equal(sonOf(all.filter((id) => !['moeLester', 'hughJass', 'benDover'].includes(id))), 'mikeHunt');
-    assert.equal(sonOf(all.filter((id) => !['moeLester', 'hughJass', 'benDover', 'mikeHunt', 'gabeIches'].includes(id))), 'steve');
+    assert.equal(sonOf(all.filter((id) => !['moeLester', 'hughJass', 'benDover'].includes(id))), 'gabeIches');
+    assert.equal(sonOf(all.filter((id) => !['moeLester', 'hughJass', 'benDover', 'gabeIches'].includes(id))), 'steve');
     assert.equal(sonOf(['steve', 'benDover']), 'benDover');
   });
 

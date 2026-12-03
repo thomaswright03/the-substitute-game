@@ -289,7 +289,8 @@ test('with the pistol in hand, a student can be shot during his visit, and a rou
   await expect(page.locator('#log')).toContainText('BANG. Triple T rocks back on his heels. Now it is you he wants.');
   await expect(page.locator('#log')).not.toContainText('Triple T flattens');
 
-  // the class is left standing, and keeps well away from him; he is upright again, and only looks
+  // the class is left standing, and keeps well away from him; he is over the blow, and only looks
+  // (the lean that is left is his looking the teacher in the eye, and no more than that)
   await frames(250, 12);
   const after = await hooks(page, (s) => {
     const him = s.tripleT().at;
@@ -300,7 +301,9 @@ test('with the pistol in hand, a student can be shot during his visit, and a rou
     };
   });
   expect(after.now).toMatchObject({ act: 'teacher', floored: [] });
-  expect(after.lean).toBeCloseTo(upright, 5);
+  expect(after.lean).toBeCloseTo(after.now.tilt, 5);
+  expect(after.now.tilt).toBeGreaterThanOrEqual(upright - 0.42 - 1e-6);
+  expect(after.now.tilt).toBeLessThanOrEqual(upright + 0.42 + 1e-6);
   expect(after.apart).toHaveLength(7);
   expect(Math.min(...after.apart)).toBeGreaterThan(3);
 
@@ -592,4 +595,100 @@ test('once his name is said there is no pausing it and no starting again, the pe
   await expect(page.locator('#endOverlay')).toBeVisible();
   expect(await hooks(page, (s) => s.game.outcome)).toEqual({ won: true, reason: 'bell' });
   await expect(page.locator('#endTitle')).not.toHaveText('Triple T Was in the House');
+});
+
+// When he turns on the teacher he does not take his eyes off them (src/triplet.js: stare): he
+// turns to face wherever they go and leans to look them in the eye, smoothly, from the moment he
+// turns to them until the last of the light has gone out of his own eyes.
+test('Triple T keeps his eyes on the teacher from the moment he turns to them until his eyes have gone out: he follows them round the room, and never at a snap', async ({ page }) => {
+  test.slow();
+  await fakeMicrophone(page);
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await hooks(page, (s) => s.holdTime());
+  await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  await hooks(page, (s) => { s.game.tuning.period = 1e6; });
+  await page.evaluate(() => window.__mic.say('triple tea is in the house'));
+  await hooks(page, async (s) => { for (let i = 0; i < 120 && s.tripleT().act === 'knock'; i++) await s.advance(250); });
+  expect(await hooks(page, (s) => s.tripleT().act)).toBe('hunting');
+  // (nobody for him to go round: he turns to the teacher at once)
+  await hooks(page, async (s) => {
+    for (const r of s.game.roster) s.game.students[r.id].removed = true;
+    for (let i = 0; i < 8 && s.tripleT().act !== 'teacher'; i++) await s.advance(250);
+  });
+  expect(await hooks(page, (s) => s.tripleT().act)).toBe('teacher');
+
+  // How far off the teacher he is facing (radians, the short way round), and the rest of how he stands.
+  const look = () => hooks(page, (s) => {
+    const him = s.tripleT();
+    const want = Math.atan2(s.player.x - him.at.x, s.player.z - him.at.z);
+    const off = Math.atan2(Math.sin(want - him.facing), Math.cos(want - him.facing));
+    return { off: Math.abs(off), facing: him.facing, tilt: him.tilt, eyes: him.eyes, seen: him.seen, far: Math.hypot(s.player.x - him.at.x, s.player.z - him.at.z), eye: s.player.eye };
+  });
+  const frames = (n, ms = 250) => hooks(page, async (s, a) => { for (let i = 0; i < a.n; i++) await s.advance(a.ms); }, { n, ms });
+  const stand = (x, z) => hooks(page, (s, at) => { s.player.x = at.x; s.player.z = at.z; }, { x, z });
+
+  // the teacher at the front of the room: he comes round to face them, and leans back to look up at them
+  await stand(-2.5, -4);
+  await frames(8);
+  let now = await look();
+  expect(now.off).toBeLessThan(0.02);
+  expect(now.eyes).toBe(1);
+  expect(now.tilt).toBeCloseTo(-Math.atan2(now.eye - 1.27, now.far), 2);
+  expect(now.tilt).toBeLessThan(0);
+
+  // the teacher crosses the room: he follows, turning to them over several frames and not in one
+  await stand(3.5, -1);
+  const jump = (await look()).off;
+  expect(jump).toBeGreaterThan(0.5);
+  await frames(1, 50);
+  const first = (await look()).off;
+  expect(first, 'not a snap: most of the turn is still to come after a twentieth of a second').toBeGreaterThan(jump * 0.5);
+  expect(first).toBeLessThan(jump);
+  await frames(1, 100);
+  const second = (await look()).off;
+  expect(second).toBeLessThan(first);
+  expect(second).toBeGreaterThan(0.02);
+  await frames(6);
+  expect((await look()).off).toBeLessThan(0.02);
+  // ...and walked right up to, he leans further back, though only so far
+  const him = await hooks(page, (s) => s.tripleT().at);
+  await stand(him.x + 0.5, him.z - 0.4);
+  await frames(6);
+  now = await look();
+  expect(now.off).toBeLessThan(0.03);
+  expect(now.tilt).toBeLessThan(-0.3);
+  expect(now.tilt).toBeGreaterThanOrEqual(-0.42 - 1e-6);
+
+  // his eyes begin to fail (the room goes with them): they are on the teacher still, wherever the teacher goes
+  await stand(-2.5, -4);
+  await hooks(page, async (s) => { for (let i = 0; i < 200 && !document.getElementById('stage').classList.contains('blackout'); i++) await s.advance(250); });
+  await expect(page.locator('#stage')).toHaveClass(/blackout/);
+  now = await look();
+  expect(now.seen).toBe(true);
+  expect(now.off).toBeLessThan(0.02);
+  await stand(3.5, 2);
+  await frames(5);
+  now = await look();
+  expect(now.seen, 'the light has not all gone yet').toBe(true);
+  expect(now.eyes).toBeLessThan(1);
+  expect(now.eyes).toBeGreaterThan(0);
+  expect(now.off, 'failing, and still following').toBeLessThan(0.05);
+
+  // ...until the last of the light has gone out of them. Then there is nothing to see, and nothing follows
+  await hooks(page, async (s) => { for (let i = 0; i < 40 && s.tripleT().seen; i++) await s.advance(250); });
+  now = await look();
+  expect(now.seen).toBe(false);
+  expect(now.eyes).toBe(0);
+  const dark = now.facing;
+  await stand(-3, 4);
+  await frames(6);
+  expect((await look()).facing).toBe(dark);
+  // and then the eyes are back, a hand's breadth away, as they always were
+  await hooks(page, async (s) => { for (let i = 0; i < 80 && !s.tripleT().seen; i++) await s.advance(250); });
+  now = await look();
+  expect(now.seen).toBe(true);
+  expect(now.far).toBeCloseTo(0.85, 1);
+  expect(await hooks(page, (s) => s.scene.getObjectByName('tripleT').rotation.x)).toBe(0);
 });

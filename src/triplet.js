@@ -58,6 +58,9 @@ const SAYS = [1.2, 3.5]; // seconds it takes them to get it out: at the least, a
 const FLINCH = 0.55; // seconds he takes to rock back from something that has hit him, and come upright again
 const GLANCE = 1.1; // seconds he takes to turn and look at whoever threw something at him, and turn back
 const HEART = 1.6; // how loud the heartbeat is played, as a share of its recording (the owner: it wants turning up)
+const TURNS_TO_LOOK = 7; // how briskly he turns to keep his eyes on the teacher (the share of the way he closes each second, compounded): quick, and never a snap
+const TILT_MOST = 0.42; // radians: the most he leans back, or forward, to look the teacher in the eye
+const EYE_LINE = 1.27; // metres: how high his own eyes are
 const HUSH = 4; // ...and after their last word, nothing at all for this long: not even a heartbeat. Then the door goes
 
 /**
@@ -84,6 +87,7 @@ const HUSH = 4; // ...and after their last word, nothing at all for this long: n
  * @property {number} swing seconds left of a swing of the bat
  * @property {number} flinch seconds left of rocking back from a hit
  * @property {number} glance seconds left of turning to look at the teacher, who has thrown something at him
+ * @property {number} tilt how far he is leaning to look the teacher in the eye (radians: back is negative)
  * @property {number} drum seconds until the next "tung tung tung"
  * @property {{v: THREE.Vector3, spin: number} | null} door the door's flight across the room
  */
@@ -182,7 +186,7 @@ export function summonTripleT(uninvited = false) {
   made.body.position.set(ROOM.doorX, 0, ROOM.backZ + 1.2);
   made.body.rotation.y = Math.PI;
   scene.add(made.body);
-  visit = { act: 'knock', named: !uninvited, refused: false, t: 0, was: -1, beat: 0, lit: 0, gasp: 2, pulse: 0, kick: Infinity, hunt: null, ...made, swing: 0, flinch: 0, glance: 0, drum: 0, door: null, hunted: 0, near: {} };
+  visit = { act: 'knock', named: !uninvited, refused: false, t: 0, was: -1, beat: 0, lit: 0, gasp: 2, pulse: 0, kick: Infinity, hunt: null, ...made, swing: 0, tilt: 0, flinch: 0, glance: 0, drum: 0, door: null, hunted: 0, near: {} };
   S.cutscene = 'tripleT';
   R.noteVisitor(S.game, 'tripleT'); // (the breakdown at the end of the period counts him)
   S.dreading = true; // nobody moves
@@ -271,16 +275,33 @@ function omen(v, dt) {
   pushLog(t('log.tripleTEnters'));
 }
 
+// His eyes are on the teacher, and stay on them: he turns to face wherever they are, and leans
+// to look them in the eye (up at one who is standing, level at one sitting down, down at one who
+// has come right up to him). He comes round to it quickly and smoothly, never at a snap, and
+// follows as they walk about.
+/** @param {Visit} v @param {number} dt */
+function stare(v, dt) {
+  const dx = player.x - v.body.position.x, dz = player.z - v.body.position.z;
+  const closes = 1 - Math.exp(-TURNS_TO_LOOK * dt);
+  // (the short way round)
+  const off = Math.atan2(dx, dz) - v.body.rotation.y;
+  v.body.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * closes;
+  const up = Math.atan2(player.eye - EYE_LINE * v.body.scale.y, Math.max(0.3, Math.hypot(dx, dz)));
+  v.tilt += (Math.max(-TILT_MOST, Math.min(TILT_MOST, -up)) - v.tilt) * closes;
+}
+
 // The teacher's turn. He doesn't come for you: he stands where he is and looks at you, for a
 // long time. Then his eyes run down and go out, and the room with them, and there is nothing to
-// see or hear at all. And then the eyes are back, and they are right in front of yours.
-/** @param {Visit} v */
-function lastOne(v) {
+// see or hear at all. And then the eyes are back, and they are right in front of yours. From the
+// moment he turns to the teacher until the last of the light has gone out of his eyes, they do
+// not leave the teacher.
+/** @param {Visit} v @param {number} dt */
+function lastOne(v, dt) {
   /** @param {number} time */
   const reached = (time) => v.was < time && v.t >= time;
   if (v.t < STARES) {
-    // wherever you go, he is facing you
-    v.body.rotation.y = Math.atan2(player.x - v.body.position.x, player.z - v.body.position.z);
+    // wherever you go, he is looking at you
+    stare(v, dt);
     v.eyes.emissiveIntensity = EYES;
     v.glow.intensity = 9;
     darken(0.94);
@@ -299,6 +320,8 @@ function lastOne(v) {
     v.eyes.emissiveIntensity = EYES * left * (left > 0 && Math.sin(v.t * 31) > 0.72 ? 0.25 : 1);
     v.glow.intensity = 9 * left * left;
     darken(left > 0 ? 0.94 + (1 - left) * 0.06 : 1);
+    // (two failing eyes, and still they follow: until there is nothing left in them to see by)
+    if (left > 0) stare(v, dt);
     if (left <= 0) v.body.visible = false;
     // and in the dark: footsteps, about a second apart; then breathing; then nothing at all
     FOOTSTEPS.forEach((at, i) => { if (reached(STARES + at)) play('footstep', { loud: (i + 1) / FOOTSTEPS.length }); });
@@ -371,7 +394,9 @@ export function updateTripleT(dt) {
   el.stage.classList.toggle('fightBack', tripleTAbout() && S.game.gun.held);
   // (hit, he rocks back on his heels and comes upright again)
   v.flinch = Math.max(0, v.flinch - dt);
-  if (v.act !== 'done' && !S.pinned) v.body.rotation.x = -0.5 * Math.sin(Math.PI * Math.sqrt(1 - v.flinch / FLINCH));
+  // (...and, while his eyes are on the teacher, leans to look them in the eye; with his mind on the class he straightens up)
+  if (v.act !== 'teacher') v.tilt += (0 - v.tilt) * (1 - Math.exp(-TURNS_TO_LOOK * dt));
+  if (v.act !== 'done' && !S.pinned) v.body.rotation.x = v.tilt - 0.5 * Math.sin(Math.PI * Math.sqrt(1 - v.flinch / FLINCH));
   // the waddle, the swinging legs, and the bat coming down
   const walking = (!!h && h.rest <= 0) || v.act === 'leaving';
   const pace = h && charging(h) ? 14 : 7;
@@ -471,7 +496,7 @@ export function updateTripleT(dt) {
     return;
   }
   if (v.act === 'teacher') {
-    lastOne(v);
+    lastOne(v, dt);
     return;
   }
   // the floor comes up, and that is the period
@@ -655,5 +680,6 @@ export function tripleTNow() {
   if (!visit) return null;
   const at = visit.body.position, leaf = doorObject();
   const door = visit.door ? 'flying' : leaf && leaf.userData.broken ? 'down' : 'hung';
-  return { act: visit.act, named: visit.named, holds: tripleTHolds(), floored: [...S.floored], at: { x: at.x, z: at.z }, after: visit.hunt ? visit.hunt.target : null, dashing: STUDENTS.filter((s) => isDashing(s.id)).map((s) => s.id), door };
+  // (`facing`: the way he is turned, as a yaw; `tilt`: how far he leans to look up or down; `eyes`: how brightly they burn, 0 to 1; `seen`: he is there to be seen)
+  return { facing: visit.body.rotation.y, tilt: visit.tilt, eyes: visit.eyes.emissiveIntensity / EYES, seen: visit.body.visible, act: visit.act, named: visit.named, holds: tripleTHolds(), floored: [...S.floored], at: { x: at.x, z: at.z }, after: visit.hunt ? visit.hunt.target : null, dashing: STUDENTS.filter((s) => isDashing(s.id)).map((s) => s.id), door };
 }

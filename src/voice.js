@@ -23,7 +23,7 @@ const VOICES = {
   moeLester: { pitch: 0.7, rate: 0.98, hz: 104 },
   steve: { pitch: 1.05, rate: 0.9, hz: 138 },
   hughJass: { pitch: 0.82, rate: 1.18, hz: 116 },
-  mikeHunt: { pitch: 0.78, rate: 0.82, hz: 110 },
+  mikeHunt: { pitch: 1.05, rate: 0.82, hz: 200 },
   gabeIches: { pitch: 1.0, rate: 1.1, hz: 146 },
   mikeOxlong: { pitch: 1.6, rate: 1.2, hz: 262 },
   // (not a student, but he has something to say)
