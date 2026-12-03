@@ -15,6 +15,8 @@ const state = (page) => hooks(page, (s) => ({
   floor: s.game.floor,
   pelts: s.game.counters.pelts,
   upset: s.game.roster.filter((r) => s.game.students[r.id].active).map((r) => r.id),
+  // (what is heard as it lands on a student: the owner's thud, once for each hit, and never the synthesized thunk that used to be)
+  thuds: s.audio.cues().filter((cue) => cue === 'thud').length,
   bonks: s.audio.cues().filter((cue) => cue === 'bonk').length,
 }));
 
@@ -63,7 +65,7 @@ test('thrown at nobody, it flies where the teacher is looking, lies where it lan
   expect(Math.abs(apple.x)).toBeLessThan(0.6);
   expect(apple.z).toBeGreaterThan(-1.7);
   expect(apple.z).toBeLessThan(1);
-  expect(down).toMatchObject({ floor: [{ id: null, item: 'apple' }], pelts: 0, upset: [], bonks: 0 });
+  expect(down).toMatchObject({ floor: [{ id: null, item: 'apple' }], pelts: 0, upset: [], thuds: 0, bonks: 0 });
   await expect(page.locator('#log')).toContainText('You throw an apple. It hits nobody, and lies where it lands.');
   await expect(page.locator('#log')).not.toContainText('You pelt');
 
@@ -75,7 +77,7 @@ test('thrown at nobody, it flies where the teacher is looking, lies where it lan
     }
   }, apple);
   const after = await state(page);
-  expect(after).toMatchObject({ pelts: 0, upset: [], bonks: 0, floor: [{ id: null, item: 'apple' }] });
+  expect(after).toMatchObject({ pelts: 0, upset: [], thuds: 0, bonks: 0, floor: [{ id: null, item: 'apple' }] });
   expect(after.lying).toEqual([apple]);
 
   // the teacher walks over to it, and has it again
@@ -144,7 +146,7 @@ test('a student in its way is hit as before, from any distance, and what hit the
   expect(await state(page)).toMatchObject({ pelts: 0, stash: [] });
   await play(page, 3);
   const hit = await state(page);
-  expect(hit).toMatchObject({ pelts: 1, upset: ['gabeIches'], bonks: 1, flying: [], floor: [{ id: null, item: 'apple' }] });
+  expect(hit).toMatchObject({ pelts: 1, upset: ['gabeIches'], thuds: 1, bonks: 0, flying: [], floor: [{ id: null, item: 'apple' }] });
   expect(hit.lying.length).toBe(1);
   await expect(page.locator('#log')).toContainText('You pelt Gabe Iches with an apple. Bonk!');
   await expect(page.locator('#log')).toContainText('Gabe Iches wasn’t even doing anything and is not happy.');
@@ -164,7 +166,7 @@ test('a student in its way is hit as before, from any distance, and what hit the
   await expect(page.locator('#prompt')).not.toContainText('Throw');
   await page.keyboard.press('t');
   await play(page, 3);
-  expect(await state(page)).toMatchObject({ pelts: 1, upset: [], bonks: 1 });
+  expect(await state(page)).toMatchObject({ pelts: 1, upset: [], thuds: 1, bonks: 0 });
 });
 
 test('the pistol is thrown like anything else: it hits who is in its way, lies where it lands, and comes back with the rounds it had', async ({ page }) => {
@@ -213,7 +215,7 @@ test('the pistol is thrown like anything else: it hits who is in its way, lies w
   await page.keyboard.press('x');
   await play(page, 3);
   const hit = await state(page);
-  expect(hit).toMatchObject({ pelts: 1, upset: ['gabeIches'], bonks: 1, flying: [], floor: [{ id: null, item: 'gun' }] });
+  expect(hit).toMatchObject({ pelts: 1, upset: ['gabeIches'], thuds: 1, bonks: 0, flying: [], floor: [{ id: null, item: 'gun' }] });
   expect(hit.lying.map((l) => l.item)).toEqual(['gun']);
   expect(await hooks(page, (s) => ({ shots: s.audio.cues().filter((cue) => cue === 'gunshot').length, rounds: s.game.gun.rounds, shot: s.game.students.gabeIches.shot, removed: s.game.students.gabeIches.removed })))
     .toEqual({ shots, rounds: 5, shot: false, removed: false });

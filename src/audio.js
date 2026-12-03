@@ -636,10 +636,15 @@ const CUES = {
     tone(a, dest, at, { type: 'triangle', freq: 700, to: 300, dur: 0.12, peak: 0.3 });
     tone(a, dest, at + 0.08, { type: 'sine', freq: 420, to: 260, dur: 0.45, peak: 0.16 });
   },
-  // something bonks a student on the head: a hollow wooden thunk
+  // something thrown bounces off Triple T, or off the class pet: a hollow wooden thunk
   bonk(a, dest, at) {
     tone(a, dest, at, { freq: 330, to: 150, dur: 0.16, peak: 0.55 });
     noise(a, dest, at, { dur: 0.05, peak: 0.3, freq: 900, q: 2 });
+  },
+  // something the teacher threw reaches a student: a recording the owner had made for it
+  // (assets/sfx/thud.mp3), played the moment it lands on them; without it, the thunk
+  thud(a, dest, at) {
+    CUES.bonk(a, dest, at, {});
   },
   // the office intercom: bing, bong, and a crackle of static
   intercom(a, dest, at) {

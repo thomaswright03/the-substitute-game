@@ -170,8 +170,9 @@ function handleEvent(e) {
         slapVisual(e.id);
         studentReacts(e.id, 'slap');
       } else if (e.item) {
-        // (something thrown has reached them: effects.js flew it there)
-        play('bonk');
+        // (something thrown has reached them: effects.js flew it there. The thud is the owner's
+        // recording for exactly this, and nothing synthesized is played with it)
+        play('thud');
         pushLog(t('log.pelt', { name: n, item: t('items.' + e.item) }));
         if (e.angry) pushLog(t('log.peltFumes', { name: n }));
         smacked(e.id);

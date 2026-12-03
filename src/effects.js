@@ -331,7 +331,7 @@ export function updateHandsOn(dt) {
       play('bonk', { from: { x: f.body.x, z: f.body.z } });
       pushLog(t('log.peltTripleT', { item: t('items.' + f.item) }));
     }
-    // a student in its way takes it as they always have (events.js has the bonk and the stars)
+    // a student in its way takes it as they always have (events.js has the thud and the stars)
     else if (hit && R.pelt(S.game, hit, f.item)) f.hit = true;
     // the first thing it lands on or bounces off: a knock
     else if (!before && f.body.bounces) play('footstep', { from: { x: f.body.x, z: f.body.z }, loud: 0.3, rate: 1.7 });

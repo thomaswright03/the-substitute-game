@@ -81,4 +81,18 @@ describe('the sounds of 3 December', () => {
     assert.match(read('src/hypno.js'), /play\('spell'/);
     assert.deepEqual(listed.spell, ['spell.mp3']);
   });
+
+  test('something thrown landing on a student is the owner’s thud, and the synthesized thunk is not played with it', () => {
+    assert.deepEqual(listed.thud, ['thud.mp3']);
+    assert.ok(statSync(new URL('assets/sfx/thud.mp3', root)).size > 3000);
+    assert.ok(notices.includes('`thud.mp3` (something the teacher threw landing on a student): the repository owner\'s own file, `thud_1.wav`'));
+    const events = read('src/events.js');
+    assert.match(events, /play\('thud'\);/);
+    assert.doesNotMatch(events, /play\('bonk'/);
+    // (there is something to fall back on; and off Triple T or the class pet it is still the thunk)
+    assert.match(read('src/audio.js'), /\n {2}thud\(a, dest, at\) \{\n {4}CUES\.bonk\(a, dest, at, \{\}\);/);
+    assert.equal(listed.bonk, undefined);
+    assert.match(read('src/effects.js'), /play\('bonk'/);
+    assert.match(read('src/monster.js'), /play\('bonk'/);
+  });
 });

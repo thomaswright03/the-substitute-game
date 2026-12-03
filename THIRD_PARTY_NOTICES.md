@@ -292,6 +292,10 @@ Sounds of 2026-12-03.
   licence. Cut for the game: of the opening, the five seconds from 0.75 seconds in, with its
   last two seconds faded out; the loop whole; of the closing, its first four seconds. Each
   saved in mono.
+- `thud.mp3` (something the teacher threw landing on a student): the repository owner's own
+  file, `thud_1.wav`, which he had generated for this game with an AI model (in his words,
+  "another opus generated sound"). It is not from a sound library and carries no third party's
+  licence. The whole of it (a third of a second), saved in mono, half a decibel quieter.
 
 ## Removed: expressive face model (`assets/face.glb`) — licence unknown
 

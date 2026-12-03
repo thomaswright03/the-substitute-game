@@ -21,7 +21,7 @@ Names worth replacing first (the Triple T visit): `batDrag` (about two seconds o
 the bat), `footstep` (one step), `breathing` (five
 seconds of it), `generator` (about three seconds of something winding down), `heartbeat` (one
 beat), `tungFar` and `tung` (three drum beats), `crash` (the door), `stinger` (the scare),
-`drone`, `flicker`, `powerDown`. Elsewhere: `bonk`, `hit`, `slap`, `laugh` (one student), `laughClass` (a couple of seconds of the class)
+`drone`, `flicker`, `powerDown`. Elsewhere: `bonk` (something thrown bouncing off Triple T or the class pet; off a student it is `thud`, which is a recording), `hit`, `slap`, `laugh` (one student), `laughClass` (a couple of seconds of the class)
 and `laughBig` (all of them, up to nine seconds), `boo` (a small crowd booing, four seconds or more: it runs under `laughBig` while Steve is laughed at, and until there is a recording of it there is no booing at all), `gasp`, `bell`,
 `alarm`, `rumble`, `ufo`, `beam`, `intercom`, `buzz`, `knock`, `thunder` (the lightning: `THUNDER_CRACK_AT` in `src/lightning.js` says how many seconds into the recording the crack falls), `zapCharge`; `flute` (five seconds of it: the game loops it) and `splat` (Steve's solo), `spell` and `sizzle` (the principal's business in the corner); and for a
 student who loses it and leaves: `glass` (a window breaking), `slam` (a door), `portalOpen` and

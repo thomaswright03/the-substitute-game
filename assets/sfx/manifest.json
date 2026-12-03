@@ -51,6 +51,7 @@
     "pitOpen": ["pitOpen.mp3"],
     "pitHum": ["pitHum.mp3"],
     "pitShut": ["pitShut.mp3"],
-    "tripleTMusic": ["tripleTMusic.mp3"]
+    "tripleTMusic": ["tripleTMusic.mp3"],
+    "thud": ["thud.mp3"]
   }
 }
