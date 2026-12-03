@@ -13,6 +13,8 @@ import { ROOM } from './data.js';
 import { KNOCK, YELL_SECONDS, fallInside, knockedAt } from './knock.js';
 
 const STREAKS = 46;
+const YELL_LEVEL = 1.5; // how loud the yell is played, as a share of its recording
+const YELL_DUCKS = 0.2; // ...and what is left of every other sound while it lasts
 const BLAST = YELL_SECONDS; // the wind blows for as long as the yell lasts
 const DYING = 0.5; // ...and falls away over its last half second
 const PAST = 1.4; // metres past the student it carries on
@@ -68,7 +70,9 @@ export function yellAt(id) {
   const g = world.students[id];
   if (!g || !g.visible) return;
   // the yell, and the wind under it (quieter, and drawn out to last as long)
-  play('yell');
+  // (the loudest thing in the game, and meant to be: played at the top of what the mix allows,
+  // with everything else in the period turned down to a fifth under it for as long as it lasts)
+  play('yell', { level: YELL_LEVEL, duck: YELL_DUCKS });
   play('whoosh', { loud: 0.4, rate: WHOOSH_SECONDS / YELL_SECONDS });
   const from = camera.position.clone();
   from.y -= 0.14;

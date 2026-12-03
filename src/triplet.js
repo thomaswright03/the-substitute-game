@@ -264,8 +264,9 @@ function omen(v, dt) {
     leaf.userData.broken = true;
     v.door = { v: new THREE.Vector3(0.6, 2.2, -5.5), spin: 5 };
   }
+  // (one sound for the door: the explosion. The sting that used to go with it is kept for the
+  // two moments that have nothing else: a round finding him, and his eyes coming back)
   play('doorBlast');
-  play('stinger');
   restartAnimation(el.stage, 'hit');
   pushLog(t('log.tripleTEnters'));
 }
@@ -323,8 +324,8 @@ function lastOne(v) {
   if (v.t < BAT_LANDS) return;
   v.act = 'done';
   v.t = 0;
+  // (the bat, and nothing under it: the recording is the blow)
   play('batHit');
-  play('hit');
   restartAnimation(el.hitVignette, 'show');
   restartAnimation(el.stage, 'hit');
 }

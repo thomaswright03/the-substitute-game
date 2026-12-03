@@ -244,8 +244,9 @@ uploaders are named anyway.
   uploader Apenguin73. Creative Commons 0. Its first 2.4 seconds, the tail faded, 1.5 dB quieter.
 - `yell.mp3` (the teacher yelling at a student): "Kingly Yell - NO reverb.wav"
   (https://freesound.org/s/623449/), uploader WelvynZPorterSamples. Creative Commons 0. The
-  whole yell (3.7 seconds, from 0.3 seconds in), made 12.5 dB louder with its loudest moments
-  held just under full scale.
+  whole yell (3.7 seconds, from 0.3 seconds in), blown out on purpose at the owner's asking: a
+  low shelf of +14 dB at 180 Hz, a copy of it an octave down mixed in under it, the two driven
+  20 dB into a soft clipper, and the result held under full scale by a limiter.
 - `boo.mp3` (the class booing Steve after his solo): "boo 01.wav"
   (https://freesound.org/s/336997/) by tim.kahn. Licensed under Creative Commons: By Attribution
   4.0 License. http://creativecommons.org/licenses/by/4.0/ Changes: the four seconds from 0.3

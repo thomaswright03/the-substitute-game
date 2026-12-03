@@ -17,7 +17,9 @@ const DEFAULT_PREFS = { muted: false, volume: 0.7, voices: true, music: 0.35 };
  * The audio graph, once the first gesture has created it: the context, the master volume every
  * cue goes through, the `bus` the sounds of the period in play are mixed on (it is thrown away
  * with them when the period is: see dropSounds), and a second of white noise the noisy cues filter.
- * @typedef {{ctx: AudioContext, master: GainNode, bus: GainNode, noise: AudioBuffer}} Engine
+ * `front` is a second bus, made the first time it is wanted, for the one sound that is played
+ * over everything else: while it sounds, `bus` is turned down under it (a cue's `duck`).
+ * @typedef {{ctx: AudioContext, master: GainNode, bus: GainNode, noise: AudioBuffer, front?: GainNode | null}} Engine
  */
 /** @type {Engine | null} */
 let engine = null;
@@ -36,6 +38,10 @@ const listeners = [];
 export const playedCues = [];
 /** @type {Map<string, number>} how loud each cue was last asked for (`level`: see CueOptions), for tests */
 export const cueLevels = new Map();
+/** @type {Map<string, number>} ...and how far each was last asked to turn the rest down under it (`duck`) */
+export const cueDucks = new Map();
+const DUCK_DOWN = 0.03; // seconds the rest takes to drop under a sound played over it
+const DUCK_BACK = 0.25; // ...and to come back up after it
 
 /* ---------------- where sounds come from ---------------- */
 
@@ -255,6 +261,13 @@ export function dropSounds() {
   const old = a.bus;
   a.bus = a.ctx.createGain();
   a.bus.connect(a.master);
+  // (what was being played over everything goes with the rest, and nothing is left turned down under it)
+  if (a.front) {
+    const front = a.front;
+    a.front = null;
+    front.gain.setTargetAtTime(0, a.ctx.currentTime, 0.012);
+    setTimeout(() => front.disconnect(), 120);
+  }
   if (a.ctx.state === 'running') {
     // still sounding: a quick fade, not a click
     old.gain.setTargetAtTime(0, a.ctx.currentTime, 0.012);
@@ -371,7 +384,18 @@ function playRecorded(a, name, where, at, opts, cut) {
     gain.gain.setValueAtTime(level, at + length - fade);
     gain.gain.linearRampToValueAtTime(0, at + length);
   }
-  source.connect(gain).connect(cut).connect(output(a, where, at + length));
+  if (opts.duck !== undefined && a === engine) {
+    // over everything else: on a bus of its own, with the rest turned down under it until it is done
+    if (!a.front) {
+      a.front = a.ctx.createGain();
+      a.front.connect(a.master);
+    }
+    source.connect(gain).connect(cut).connect(a.front);
+    const rest = a.bus.gain;
+    rest.cancelScheduledValues(at);
+    rest.setTargetAtTime(Math.max(0, Math.min(1, opts.duck)), at, DUCK_DOWN);
+    rest.setTargetAtTime(1, at + length, DUCK_BACK);
+  } else source.connect(gain).connect(cut).connect(output(a, where, at + length));
   // (`skip`: picked up this far into the recording, when its beginning has been missed)
   source.start(at, Math.min(opts.skip || 0, Math.max(0, buffer.duration - 0.05)));
   if (clipped) source.stop(at + length);
@@ -524,7 +548,9 @@ function voiced(a, dest, at, { pitch, contour, dur, vowel = [640, 1190], peak = 
 /**
  * `ui`: a sound of the interface's own, not of the period in play: it is made even while the game is paused.
  * `level`: how loud this one is played, as a share of the cue's own loudness (1 when not given).
- * @typedef {{long?: boolean, pitch?: number, delay?: number, loud?: number, rate?: number, dur?: number, loop?: boolean, fadeIn?: number, fadeOut?: number, ui?: boolean, skip?: number, level?: number}} CueOptions
+ * `duck`: this one is played over everything else: for as long as it sounds, every other sound of
+ * the period is turned down to this share of itself (0.2: a fifth), and comes back when it ends.
+ * @typedef {{long?: boolean, pitch?: number, delay?: number, loud?: number, rate?: number, dur?: number, loop?: boolean, fadeIn?: number, fadeOut?: number, ui?: boolean, skip?: number, level?: number, duck?: number}} CueOptions
  */
 /** @typedef {(a: Engine, dest: AudioNode, at: number, options: CueOptions) => void} Cue */
 /** @type {Record<string, Cue>} */
@@ -1018,6 +1044,7 @@ export function play(name, { pan = 0, from = null, who = null, ...opts } = {}) {
   playedCues.push(name);
   if (playedCues.length > 50) playedCues.shift();
   cueLevels.set(name, opts.level ?? 1);
+  if (opts.duck !== undefined) cueDucks.set(name, opts.duck);
   // (while the game is paused only the interface makes a sound, and it has a graph of its own)
   const a = held ? (opts.ui ? interfaceEngine() : null) : engine;
   if (held && !opts.ui) refused++;

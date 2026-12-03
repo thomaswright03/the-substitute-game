@@ -7,6 +7,13 @@
 //   whose content changed.
 // - The page itself is fetched from the network first, so a new deploy shows up on the next
 //   visit; it comes from the cache only when the network fails.
+// - A new deploy takes the page over on that same visit. Until this worker is in charge, the
+//   one before it is, and it answers for every file it knows by name from its own cache: the
+//   scripts, the stylesheet, every sound. So the first visit after a deploy was the build
+//   before it, old sounds and all, under a new page. When this worker replaces an older one it
+//   has every open page loaded again, at once, so that what is played is this build: a page
+//   that says it can see to that itself (src/offline.js: it waits for a period in play to end)
+//   is left to, and one that says nothing is simply navigated to where it already is.
 const BUILD = /* BUILD */ { id: 'dev', files: {} } /* /BUILD */;
 const CACHE = 'substitute';
 
@@ -31,12 +38,46 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     const keep = new Set(Object.keys(BUILD.files).map(versionedKey));
+    // (anything in the cache that is not this build's was put there by the build before it)
+    let replaced = false;
     for (const request of await cache.keys()) {
-      if (!keep.has(request.url)) await cache.delete(request);
+      if (keep.has(request.url)) continue;
+      replaced = true;
+      await cache.delete(request);
     }
     await self.clients.claim();
+    if (replaced) await reloadPages();
   })());
 });
+
+const NEW_BUILD = 'substitute-new-build';
+const ANSWER_WITHIN = 500; // ms a page has to say that it will reload itself
+
+/** Asks a page to load this build; resolves to whether it said it would. @param {Client} client */
+function tell(client) {
+  return new Promise((resolve) => {
+    const line = new MessageChannel();
+    /** @param {boolean} answered */
+    const done = (answered) => {
+      clearTimeout(timer);
+      line.port1.close();
+      resolve(answered);
+    };
+    const timer = setTimeout(() => done(false), ANSWER_WITHIN);
+    line.port1.onmessage = () => done(true);
+    client.postMessage({ type: NEW_BUILD, build: BUILD.id }, [line.port2]);
+  });
+}
+
+// Every page that is open was loaded by the build this one replaces: each is loaded again.
+async function reloadPages() {
+  for (const client of await self.clients.matchAll({ type: 'window' })) {
+    try {
+      if (await tell(client)) continue;
+      if (typeof client.navigate === 'function') await client.navigate(client.url);
+    } catch { /* a page that has gone, or will not be moved: it gets this build when it is next opened */ }
+  }
+}
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;

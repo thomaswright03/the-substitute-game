@@ -175,6 +175,12 @@ test('calling the principal marches the student out', async ({ page }) => {
   expect(await hooks(page, (s) => s.runCutscene())).toBe(true);
   // (shut again: no more of it)
   expect(await hooks(page, (s) => s.loop('lava'))).toBe(null);
+  // one sound for each thing: his magic twice (open, and shut), one scream, and none of the
+  // rumble or the hiss that used to go with them
+  const heard = await hooks(page, (s) => s.audio.cues());
+  expect(heard.filter((cue) => cue === 'spell')).toHaveLength(2);
+  expect(heard.filter((cue) => cue === 'pitScream')).toHaveLength(1);
+  expect(heard.filter((cue) => cue === 'rumble' || cue === 'sizzle')).toEqual([]);
   await expect(lastLog(page)).toContainText('The floor closes over');
   expect(await hooks(page, (s) => ({ removed: s.game.students.hughJass.removed, visible: s.world.students.hughJass.visible })))
     .toEqual({ removed: true, visible: false });
