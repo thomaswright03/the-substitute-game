@@ -25,12 +25,13 @@ import { CHECKERS, checkersNow, checkersSet } from './app-checkers.js';
 import { WORDS_APP, wordsNow, wordsSet } from './app-words.js';
 import { FILES, MARKET, filesNow, marketNow } from './app-shop.js';
 import { BROWSER, CALC, CALENDAR, WEATHER, WIFI, smallNow } from './app-small.js';
+import { STAFF, staffNow, staffSet } from './app-staff.js';
 
 /** @typedef {import('./ui.js').App} App */
 /** @typedef {import('./ui.js').Running} Running */
 
 /** Every app there is, in the order of their icons on the desktop. @type {App[]} */
-const APPS = [CHECKERS, WORDS_APP, FILES, WEATHER, CALC, WIFI, CALENDAR, BROWSER, MARKET];
+const APPS = [CHECKERS, WORDS_APP, FILES, STAFF, WEATHER, CALC, WIFI, CALENDAR, BROWSER, MARKET];
 
 /** A window that is open. @typedef {{app: App, node: HTMLElement, title: HTMLElement, running: Running, tab: HTMLButtonElement}} Win */
 /** @type {Win[]} the open windows, the one on top last */
@@ -458,6 +459,7 @@ export function computerNow() {
     checkers: checkersNow(),
     words: wordsNow(),
     files: filesNow(),
+    staff: staffNow(),
     market: marketNow(),
     ...smallNow(),
   };
@@ -468,6 +470,7 @@ export const computerTest = {
   app: openApp,
   checkers: checkersSet,
   words: wordsSet,
+  staff: staffSet,
   // the teacher has got on to it already, or has still to (and whether that is remembered is put back as it was)
   login(/** @type {boolean} */ on) {
     signedIn = on;

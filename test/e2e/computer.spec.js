@@ -90,7 +90,7 @@ test('the computer on the desk is walked up to and used: the teacher sits at it 
   await page.setViewportSize({ width: 1280, height: 720 });
   await play(page, 0.5);
   // every icon is there, the folder and the site under their own names
-  await expect(page.locator('#computerOverlay .pcDesktop .pcIconName')).toHaveText(['Checkers', 'Chalkword', 'hidden', 'Weather', 'Calculator', 'Wi-Fi', 'Calendar', 'wright-ai-solutions.com']);
+  await expect(page.locator('#computerOverlay .pcDesktop .pcIconName')).toHaveText(['Checkers', 'Chalkword', 'hidden', 'Staff only', 'Weather', 'Calculator', 'Wi-Fi', 'Calendar', 'wright-ai-solutions.com']);
   await expect(page.locator('#computerLogOff')).toHaveText('Log off (Esc)');
 
   // the class has not stopped: the clock runs, nothing is paused, and the bar says how loud the room is
@@ -566,7 +566,7 @@ test('in Spanish the computer speaks Spanish, and the folders keep their names',
   await startRound(page);
   await freezeRandomness(page);
   await logOn(page);
-  await expect(page.locator('#computerOverlay .pcDesktop .pcIconName')).toHaveText(['Damas', 'Tizapalabra', 'hidden', 'El tiempo', 'Calculadora', 'Wifi', 'Calendario', 'wright-ai-solutions.com']);
+  await expect(page.locator('#computerOverlay .pcDesktop .pcIconName')).toHaveText(['Damas', 'Tizapalabra', 'hidden', 'Solo personal', 'El tiempo', 'Calculadora', 'Wifi', 'Calendario', 'wright-ai-solutions.com']);
   await icon(page, 'files').click();
   for (let i = 0; i < 7; i++) await win(page, 'files').locator('.flItem').click();
   await expect(win(page, 'files').locator('.flPath')).toHaveText('Escritorio>hidden>private>stop>dont open>are you stupid>dude seriously>STOP!!!>LAST CHANCE');

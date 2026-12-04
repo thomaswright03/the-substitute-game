@@ -166,16 +166,16 @@ describe('which recording a line uses', () => {
 
   test('the count says how many of a student’s own lines are recorded', () => {
     const { own } = recordedCount('en', 'steve');
-    // (Mike Hunt wrote none of the notes, and has no question for the motivational speaker)
+    // (Mike Hunt wrote none of the notes, has no question for the motivational speaker, and no line in the mentalist's act)
     const total = recordedCount('en', 'mikeHunt').total;
     assert.equal(total, 103);
     assert.equal(recordedCount('en', 'mikeOxlong').total, total);
-    assert.equal(recordedCount('en', 'dixieNormous').total, total + 2, 'the two things she says to Steve about his letter');
-    assert.equal(recordedCount('en', 'benDover').total, total + 1, 'his question for the motivational speaker');
+    assert.equal(recordedCount('en', 'dixieNormous').total, total + 3, 'the two things she says to Steve about his letter, and what she says when the mentalist has the number she was told');
+    assert.equal(recordedCount('en', 'benDover').total, total + 2, 'his question for the motivational speaker, and what he says when the mentalist has his number');
     assert.equal(recordedCount('en', 'moeLester').total, total + 4, 'his question, and the three things he says to Chief Sunfire');
-    assert.equal(recordedCount('en', 'hughJass').total, total + 2, 'his question, and what he says when his note about the substitute is read out');
+    assert.equal(recordedCount('en', 'hughJass').total, total + 3, 'his question, what he says when his note about the substitute is read out, and what he asks of the name on the board');
     assert.equal(recordedCount('en', 'gabeIches').total, total + 8, 'his question, and what he says for each of his four notes: two things, but one for the T-shirt');
-    assert.equal(recordedCount('en', 'steve').total, total + 6, 'his question, his word to the class pet, his two answers about his forehead, and one line in each of his own two notes');
+    assert.equal(recordedCount('en', 'steve').total, total + 7, 'his question, his word to the class pet, his two answers about his forehead, one line in each of his own two notes, and that he wants to go home');
     assert.ok(own >= 1);
     assert.equal(clipKey('en', 'steve', 'talk.0'), 'en/steve/talk.0');
   });
@@ -433,10 +433,12 @@ describe('whoever the phone brings', () => {
     assert.equal(visitorLines('chief')[4].text, ENGLISH.chief.replies[2]);
     assert.deepEqual(visitorLines('caterer'), [{ slot: 'enjoy.0', text: 'All yours. Enjoy!' }]);
     assert.deepEqual(visitorLines('hatMan'), [{ slot: 'forTeacher.0', text: 'And one for the teacher!' }]);
-    // the hypnotist's four, the last of them the one that puts the class under
-    assert.deepEqual(visitorLines('hypnotist').map((l) => l.slot), ['lines.0', 'lines.1', 'lines.2', 'lines.3']);
-    assert.equal(visitorLines('hypnotist')[3].text, ENGLISH.hypno.lines[3]);
-    assert.ok(visitorLines('hypnotist')[3].text.endsWith('Sleep!'));
+    // the mentalist's twenty (he is filed under what he used to be), in the order of his act
+    assert.deepEqual(visitorLines('hypnotist').map((l) => l.slot), ENGLISH.mind.act.map((_, i) => 'act.' + i));
+    assert.equal(visitorLines('hypnotist').length, 20);
+    assert.equal(visitorLines('hypnotist')[9].text, 'You’re thinking of four.');
+    // (none of what he says aloud is the time, the place or the name: those are only ever chalked up)
+    for (const line of visitorLines('hypnotist')) assert.doesNotMatch(line.text, /\{|\d/, line.text);
     assert.deepEqual(visitorLines('nobody'), []);
     for (const who of VISITOR_VOICES) {
       assert.deepEqual(extraLines(who), visitorLines(who));
@@ -496,10 +498,10 @@ describe('whoever the phone brings', () => {
     const env = { ...process.env, ELEVENLABS_API_KEY: '' };
     setLanguage('en');
     const lines = VISITOR_VOICES.reduce((sum, who) => sum + visitorLines(who).length, 0);
-    assert.equal(lines, 18);
+    assert.equal(lines, 34);
     const dry = spawnSync(process.execPath, [script, '--dry-run', '--force', '--directed', '--model', 'eleven_v4', '--who', 'visitors'], { encoding: 'utf8', env });
     assert.equal(dry.status, 0, dry.stderr);
-    assert.match(dry.stdout, /^18 of 18 lines to record/);
+    assert.match(dry.stdout, /^34 of 34 lines to record/);
     // the speaker: several directions to a line, each where the turn comes
     assert.ok(dry.stdout.includes('en/guru/answers.0: [flat] [contemptuous] You have absolutely no chance. [bored] [fast] Next question.'));
     assert.ok(dry.stdout.includes('en/guru/intro.0: [bored] [fast] I’ll keep this short because I don’t have time for you little shits. [smug] I’m rich, I get loads of women, and everyone knows who I am.'));
@@ -519,12 +521,17 @@ describe('whoever the phone brings', () => {
     assert.ok(dry.stdout.includes('en/chief/replies.1: [curt] [dismissive] Of course not.'));
     assert.ok(dry.stdout.includes('en/chief/replies.2: [startled] [wistful] Oh shit, I remember Samantha, she had the big ol’..... [flustered] never mind...... [defensive] [fast] no, I’ve never met a Samantha. [nervous] I gotta run.'));
     for (const tag of tagsOf(/en\/chief\/replies[^\n]*/g)) assert.ok(['hesitant', 'curt', 'dismissive', 'startled', 'wistful', 'flustered', 'defensive', 'fast', 'nervous'].includes(tag), tag);
-    // the hypnotist: soothing and slow, until the one word that is an order
-    assert.ok(dry.stdout.includes('en/hypnotist/lines.1: [hypnotic] [slow] Back, and forth. [soothing] [slow] Back, and forth. [pause] [whispers] Your eyelids are very heavy.'));
-    assert.ok(dry.stdout.includes('en/hypnotist/lines.3: [hypnotic] [slow] And when you wake... [pause] [theatrical] well. [whispers] You will see. [pause] [commanding] Sleep!'));
-    const hypnoTags = new Set([...dry.stdout.matchAll(/en\/hypnotist\/[^\n]*/g)].flatMap((m) => [...m[0].matchAll(/\[([a-z]+)\]/g)].map((t) => t[1])));
-    for (const tag of hypnoTags) assert.ok(['hypnotic', 'soothing', 'slow', 'theatrical', 'whispers', 'pause', 'commanding'].includes(tag), tag);
-    assert.equal([...dry.stdout.matchAll(/\[commanding\]/g)].length, 1, 'the snap comes once');
+    // the mentalist: quiet and certain, a sentence at a time, and never loud
+    assert.ok(dry.stdout.includes('en/hypnotist/act.1: [thoughtful] [slow] It’s not a round number. [pause] [certain] It’s odd. [pause] [slow] Four hundred... [triumphant] [quiet] and seventeen.'));
+    assert.ok(dry.stdout.includes('en/hypnotist/act.9: [certain] [quiet] You’re thinking of four.'));
+    assert.ok(dry.stdout.includes('en/hypnotist/act.12: [matter-of-fact] [quiet] I took yours.'));
+    const mindLines = [...dry.stdout.matchAll(/en\/hypnotist\/act\.\d+: [^\n]*/g)].map((m) => m[0]);
+    assert.equal(mindLines.length, 20);
+    for (const line of mindLines) {
+      assert.match(line, /: \[/, 'every line of his is directed: ' + line);
+      assert.doesNotMatch(line, /\[(shouting|yelling|loud|furious|angry)\]/, line);
+    }
+    assert.ok(!dry.stdout.includes('en/hypnotist/lines.'), 'what the hypnotist used to say is not asked for any more');
     assert.ok(dry.stdout.includes('en/caterer/enjoy.0: [cheerful] All yours. [warm] Enjoy!'));
     assert.ok(dry.stdout.includes('en/hatMan/forTeacher.0: [playful] And one for the teacher!'));
     assert.match(dry.stdout, /Nothing was sent \(dry run\)\./);

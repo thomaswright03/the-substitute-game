@@ -270,7 +270,7 @@ one call a period, one call at a time, and nobody comes out while the principal 
 during Steve's solo, or once anything worse has the room. Whoever comes, the period carries on
 round them: you can walk about and the clock runs. A visit you have seen before can be cut short
 with N. Four lines are labelled so far (*Motivational speaker*, *Order food*, *Chief Sunfire*,
-*Hypnotist*); the other two are out of order.
+*Mentalist*); the other two are out of order.
 - *Motivational speaker* (1): a supercar comes through the back wall, between the emergency
   panel and the bookshelf, and stops among the rubble. A bald man in sunglasses, with a cigar,
   gets out, walks to the front, tells the class what he thinks of it, and takes three questions:
@@ -322,9 +322,25 @@ with N. Four lines are labelled so far (*Motivational speaker*, *Order food*, *C
   way he came, faster, with one finger up behind him, and the boy turns round in his seat to
   shout "Get back here!" (With nobody in the room to ask, he says his two lines, nods to you,
   and rides out.)
-- *Hypnotist* (4): a stage hypnotist in a tailcoat, cape and top hat lets himself in, goes to
-  the front, swings a pocket watch and puts the whole class under in four lines of patter. He
-  bows and leaves. For 30 seconds after his last word every student in the room is a perfect
+- *Mentalist* (4): a tall man in a tailcoat, cape and top hat lets himself in, goes to the
+  front, and does five things nobody can explain. (1) He has one of the class think of a number
+  and whisper it to another; he says it, 417, has the door shut, and it is painted across the
+  back of the door, where it has been every day. (2) He has you think of a number, double it,
+  add eight, halve it and take away what you started with, and holds up four fingers. (3) Six
+  playing cards hang in the air; you think of one; he sweeps them up and lays five back, and
+  yours is gone (none of the five was among the six: the cards cannot be touched). (4) He
+  chalks on the board the time it really is where you are, and where that is: your state, in
+  the United States, or your country anywhere else, never anything nearer (see *Privacy and
+  data*). (5) In the desktop application under Steam he chalks up the name Steam knows you by;
+  on the web page there is none to know, and he goes straight on. The time, the place and the
+  name are only ever written: nothing he says aloud has them in it, and neither does the log
+  (the place and the name are on the board and nowhere else). Last he chalks a row of numbers,
+  underlined twice: the code to the folder marked *Staff only* on the computer on your desk
+  (`STAFF_CODE` in `src/computer/login.js`: change it there and he writes the new one), in
+  which are three notes the staff keep for each other. Cut short with N, he leaves the code
+  all the same.
+  At the door he snaps his fingers (`SNAP` in `src/hypno.js`: one switch, and he does not).
+  For 30 seconds after that every student in the room is a perfect
   student: in their seat (anyone wandering walks back), sitting up, hands folded, and nobody
   starts anything, gets any worse or throws anything. Then for 20 seconds they are chickens:
   clucking, flapping their elbows, pecking at their desks and strutting about. Then they shake
@@ -510,7 +526,7 @@ then a player in Spanish or French is told the microphone isn't available and ca
 **Steam.** Everything Steam is behind `src/platform.js`: the game reports how each period
 ended, and on the web page that does nothing. In the application, `desktop/steam.mjs` talks to
 Steam through [steamworks.js](https://github.com/ceifa/steamworks.js) when `desktop/config.json`
-has an app id (`"steamAppId": 1234560`), or the build was made with `--steam-app-id`, or
+has an app id (`"steamAppId": 1234560`; beside it, `"siteUrl": "https://…/"` is where the application asks roughly where the player is for the mentalist's act, and with Steam running the player's Steam name is passed to the page for the same act), or the build was made with `--steam-app-id`, or
 `SUBSTITUTE_STEAM_APP_ID` is set; with none of those the binding is never loaded. With it:
 
 | What happens | Steam API name |
@@ -641,7 +657,8 @@ through `$()` in `src/dom.js`, which names a missing id at start-up, and
 | `src/gas.js`, `src/haze.js` | What the buffet does to whoever eats from it: the puffs of green gas, who doubles over and who leans away, what they say; and how thick the haze in the room is for the number of them and the windows (the timing of the bouts is `eat` and `updateGas` in the rules) |
 | `src/fiesta.js` | Line 2, "Order food": the mariachi band, the caterers and their buffet, the man with the sombreros, and what they leave behind (the tables, the piñata, a sombrero on every head and the brim of the teacher's own) |
 | `src/chief.js` | Line 3, Chief Sunfire: the horse, the man on it, the ride in, the start of his land acknowledgement, the boy who puts a hand up to ask whether he is his father, what the horse does meanwhile, and the ride out with one finger up |
-| `src/hypno.js` | Line 4, the hypnotist: the man, his watch and his patter; and the sound of a class that thinks it is chickens (what the spell does is `hypnotise` in the rules) |
+| `src/hypno.js` | Line 4, the mentalist (the file, and his voice's folder, keep the name of the hypnotist he was): the man, his five tricks, what he chalks on the board; and the sound of a class that thinks it is chickens (what the snap of his fingers does is `hypnotise` in the rules). The sums behind the act touch no page and are unit-tested in `src/mentalist.js`: the part of the day, the place (a state or a country, from the site's answer and the device's time zone), the name made fit to write, and the cards. `src/whereabouts.js` asks the site, once |
+| `api/place.js` | The one function the site has: the country and region the host worked out for a request, for the mentalist's act. `scripts/build-site.mjs` copies it into the built site; a host that runs a folder called `api` as functions (Vercel) serves it at `/api/place`, and anywhere else the game does without it |
 | `src/guru.js`, `src/breach.js` | Line 1, the motivational speaker: his supercar, the man himself and his lecture; and the hole the car leaves in the back wall (the wall recut with a gap in it, the brick round its edge, the rubble, the corridor beyond) |
 | `src/ears.js` | How loud, and from which side, a sound in the room reaches the teacher |
 | `src/turnout.js` | How loud the protest is for the men still standing: the share of the crowd on its feet, and how the loudness follows it over a moment |
@@ -859,7 +876,7 @@ were; a line with no recording is still shouted by the browser's voice.
 **Whoever the phone brings** has recordings too, under their own names: the motivational
 speaker (`assets/voices/en/guru/`: `intro.0`, `answers.0` to `answers.3`, `outro.0`, `empty.0`), Chief
 Sunfire (`chief/lines.0` and `lines.1`, then `replies.0` to `replies.2`), the caterer (`caterer/enjoy.0`), the sombrero man
-(`hatMan/forTeacher.0`) and the hypnotist (`hypnotist/lines.0` to `lines.3`). The speaker's, the
+(`hatMan/forTeacher.0`) and the mentalist (`hypnotist/act.0` to `act.19`, under the name of the hypnotist he was; the four of the class who have a line in his act have it as `mindAsk.0` to `mindAsk.3`, each their own). The speaker's, the
 chief's and the hypnotist's voices are named in `cast.json` by their ElevenLabs ids, each with a
 `speed` of his own (1.1, 0.9 and 0.95), which is sent with every line of theirs; the other two are given one of ElevenLabs' own voices that nobody else has. Directed,
 their lines carry several directions each, a sentence at a time (`[flat] [contemptuous] You have
@@ -949,8 +966,18 @@ gzip-compressed. If you host the game somewhere else, turn on gzip or Brotli com
 - **No personal data is collected.** There are no accounts, forms, analytics, ads, cookies or
   third-party requests from the page. It loads only its own files by relative path (scripts,
   models, fonts), from whichever server you load it from.
-- **Nothing you say is sent anywhere by the game.** There is no server side to it: every
-  line a student says is written into the game or recorded in advance.
+- **Your rough location is used for one scene, and is not stored.** When a day begins the game
+  asks its own site one question (`api/place`): which country, and which region of it (a state,
+  in the United States), the request came from. The host works that out from the connection;
+  the game is never given your address, and the answer has no city in it. It is used for one
+  thing: the mentalist (line 4 of the phone) chalks your state or your country on the
+  classroom's board. It is held in memory until you close the game, and is not stored, logged
+  or sent anywhere else. If the site does not answer, or what it says disagrees with your
+  device's own time zone, the game goes by the time zone's country (or continent) and asks
+  nobody. The same scene reads your device's clock, and in the desktop application under Steam
+  the name Steam shows for you, to write them on the same board; neither leaves your machine.
+- **Nothing you say is sent anywhere by the game.** The only thing on a server is the one
+  question above: every line a student says is written into the game or recorded in advance.
 - **The microphone is only used if you allow it, and then it is open for the whole of a
   period**: from the bell until the period ends, except while the game is paused, the page is
   hidden, or you hold the mute key (Q). The game keeps no recording. Turning speech into text
@@ -958,7 +985,7 @@ gzip-compressed. If you host the game somewhere else, turn on gzip or Brotli com
   send the audio to their maker's servers to do it; that is between you and your browser. If
   you would rather not, turn off "Talk to the class by voice" in Settings or refuse the
   microphone, and you play with the keyboard instead. The **desktop application** is different:
-  it turns speech into text itself, on your computer, and makes no network requests at all.
+  it turns speech into text itself, on your computer, and the page in it makes no network requests at all. The application itself makes one, and only if it has been told where the game's site is (`"siteUrl"` in `desktop/config.json`; take it out and the application asks nobody): the question above.
 - **Settings are stored on your device only**, in the browser's `localStorage`: language,
   difficulty, graphics quality, how fast the view turns, your keys, sound on/off and volume, whether you talk to the class by voice, which microphone the level meter uses and the spellings you have taught it for the students' names, which of the phone's visitors you have already seen, your best report-card grade per
   difficulty, which of School Week and Free Play you last chose, and the days of the week you have passed (each with its best grade and whether it has its gold star). None of it leaves your browser; clear this site's data in your browser to remove it.

@@ -18,6 +18,22 @@ export function isDesktop() {
   return !!desktop();
 }
 
+/** What the player is called on Steam, as Steam has it (null on the web page, and without Steam). */
+export function playerName() {
+  const d = desktop();
+  return d && typeof d.steamName === 'string' && d.steamName ? d.steamName : null;
+}
+
+/**
+ * Roughly where the player is, as the desktop application was told by the game's own site (null
+ * on the web page, where the page asks for itself: whereabouts.js).
+ * @returns {Promise<{country: string | null, region: string | null} | null> | null}
+ */
+export function desktopPlace() {
+  const d = desktop();
+  return d && typeof d.place === 'function' ? d.place() : null;
+}
+
 /* ---------------- achievements and scores ---------------- */
 
 /**

@@ -48,7 +48,8 @@ import { VISITS, setVisit } from './visits.js';
 import { guruLuck, guruNow } from './guru.js';
 import { fiestaNow } from './fiesta.js';
 import { chiefNow } from './chief.js';
-import { hypnoNow } from './hypno.js';
+import { hypnoNow, hypnoTest } from './hypno.js';
+import { setWhereabouts, whereabouts } from './whereabouts.js';
 import { gasNow } from './gas.js';
 import { atBuffet } from './roam.js';
 import { breachNow } from './breach.js';
@@ -168,7 +169,7 @@ export function exposeTestHooks() {
     guruLuck,
     fiesta: fiestaNow,
     chief: chiefNow,
-    hypno: hypnoNow,
+    hypno: Object.assign(hypnoNow, hypnoTest, { place: setWhereabouts, where: whereabouts }),
     gas: gasNow,
     atBuffet,
     loop: loopNow,

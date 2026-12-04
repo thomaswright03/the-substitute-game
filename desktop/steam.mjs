@@ -27,6 +27,21 @@ export function steamAppId() {
   }
 }
 
+/**
+ * Where the game's own site is, for the one thing the application asks of it (desktop/main.mjs:
+ * roughly where the player is, for the mentalist's act): config.json's "siteUrl", an https
+ * address. Null (as it is until one is put there): nothing is asked of anybody.
+ * @returns {string | null}
+ */
+export function siteUrl() {
+  try {
+    const url = new URL(JSON.parse(readFileSync(new URL('./config.json', import.meta.url), 'utf8')).siteUrl);
+    return url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 /** @returns {any} the binding, or null where it isn't installed or cannot load */
 function binding() {
   try {
@@ -60,7 +75,7 @@ export function prepareSteam(appId, packaged) {
  * Connects to the Steam client that is running. Returns what the application asks of it, or
  * null if there is no Steam to talk to (not running, not the owner of the game, no binding).
  * @param {number} appId
- * @returns {{achieve: (id: string) => void, score: (board: string, value: number) => void} | null}
+ * @returns {{achieve: (id: string) => void, score: (board: string, value: number) => void, name: () => string | null} | null}
  */
 export function startSteam(appId) {
   const steamworks = binding();
@@ -73,6 +88,16 @@ export function startSteam(appId) {
     return null;
   }
   return {
+    // what the player is called on Steam (the name everybody there can see), for the mentalist's last trick
+    name() {
+      try {
+        const name = client.localplayer.getName();
+        return typeof name === 'string' && name ? name.slice(0, 200) : null;
+      } catch (err) {
+        console.warn('Steam: no name:', err instanceof Error ? err.message : err);
+        return null;
+      }
+    },
     achieve(id) {
       try {
         if (!client.achievement.isActivated(id)) client.achievement.activate(id);

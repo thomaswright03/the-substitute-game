@@ -534,7 +534,7 @@ const EN = {
       speaker: 'Motivational speaker',
       food: 'Order food',
       chief: 'Chief Sunfire',
-      hypnotist: 'Hypnotist',
+      hypnotist: 'Mentalist',
     },
   },
   // the motivational speaker (guru.js): his lecture, line by line
@@ -589,14 +589,35 @@ const EN = {
       'Get back here!',
     ],
   },
-  // the hypnotist (hypno.js): his patter
-  hypno: {
-    lines: [
-      'Good morning. Eyes on the watch, if you please. All of you.',
-      'Back, and forth. Back, and forth. Your eyelids are very heavy.',
-      'You are calm. You are in your seats. You have never thrown anything in your lives.',
-      'And when you wake... well. You will see. Sleep!',
+  // the mentalist (hypno.js): his act, in the order he says it (`act`: lines 14 to 16 are the
+  // one of three that fits the hour where the player is); what four of the class say in it
+  // (`class`: mentalist.js says whose each is); and the continents, for a player of whose
+  // whereabouts nothing nearer is known
+  mind: {
+    act: [
+      'You. Think of any number from one to a thousand. Don’t tell me. Whisper it to her.',
+      'It’s not a round number. It’s odd. Four hundred... and seventeen.',
+      'Somebody close that door.',
+      'It’s been there all week.',
+      'Substitute. Think of any number. Don’t say it.',
+      'Double it.',
+      'Add eight.',
+      'Halve it.',
+      'Now take away the number you started with.',
+      'You’re thinking of four.',
+      'Pick one. Don’t touch it. Don’t even look at it too long.',
+      'Got it? Good.',
+      'I took yours.',
+      'And you. The substitute. You’ve been very quiet.',
+      'It’s late where you are, isn’t it.',
+      'It’s early where you are. You haven’t even eaten.',
+      'It’s the middle of the day where you are. Shouldn’t you be at work?',
+      'And you’re sitting somewhere in...',
+      'One more. In here they call you the teacher. That’s not your name.',
+      'Nice to finally meet you.',
     ],
+    class: ['No way. NO WAY.', 'That’s what he said! That’s EXACTLY what he said!', 'I want to go home.', 'Who is THAT?'],
+    continents: { americas: 'the Americas', europe: 'Europe', asia: 'Asia', africa: 'Africa', oceania: 'Oceania', atlantic: 'the Atlantic', indian: 'the Indian Ocean' },
   },
   // the checklist the substitute carries (checklist.js): what it is called, and the hint at its foot
   checklist: {
@@ -857,6 +878,7 @@ const EN = {
       letter: 'At hangman, the letter',
       guruAsk: 'A question for the motivational speaker',
       chiefAsk: 'A question for Chief Sunfire',
+      mindAsk: 'When the mentalist is in the room',
       tripleT: 'When Triple T is at the door',
       gas: 'When the buffet disagrees with them',
       gasNear: 'When it disagrees with the student next to them',
@@ -869,7 +891,17 @@ const EN = {
     graphicsLowered: 'The game was running slowly, so the graphics have been turned down ({level}). You can choose for yourself in Settings.',
     hypnoComing: 'A tall man in a tailcoat and a cape lets himself in. He has a pocket watch on a chain.',
     hypnoUnder: 'The whole class goes under. Every one of them is sitting up straight, hands folded.',
-    hypnoLeaves: 'The hypnotist bows to the room, and leaves. The class does not notice.',
+    hypnoLeaves: 'At the door the mentalist snaps his fingers, once, and is gone.',
+    mindGone: 'The mentalist tips his hat to you, and is gone.',
+    mindWhisper: '{name} whispers something to {other}, behind a hand.',
+    mindDoor: 'The door swings shut. Across the back of it, in red paint that is long dry: 417.',
+    mindFour: 'He holds up four fingers.',
+    mindCards: 'Six playing cards hang in the air in front of him, faces out.',
+    mindCardsBack: 'He sweeps them up, and lays five back. Not one of them was there before.',
+    mindTime: 'He turns to the board and chalks up the time: {time}.',
+    mindPlace: 'Under it he chalks a place. He does not look round to see if he is right.',
+    mindName: 'A letter at a time, he chalks a name on the board. It is not “the teacher”.',
+    mindCode: 'Last, he chalks a row of numbers and underlines it twice: {code}. It has the look of a password.',
     hypnoChickens: 'The class comes out of it. As chickens.',
     hypnoOver: 'They shake it off, and are themselves again. Which is a pity.',
     chiefComing: 'Hooves, in the corridor. Unhurried.',
@@ -1230,6 +1262,21 @@ const EN = {
       error: 'Error',
       back: 'Rub out the last digit',
       clear: 'Clear',
+    },
+    // the locked folder (computer/app-staff.js): what it says while it is locked, and what is in it
+    staff: {
+      name: 'Staff only',
+      locked: 'This folder is locked. Staff only.',
+      code: 'Code',
+      unlock: 'Unlock',
+      wrong: 'That is not the code.',
+      items: '{count} items',
+      back: 'Back to the folder',
+      files: [
+        { name: 'Substitutes this year.txt', text: 'ROOM 204: SUBSTITUTES, THIS YEAR\n\n1. Lasted until 9:40. Sells boats now. Sounds happy.\n2. Left by the window. The window was shut.\n3. Still in the supply closet, as far as anyone knows. Slide lunch under the door.\n4. Was not a substitute. Nobody checked. We kept him two weeks.\n5. Today’s. (Pencil only. Do not learn the name.)' },
+        { name: 'Checkers.txt', text: 'TO ALL STAFF\n\nDo not play the computer at checkers.\n\nIt cannot lose. I have read the logs. When it is about to lose, it does something about that.\n\nThree teachers have stayed past midnight trying. One of them still comes in on Saturdays.' },
+        { name: 'RE the man on line 4.txt', text: 'For the last time: nobody here books him.\n\nLine 4 was disconnected in 1998. The phone company confirms there is no line 4.\n\nHe comes anyway. He always knows what time it is. He always knows where you are.\n\nIf he asks your name, do not tell him. It will not help. He has it already.\n\nThe number on the door does not wash off. We have tried.' },
+      ],
     },
     wifi: {
       name: 'Wi-Fi',

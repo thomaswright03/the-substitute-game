@@ -16,7 +16,7 @@ import { stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { prepareSteam, startSteam, steamAppId } from './steam.mjs';
+import { prepareSteam, siteUrl, startSteam, steamAppId } from './steam.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const ORIGIN = 'app://substitute';
@@ -207,6 +207,7 @@ function createWindow() {
       additionalArguments: ['--substitute-desktop=' + JSON.stringify({
         speech: SPEECH_SCRIPT ? { script: 'speech/vosk.js', models: MODELS } : null,
         steam: !!steam,
+        steamName: steam ? steam.name() : null,
         // (said only when it is wanted: on macOS a window told `fullscreen: false` can never be made full screen)
     ...(startFull ? { fullscreen: true } : {}),
     fullscreenable: true,
@@ -300,6 +301,22 @@ const NAME = /^[A-Za-z0-9_]{1,64}$/;
 ipcMain.on('substitute:toggle-fullscreen', (event) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   if (win && fromTheGame(event)) toggleFullScreen(win);
+});
+// Roughly where the player is (a country, and its region), for the mentalist's act: asked of the
+// game's own site, by the application and not by the page (which may ask nothing of anywhere),
+// and only when the application has been told where that site is. Nothing is sent but the
+// request itself, and nothing that comes back is kept.
+ipcMain.handle('substitute:place', async (event) => {
+  const site = siteUrl();
+  if (!site || !event.senderFrame || !event.senderFrame.url.startsWith(ORIGIN + '/')) return null;
+  try {
+    const response = await fetch(new URL('api/place', site), { signal: AbortSignal.timeout(4000), headers: { accept: 'application/json' } });
+    if (!response.ok) return null;
+    const { country, region } = /** @type {{country?: unknown, region?: unknown}} */ (await response.json());
+    return { country: typeof country === 'string' ? country.slice(0, 2) : null, region: typeof region === 'string' ? region.slice(0, 8) : null };
+  } catch {
+    return null;
+  }
 });
 ipcMain.on('substitute:achieve', (event, id) => {
   if (steam && fromTheGame(event) && typeof id === 'string' && NAME.test(id)) steam.achieve(id);

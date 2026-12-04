@@ -9,6 +9,7 @@
 // beats a file from the game's folder.
 import { QUESTIONS, SONS } from './lecture.js';
 import { STUDENTS } from './data.js';
+import { MIND_CAST } from './mentalist.js';
 import { currentLanguage, lookup } from './strings.js';
 
 /** The pseudo-student that stands for every student who has no recording of their own. */
@@ -24,11 +25,11 @@ export const GUNMAN_VOICE = 'gunman';
 /**
  * Whoever the phone on the teacher's desk brings who has something to say (visits.js): the
  * motivational speaker, Chief Sunfire, the caterer and the man with the sombreros who come with
- * the food, and the hypnotist.
+ * the food, and the mentalist (who was a hypnotist once, and is still filed under it).
  */
 export const VISITOR_VOICES = ['guru', 'chief', 'caterer', 'hatMan', 'hypnotist'];
 /** The lists in the string tables that each of them speaks from. @type {Record<string, string[]>} */
-const VISITOR_LISTS = { guru: ['guru.intro', 'guru.answers', 'guru.outro', 'guru.empty'], chief: ['chief.lines', 'chief.replies'], caterer: ['fiesta.enjoy'], hatMan: ['fiesta.forTeacher'], hypnotist: ['hypno.lines'] };
+const VISITOR_LISTS = { guru: ['guru.intro', 'guru.answers', 'guru.outro', 'guru.empty'], chief: ['chief.lines', 'chief.replies'], caterer: ['fiesta.enjoy'], hatMan: ['fiesta.forTeacher'], hypnotist: ['mind.act'] };
 /** The biggest recording accepted, in bytes. */
 export const MAX_CLIP_BYTES = 6 * 1024 * 1024;
 /** The extensions scripts/voices.mjs picks up from the assets/voices folder. */
@@ -47,7 +48,7 @@ export const PET_FRIEND = 'steve';
 
 export const SITUATIONS = [
   'active', 'warn', 'calm', 'talk', 'detention', 'principal', 'zapFear', 'zap', 'afterNote', 'slap', 'pelt', 'caught', 'hit',
-  'called', 'shouted', 'wrongStudent', 'nearlyLost', 'tripleT', 'pet', 'guruAsk', 'chiefAsk', 'gas', 'gasNear', 'guessLead', 'letter', 'rollcall',
+  'called', 'shouted', 'wrongStudent', 'nearlyLost', 'tripleT', 'pet', 'guruAsk', 'chiefAsk', 'mindAsk', 'gas', 'gasNear', 'guessLead', 'letter', 'rollcall',
 ];
 
 /**
@@ -158,6 +159,26 @@ function chiefAskLines(id) {
   return list.flatMap((text, index) => (typeof text === 'string' ? [{ slot: chiefAskSlot(index), situation: 'chiefAsk', behaviour: null, index, text }] : []));
 }
 
+/**
+ * What one of the class says in the mentalist's act (hypno.js): each line of `mind.class` is the
+ * line of one student (mentalist.js: MIND_CAST), as slot 'mindAsk.<which line>'. Anybody
+ * standing in for them says it in the placeholder voice.
+ * @param {string} id
+ * @returns {LineInfo[]}
+ */
+function mindAskLines(id) {
+  const list = lookup('mind.class');
+  return MIND_CAST.flatMap((who, index) => {
+    const text = Array.isArray(list) ? list[index] : null;
+    return who === id && typeof text === 'string' ? [{ slot: mindAskSlot(index), situation: 'mindAsk', behaviour: null, index, text }] : [];
+  });
+}
+
+/** The slot of a line said in the mentalist's act. @param {number} line which of `mind.class` */
+export function mindAskSlot(line) {
+  return 'mindAsk.' + line;
+}
+
 /** The slot of a line said to Chief Sunfire. @param {number} line which of `chief.son` */
 export function chiefAskSlot(line) {
   return 'chiefAsk.' + line;
@@ -264,6 +285,11 @@ export function lineCatalogue(who) {
     }
     if (situation === 'afterNote') {
       if (own) groups.push({ situation, behaviour: null, lines: afterNoteLines(own.id) });
+      continue;
+    }
+    // ...and what is said in the mentalist's act is the line of whoever has it
+    if (situation === 'mindAsk') {
+      if (own) groups.push({ situation, behaviour: null, lines: mindAskLines(own.id) });
       continue;
     }
     // ...and only Steve has anything to say to the class pet (monster.js)

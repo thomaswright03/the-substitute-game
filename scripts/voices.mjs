@@ -14,7 +14,7 @@
 //   assets/voices/en/gunman/reload.0.mp3        the man with the pistol, taking it back to reload it
 //   assets/voices/en/guru/pool.4.mp3            the motivational speaker, one of the lines he draws from
 //   assets/voices/en/chief/lines.0.mp3          Chief Sunfire's first line
-//   assets/voices/en/hypnotist/lines.3.mp3      the hypnotist's last: the one that puts them under
+//   assets/voices/en/hypnotist/act.9.mp3        the mentalist's (he is filed under the hypnotist he was): "You're thinking of four."
 // The Voice studio lists every line with its exact name, and a line's name is its situation and
 // number, so "talk.1" is the second line the game has for being told off.
 import { readdir, readFile, writeFile } from 'node:fs/promises';
@@ -94,7 +94,7 @@ export const SPEAKERS = [
   { id: 'chief', name: 'Chief Sunfire', gender: 'male' },
   { id: 'caterer', name: 'The caterer', gender: 'male', stock: true },
   { id: 'hatMan', name: 'The sombrero man', gender: 'male', stock: true },
-  { id: 'hypnotist', name: 'The hypnotist', gender: 'male' },
+  { id: 'hypnotist', name: 'The mentalist', gender: 'male' },
   ...PROTESTER_VOICES.map((id, i) => ({ id, name: 'Protester ' + (i + 1), gender: 'male' })),
   { id: GUNMAN_VOICE, name: 'The man with the pistol', gender: 'male' },
 ];

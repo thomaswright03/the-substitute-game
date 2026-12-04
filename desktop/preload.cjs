@@ -26,6 +26,8 @@ contextBridge.exposeInMainWorld('substituteDesktop', {
   os: process.platform,
   speech: info.speech || null,
   steam: !!info.steam,
+  steamName: typeof info.steamName === 'string' ? info.steamName : null,
+  place: () => ipcRenderer.invoke('substitute:place'),
   achieve: (id) => ipcRenderer.send('substitute:achieve', String(id)),
   score: (board, value) => ipcRenderer.send('substitute:score', String(board), Number(value)),
   onOverlay: (listener) => { ipcRenderer.on('substitute:overlay', (_event, open) => listener(!!open)); },

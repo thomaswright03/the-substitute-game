@@ -123,7 +123,7 @@ test('the phone has six labelled lines; a number or a click calls one, it rings,
   // the first four have names; the last two are out of order
   await expect(lines.nth(0)).toContainText('Motivational speaker');
   await expect(lines.nth(2)).toContainText('Chief Sunfire');
-  await expect(lines.nth(3)).toContainText('Hypnotist');
+  await expect(lines.nth(3)).toContainText('Mentalist');
   for (const i of [0, 1, 2, 3]) await expect(lines.nth(i)).toBeEnabled();
   for (const i of [4, 5]) {
     await expect(lines.nth(i)).toContainText('Out of order');

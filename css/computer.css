@@ -281,6 +281,20 @@ body.touch .cwKey { height: var(--touch); }
 .flItem:hover, .flItem:focus-visible { background: color-mix(in srgb, var(--pc-good) 14%, transparent); outline-color: var(--pc-good); }
 .flFoot { font-size: var(--fs-1); color: var(--pc-muted); }
 
+/* ---------------- the folder that is locked (app-staff.js) ---------------- */
+.sfApp { display: grid; gap: var(--space-5); align-content: start; }
+.sfApp[data-state="locked"] { justify-items: center; align-content: center; text-align: center; }
+.sfApp[data-state="locked"] .pcFieldRow { width: min(100%, calc(220 * var(--px))); text-align: left; }
+.sfLock { font-size: var(--fs-6); line-height: 1; }
+.sfLocked { margin: 0; font-weight: 700; color: var(--pc-title); }
+.sfCode { text-align: center; letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }
+.sfPane { display: flex; flex-wrap: wrap; gap: var(--space-5); align-content: start; }
+.sfNote { background: var(--pc-white); border: 1px solid var(--pc-line); border-radius: calc(6 * var(--px)); padding: var(--space-6); overflow-y: auto; }
+.sfNoteName { margin: 0 0 var(--space-4); font-size: var(--fs-2); color: var(--pc-muted); }
+.sfNoteText { margin: 0; white-space: pre-wrap; line-height: 1.45; -webkit-user-select: text; user-select: text; }
+.sfApp > .pcButton { justify-self: start; }
+.sfApp[data-state="locked"] > .pcButton { justify-self: center; }
+
 /* ---------------- the marketplace ---------------- */
 .pcWindow[data-app="market"] { background: var(--pc-void); }
 .mkApp { display: grid; grid-template-columns: minmax(0, 1fr) calc(210 * var(--px)); gap: var(--space-6); align-items: start; color: var(--pc-chalk); background: var(--pc-void); }

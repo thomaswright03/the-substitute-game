@@ -98,6 +98,7 @@ const MOOD = {
   pet: 'delighted',
   guruAsk: 'curious',
   chiefAsk: 'hopeful',
+  mindAsk: 'shaken',
   guessLead: 'hopeful',
   letter: 'hopeful',
   call: 'questioning',
@@ -127,6 +128,8 @@ const LINE_MOOD = {
   'afterNote.brag.0': 'menacing boasting', 'afterNote.brag.1': 'smug',
   // Steve, with the whole class laughing at him
   'afterNote.crush.0': 'hurt whining',
+  // (the mentalist's act: disbelief, then louder; a witness who cannot believe it; one who has had enough; one who is staring at the board)
+  'mindAsk.0': 'stunned', 'mindAsk.1': 'astonished shouting', 'mindAsk.2': 'small frightened', 'mindAsk.3': 'bewildered',
 };
 // ...and the lines whose mood depends on whose they are (`<who>/<slot>`): Hugh's answer for his
 // note about the substitute is not Gabe's, and Steve's love letter to Dixie has two sides
@@ -148,8 +151,8 @@ const GUNMAN_MOOD = { sure: 'nonchalant', reload: 'gruff', full: 'amused' };
 // that has more sentences in another language says the rest as it was already saying them).
 // The speaker is bored by the room, pleased with himself and in a hurry to be gone. The chief is solemn, calm and slow
 // for as long as he is giving his land acknowledgement (directions of mood and pace only, and
-// his voice played straight), then caught out by a question, and then in a hurry to be gone. The hypnotist is a
-// showman with a soft voice.
+// his voice played straight), then caught out by a question, and then in a hurry to be gone. The mentalist (who is
+// filed under 'hypnotist', which he was) never raises his voice: he already knows.
 /** @type {Record<string, Record<string, string[]>>} */
 const VISITOR_DIRECTION = {
   guru: {
@@ -177,12 +180,30 @@ const VISITOR_DIRECTION = {
   },
   caterer: { 'enjoy.0': ['cheerful', 'warm'] },
   hatMan: { 'forTeacher.0': ['playful'] },
-  // (a stage hypnotist: soothing and slow, and enjoying his own act, until the one word that is an order)
+  // (a mentalist: quiet, unhurried and certain, a man who already knows the answer. He never raises his voice.
+  // `act.1` is the number, found a piece at a time; `act.5` to `act.8` are orders, each left to be obeyed;
+  // `act.9`, `act.12` and `act.19` are the turns of the tricks, said flat)
   hypnotist: {
-    'lines.0': ['theatrical', 'soothing', 'pause hypnotic'],
-    'lines.1': ['hypnotic slow', 'soothing slow', 'pause whispers'],
-    'lines.2': ['soothing', 'hypnotic', 'pause slow'],
-    'lines.3': ['hypnotic slow', 'pause theatrical', 'whispers', 'pause commanding'],
+    'act.0': ['commanding quiet', 'slow', 'pause', 'conspiratorial'],
+    'act.1': ['thoughtful slow', 'pause certain', 'pause slow', 'triumphant quiet'],
+    'act.2': ['calm commanding'],
+    'act.3': ['matter-of-fact quiet'],
+    'act.4': ['commanding quiet', 'pause slow', 'pause'],
+    'act.5': ['calm measured'],
+    'act.6': ['calm measured'],
+    'act.7': ['calm measured'],
+    'act.8': ['slow deliberate'],
+    'act.9': ['certain quiet'],
+    'act.10': ['inviting', 'pause warning', 'amused'],
+    'act.11': ['brisk', 'pause satisfied'],
+    'act.12': ['matter-of-fact quiet'],
+    'act.13': ['slow', 'pause', 'pause knowing'],
+    'act.14': ['knowing quiet'],
+    'act.15': ['knowing quiet', 'pause amused'],
+    'act.16': ['knowing quiet', 'pause amused'],
+    'act.17': ['slow trailing'],
+    'act.18': ['quiet', 'pause slow', 'pause certain'],
+    'act.19': ['warm unsettling'],
   },
 };
 

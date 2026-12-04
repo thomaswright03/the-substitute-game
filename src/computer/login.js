@@ -40,3 +40,42 @@ export function rememberLogin(on, storage) {
     else store?.removeItem(KEY);
   } catch { /* lasts for this visit */ }
 }
+
+/* ---------------- the locked folder ---------------- */
+
+/**
+ * The code that opens the folder marked "staff only" (app-staff.js). Nobody in the building
+ * will say what it is; the man from line 4 of the phone chalks it on the board as he leaves
+ * (hypno.js). Change it here and he writes the new one.
+ */
+export const STAFF_CODE = '4174';
+
+const STAFF_KEY = 'substitute.staffFolder';
+
+/**
+ * Whether what was typed opens the folder: the code's own characters, with any spaces or dashes
+ * typed among them let go.
+ * @param {string} typed
+ * @param {string} [code]
+ */
+export function checkStaffCode(typed, code = STAFF_CODE) {
+  return !!code && typed.replace(/[\s-]/g, '') === code;
+}
+
+/** Whether the folder has been opened before, on this device. @param {Pick<Storage, 'getItem'> | null} [storage] */
+export function staffOpened(storage) {
+  try {
+    return (storage === undefined ? localStorage : storage)?.getItem(STAFF_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Remembers that it has (or, with `false`, locks it again). @param {boolean} on @param {Pick<Storage, 'setItem' | 'removeItem'> | null} [storage] */
+export function rememberStaff(on, storage) {
+  try {
+    const store = storage === undefined ? localStorage : storage;
+    if (on) store?.setItem(STAFF_KEY, '1');
+    else store?.removeItem(STAFF_KEY);
+  } catch { /* lasts for this visit */ }
+}

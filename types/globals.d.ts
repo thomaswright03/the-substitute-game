@@ -25,6 +25,11 @@ interface SubstituteDesktop {
   os: string;
   // whether the application is connected to Steam (it was started with an app id, and Steam is running)
   steam: boolean;
+  // what the player is called on Steam (null without Steam): the mentalist chalks it on the board
+  steamName: string | null;
+  // roughly where the player is, asked of the game's own site by the application (null: not
+  // asked, or no answer). src/whereabouts.js
+  place(): Promise<{ country: string | null; region: string | null } | null>;
   // (these do nothing without Steam; src/platform.js is what the game calls)
   achieve(id: string): void;
   score(board: string, value: number): void;

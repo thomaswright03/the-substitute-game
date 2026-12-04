@@ -74,6 +74,11 @@ const sw = await readFile(join(ROOT, 'scripts/service-worker.js'), 'utf8');
 const marker = /\/\* BUILD \*\/.*\/\* \/BUILD \*\//;
 if (!marker.test(sw)) throw new Error('service-worker.js: BUILD marker not found');
 await writeFile(join(OUT, 'sw.js'), sw.replace(marker, () => JSON.stringify({ id, files })));
+// the one function the site has (api/place.js: roughly where a request came from, for one scene).
+// It is copied after the service worker's list is made, since it is no file of the page's. A host
+// that runs a folder called `api` as functions (Vercel) serves it at <site>/api/place; on one
+// that does not (GitHub Pages) it is a file nobody asks for, and the game does without it.
+await cp(join(ROOT, 'api'), join(OUT, 'api'), { recursive: true });
 // GitHub Pages: serve the files as they are, without running Jekyll over them
 await writeFile(join(OUT, '.nojekyll'), '');
 console.log(`Built ${Object.keys(files).length} files into ${relative(ROOT, OUT) || '.'}/ (build ${id}, served under ${BASE})`);

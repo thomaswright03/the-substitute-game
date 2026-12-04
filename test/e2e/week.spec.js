@@ -338,7 +338,7 @@ test('Friday: everything is in the room, Triple T comes uninvited and goes again
   const problems = watchPage(page);
   await openDay(page, 'Friday');
   expect(await inRoom(page)).toEqual({ phone: true, pet: true, crowd: true, panel: true });
-  expect(await phoneFace(page)).toEqual(['Motivational speaker+', 'Order food+', 'Chief Sunfire+', 'Hypnotist+', 'Out of order-', 'Out of order-']);
+  expect(await phoneFace(page)).toEqual(['Motivational speaker+', 'Order food+', 'Chief Sunfire+', 'Mentalist+', 'Out of order-', 'Out of order-']);
   const sheet = await readSheet(page);
   expect(sheet).not.toContain('flute solo');
   expect(sheet).toContain('the principal');

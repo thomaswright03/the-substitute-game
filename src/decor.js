@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import './three-setup.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BREACH, ROOM, TIMEOUT } from './data.js';
+import { THE_NUMBER } from './mentalist.js';
 import { canvasTexture, corkTexture, outsideTexture, posterTexture, rugTexture, seeded } from './textures.js';
 
 const W = ROOM.halfWidth, FRONT = ROOM.frontZ, BACK = ROOM.backZ, H = ROOM.height;
@@ -253,6 +254,39 @@ function addCeilingLights(g) {
 /** @type {THREE.Group | null} the door itself, hung on its hinges */
 let doorLeaf = null;
 
+/**
+ * The number on the back of the door, in red house paint, by somebody with a wide brush and no
+ * ruler: it has run a little, and it has been there all week. (The man from line 4 of the phone
+ * knows about it: hypno.js.)
+ * @type {import('./textures.js').Draw}
+ */
+function drawDoorNumber(ctx, w, h) {
+  const text = String(THE_NUMBER);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 ' + Math.round(h * 0.72) + 'px Fredoka, "Trebuchet MS", sans-serif';
+  ctx.lineJoin = 'round';
+  // (two coats, the under one darker and a little out of place)
+  ctx.save();
+  ctx.translate(w / 2, h * 0.42);
+  ctx.rotate(-0.045);
+  ctx.fillStyle = '#8f1a14';
+  ctx.fillText(text, 4, 5);
+  ctx.fillStyle = '#ee3b2c';
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+  // ...and where it ran
+  const rnd = seeded(THE_NUMBER);
+  ctx.fillStyle = '#ee3b2c';
+  for (let i = 0; i < 7; i++) {
+    const x = w * (0.2 + rnd() * 0.6), top = h * (0.62 + rnd() * 0.1), len = h * (0.08 + rnd() * 0.2), wide = 3 + rnd() * 4;
+    ctx.fillRect(x, top, wide, len);
+    ctx.beginPath();
+    ctx.arc(x + wide / 2, top + len, wide * 0.75, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 /** @param {THREE.Group} g */
 function addDoor(g) {
   const x = ROOM.doorX, z = BACK;
@@ -270,6 +304,14 @@ function addDoor(g) {
   handle.rotation.z = Math.PI / 2;
   handle.position.set(h + 0.4, 1.05, -0.1);
   leaf.add(handle, box(0.05, 0.16, 0.012, metalMat, h + 0.44, 1.05, -0.064));
+  // the number, on the side of it that faces the room
+  const paintOn = canvasTexture(drawDoorNumber, 512, 364);
+  // (it is bright, as house paint on dark wood is: it can be read from the front of the room)
+  const number = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.74), new THREE.MeshStandardMaterial({ map: paintOn, emissive: 0xffffff, emissiveMap: paintOn, emissiveIntensity: 0.4, transparent: true, roughness: 0.5, depthWrite: false }));
+  number.name = 'doorNumber';
+  number.position.set(h, 0.94, -0.071);
+  number.rotation.y = Math.PI;
+  leaf.add(number);
   leaf.position.x = -h;
   leaf.userData.keep = true;
   doorLeaf = leaf;

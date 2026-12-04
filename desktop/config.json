@@ -1,3 +1,4 @@
 {
-  "steamAppId": null
+  "steamAppId": null,
+  "siteUrl": "https://the-substitute-game.vercel.app/"
 }
