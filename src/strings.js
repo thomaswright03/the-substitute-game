@@ -996,6 +996,8 @@ const EN = {
     tripleTDark: 'The lights go out. Something is drumming in the corridor.',
     tripleTEnters: 'The door comes off its hinges. Triple T is in the house!',
     tripleTBonk: 'TUNG! Triple T flattens {name}.',
+    tripleTDoorRun: '{name} makes a run for the doorway.',
+    tripleTInDoor: 'Triple T is standing in the doorway. {name} stops dead, and runs back.',
     tripleTMiss: '{name} ducks round Triple T. The bat finds nothing.',
     tripleTLeaving: 'Triple T lowers the bat. He has seen enough of this class.',
     tripleTNamed: 'You said his name. He is not leaving now.',

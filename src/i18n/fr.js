@@ -954,6 +954,8 @@ export default {
     tripleTDark: 'Les lumières s’éteignent. Quelque chose tambourine dans le couloir.',
     tripleTEnters: 'La porte sort de ses gonds. Triple T est dans la place !',
     tripleTBonk: 'TUNG ! Triple T aplatit {name}.',
+    tripleTDoorRun: '{name} se précipite vers la porte.',
+    tripleTInDoor: 'Triple T se tient dans l’encadrement de la porte. {name} pile net et repart en courant.',
     tripleTMiss: '{name} esquive Triple T. La batte ne trouve rien.',
     tripleTLeaving: 'Triple T baisse sa batte. Il en a assez vu, de cette classe.',
     tripleTNamed: 'Vous avez dit son nom. Il ne part plus.',

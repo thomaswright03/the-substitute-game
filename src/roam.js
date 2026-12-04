@@ -109,6 +109,9 @@ const PET_SPOT = { x: PET_AT.x - 0.8, z: PET_AT.z + 0.05 };
 
 /** @type {{windows: readonly boolean[]} | null} the ways out that stand open already (null: nobody cares which do) */
 let openWays = null;
+// Nobody goes out by the door while Triple T is in the room (triplet.js): it is the way he came
+// in, and he does not let anybody out of it.
+let doorBarred = false;
 
 /**
  * Which ways out are open as they stand: each window (up, or with no glass in it). Whoever makes
@@ -136,7 +139,7 @@ function chooseExit(id, from, rnd) {
   const open = ways ? EXITS.filter((e) => e.kind === 'window' && ways.windows[e.index]) : [];
   if (open.length) return open.sort(nearer)[0];
   const roll = rnd();
-  const kind = roll < 0.4 ? 'window' : roll < 0.7 ? 'door' : 'portal';
+  const kind = roll < 0.4 || (doorBarred && roll < 0.7) ? 'window' : roll < 0.7 ? 'door' : 'portal';
   const taken = new Set();
   for (const [other, r] of roaming) if (other !== id && r.exit && r.exit.kind !== 'door') taken.add(r.exit);
   const all = EXITS.filter((e) => e.kind === kind);
@@ -203,6 +206,9 @@ export function wayBetween(from, to, lane = 0) {
  * @property {boolean} cornered nowhere to go that isn't nearer to it
  * @property {Dash | null} dash going for it: past it, and away
  * @property {boolean} held standing where they are (and in the way of anyone behind them)
+ * @property {'running' | 'waiting' | null} [bolt] making for the doorway, to get out of the room
+ *   by it ('waiting': as near to it as they dare, not daring nearer; triplet.js)
+ * @property {number} [skid] seconds left of stopping dead, before they run the other way
  */
 /**
  * A dash past it: from (x, z) along (dx, dz), keeping out to one `side` of that line while it is
@@ -375,6 +381,19 @@ function flee(id, r, it, rnd, dt) {
     flights.set(r, f);
     r.path = [];
   }
+  // stopping dead, with him suddenly in the way: then they run like everybody else
+  if (f.skid && f.skid > 0) {
+    f.skid -= dt;
+    r.path = [];
+    return 0;
+  }
+  // for the doorway, flat out; at the end of the way there (short of it: nobody gets nearer), they
+  // stand and wait for their chance
+  if (f.bolt) {
+    if (r.path.length) return SPRINT * BOLTS * r.pace;
+    f.bolt = 'waiting';
+    return 0;
+  }
   if (f.dash && r.path.length) {
     steer(r, f.dash, it);
     return SPRINT * r.pace;
@@ -426,6 +445,63 @@ function flee(id, r, it, rnd, dt) {
   f.held = !r.path.length;
   const legs = mine ? Math.max(0.4, 1 - Math.max(0, (it.chased || 0) - WINDED) * 0.4) : 1;
   return HURRY * 1.3 * r.pace * legs;
+}
+
+/**
+ * Triple T is in the room, or is gone (triplet.js): while he is, nobody goes out of the door. One
+ * on their way out of it already goes for the nearest window instead (they have lost it; the rules
+ * have them leaving); whoever loses it from now on takes a window or the wall.
+ * @param {boolean} on
+ */
+export function barDoor(on) {
+  doorBarred = on;
+  if (!on) return;
+  for (const r of roaming.values()) {
+    if (r.mode !== 'gone' || !r.exit || r.exit.kind !== 'door' || r.through > 0) continue;
+    const from = r.pos;
+    r.exit = EXITS.filter((e) => e.kind === 'window').sort((a, b) => Math.hypot(a.at.x - from.x, a.at.z - from.z) - Math.hypot(b.at.x - from.x, b.at.z - from.z))[0];
+    r.climb = 0;
+    r.path = wayBetween(r.pos, r.exit.at);
+  }
+}
+
+/** As near to the doorway as a student running for it gets, a little inside the room. */
+export const DOORWAY = { x: ROOM.doorX, z: ROOM.backZ - 1.5 };
+const BOLTS = 0.9; // of a sprint: as fast as they go for the doorway, between the desks
+
+/**
+ * A student running from Triple T makes for the doorway instead (triplet.js). Only one who is
+ * running from him, and not in the middle of a dash past him. Returns whether they have.
+ * @param {string} id
+ */
+export function boltForDoor(id) {
+  const r = roaming.get(id), f = r && flights.get(r);
+  if (!r || !f || r.mode !== 'wander' || f.dash || f.bolt) return false;
+  f.bolt = 'running';
+  r.path = wayBetween(r.pos, DOORWAY, r.lane);
+  return true;
+}
+
+/** Whether a student is making for the doorway ('running'), or standing short of it waiting for their chance ('waiting'). @param {string} id */
+export function bolting(id) {
+  const r = roaming.get(id), f = r && flights.get(r);
+  return (f && f.bolt) || null;
+}
+
+/**
+ * ...and gives it up: they stop dead for a moment (`skid`), and then run from him like everybody else,
+ * however far off he is.
+ * @param {string} id
+ * @param {number} [skid] seconds
+ */
+export function turnBack(id, skid = 0) {
+  const r = roaming.get(id), f = r && flights.get(r);
+  if (!r || !f) return;
+  f.bolt = null;
+  f.skid = skid;
+  f.think = 0;
+  f.scatter = Math.max(f.scatter, skid + 1.2);
+  r.path = [];
 }
 
 /** Whether a student is going for it: past the thing that is after them, at a sprint. @param {string} id */
@@ -857,4 +933,5 @@ export function takenAway(id) {
 /** Sits everyone back down at once (a new period). */
 export function resetRoam() {
   roaming.clear();
+  doorBarred = false;
 }

@@ -709,3 +709,98 @@ test('Triple T keeps his eyes on the teacher from the moment he turns to them un
   expect(now.far).toBeCloseTo(0.85, 1);
   expect(await hooks(page, (s) => s.scene.getObjectByName('tripleT').rotation.x)).toBe(0);
 });
+
+test('a student who runs for the doorway finds Triple T standing in it, though he was across the room: he goes there only when nobody can see him go, and nobody gets out', async ({ page }) => {
+  test.slow();
+  await fakeMicrophone(page);
+  await openGame(page);
+  await startRound(page);
+  await freezeRandomness(page);
+  await hooks(page, (s) => { s.holdTime(); s.game.tuning.period = 1e6; });
+  await expect.poll(() => page.evaluate(() => window.__mic.listening)).toBe(true);
+  await page.evaluate(() => window.__mic.say('triple tea is in the house'));
+  await hooks(page, async (s) => {
+    for (let i = 0; i < 100 && s.tripleT().act === 'knock'; i++) await s.advance(250);
+  });
+  expect(await hooks(page, (s) => s.tripleT().act)).toBe('hunting');
+
+  // Plays `seconds` a tenth at a time. `watching`: the teacher keeps their eyes on him, from where
+  // they stand (or else they look up at the ceiling, where nothing of the room is to be seen).
+  // Notes how far he got in any one tenth, whether anybody went near the doorway, and the student's way.
+  const play = (seconds, watching, who) => hooks(page, async (s, [n, eyes, id]) => {
+    let jump = 0, nearest = Infinity;
+    const way = [];
+    let was = s.tripleT().at;
+    for (let i = 0; i < n; i++) {
+      const him = s.tripleT().at;
+      if (eyes) s.lookAt(him.x, 1.05, him.z, s.player.x, s.player.z);
+      else s.lookAt(s.player.x + 0.01, 9, s.player.z, s.player.x, s.player.z);
+      await s.advance(100);
+      const now = s.tripleT().at;
+      jump = Math.max(jump, Math.hypot(now.x - was.x, now.z - was.z));
+      was = now;
+      // (nobody, all the while, at the door itself)
+      for (const [sid, g] of Object.entries(s.world.students)) {
+        if (!g.visible || s.game.students[sid].removed) continue;
+        nearest = Math.min(nearest, Math.hypot(g.position.x - -2.6, g.position.z - 6.2));
+      }
+      const g = s.world.students[id];
+      way.push({ x: g.position.x, z: g.position.z });
+    }
+    return { jump, nearest, way, now: s.tripleT() };
+  }, [Math.round(seconds * 10), watching, who]);
+
+  // the teacher, in the front corner by the windows, watching him: somebody makes a run for the doorway
+  await hooks(page, (s) => { s.player.x = 3.6; s.player.z = -4.5; });
+  const runner = await hooks(page, (s) => {
+    const now = s.tripleT();
+    const ids = s.game.roster.map((r) => r.id).filter((id) => id !== now.after && !now.floored.includes(id))
+      .sort((a, b) => Math.hypot(s.world.students[a].position.x + 2.6, s.world.students[a].position.z - 4.7) - Math.hypot(s.world.students[b].position.x + 2.6, s.world.students[b].position.z - 4.7));
+    // (one far enough from the doorway to have to run for it)
+    for (const id of ids.reverse()) if (s.tripleTDoorRun(id)) return { id, name: s.game.roster.find((r) => r.id === id).name };
+    return null;
+  });
+  expect(runner).not.toBe(null);
+  await expect(page.locator('#log')).toContainText(`${runner.name} makes a run for the doorway.`);
+  // ...and while the teacher watches him, he cannot be there: he goes about the class as ever (a
+  // walk or a run, never a jump), and they get as near as they dare, and wait
+  const watched = await play(4, true, runner.id);
+  expect(watched.now.doorway).toMatchObject({ running: runner.id, inDoor: 0 });
+  expect(watched.jump).toBeLessThan(0.4);
+  const door = watched.now.doorway.spot;
+  expect(Math.hypot(watched.now.at.x - door.x, watched.now.at.z - door.z)).toBeGreaterThan(1);
+  const stood = watched.way.at(-1);
+  expect(Math.hypot(stood.x - -2.6, stood.z - 4.7)).toBeLessThan(0.3);
+
+  // the teacher looks away: and he is in the doorway, facing in, in the space of a frame
+  const away = await play(0.3, false, runner.id);
+  expect(away.now.doorway).toMatchObject({ running: null, inDoor: 1, runs: 1 });
+  expect(away.now.at.x).toBeCloseTo(door.x, 5);
+  expect(away.now.at.z).toBeCloseTo(door.z, 5);
+  expect(Math.cos(away.now.facing - Math.PI)).toBeGreaterThan(0.99);
+  expect(away.now.rest).toBeGreaterThan(2.5);
+  await expect(page.locator('#log')).toContainText(`Triple T is standing in the doorway. ${runner.name} stops dead, and runs back.`);
+  expect(await hooks(page, (s) => s.audio.cues().slice(-6))).toContain('footstep');
+  // they are not laid out for it; they stop dead, and then run back into the room
+  expect(away.now.floored).not.toContain(runner.id);
+  const back = await play(2.5, false, runner.id);
+  const last = back.way.at(-1);
+  expect(Math.hypot(last.x - door.x, last.z - door.z)).toBeGreaterThan(Math.hypot(stood.x - door.x, stood.z - door.z) + 1);
+  // (he stood there the while, facing in, and nobody went near the door itself)
+  expect(back.now.at.z).toBeCloseTo(door.z, 1);
+  expect(Math.min(watched.nearest, away.nearest, back.nearest)).toBeGreaterThan(1.2);
+
+  // then he carries on from there, going round the class as before
+  const on = await play(3, false, runner.id);
+  expect(on.now.act === 'hunting' || on.now.act === 'teacher').toBe(true);
+  expect(Math.hypot(on.now.at.x - door.x, on.now.at.z - door.z)).toBeGreaterThan(0.5);
+  expect(on.nearest).toBeGreaterThan(0.8);
+  // and the teacher cannot get out of it either
+  const stays = await hooks(page, async (s) => {
+    s.player.x = -2.6;
+    s.player.z = 9;
+    await s.advance(100);
+    return s.player.z;
+  });
+  expect(stays).toBeLessThan(6.2);
+});

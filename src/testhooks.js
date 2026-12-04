@@ -20,7 +20,7 @@ import { audioStarted, audioState, bedsNow, cueDucks, cueLevels, heard, loopNow,
 import { playedClips, spokenLines } from './voice.js';
 import { currentShout } from './shout.js';
 import { lightningNow, stormsNow } from './lightning.js';
-import { tripleTNow } from './triplet.js';
+import { tripleTDoorRun, tripleTNow } from './triplet.js';
 import { getawaysNow, updateGetaways } from './getaway.js';
 import { aliensNow } from './aliens.js';
 import { alarmState } from './alarm.js';
@@ -124,6 +124,7 @@ export function exposeTestHooks() {
     lightning: lightningNow,
     shaders: shaderCount,
     tripleT: tripleTNow,
+    tripleTDoorRun,
     getaways: getawaysNow,
     desk: deskNow,
     // The checklist the teacher carries: what it shows; pulling it up and putting it away; and

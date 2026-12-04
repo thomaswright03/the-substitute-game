@@ -32,7 +32,7 @@ import { studentReacts } from './shout.js';
 import { emit } from './bus.js';
 import { el, restartAnimation } from './dom.js';
 import { callOff, charging, newHunt, stepHunt } from './hunt.js';
-import { isDashing } from './roam.js';
+import { DOORWAY, barDoor, bolting, boltForDoor, isDashing, turnBack } from './roam.js';
 
 // (How he goes about the class, who he is after and when the bat comes down, is hunt.js.)
 // the end, in seconds from the last student going down
@@ -72,6 +72,21 @@ const MUSIC_LEVEL = 0.6, MUSIC_IN = 2, MUSIC_OUT = 2.5;
 // owner's choice: assets/sfx/jumpscare.mp3). It is played over everything, as the yell is: at 1.8
 // times its recording, with every other sound of the period turned down to a tenth under it.
 const SCARE_LEVEL = 1.8, SCARE_DUCKS = 0.1;
+// The doorway, once the door has gone. Now and then one of the class makes a run for it, to get
+// out; and as they get near it he is standing in it, facing in, though he was across the room a
+// moment before. Nobody sees him go there: he moves only when the teacher has in view neither
+// where he is nor the doorway. While they are watching, whoever ran for it stands short of it and
+// waits for their chance, and in the end gives it up. When he is there they stop dead, and run
+// back into the room. Nobody is laid out for it (he is not near enough: they stop short); he
+// stands there a while, and carries on from there.
+const DOOR_SPOT = { x: ROOM.doorX, z: ROOM.backZ - 0.35 };
+const RUNS = [5, 12]; // seconds from the door going to the first run for it (and from one to the next: at random, between the two)
+const RUNS_MOST = 2; // no more than this many in a visit
+const GETS_NEAR = 1.6; // metres short of as near as they will go (DOORWAY, 1.5 m inside the door): as near as they get before he is in it
+const DARES = 5; // seconds they wait short of it for their chance, if the teacher is watching the whole time
+const KEEPS = 3; // seconds he stands in the doorway, facing in, before he carries on
+const SKIDS = 0.4; // seconds whoever ran for it stops dead, when he is in it
+const FIGURE = 1.15; // metres: how far round the middle of him (or of where he would be) counts as him, for whether he is in view
 const HUSH = 4; // ...and after their last word, nothing at all for this long: not even a heartbeat. Then the door goes
 
 /**
@@ -98,6 +113,10 @@ const HUSH = 4; // ...and after their last word, nothing at all for this long: n
  * @property {number} swing seconds left of a swing of the bat
  * @property {number} flinch seconds left of rocking back from a hit
  * @property {number} glance seconds left of turning to look at the teacher, who has thrown something at him
+ * @property {{id: string, waited: number} | null} run whoever is making a run for the doorway, and how long they have stood short of it
+ * @property {number} runIn seconds until somebody next makes a run for it
+ * @property {number} runs how many have this visit
+ * @property {number} inDoor how many times he has been in the doorway for one
  * @property {number} tilt how far he is leaning to look the teacher in the eye (radians: back is negative)
  * @property {number} drum seconds until the next "tung tung tung"
  * @property {{v: THREE.Vector3, spin: number} | null} door the door's flight across the room
@@ -198,8 +217,10 @@ export function summonTripleT(uninvited = false) {
   made.body.position.set(ROOM.doorX, 0, ROOM.backZ + 1.2);
   made.body.rotation.y = Math.PI;
   scene.add(made.body);
-  visit = { act: 'knock', named: !uninvited, refused: false, t: 0, was: -1, beat: 0, lit: 0, gasp: 2, pulse: 0, kick: Infinity, hunt: null, ...made, swing: 0, tilt: 0, flinch: 0, glance: 0, drum: 0, door: null, hunted: 0, near: {}, music: 0 };
+  visit = { act: 'knock', named: !uninvited, refused: false, t: 0, was: -1, beat: 0, lit: 0, gasp: 2, pulse: 0, kick: Infinity, hunt: null, ...made, swing: 0, tilt: 0, flinch: 0, glance: 0, drum: 0, door: null, hunted: 0, near: {}, music: 0, run: null, runIn: RUNS[0], runs: 0, inDoor: 0 };
   S.cutscene = 'tripleT';
+  // (from here until he has gone, nobody goes out of the door: it is his)
+  barDoor(true);
   R.noteVisitor(S.game, 'tripleT'); // (the breakdown at the end of the period counts him)
   S.dreading = true; // nobody moves
   S.floored = new Set();
@@ -466,6 +487,8 @@ export function updateTripleT(dt) {
     }
   }
 
+  // (only while he is going round the class: then nobody is making a run for it)
+  if (v.act !== 'hunting' && v.run) endRun(v);
   if (v.act === 'leaving') {
     leaves(v, dt);
     return;
@@ -486,6 +509,8 @@ export function updateTripleT(dt) {
         return;
       }
     }
+    // one of them makes for the doorway (and finds him standing in it)
+    doorway(v, h, dt);
     // round the class, one at a time (hunt.js), until there is nobody left to go round
     const found = stepHunt(h, standing(), dt);
     v.body.position.x = h.x;
@@ -550,6 +575,99 @@ function leaves(v, dt) {
   R.rattle(S.game, near);
   pushLog(t('log.tripleTGone'));
   emit('rulesChanged');
+}
+
+const viewed = new THREE.Frustum(), viewing = new THREE.Matrix4(), someone = new THREE.Sphere();
+
+/**
+ * Whether the teacher has a spot in view: anything of somebody his size standing on it. (What
+ * stands between, a desk or the dark, is not counted: in view is seen.)
+ * @param {{x: number, z: number}} at
+ */
+function inView(at) {
+  camera.updateMatrixWorld();
+  viewing.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  viewed.setFromProjectionMatrix(viewing);
+  someone.center.set(at.x, 1.0, at.z);
+  someone.radius = FIGURE;
+  return viewed.intersectsSphere(someone);
+}
+
+/** @param {{x: number, z: number}} a @param {{x: number, z: number}} b */
+const apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** Whoever was making for the doorway gives it up. @param {Visit} v */
+function endRun(v) {
+  if (v.run) turnBack(v.run.id, 0);
+  v.run = null;
+}
+
+/**
+ * Somebody makes a run for the doorway: one who is on their feet and running from him, not the
+ * one he is after, well clear of him and of the doorway; of those, the nearest to it.
+ * @param {Visit} v @param {import('./hunt.js').Hunt} h @param {string | null} [who] this one (for the tests)
+ */
+function startRun(v, h, who = null) {
+  const doorAt = apart(h, DOOR_SPOT);
+  if (doorAt < 3) return false;
+  const can = standing().filter((s) => (who ? s.id === who : s.id !== h.target && apart(s, h) > 3 && apart(s, DOORWAY) > GETS_NEAR + 1.5))
+    .sort((a, b) => apart(a, DOORWAY) - apart(b, DOORWAY));
+  for (const s of can) {
+    if (!boltForDoor(s.id)) continue;
+    v.run = { id: s.id, waited: 0 };
+    v.runs++;
+    pushLog(t('log.tripleTDoorRun', { name: name(s.id) }));
+    return true;
+  }
+  return false;
+}
+
+/** The doorway, a frame at a time: who is running for it, and whether he is in it yet. @param {Visit} v @param {import('./hunt.js').Hunt} h @param {number} dt */
+function doorway(v, h, dt) {
+  const run = v.run;
+  if (!run) {
+    if (v.runs >= RUNS_MOST || h.rest > 0 || (v.runIn -= dt) > 0) return;
+    v.runIn = RUNS[0] + Math.random() * (RUNS[1] - RUNS[0]);
+    startRun(v, h);
+    return;
+  }
+  const s = standing().find((up) => up.id === run.id), how = bolting(run.id);
+  // (laid out on the way, or off after something else)
+  if (!s || !how) {
+    endRun(v);
+    return;
+  }
+  if (how === 'running' && apart(s, DOORWAY) > GETS_NEAR) return;
+  if (apart(h, DOOR_SPOT) > 1) {
+    // he can only be there if nobody sees him go: where he is, and the doorway, both out of view
+    if (inView(h) || inView(DOOR_SPOT)) {
+      if (how === 'waiting' && (run.waited += dt) > DARES) endRun(v);
+      return;
+    }
+    h.x = DOOR_SPOT.x;
+    h.z = DOOR_SPOT.z;
+    h.yaw = Math.PI;
+    h.lunge = null;
+    h.near.clear();
+    v.glance = 0;
+    v.body.position.x = h.x;
+    v.body.position.z = h.z;
+    v.inDoor++;
+  }
+  // ...and there he is: he stands there a while, facing in. They stop dead (their feet are heard
+  // going from under them), and run back into the room
+  h.rest = Math.max(h.rest, KEEPS);
+  turnBack(run.id, SKIDS);
+  play('footstep', { from: s, loud: 1, rate: 1.5 });
+  pushLog(t('log.tripleTInDoor', { name: name(run.id) }));
+  v.run = null;
+}
+
+/** Somebody makes a run for the doorway now (for the tests): whoever is asked for, if they can. @param {string} id */
+export function tripleTDoorRun(id) {
+  const v = visit;
+  if (!v || v.act !== 'hunting' || !v.hunt || v.run) return false;
+  return startRun(v, v.hunt, id);
 }
 
 /**
@@ -653,6 +771,8 @@ function glance(v, yaw, dt) {
 export function clearTripleT() {
   owed = false;
   stopLoop(MUSIC);
+  if (visit) endRun(visit);
+  barDoor(false);
   if (visit) scene.remove(visit.body);
   visit = null;
   S.cutscene = S.cutscene === 'tripleT' ? null : S.cutscene;
@@ -704,5 +824,5 @@ export function tripleTNow() {
   const at = visit.body.position, leaf = doorObject();
   const door = visit.door ? 'flying' : leaf && leaf.userData.broken ? 'down' : 'hung';
   // (`facing`: the way he is turned, as a yaw; `tilt`: how far he leans to look up or down; `eyes`: how brightly they burn, 0 to 1; `seen`: he is there to be seen)
-  return { facing: visit.body.rotation.y, tilt: visit.tilt, eyes: visit.eyes.emissiveIntensity / EYES, seen: visit.body.visible, act: visit.act, named: visit.named, holds: tripleTHolds(), floored: [...S.floored], at: { x: at.x, z: at.z }, after: visit.hunt ? visit.hunt.target : null, dashing: STUDENTS.filter((s) => isDashing(s.id)).map((s) => s.id), door };
+  return { facing: visit.body.rotation.y, tilt: visit.tilt, eyes: visit.eyes.emissiveIntensity / EYES, seen: visit.body.visible, act: visit.act, named: visit.named, holds: tripleTHolds(), floored: [...S.floored], at: { x: at.x, z: at.z }, after: visit.hunt ? visit.hunt.target : null, doorway: { running: visit.run ? visit.run.id : null, waited: visit.run ? visit.run.waited : 0, runs: visit.runs, inDoor: visit.inDoor, spot: { ...DOOR_SPOT } }, rest: visit.hunt ? visit.hunt.rest : 0, dashing: STUDENTS.filter((s) => isDashing(s.id)).map((s) => s.id), door };
 }
