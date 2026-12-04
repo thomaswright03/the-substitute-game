@@ -771,9 +771,14 @@ test('a student who runs for the doorway finds Triple T standing in it, though h
   await expect(page.locator('#log')).toContainText(`${runner.name} makes a run for the doorway.`);
   // ...and while the teacher watches him, he cannot be there: he goes about the class as ever (a
   // walk or a run, never a jump), and they get as near as they dare, and wait
-  const watched = await play(4, true, runner.id);
-  expect(watched.now.doorway).toMatchObject({ running: runner.id, inDoor: 0 });
-  expect(watched.jump).toBeLessThan(0.4);
+  let watched = await play(0.5, true, runner.id), jump = watched.jump, nearest = watched.nearest;
+  for (let i = 0; i < 24 && !watched.now.doorway.waiting; i++) {
+    watched = await play(0.5, true, runner.id);
+    jump = Math.max(jump, watched.jump);
+    nearest = Math.min(nearest, watched.nearest);
+  }
+  expect(watched.now.doorway, JSON.stringify(watched.way.at(-1))).toMatchObject({ running: runner.id, waiting: true, inDoor: 0 });
+  expect(jump).toBeLessThan(0.4);
   const door = watched.now.doorway.spot;
   expect(Math.hypot(watched.now.at.x - door.x, watched.now.at.z - door.z)).toBeGreaterThan(1);
   const stood = watched.way.at(-1);
@@ -795,7 +800,7 @@ test('a student who runs for the doorway finds Triple T standing in it, though h
   expect(Math.hypot(last.x - door.x, last.z - door.z)).toBeGreaterThan(Math.hypot(stood.x - door.x, stood.z - door.z) + 1);
   // (he stood there the while, facing in, and nobody went near the door itself)
   expect(back.now.at.z).toBeCloseTo(door.z, 1);
-  expect(Math.min(watched.nearest, away.nearest, back.nearest)).toBeGreaterThan(1.2);
+  expect(Math.min(nearest, away.nearest, back.nearest)).toBeGreaterThan(1.2);
 
   // then he carries on from there, going round the class as before
   const on = await play(3, false, runner.id);
