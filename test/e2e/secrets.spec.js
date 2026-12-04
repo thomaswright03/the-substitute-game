@@ -752,8 +752,15 @@ test('a student who runs for the doorway finds Triple T standing in it, though h
 
   // the teacher, in the front corner by the windows, watching him: somebody makes a run for the doorway
   await hooks(page, (s) => { s.player.x = 3.6; s.player.z = -4.5; });
+  // (he has to be well away from the doorway first: he starts in it)
+  for (let i = 0; i < 30; i++) {
+    const now = (await play(0.5, true, 'steve')).now;
+    if (now.doorway.running || Math.hypot(now.at.x + 2.6, now.at.z - (6.2 - 0.35)) > 3.5) break;
+  }
   const runner = await hooks(page, (s) => {
     const now = s.tripleT();
+    // (somebody may have made a run for it by themselves already: that one)
+    if (now.doorway.running) return { id: now.doorway.running, name: s.game.roster.find((r) => r.id === now.doorway.running).name };
     const ids = s.game.roster.map((r) => r.id).filter((id) => id !== now.after && !now.floored.includes(id))
       .sort((a, b) => Math.hypot(s.world.students[a].position.x + 2.6, s.world.students[a].position.z - 4.7) - Math.hypot(s.world.students[b].position.x + 2.6, s.world.students[b].position.z - 4.7));
     // (one far enough from the doorway to have to run for it)
