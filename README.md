@@ -588,6 +588,11 @@ microphone entitlement, and notarisation; the build script only signs ad hoc, fo
 
 ## Development
 
+**Working on the game, or asking Claude or another AI assistant to?** Read
+[`CLAUDE.md`](CLAUDE.md) first: it has the owner's standing rules (branches and pull requests,
+no deploying, ElevenLabs credits, keys, sound licences, content). Claude Code reads it
+automatically.
+
 ```bash
 npm install        # dev tools only: ESLint, TypeScript (type checking only), Playwright, glTF tools
 npm test               # lint + unit tests with the coverage floor + browser tests
@@ -615,7 +620,7 @@ of three.js resolve the way the browser resolves them. An export nothing imports
 `npm run lint`: unexport it or delete it. Functions the browser tests reach through
 `window.__substitute` count as used because `src/testhooks.js` imports them.
 
-**Protecting `main`.** Pushing to `main` deploys the site, so `main` should only take commits
+**Protecting `main`.** Pushing to `main` publishes the GitHub Pages copy of the site (the Vercel site is deployed by hand), so `main` should only take commits
 that passed CI. That is a repository setting only the owner can turn on: *Settings > Branches >
 Add branch ruleset* (or *branch protection rule*) for `main`, with *Require status checks to
 pass* and the `CI / test` check selected. Until it is on, a pull request with failing tests can

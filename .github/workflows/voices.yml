@@ -1,7 +1,8 @@
 name: Record voices (ElevenLabs)
 
 # Records the students' lines (and the teacher's, the principal's and the protesters') with ElevenLabs and puts them on a new branch for you to listen to
-# and merge. Run it by hand: Actions > Record voices (ElevenLabs) > Run workflow.
+# and merge. Run it by hand: Actions > Record voices (ElevenLabs) > Run workflow. Only the owner
+# can let a run go ahead: it waits for his approval in the elevenlabs environment.
 #
 # The API key is the repository secret ELEVENLABS_API_KEY (Settings > Secrets and variables >
 # Actions > New repository secret). It is only given to the one step that calls ElevenLabs; it is
@@ -45,6 +46,9 @@ concurrency:
 jobs:
   record:
     runs-on: ubuntu-24.04
+    # Every run, dry runs included, waits for the owner to approve it (Settings > Environments >
+    # elevenlabs > Required reviewers), because a run spends the owner's ElevenLabs credits.
+    environment: elevenlabs
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
